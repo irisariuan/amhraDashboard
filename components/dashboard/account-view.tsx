@@ -65,7 +65,7 @@ export function AccountView({ account }: { account: Account }) {
 						className="bg-discord hover:bg-discord-dark text-white"
 						asChild
 					>
-						<a href={DISCORD_LINK}>
+						<a href="/discord">
 							<FaDiscord className="mr-2" /> Link Discord
 						</a>
 					</Button>
