@@ -1,6 +1,6 @@
 "use client"
 import { Reorder } from "framer-motion"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { mutate } from "swr"
 import { usePlayer } from "@/hooks/use-player"
@@ -37,9 +37,11 @@ export function Queue({
 	const [keys, setKeys] = useState(() => keysFor(initQueue))
 	// Each poll replaces the local order
 	const [polled, setPolled] = useState(data)
+	// Set while a drag or its commit is in flight, so a poll can't undo it
+	const busy = useRef(false)
 	if (data !== polled) {
 		setPolled(data)
-		if (data) {
+		if (data && !busy.current) {
 			setQueue(data.queue)
 			setKeys(keysFor(data.queue))
 			// The polled order is the bot's own, so there is nothing to push.
@@ -66,8 +68,12 @@ export function Queue({
 
 	function commitReorder() {
 		if (syncedQueue !== queue && queue.length > 0) {
-			editSong(guildId, SongEditType.SetQueue, { queue })
+			editSong(guildId, SongEditType.SetQueue, { queue }).finally(() => {
+				busy.current = false
+			})
 			setSyncedQueue(queue)
+		} else {
+			busy.current = false
 		}
 	}
 
@@ -75,7 +81,10 @@ export function Queue({
 		<Reorder.Group
 			axis="y"
 			values={queue}
-			onReorder={setQueue}
+			onReorder={order => {
+				busy.current = true
+				setQueue(order)
+			}}
 			onMouseUp={commitReorder}
 			onTouchEnd={commitReorder}
 			className="flex flex-col w-full min-w-0 gap-1"
