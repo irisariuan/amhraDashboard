@@ -72,6 +72,7 @@ export function ScrubBar({
 			onMouseDown={() => enabled && startDrag()}
 			onMouseMove={ev => enabled && dragging && drag(ev.clientX)}
 			onMouseUp={release}
+			onMouseLeave={() => setDragging(false)}
 		>
 			<div
 				className="bg-blue-500 dark:bg-neutral-500 h-full rounded-full flex items-center justify-end transform-gpu overflow-visible relative left-0 z-0"
