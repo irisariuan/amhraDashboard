@@ -135,6 +135,8 @@ export interface Suggestion {
 	title: string
 	durationInSec: number
 	channel?: string
+	/** Why it is suggested: "Because you played …" or "New from …". */
+	reason?: string
 }
 
 export enum SongEditType {
