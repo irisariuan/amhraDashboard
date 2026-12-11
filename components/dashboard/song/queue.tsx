@@ -38,10 +38,19 @@ export function Queue({
 	// Each poll replaces the local order
 	const [polled, setPolled] = useState(data)
 	// Set while a drag or its commit is in flight, so a poll can't undo it
-	const busy = useRef(false)
+	const [busy, setBusy] = useState(false)
+	// The window listener waiting for the current drag to end, if any
+	const listening = useRef<(() => void) | null>(null)
+	// Latest orders, for the window listener, which outlives the render that added it
+	const queueRef = useRef(queue)
+	const syncedRef = useRef(syncedQueue)
+	useEffect(() => {
+		queueRef.current = queue
+		syncedRef.current = syncedQueue
+	}, [queue, syncedQueue])
 	if (data !== polled) {
 		setPolled(data)
-		if (data && !busy.current) {
+		if (data && !busy) {
 			setQueue(data.queue)
 			setKeys(keysFor(data.queue))
 			// The polled order is the bot's own, so there is nothing to push.
@@ -59,6 +68,8 @@ export function Queue({
 		const rest = queue.filter(queued => queued !== item)
 		setQueue(rest)
 		setSyncedQueue(rest)
+		queueRef.current = rest
+		syncedRef.current = rest
 		toast("Moving to a new queue…")
 		const result = await moveMixSong(guildId, { track: "1", index }, { track: "new" }, item.url)
 		// Either way the next poll is the truth: without it, or back in place
@@ -66,27 +77,42 @@ export function Queue({
 		mutate(songKey(guildId))
 	}
 
+	// Runs when the drag ends anywhere, in or out of the list
 	function commitReorder() {
-		if (syncedQueue !== queue && queue.length > 0) {
-			editSong(guildId, SongEditType.SetQueue, { queue }).finally(() => {
-				busy.current = false
+		listening.current = null
+		const latest = queueRef.current
+		if (syncedRef.current !== latest && latest.length > 0) {
+			syncedRef.current = latest
+			setSyncedQueue(latest)
+			editSong(guildId, SongEditType.SetQueue, { queue: latest }).finally(() => {
+				// A new drag that started meanwhile keeps polls held
+				if (!listening.current) setBusy(false)
 			})
-			setSyncedQueue(queue)
 		} else {
-			busy.current = false
+			setBusy(false)
 		}
 	}
+
+	useEffect(
+		() => () => {
+			if (listening.current) window.removeEventListener("pointerup", listening.current)
+		},
+		[],
+	)
 
 	return (
 		<Reorder.Group
 			axis="y"
 			values={queue}
 			onReorder={order => {
-				busy.current = true
+				setBusy(true)
+				queueRef.current = order
 				setQueue(order)
+				if (!listening.current) {
+					listening.current = commitReorder
+					window.addEventListener("pointerup", commitReorder, { once: true })
+				}
 			}}
-			onMouseUp={commitReorder}
-			onTouchEnd={commitReorder}
 			className="flex flex-col w-full min-w-0 gap-1"
 		>
 			{queue.map((item, index) => (
