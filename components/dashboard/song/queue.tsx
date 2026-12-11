@@ -33,12 +33,15 @@ export function Queue({
 
 	const [syncedQueue, setSyncedQueue] = useState<QueueItem[]>(initQueue)
 	const [queue, setQueue] = useState<QueueItem[]>(initQueue)
+	// Keys are fixed per poll, so dragging one copy past another can't swap them
+	const [keys, setKeys] = useState(() => keysFor(initQueue))
 	// Each poll replaces the local order
 	const [polled, setPolled] = useState(data)
 	if (data !== polled) {
 		setPolled(data)
 		if (data) {
 			setQueue(data.queue)
+			setKeys(keysFor(data.queue))
 			// The polled order is the bot's own, so there is nothing to push.
 			// Left at the first load, any click on the list sent the poll's
 			// copy back as a "reorder", which could put back a song that had
@@ -82,7 +85,7 @@ export function Queue({
 					guildId={guildId}
 					index={index}
 					value={item}
-					key={keyFor(queue, item)}
+					key={keys.get(item) ?? item.url}
 					onSplit={data?.canMix ? () => split(item, index) : undefined}
 				/>
 			))}
@@ -102,4 +105,9 @@ function keyFor(queue: QueueItem[], item: QueueItem) {
 		if (other.url === item.url) copy++
 	}
 	return `${item.url}#${copy}`
+}
+
+/** Keys for a polled order, worked out once so they stay put while dragging. */
+function keysFor(queue: QueueItem[]) {
+	return new Map(queue.map(item => [item, keyFor(queue, item)]))
 }
