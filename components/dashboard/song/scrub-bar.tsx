@@ -53,6 +53,9 @@ export function ScrubBar({
 	}
 
 	function release() {
+		// A button let go over the bar without having been pressed on it,
+		// such as the end of a drag that started elsewhere, is not a seek
+		if (!dragging) return
 		setDragging(false)
 		if (!enabled) return
 		onRelease(value * totalValue)

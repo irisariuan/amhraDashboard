@@ -37,7 +37,14 @@ export function Queue({
 	const [polled, setPolled] = useState(data)
 	if (data !== polled) {
 		setPolled(data)
-		if (data) setQueue(data.queue)
+		if (data) {
+			setQueue(data.queue)
+			// The polled order is the bot's own, so there is nothing to push.
+			// Left at the first load, any click on the list sent the poll's
+			// copy back as a "reorder", which could put back a song that had
+			// finished playing since.
+			setSyncedQueue(data.queue)
+		}
 	}
 
 	async function split(item: QueueItem, index: number) {
@@ -75,10 +82,24 @@ export function Queue({
 					guildId={guildId}
 					index={index}
 					value={item}
-					key={item.url}
+					key={keyFor(queue, item)}
 					onSplit={data?.canMix ? () => split(item, index) : undefined}
 				/>
 			))}
 		</Reorder.Group>
 	)
+}
+
+/**
+ * A React key for a queued song. The same video can be queued twice, so the
+ * URL alone is not unique; the count of earlier copies tells them apart and
+ * moves with the item when it is dragged.
+ */
+function keyFor(queue: QueueItem[], item: QueueItem) {
+	let copy = 0
+	for (const other of queue) {
+		if (other === item) break
+		if (other.url === item.url) copy++
+	}
+	return `${item.url}#${copy}`
 }
