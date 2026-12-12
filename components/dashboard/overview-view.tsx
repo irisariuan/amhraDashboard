@@ -24,7 +24,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useStatus } from "@/hooks/use-status"
-import { postAction } from "@/lib/api/settings"
 import {
 	type BotStatus,
 	type HoldReason,
@@ -32,6 +31,7 @@ import {
 	StatusUnsupported,
 	cancelMaintenance,
 	scheduleMaintenance,
+	updateAction,
 } from "@/lib/api/status"
 import {
 	formatBytes,
@@ -197,13 +197,17 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 	else state = { tone: "neutral", text: "Going in shortly" }
 
 	async function act(action: "applyUpdate" | "restart") {
-		const ok = await postAction(action)
+		const result = await updateAction(action)
 		toast(
-			ok
+			result === "ok"
 				? action === "applyUpdate"
 					? "Updating; the bot will be back in a moment"
 					: "Restarting; the bot will be back in a moment"
-				: "The bot refused. It needs its supervisor to restart itself.",
+				: result === "nothing-staged"
+					? "Nothing is staged any more"
+					: result === "not-supervised"
+						? "The bot refused. It needs its supervisor to restart itself."
+						: "The bot refused the request",
 		)
 		onChanged()
 	}

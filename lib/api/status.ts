@@ -121,6 +121,17 @@ export async function scheduleMaintenance(body: {
 	return "failed"
 }
 
+export type UpdateActionResult = "ok" | "nothing-staged" | "not-supervised" | "failed"
+
+/** POST /api/action for applyUpdate or restart, with the bot's reason when it refuses. */
+export async function updateAction(action: "applyUpdate" | "restart"): Promise<UpdateActionResult> {
+	const res = await apiFetch("/api/action", { method: "POST", body: { action } })
+	if (res.ok) return "ok"
+	const body: { error?: string } | null = await res.json().catch(() => null)
+	if (body?.error === "nothing-staged" || body?.error === "not-supervised") return body.error
+	return "failed"
+}
+
 export async function cancelMaintenance(): Promise<boolean> {
 	const res = await apiFetch("/api/admin/maintenance", { method: "DELETE" })
 	return res.ok
