@@ -120,7 +120,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							onClick={() =>
 								toggle(SongEditType.AutoSuggest, { autoSuggest: !data.autoSuggest })
 							}
-							title="Radio (autoplay suggestions)"
+							title="Radio: keep playing songs picked from your listening"
 						>
 							<ShuffleIcon />
 						</Button>
