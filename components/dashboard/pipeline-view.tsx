@@ -95,17 +95,22 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 
 	async function check() {
 		setChecking(true)
-		const result = await checkForRelease()
-		setChecking(false)
-		if (result.ok) {
-			onChecked(result.pipeline)
-			toast("Asked the supervisor to look for a release now")
-		} else {
-			toast(
-				result.reason === "not-supervised"
-					? "The bot is not running under its supervisor, so nothing would check."
-					: "The bot refused the request",
-			)
+		try {
+			const result = await checkForRelease()
+			if (result.ok) {
+				onChecked(result.pipeline)
+				toast("Asked the supervisor to look for a release now")
+			} else {
+				toast(
+					result.reason === "not-supervised"
+						? "The bot is not running under its supervisor, so nothing would check."
+						: "The bot refused the request",
+				)
+			}
+		} catch {
+			toast("Could not reach the bot")
+		} finally {
+			setChecking(false)
 		}
 	}
 
