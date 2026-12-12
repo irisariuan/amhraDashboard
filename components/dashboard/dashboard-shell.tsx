@@ -2,6 +2,7 @@
 import {
 	GearIcon,
 	LockClosedIcon,
+	DashboardIcon,
 	ListBulletIcon,
 	MixIcon,
 	PersonIcon,
@@ -21,13 +22,14 @@ import { cn } from "@/lib/utils";
 import { AccountView } from "./account-view";
 import { AdministrationView } from "./administration-view";
 import { LogView } from "./log-tab";
+import { OverviewView } from "./overview-view";
 import { SettingsView } from "./settings-view";
 import { PlaybackBar } from "./song/playback-bar";
 import { SongDashboard } from "./song/song-dashboard";
 import { TrackEditor } from "./tracks/track-editor";
 import Image from "next/image";
 
-type View = "player" | "tracks" | "settings" | "account" | "logs" | "administration";
+type View = "overview" | "player" | "tracks" | "settings" | "account" | "logs" | "administration";
 
 /**
  * The dashboard chrome: a slim icon sidebar, a guild picker, the active view,
@@ -43,7 +45,7 @@ export function DashboardShell({
 }) {
 	const { data: guilds } = usePlayingGuilds();
 	const [chosenGuildId, setGuildId] = useState<string | null>(null);
-	const [view, setView] = useState<View>("player");
+	const [view, setView] = useState<View>(account.isAdmin ? "overview" : "player");
 
 	// Until one is picked, default to the first available guild
 	const guildId = fixedGuildId ?? chosenGuildId ?? guilds[0]?.id ?? null;
@@ -58,6 +60,12 @@ export function DashboardShell({
 		icon: React.ReactNode;
 		show: boolean;
 	}[] = [
+		{
+			id: "overview",
+			label: "Overview",
+			icon: <DashboardIcon />,
+			show: account.isAdmin,
+		},
 		{ id: "player", label: "Player", icon: <RocketIcon />, show: true },
 		{ id: "tracks", label: "Tracks", icon: <MixIcon />, show: true },
 		{
@@ -187,6 +195,7 @@ export function DashboardShell({
 								Select a server to edit its tracks.
 							</div>
 						))}
+					{view === "overview" && account.isAdmin && <OverviewView />}
 					{view === "logs" && account.isAdmin && <LogView />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "account" && !isVisitor && (

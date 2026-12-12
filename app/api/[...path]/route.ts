@@ -36,3 +36,10 @@ export async function POST(
 ) {
 	return proxy(req, (await ctx.params).path)
 }
+
+export async function DELETE(
+	req: NextRequest,
+	ctx: { params: Promise<{ path: string[] }> },
+) {
+	return proxy(req, (await ctx.params).path)
+}

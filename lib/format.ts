@@ -50,3 +50,26 @@ const scheduleDateFormatter = new Intl.DateTimeFormat("en", {
 export function formatScheduleDate(time: number): string {
 	return scheduleDateFormatter.format(new Date(time))
 }
+
+/** Bytes → `1.2 GB` / `340 MB` / `12 KB`. */
+export function formatBytes(bytes: number): string {
+	const units = ["B", "KB", "MB", "GB", "TB"]
+	let value = Math.max(0, bytes)
+	let unit = 0
+	while (value >= 1024 && unit < units.length - 1) {
+		value /= 1024
+		unit++
+	}
+	return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`
+}
+
+/** Milliseconds → `3d 4h` / `5h 12m` / `8m` (uptime). */
+export function formatUptime(ms: number): string {
+	const minutes = Math.max(0, Math.floor(ms / 60_000))
+	const d = Math.floor(minutes / 1440)
+	const h = Math.floor((minutes % 1440) / 60)
+	const m = minutes % 60
+	if (d > 0) return `${d}d ${h}h`
+	if (h > 0) return `${h}h ${m}m`
+	return `${m}m`
+}
