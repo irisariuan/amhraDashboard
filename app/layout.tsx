@@ -9,6 +9,8 @@ const inter = Inter({ subsets: ["latin"] })
 export const metadata: Metadata = {
 	title: "Amhra Dashboard",
 	description: "Customize your Amhra!",
+	// The bot's own Discord picture (see app/bot-icon/route.ts)
+	icons: { icon: "/bot-icon", apple: "/bot-icon" },
 }
 
 // Fills the whole phone screen, notch included; the playback bar pads itself

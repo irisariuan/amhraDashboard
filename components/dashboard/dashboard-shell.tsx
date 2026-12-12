@@ -118,7 +118,8 @@ export function DashboardShell({
 			{/* Sidebar */}
 			<nav className="hidden sm:flex flex-col items-center gap-1 w-16 border-r border-white/10 py-4">
 				<Image
-					src="/icon.png"
+					src="/bot-icon"
+					unoptimized
 					alt="Amhra Icon"
 					width={36}
 					height={36}
