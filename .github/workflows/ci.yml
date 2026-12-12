@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Off main, a superseded run is cancelled. On main every commit gets its own
+# group: GitHub keeps only one pending run per group, so a shared one would
+# drop a middle commit's release.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    name: Lint, typecheck and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Lint
+        run: bun run lint
+      - name: Typecheck
+        run: bun run typecheck
+      # test/ holds only a placeholder today; run it once there is something.
+      - name: Test
+        run: |
+          if find test -name '*.test.*' | grep -q .; then bun test test/; else echo "No tests yet"; fi
+      - name: Build
+        run: bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  # A release for each commit on main that passed, and only those, the same
+  # way the bot's repository does: whatever deploys the dashboard takes the
+  # newest release rather than the tip of main.
+  release:
+    name: Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: build-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists"
+            exit 0
+          fi
+          jq -n \
+            --arg sha "$GITHUB_SHA" \
+            --arg subject "$(git log -1 --format=%s)" \
+            --arg tag "$TAG" \
+            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{sha: $sha, subject: $subject, tag: $tag, run: $run, builtAt: $builtAt, assets: {}}' \
+            > release.json
+          # A re-run of an older run must not take "latest" back from a newer one:
+          # the hosts deploy whatever /releases/latest points at.
+          latest=true
+          current=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [[ "$current" =~ ^build-([0-9]+)$ ]] && (( BASH_REMATCH[1] > GITHUB_RUN_NUMBER )); then
+            latest=false
+          fi
+          gh release create "$TAG" release.json \
+            --target "$GITHUB_SHA" \
+            --title "$TAG ($(git rev-parse --short HEAD))" \
+            --notes "$(git log -1 --format=%B)" \
+            --latest="$latest"
+          # Two main runs can publish at once and both read the same old latest.
+          # Whichever finishes last leaves the newest build as latest.
+          max=$(gh release list --limit 100 --json tagName \
+            -q '[.[].tagName | select(startswith("build-")) | ltrimstr("build-") | tonumber] | max')
+          gh release edit "build-$max" --latest

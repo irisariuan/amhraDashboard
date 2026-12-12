@@ -125,10 +125,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 							className="h-11 bg-discord hover:bg-discord-dark text-white"
 							asChild
 						>
-							<Link href="/discord">
+							{/* A plain link: /discord is a route handler that sets the OAuth state cookie */}
+							<a href="/discord">
 								<FaDiscord className="mr-2" /> Continue with
 								Discord
-							</Link>
+							</a>
 						</Button>
 
 						<Link

@@ -149,7 +149,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							}
 							aria-label="Radio"
 							aria-pressed={data.autoSuggest}
-							title="Radio (autoplay suggestions)"
+							title="Radio: keep playing songs picked from your listening"
 						>
 							<ShuffleIcon />
 						</Button>
