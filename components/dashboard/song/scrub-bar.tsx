@@ -8,12 +8,15 @@ import { useEffect, useRef, useState } from "react"
  * preview handle. Used for both seeking and volume.
  */
 export function ScrubBar({
+	label,
 	now,
 	totalValue,
 	onRelease = () => {},
 	enabled = false,
 	formatter,
 }: {
+	/** What the bar sets, read out by screen readers */
+	label?: string
 	now: number
 	totalValue: number
 	onRelease?: (value: number) => void
@@ -46,6 +49,25 @@ export function ScrubBar({
 		if (fraction !== null) setPreviewValue(fraction)
 	}
 
+	// Arrow keys move a twentieth of the way, Page keys a fifth
+	function key(event: React.KeyboardEvent) {
+		if (!enabled) return
+		const step = totalValue / 20
+		const moves: Record<string, number> = {
+			ArrowRight: now + step,
+			ArrowUp: now + step,
+			ArrowLeft: now - step,
+			ArrowDown: now - step,
+			PageUp: now + step * 4,
+			PageDown: now - step * 4,
+			Home: 0,
+			End: totalValue,
+		}
+		if (!(event.key in moves)) return
+		event.preventDefault()
+		onRelease(Math.min(Math.max(moves[event.key], 0), totalValue))
+	}
+
 	// Picks up from where the bar is, so a press without a move seeks nowhere
 	function startDrag() {
 		setValue(now / totalValue)
@@ -60,7 +82,18 @@ export function ScrubBar({
 
 	return (
 		<div
-			className="w-full bg-neutral-300 dark:bg-neutral-700 h-4 rounded-full group my-2"
+			// touch-none: a sideways drag moves the bar, not the page. The
+			// ::before strip widens the finger target past the bar's 16px
+			className="relative w-full bg-neutral-300 dark:bg-neutral-700 h-4 rounded-full group my-2 touch-none before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+			role="slider"
+			aria-label={label}
+			aria-valuemin={0}
+			aria-valuemax={totalValue}
+			aria-valuenow={Math.min(Math.max(value * totalValue, 0), totalValue)}
+			aria-valuetext={formatter(value * totalValue)}
+			aria-disabled={!enabled || undefined}
+			tabIndex={enabled ? 0 : -1}
+			onKeyDown={key}
 			ref={barRef}
 			onTouchStart={() => enabled && startDrag()}
 			onTouchMove={ev => enabled && dragging && drag(ev.touches[0].clientX)}

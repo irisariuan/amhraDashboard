@@ -127,7 +127,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		<div ref={containerRef} className="relative w-full">
 			<form onSubmit={submit} className="flex w-full items-center gap-2">
 				<Input
-					placeholder="Paste a YouTube video or playlist link, or search…"
+					placeholder="Search, or paste a YouTube link…"
 					className="flex-1 bg-white/5 border-white/10"
 					disabled={busy}
 					value={query}
@@ -135,11 +135,13 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 					onFocus={() => search.hits.length && search.setOpen(true)}
 					onKeyDown={search.onKeyDown}
 					autoComplete="off"
+					enterKeyHint="search"
+					aria-label="Add a song"
 					aria-expanded={search.open}
 					aria-autocomplete="list"
 					role="combobox"
 				/>
-				<Button type="submit" disabled={busy} size="icon">
+				<Button type="submit" disabled={busy} size="icon" aria-label="Add to queue" title="Add to queue">
 					<PlusCircledIcon />
 				</Button>
 			</form>

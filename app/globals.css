@@ -3,6 +3,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A real mouse: hover-only reveals are safe here, never on touch screens */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
 @theme {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
@@ -133,5 +136,15 @@
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
     --ring: 240 4.9% 83.9%;
+  }
+}
+
+@layer base {
+  html {
+    /* No grey flash on every tap in mobile Safari and Chrome */
+    -webkit-tap-highlight-color: transparent;
+    /* Keep the font size when a phone is turned sideways */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 }

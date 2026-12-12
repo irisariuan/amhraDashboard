@@ -67,7 +67,7 @@ export function QueueEntry({
 			<button
 				type="button"
 				onPointerDown={e => controls.start(e)}
-				className="cursor-grab touch-none text-zinc-500 hover:text-zinc-300 active:cursor-grabbing active:text-zinc-300"
+				className="-my-1 -ml-1 grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-zinc-500 hover:text-zinc-300 active:cursor-grabbing active:text-zinc-300"
 				aria-label={onSplit ? "Drag to reorder, or sideways to mix in" : "Drag to reorder"}
 				title={onSplit ? "Drag to reorder, or sideways to mix in" : "Drag to reorder"}
 			>
@@ -98,8 +98,10 @@ export function QueueEntry({
 			<Button
 				variant="ghost"
 				size="icon"
-				className="text-zinc-400 opacity-100 hover:text-red-400 active:bg-accent active:text-red-400 group-active:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+				className="text-zinc-400 hover:text-red-400 active:bg-accent active:text-red-400 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 				onClick={remove}
+				aria-label="Remove from queue"
+				title="Remove from queue"
 			>
 				<TrashIcon />
 			</Button>

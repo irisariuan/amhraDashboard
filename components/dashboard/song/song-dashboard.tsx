@@ -18,17 +18,18 @@ export function SongDashboard({ guildId }: { guildId: string }) {
 	}
 
 	return (
-		<div className="flex h-full flex-col">
+		// On a phone the page scrolls as one; side by side, each column fits the screen
+		<div className="flex flex-col lg:h-full">
 			<ScheduleBanner
 				guildId={guildId}
 				schedules={data.schedules ?? []}
 				isPlaying={data.isPlaying}
 			/>
-			<div className="grid min-h-0 flex-1 lg:grid-cols-2 gap-8">
-				<div className="flex items-center justify-center min-w-0">
+			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
+				<div className="flex min-w-0 items-center justify-center">
 					<NowPlaying data={data} guildId={guildId} />
 				</div>
-				<div className="min-h-0 min-w-0">
+				<div className="min-w-0 lg:min-h-0">
 					<Panels data={data} guildId={guildId} />
 				</div>
 			</div>

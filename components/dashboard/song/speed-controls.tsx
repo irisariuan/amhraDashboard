@@ -63,6 +63,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 					variant="ghost"
 					className={cn("h-10 px-2 tabular-nums text-xs", enabled && speed !== 1 && "text-indigo-400")}
 					title="Speed"
+					aria-label={`Speed, ${times(speed)}`}
 				>
 					{times(speed)}
 				</Button>
@@ -78,6 +79,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 				</DialogHeader>
 				<div className="flex flex-col gap-4 pt-2">
 					<ScrubBar
+						label="Speed"
 						now={speed}
 						totalValue={MAX_SPEED}
 						enabled={enabled}

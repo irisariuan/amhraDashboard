@@ -55,6 +55,8 @@ export function DashboardShell({
 	const nav: {
 		id: View;
 		label: string;
+		/** Fits under the icon in the phone tab row */
+		short?: string;
 		icon: React.ReactNode;
 		show: boolean;
 	}[] = [
@@ -75,6 +77,7 @@ export function DashboardShell({
 		{
 			id: "administration",
 			label: "Administration",
+			short: "Admin",
 			icon: <LockClosedIcon />,
 			show: account.isAdmin,
 		},
@@ -104,6 +107,8 @@ export function DashboardShell({
 							key={n.id}
 							type="button"
 							title={n.label}
+							aria-label={n.label}
+							aria-current={view === n.id ? "page" : undefined}
 							onClick={() => setView(n.id)}
 							className={cn(
 								"h-10 w-10 rounded-xl grid place-items-center text-zinc-400 hover:text-white hover:bg-white/5 transition-colors",
@@ -117,16 +122,16 @@ export function DashboardShell({
 
 			<div className="flex-1 flex flex-col min-w-0">
 				{/* Top bar, including navigation while the sidebar is hidden. */}
-				<header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3 sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
-					<h1 className="ml-1 text-2xl font-bold">Amhra</h1>
+				<header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
+					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && !fixedGuildId && (
-						<div className="ml-auto w-40 sm:w-64">
+						<div className="ml-auto min-w-0 max-w-64 flex-1 sm:w-64 sm:flex-none">
 							<Select
 								value={guildId ?? undefined}
 								onValueChange={setGuildId}
 								disabled={guilds.length === 0}
 							>
-								<SelectTrigger>
+								<SelectTrigger aria-label="Server">
 									<SelectValue
 										placeholder={
 											guilds.length
@@ -147,7 +152,7 @@ export function DashboardShell({
 					)}
 					<nav
 						aria-label="Dashboard navigation"
-						className="flex w-full items-center gap-1 sm:hidden"
+						className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-1 sm:hidden"
 					>
 						{nav
 							.filter((n) => n.show)
@@ -156,21 +161,30 @@ export function DashboardShell({
 									key={n.id}
 									type="button"
 									aria-label={n.label}
+									aria-current={
+										view === n.id ? "page" : undefined
+									}
 									onClick={() => setView(n.id)}
 									className={cn(
-										"grid h-9 flex-1 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/5 hover:text-white active:bg-white/10 active:text-white",
+										"flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-zinc-400 transition-colors hover:bg-white/5 hover:text-white active:bg-white/10 active:text-white",
 										view === n.id &&
 											"bg-white/10 text-white",
 									)}
 								>
 									{n.icon}
+									<span
+										aria-hidden
+										className="max-w-full truncate text-[11px] leading-none"
+									>
+										{n.short ?? n.label}
+									</span>
 								</button>
 							))}
 					</nav>
 				</header>
 
 				{/* Main view */}
-				<main className="flex-1 overflow-auto p-5 min-h-0">
+				<main className="flex-1 overflow-auto overscroll-contain p-3 min-h-0 sm:p-5">
 					{view === "player" &&
 						(guildId ? (
 							<SongDashboard guildId={guildId} />
