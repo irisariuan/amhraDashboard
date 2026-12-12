@@ -61,7 +61,7 @@ function storedText(id: PrivacyOption, report: PrivacyReport) {
 	if (id === "usageHistory") return `${uses} uses kept`
 	if (id === "wakeClips") {
 		return report.clipKeepDays > 0
-			? `${clips} clips kept, each deleted after ${report.clipKeepDays} days`
+			? `${clips} clips kept, each deleted after ${report.clipKeepDays} days; copies taken for training are kept until you turn this off or delete them`
 			: `${clips} clips kept`
 	}
 	return null
