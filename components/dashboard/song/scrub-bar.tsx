@@ -32,9 +32,14 @@ export function ScrubBar({
 	const [previewValue, setPreviewValue] = useState(0)
 	// Last value a key sent, so quick presses add up before the server answers
 	const pending = useRef<number | null>(null)
+	// Forgets a step that never landed (failed or ignored request)
+	const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 	useEffect(() => {
 		pending.current = null
 	}, [now])
+	useEffect(() => () => {
+		if (pendingTimer.current) clearTimeout(pendingTimer.current)
+	}, [])
 
 	function fractionAt(element: HTMLDivElement | null, clientX: number) {
 		if (!element) return null
@@ -72,6 +77,10 @@ export function ScrubBar({
 		if (!(event.key in moves)) return
 		event.preventDefault()
 		pending.current = Math.min(Math.max(moves[event.key], 0), totalValue)
+		if (pendingTimer.current) clearTimeout(pendingTimer.current)
+		pendingTimer.current = setTimeout(() => {
+			pending.current = null
+		}, 1000)
 		onRelease(pending.current)
 	}
 
@@ -101,6 +110,9 @@ export function ScrubBar({
 			aria-disabled={!enabled || undefined}
 			tabIndex={enabled ? 0 : -1}
 			onKeyDown={key}
+			onBlur={() => {
+				pending.current = null
+			}}
 			ref={barRef}
 			onTouchStart={() => enabled && startDrag()}
 			onTouchMove={ev => enabled && dragging && drag(ev.touches[0].clientX)}
