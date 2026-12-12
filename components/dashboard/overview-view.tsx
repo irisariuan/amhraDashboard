@@ -371,6 +371,7 @@ function MaintenanceCard({
 	const inValue = Number(inMinutes)
 	const durValue = Number(minutes)
 	const valid =
+		inMinutes.trim() !== "" && minutes.trim() !== "" &&
 		Number.isInteger(inValue) && inValue >= 0 && inValue <= 10080 &&
 		Number.isInteger(durValue) && durValue >= 1 && durValue <= 240
 
