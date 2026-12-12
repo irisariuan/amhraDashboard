@@ -30,6 +30,11 @@ export function ScrubBar({
 	const [dragging, setDragging] = useState(false)
 	const value = dragging ? dragValue : now / totalValue
 	const [previewValue, setPreviewValue] = useState(0)
+	// Last value a key sent, so quick presses add up before the server answers
+	const pending = useRef<number | null>(null)
+	useEffect(() => {
+		pending.current = null
+	}, [now])
 
 	function fractionAt(element: HTMLDivElement | null, clientX: number) {
 		if (!element) return null
@@ -53,19 +58,21 @@ export function ScrubBar({
 	function key(event: React.KeyboardEvent) {
 		if (!enabled) return
 		const step = totalValue / 20
+		const base = pending.current ?? now
 		const moves: Record<string, number> = {
-			ArrowRight: now + step,
-			ArrowUp: now + step,
-			ArrowLeft: now - step,
-			ArrowDown: now - step,
-			PageUp: now + step * 4,
-			PageDown: now - step * 4,
+			ArrowRight: base + step,
+			ArrowUp: base + step,
+			ArrowLeft: base - step,
+			ArrowDown: base - step,
+			PageUp: base + step * 4,
+			PageDown: base - step * 4,
 			Home: 0,
 			End: totalValue,
 		}
 		if (!(event.key in moves)) return
 		event.preventDefault()
-		onRelease(Math.min(Math.max(moves[event.key], 0), totalValue))
+		pending.current = Math.min(Math.max(moves[event.key], 0), totalValue)
+		onRelease(pending.current)
 	}
 
 	// Picks up from where the bar is, so a press without a move seeks nowhere
