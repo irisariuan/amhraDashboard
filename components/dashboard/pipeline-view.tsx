@@ -197,21 +197,30 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 					Check now
 				</Button>
 				<span className="text-xs text-zinc-500">
-					Looks for a new release and builds it. Applying stays on the Overview.
+					{"Looks for new releases and builds them. The bot's update is applied from the Overview."}
 				</span>
 			</div>
 		</Card>
 	)
 }
 
-function DashboardCard({ repo }: { repo: RepoPipeline | undefined }) {
+function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipeline | undefined }) {
+	const deploy = pipeline.dashboardDeploy
+	const managed = deploy?.managed ?? false
 	const latest = repo?.latest ?? null
-	const state = versionState(behindOf(DASHBOARD_SHA, repo?.releases ?? []), latest, DASHBOARD_SHA)
+	// The supervisor's record when it runs the dashboard; else what this page was built from.
+	const sha = (managed && deploy?.running.sha) || DASHBOARD_SHA
+	const state = deploy?.staging
+		? ({ tone: "neutral", text: "Building a new version" } as const)
+		: versionState(behindOf(sha, repo?.releases ?? []), latest, sha)
 	return (
 		<Card title="Dashboard" action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
 				<Row label="Running">
-					<Sha sha={DASHBOARD_SHA} repo={repo} />
+					<Sha sha={sha} repo={repo} />
+					{managed && deploy?.running.appliedAt && (
+						<span className="text-zinc-500"> · since {formatScheduleDate(Date.parse(deploy.running.appliedAt))}</span>
+					)}
 				</Row>
 				<Row label="Newest build">
 					{latest ? (
@@ -230,11 +239,42 @@ function DashboardCard({ repo }: { repo: RepoPipeline | undefined }) {
 						<span className="text-zinc-500">{repo?.error ? "GitHub unreachable" : "none"}</span>
 					)}
 				</Row>
-				<Row label="Deploys">Manual</Row>
+				{deploy?.staging && (
+					<Row label="Building">
+						<Sha sha={deploy.staging.sha} repo={repo} />
+						<span className="text-zinc-500"> · started {formatAgo(deploy.staging.startedAt)}</span>
+					</Row>
+				)}
+				{managed && (
+					<Row label="Last check">
+						{deploy?.lastCheck ? (
+							<span title={deploy.lastCheck.error}>
+								{formatAgo(deploy.lastCheck.at)}
+								<span className="text-zinc-500"> · {CHECK_TEXT[deploy.lastCheck.outcome] ?? deploy.lastCheck.outcome}</span>
+							</span>
+						) : (
+							<span className="text-zinc-500">not recorded yet</span>
+						)}
+					</Row>
+				)}
+				{managed && deploy?.running.previous && (
+					<Row label="Rollback to">
+						<Sha sha={deploy.running.previous} repo={repo} />
+					</Row>
+				)}
+				<Row label="Updates">{managed ? "Automatic" : "By hand"}</Row>
 			</dl>
+			{deploy?.failed && (
+				<div className="mt-3">
+					<Pill tone="critical">
+						Build {short(deploy.failed.sha)} failed at {deploy.failed.step}
+					</Pill>
+				</div>
+			)}
 			<p className="mt-3 text-xs text-zinc-500">
-				CI publishes a release for every passing commit on main, but nothing installs it on the server yet. Update the
-				dashboard by hand.
+				{managed
+					? "The supervisor builds each new release and swaps it in straight away; the dashboard is down for a few seconds. Check now covers it too."
+					: "The supervisor does not run the dashboard here, so new releases are installed by hand. Set AMHRA_DASHBOARD_DIR on the host to have it updated automatically."}
 			</p>
 		</Card>
 	)
@@ -387,7 +427,8 @@ function describe(event: DeployEvent, repo: RepoPipeline | undefined) {
 }
 
 function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
-	const repo = pipeline.repos.find((r) => r.key === "bot")
+	const botRepo = pipeline.repos.find((r) => r.key === "bot")
+	const dashRepo = pipeline.repos.find((r) => r.key === "dashboard")
 	const history = pipeline.deploy.history
 	return (
 		<Card title="Deploy history" className="md:col-span-2">
@@ -401,14 +442,18 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 				<ol className="divide-y divide-white/5">
 					{history.map((event, i) => {
 						const look = EVENT[event.kind] ?? { tone: "neutral" as Tone, text: event.kind }
+						const dash = event.part === "dashboard"
 						return (
 							<li key={`${event.at}-${i}`} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
-								<span className="w-44 shrink-0">
+								<span className="flex w-60 shrink-0 items-center gap-2">
+									<span className="w-14 shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
+										{dash ? "Dash" : "Bot"}
+									</span>
 									<Pill tone={look.tone}>{look.text}</Pill>
 								</span>
 								<div className="min-w-0 flex-1 basis-48 text-sm">
 									<p className="text-zinc-100">
-										{describe(event, repo)}
+										{describe(event, dash ? dashRepo : botRepo)}
 										{event.tag && <span className="text-zinc-500"> · {event.tag}</span>}
 										{event.step && <span className="text-zinc-500"> · at {event.step}</span>}
 									</p>
@@ -472,10 +517,15 @@ export function PipelineView() {
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<BotCard pipeline={data} onChecked={(p) => mutate(p, { revalidate: false })} />
-				<DashboardCard repo={dashboard} />
+				<DashboardCard pipeline={data} repo={dashboard} />
 				<RunsCard repos={data.repos} />
 				{bot && <ReleasesCard repo={bot} runningSha={data.deploy.running.sha} />}
-				{dashboard && <ReleasesCard repo={dashboard} runningSha={DASHBOARD_SHA} />}
+				{dashboard && (
+					<ReleasesCard
+						repo={dashboard}
+						runningSha={(data.dashboardDeploy?.managed && data.dashboardDeploy.running.sha) || DASHBOARD_SHA}
+					/>
+				)}
 				<HistoryCard pipeline={data} />
 			</div>
 		</div>

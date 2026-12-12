@@ -56,6 +56,8 @@ export type DeployEventKind =
 export interface DeployEvent {
 	at: string
 	kind: DeployEventKind
+	/** Which part it is about: the bot when absent. */
+	part?: "dashboard"
 	sha?: string
 	from?: string
 	tag?: string
@@ -94,6 +96,17 @@ export interface Pipeline {
 		lastCheck: LastCheck | null
 		checkRequested: { at: string; stuck: boolean } | null
 		history: DeployEvent[]
+	}
+	/** The dashboard's own deploy (newer bots only). */
+	dashboardDeploy?: {
+		/** The supervisor runs and updates it (AMHRA_DASHBOARD_DIR). */
+		managed: boolean
+		running: { sha: string | null; appliedAt: string | null; previous: string | null }
+		latest: Release | null
+		behind: number | null
+		staging: { sha: string; startedAt: string } | null
+		failed: { sha: string; failedAt: string; step: string } | null
+		lastCheck: LastCheck | null
 	}
 }
 
