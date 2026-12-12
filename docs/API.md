@@ -113,6 +113,19 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
 - **Administration:** the settings form is generated from `/api/admin/settings/schema`, so new
   bot settings appear without a dashboard release.
 
+## Privacy
+
+The Privacy tab shows what the bot keeps about the signed-in person, keyed by their linked
+Discord account, the same choices as `/privacy` in Discord. Every choice that follows a person
+or keeps their voice is off until they turn it on; turning one off deletes what it kept.
+
+| Bot route | Purpose |
+| --- | --- |
+| `GET /api/privacy` | `{ choices, available, stored, topCommands, clipKeepDays }`; `409` with `{ error: "discord-not-linked" }` when no Discord account is linked |
+| `POST /api/privacy` | Change choices: any of `listenHistory`, `usageHistory`, `wakeClips`, `transcriptLogs`, `voiceMemory` as booleans. Answers the report plus `deleted` counts |
+| `POST /api/privacy/forget` | `{ what: "listenHistory" \| "usageHistory" \| "wakeClips" \| "all" }`: delete data, keep the choices |
+| `GET /api/privacy/export` | Everything kept, as JSON; the tab saves it as a file |
+
 ## Environment
 
 | Variable | Purpose |

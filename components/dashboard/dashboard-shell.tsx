@@ -1,5 +1,6 @@
 "use client";
 import {
+	EyeNoneIcon,
 	GearIcon,
 	LockClosedIcon,
 	ListBulletIcon,
@@ -21,13 +22,21 @@ import { cn } from "@/lib/utils";
 import { AccountView } from "./account-view";
 import { AdministrationView } from "./administration-view";
 import { LogView } from "./log-tab";
+import { PrivacyView } from "./privacy-view";
 import { SettingsView } from "./settings-view";
 import { PlaybackBar } from "./song/playback-bar";
 import { SongDashboard } from "./song/song-dashboard";
 import { TrackEditor } from "./tracks/track-editor";
 import Image from "next/image";
 
-type View = "player" | "tracks" | "settings" | "account" | "logs" | "administration";
+type View =
+	| "player"
+	| "tracks"
+	| "settings"
+	| "privacy"
+	| "account"
+	| "logs"
+	| "administration";
 
 /**
  * The dashboard chrome: a slim icon sidebar, a guild picker, the active view,
@@ -70,6 +79,12 @@ export function DashboardShell({
 			id: "settings",
 			label: "Settings",
 			icon: <GearIcon />,
+			show: !isVisitor,
+		},
+		{
+			id: "privacy",
+			label: "Privacy",
+			icon: <EyeNoneIcon />,
 			show: !isVisitor,
 		},
 		{
@@ -189,6 +204,7 @@ export function DashboardShell({
 						))}
 					{view === "logs" && account.isAdmin && <LogView />}
 					{view === "settings" && !isVisitor && <SettingsView />}
+					{view === "privacy" && !isVisitor && <PrivacyView />}
 					{view === "account" && !isVisitor && (
 						<AccountView account={account} />
 					)}
