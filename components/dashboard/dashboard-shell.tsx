@@ -4,6 +4,7 @@ import {
 	GearIcon,
 	LockClosedIcon,
 	DashboardIcon,
+	CodeIcon,
 	ListBulletIcon,
 	MixIcon,
 	PersonIcon,
@@ -24,6 +25,7 @@ import { AccountView } from "./account-view";
 import { AdministrationView } from "./administration-view";
 import { LogView } from "./log-tab";
 import { OverviewView } from "./overview-view";
+import { PipelineView } from "./pipeline-view";
 import { PrivacyView } from "./privacy-view";
 import { SettingsView } from "./settings-view";
 import { PlaybackBar } from "./song/playback-bar";
@@ -33,6 +35,7 @@ import Image from "next/image";
 
 type View =
 	| "overview"
+	| "pipeline"
 	| "player"
 	| "tracks"
 	| "settings"
@@ -76,6 +79,12 @@ export function DashboardShell({
 			id: "overview",
 			label: "Overview",
 			icon: <DashboardIcon />,
+			show: account.isAdmin,
+		},
+		{
+			id: "pipeline",
+			label: "CI/CD",
+			icon: <CodeIcon />,
 			show: account.isAdmin,
 		},
 		{ id: "player", label: "Player", icon: <RocketIcon />, show: true },
@@ -226,6 +235,7 @@ export function DashboardShell({
 							</div>
 						))}
 					{view === "overview" && account.isAdmin && <OverviewView />}
+					{view === "pipeline" && account.isAdmin && <PipelineView />}
 					{view === "logs" && account.isAdmin && <LogView />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "privacy" && !isVisitor && <PrivacyView />}
