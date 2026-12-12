@@ -73,3 +73,14 @@ export function formatUptime(ms: number): string {
 	if (h > 0) return `${h}h ${m}m`
 	return `${m}m`
 }
+
+/** Timestamp in the past → `just now` / `5m ago` / `3h ago` / `2d ago`. */
+export function formatAgo(time: string | number, now = Date.now()): string {
+	const seconds = Math.max(0, Math.floor((now - new Date(time).getTime()) / 1000))
+	if (seconds < 45) return "just now"
+	const minutes = Math.round(seconds / 60)
+	if (minutes < 60) return `${minutes}m ago`
+	const hours = Math.round(minutes / 60)
+	if (hours < 48) return `${hours}h ago`
+	return `${Math.round(hours / 24)}d ago`
+}

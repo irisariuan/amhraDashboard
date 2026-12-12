@@ -56,16 +56,16 @@ const HOLD_LABEL: Record<HoldReason, string> = {
 	scheduled: "with a scheduled song",
 }
 
-function short(sha: string | null | undefined) {
+export function short(sha: string | null | undefined) {
 	return sha ? sha.slice(0, 7) : "unknown"
 }
 
-function plural(n: number, word: string) {
+export function plural(n: number, word: string) {
 	return `${n} ${word}${n === 1 ? "" : "s"}`
 }
 
 /** A card with a title row; the shared frame of every section here. */
-function Card({
+export function Card({
 	title,
 	action,
 	children,
@@ -105,7 +105,7 @@ function Stat({ label, value, sub }: { label: string; value: React.ReactNode; su
 	)
 }
 
-type Tone = "good" | "warning" | "critical" | "neutral"
+export type Tone = "good" | "warning" | "critical" | "neutral"
 const TONE: Record<Tone, string> = {
 	good: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
 	warning: "border-amber-400/30 bg-amber-400/10 text-amber-200",
@@ -120,7 +120,7 @@ const TONE_ICON: Record<Tone, React.ReactNode> = {
 }
 
 /** A state, always with an icon and a word so colour is never the only signal. */
-function Pill({
+export function Pill({
 	tone,
 	plain,
 	children,
@@ -144,7 +144,7 @@ function Pill({
 }
 
 /** A label and its value, as rows in a definition list. */
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+export function Row({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
 		<div className="flex items-baseline justify-between gap-3 border-b border-white/5 py-2 last:border-0">
 			<dt className="shrink-0 text-sm text-zinc-400">{label}</dt>
