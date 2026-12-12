@@ -26,8 +26,10 @@ export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
 			<Button
 				variant="ghost"
 				size="icon"
-				className="text-zinc-400 opacity-100 hover:text-indigo-300 active:bg-accent active:text-indigo-300 group-active:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+				className="text-zinc-400 hover:text-indigo-300 active:bg-accent active:text-indigo-300 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 				onClick={addToQueue}
+				aria-label="Add to queue"
+				title="Add to queue"
 			>
 				<PlusIcon />
 			</Button>

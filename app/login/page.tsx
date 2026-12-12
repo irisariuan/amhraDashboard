@@ -42,8 +42,8 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	}
 
 	return (
-		<div className="h-full w-full flex items-center justify-center p-4">
-			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-8 flex flex-col gap-5 shadow-2xl">
+		<div className="min-h-full w-full flex items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
 					<div className="flex items-center justify-center mb-3">
 						<Image
@@ -59,21 +59,25 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					</p>
 				</div>
 
-				<label className="flex items-center gap-2 text-sm text-zinc-400">
+				<label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-zinc-400 active:bg-white/5">
 					<input
+						className="h-5 w-5 shrink-0 accent-indigo-500"
 						type="checkbox"
 						checked={agreed}
 						onChange={(e) => setAgreed(e.target.checked)}
 					/>
-					I agree to the{" "}
-					<Link href="/terms" className="text-indigo-400 underline">
-						Terms of Service
-					</Link>
+					<span>
+						I agree to the{" "}
+						<Link href="/terms" className="text-indigo-400 underline">
+							Terms of Service
+						</Link>
+					</span>
 				</label>
 
 				{agreed && (
 					<div className="flex flex-col gap-3">
 						<Button
+							className="h-11"
 							disabled={busy}
 							onClick={() =>
 								withBusy(
@@ -93,12 +97,15 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 
 						<Input
 							placeholder="Display name (optional)"
+							aria-label="Display name (optional)"
+							autoComplete="nickname"
 							value={displayName}
 							onChange={(e) => setDisplayName(e.target.value)}
 							className="bg-white/5 border-white/10"
 						/>
 						<Button
 							variant="secondary"
+							className="h-11"
 							disabled={busy}
 							onClick={() =>
 								withBusy(
@@ -115,7 +122,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 
 						<Button
 							variant="secondary"
-							className="bg-discord hover:bg-discord-dark text-white"
+							className="h-11 bg-discord hover:bg-discord-dark text-white"
 							asChild
 						>
 							{/* A plain link: /discord is a route handler that sets the OAuth state cookie */}
@@ -127,7 +134,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 
 						<Link
 							href="/invite"
-							className="text-center text-xs text-zinc-500 underline"
+							className="py-2 text-center text-xs text-zinc-500 underline"
 						>
 							Not a user? Add Amhra to your server
 						</Link>

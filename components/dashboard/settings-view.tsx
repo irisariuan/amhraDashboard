@@ -38,8 +38,8 @@ export function SettingsView() {
 	}
 
 	return (
-		<div className="max-w-lg">
-			<h2 className="text-2xl font-bold mb-6">Settings</h2>
+		<div className="mx-auto w-full max-w-lg sm:mx-0">
+			<h2 className="text-2xl font-bold mb-4 sm:mb-6">Settings</h2>
 			<div className="flex flex-col divide-y divide-white/5">
 				<Toggle
 					label="Radio mode"
@@ -59,8 +59,8 @@ export function SettingsView() {
 					checked={data.loop}
 					onChange={v => update({ loop: v })}
 				/>
-				<div className="flex items-center justify-between py-4">
-					<div>
+				<div className="flex items-center justify-between gap-4 py-4">
+					<div className="min-w-0">
 						<p className="font-medium">Language</p>
 						<p className="text-sm text-zinc-500">Bot response language</p>
 					</div>
@@ -68,7 +68,7 @@ export function SettingsView() {
 						value={data.language}
 						onValueChange={v => update({ language: v as AccountSettings["language"] })}
 					>
-						<SelectTrigger className="w-40">
+						<SelectTrigger className="w-36 shrink-0 sm:w-40" aria-label="Bot response language">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>

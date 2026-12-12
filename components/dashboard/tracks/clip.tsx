@@ -128,7 +128,7 @@ export function Clip({
 					onClick={onRemove}
 					aria-label={`Remove ${title}`}
 					title="Remove"
-					className="absolute top-1 right-1 rounded bg-black/50 p-0.5 opacity-100 hover:text-red-300 sm:opacity-0 sm:group-hover/clip:opacity-100"
+					className="absolute top-1 right-1 rounded bg-black/50 p-1 hover:text-red-300 can-hover:p-0.5 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:focus-visible:opacity-100"
 				>
 					<Cross2Icon />
 				</button>
