@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { botFetch } from "@/lib/server/bot"
+import { BOT_UNREACHABLE, botFetch } from "@/lib/server/bot"
 import { OAUTH_STATE_COOKIE, authHeaderFromCookies, setSessionCookie } from "@/lib/server/session"
 
 export const dynamic = "force-dynamic"
@@ -23,6 +23,9 @@ export async function GET(req: NextRequest) {
 		auth: await authHeaderFromCookies(),
 		body: JSON.stringify({ code }),
 	})
+	if (res.status === BOT_UNREACHABLE) {
+		return NextResponse.redirect(new URL("/login?error=bot-offline", process.env.NEXT_PUBLIC_URL))
+	}
 	if (!res.ok) return NextResponse.redirect(home)
 
 	const { token } = await res.json()
