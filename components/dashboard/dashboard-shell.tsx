@@ -90,7 +90,7 @@ export function DashboardShell({
 	];
 
 	return (
-		<div className="flex h-full w-full bg-zinc-950 text-zinc-100">
+		<div className="flex h-full w-full bg-zinc-950 text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 			{/* Sidebar */}
 			<nav className="hidden sm:flex flex-col items-center gap-1 w-16 border-r border-white/10 py-4">
 				<Image

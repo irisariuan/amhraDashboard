@@ -42,7 +42,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	}
 
 	return (
-		<div className="min-h-full w-full flex items-center justify-center p-4">
+		<div className="min-h-full w-full flex items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
 			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
 					<div className="flex items-center justify-center mb-3">
