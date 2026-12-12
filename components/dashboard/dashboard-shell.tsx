@@ -124,7 +124,7 @@ export function DashboardShell({
 			<div className="relative hidden w-16 shrink-0 sm:block">
 				<nav
 					aria-label="Dashboard navigation"
-					className="group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-hidden border-r border-white/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-black/60 has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-black/60 motion-reduce:transition-none"
+					className="group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-white/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-black/60 has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-black/60 motion-reduce:transition-none"
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
 						<Image
