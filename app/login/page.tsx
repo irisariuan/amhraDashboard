@@ -22,6 +22,12 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	const [displayName, setDisplayName] = useState("");
 	const [busy, setBusy] = useState(false);
 
+	// Sent back here by /api/register when the bot couldn't be reached
+	useEffect(() => {
+		if (searchParams?.error === "bot-offline")
+			toast("The Amhra bot is offline right now. Try again in a minute.");
+	}, [searchParams?.error]);
+
 	// If already signed in, skip straight to the dashboard.
 	useEffect(() => {
 		getCurrentAccount().then((a) => {
