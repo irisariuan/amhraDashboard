@@ -42,7 +42,8 @@ type View =
 	| "administration";
 
 /**
- * The dashboard chrome: a slim icon sidebar, a guild picker, the active view,
+ * The dashboard chrome: a slim icon sidebar that widens to show labels on
+ * hover or focus, a guild picker, the active view,
  * and — in the player view — a persistent bottom playback bar.
  */
 export function DashboardShell({
@@ -115,35 +116,55 @@ export function DashboardShell({
 
 	return (
 		<div className="flex h-full w-full bg-zinc-950 text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-			{/* Sidebar */}
-			<nav className="hidden sm:flex flex-col items-center gap-1 w-16 border-r border-white/10 py-4">
-				<Image
-					src="/bot-icon"
-					unoptimized
-					alt="Amhra Icon"
-					width={36}
-					height={36}
-					className="mb-4 rounded-xl"
-				/>
-				{nav
-					.filter((n) => n.show)
-					.map((n) => (
-						<button
-							key={n.id}
-							type="button"
-							title={n.label}
-							aria-label={n.label}
-							aria-current={view === n.id ? "page" : undefined}
-							onClick={() => setView(n.id)}
-							className={cn(
-								"h-10 w-10 rounded-xl grid place-items-center text-zinc-400 hover:text-white hover:bg-white/5 transition-colors",
-								view === n.id && "bg-white/10 text-white",
-							)}
+			{/*
+			 * Sidebar. The outer box keeps a fixed icon-wide slot in the layout;
+			 * the inner panel widens over the content on hover or keyboard focus
+			 * to show labels, so nothing beside it moves.
+			 */}
+			<div className="relative hidden w-16 shrink-0 sm:block">
+				<nav
+					aria-label="Dashboard navigation"
+					className="group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-white/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-black/60 has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-black/60 motion-reduce:transition-none"
+				>
+					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
+						<Image
+							src="/bot-icon"
+							unoptimized
+							alt="Amhra Icon"
+							width={36}
+							height={36}
+							className="shrink-0 rounded-xl"
+						/>
+						<span
+							aria-hidden
+							className="text-lg font-bold opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100"
 						>
-							{n.icon}
-						</button>
-					))}
-			</nav>
+							Amhra
+						</span>
+					</div>
+					{nav
+						.filter((n) => n.show)
+						.map((n) => (
+							<button
+								key={n.id}
+								type="button"
+								aria-current={view === n.id ? "page" : undefined}
+								onClick={() => setView(n.id)}
+								className={cn(
+									"flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40",
+									view === n.id && "bg-white/10 text-white",
+								)}
+							>
+								<span className="grid h-10 w-10 shrink-0 place-items-center">
+									{n.icon}
+								</span>
+								<span className="opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100">
+									{n.label}
+								</span>
+							</button>
+						))}
+				</nav>
+			</div>
 
 			<div className="flex-1 flex flex-col min-w-0">
 				{/* Top bar, including navigation while the sidebar is hidden. */}

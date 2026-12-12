@@ -123,8 +123,9 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
 ## Privacy
 
 The Privacy tab shows what the bot keeps about the signed-in person, keyed by their linked
-Discord account, the same choices as `/privacy` in Discord. Every choice that follows a person
-or keeps their voice is off until they turn it on; turning one off deletes what it kept.
+Discord account, the same choices as `/privacy` in Discord. Listen history, usage history and
+voice clips are on until the person turns them off, voice transcripts in the log are off until
+they turn them on; turning one off deletes what it kept.
 
 | Bot route | Purpose |
 | --- | --- |

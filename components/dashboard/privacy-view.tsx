@@ -130,7 +130,7 @@ export function PrivacyView() {
 		<div className="max-w-lg">
 			<h2 className="text-2xl font-bold mb-2">Privacy</h2>
 			<p className="text-sm text-zinc-500 mb-4">
-				Anything that follows you around or keeps your voice is off until you turn it on.
+				Listen history, usage history and voice clips are on unless you turn them off.
 				Turning something off also deletes what it kept.
 			</p>
 			<div className="flex flex-col divide-y divide-white/5">

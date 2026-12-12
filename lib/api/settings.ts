@@ -75,6 +75,11 @@ export interface SettingProperty {
 	maximum?: number
 	exclusiveMinimum?: number
 	exclusiveMaximum?: number
+	/**
+	 * What the bot uses while the setting is unset (absent from setting.json).
+	 * Only given where the bot knows it.
+	 */
+	default?: unknown
 }
 
 export interface SettingSchema {
@@ -94,14 +99,19 @@ export async function getAdminSettingsSchema(): Promise<SettingSchema | null> {
 	return res.json()
 }
 
+/**
+ * Saves the form. `unset` lists settings to return to their defaults: the bot
+ * merges what it is sent, so leaving a key out would keep its old value.
+ */
 export async function saveAdminSettings(
 	settings: GlobalSettings,
-): Promise<boolean> {
+	unset: string[] = [],
+): Promise<GlobalSettings | null> {
 	const res = await apiFetch("/api/admin/settings", {
 		method: "POST",
-		body: settings,
+		body: unset.length ? { ...settings, $unset: unset } : settings,
 	})
-	return res.ok
+	return res.ok ? res.json() : null
 }
 
 export interface AdminAction {
