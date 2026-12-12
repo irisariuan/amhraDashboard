@@ -28,7 +28,7 @@ export default function RootLayout({
 	return (
 		<html lang="en" suppressHydrationWarning className="dark">
 			<body
-				className={`${inter.className} bg-zinc-950 text-zinc-100 h-dvh w-full p-0 m-0`}
+				className={`${inter.className} bg-zinc-950 text-zinc-100 h-screen supports-[height:100dvh]:h-dvh w-full p-0 m-0`}
 			>
 				<ThemeProvider
 					attribute="class"
