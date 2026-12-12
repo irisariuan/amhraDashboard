@@ -75,6 +75,7 @@ export function PrivacyView() {
 	const { data, isLoading, mutate } = useSWR("/api/privacy", getPrivacy)
 	const [confirming, setConfirming] = useState<ForgetTarget | null>(null)
 	const [busy, setBusy] = useState(false)
+	const [saving, setSaving] = useState(false)
 
 	if (isLoading) return <Skeleton className="w-full h-60" />
 	if (data === "unlinked") {
@@ -95,7 +96,8 @@ export function PrivacyView() {
 
 	async function toggle(id: PrivacyOption, value: boolean) {
 		mutate({ ...report, choices: { ...report.choices, [id]: value } }, { revalidate: false })
-		const next = await savePrivacy({ [id]: value })
+		setSaving(true)
+		const next = await savePrivacy({ [id]: value }).finally(() => setSaving(false))
 		if (!next) {
 			toast("Failed to save")
 			mutate()
@@ -141,6 +143,7 @@ export function PrivacyView() {
 							label={label}
 							description={`${description}${unused}${stored ? ` · ${stored}` : ""}`}
 							checked={report.choices[id]}
+							disabled={saving}
 							onChange={(value) => toggle(id, value)}
 						/>
 					)
