@@ -635,7 +635,12 @@ export function AdministrationView() {
 		const saved = await saveAdminSettings(values, unset)
 		setIsSaving(false)
 		if (saved) {
-			toast("Global settings saved and reloaded")
+			const kept = unset.filter(key => !isUnset(saved[key]))
+			toast(
+				kept.length
+					? `Saved, but this bot version cannot reset ${kept.join(", ")} to default; update the bot`
+					: "Global settings saved and reloaded",
+			)
 			mutate()
 		} else {
 			toast("Failed to save global settings")

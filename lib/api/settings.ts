@@ -106,12 +106,12 @@ export async function getAdminSettingsSchema(): Promise<SettingSchema | null> {
 export async function saveAdminSettings(
 	settings: GlobalSettings,
 	unset: string[] = [],
-): Promise<boolean> {
+): Promise<GlobalSettings | null> {
 	const res = await apiFetch("/api/admin/settings", {
 		method: "POST",
 		body: unset.length ? { ...settings, $unset: unset } : settings,
 	})
-	return res.ok
+	return res.ok ? res.json() : null
 }
 
 export interface AdminAction {
