@@ -29,8 +29,8 @@ export function NowPlaying({
 
 	if (!data.song) {
 		return (
-			<div className="flex flex-col items-center justify-center gap-4 text-center py-16 max-w-full">
-				<div className="w-48 h-48 rounded-2xl bg-white/5 grid place-items-center text-zinc-600">
+			<div className="flex max-w-full flex-col items-center justify-center gap-4 py-6 text-center lg:py-16">
+				<div className="grid h-28 w-28 place-items-center rounded-2xl bg-white/5 text-zinc-600 lg:h-48 lg:w-48">
 					<MusicGlyph />
 				</div>
 				<p className="text-zinc-500 italic">
@@ -40,42 +40,50 @@ export function NowPlaying({
 		);
 	}
 
+	const coverSize =
+		"h-24 w-24 rounded-xl sm:h-32 sm:w-32 lg:h-64 lg:w-64 lg:rounded-2xl";
+
 	return (
-		<div className="flex flex-col items-center text-center gap-5 max-w-full">
-			<div className="relative">
+		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
+		<div className="flex w-full max-w-full items-center gap-4 text-left lg:w-auto lg:flex-col lg:gap-5 lg:text-center">
+			<div className="relative shrink-0">
 				{art ? (
 					<Image
 						src={art}
-						alt="Song Cover"
-						width={224}
-						height={224}
-						className="w-56 h-56 lg:w-64 lg:h-64 rounded-2xl object-cover shadow-2xl shadow-black/50 ring-1 ring-white/10"
+						alt={`Cover of ${data.song.title ?? "the current song"}`}
+						width={256}
+						height={256}
+						className={`${coverSize} object-cover shadow-2xl shadow-black/50 ring-1 ring-white/10`}
 					/>
 				) : (
-					<div className="w-56 h-56 lg:w-64 lg:h-64 rounded-2xl bg-white/5 grid place-items-center text-zinc-600">
+					<div
+						className={`${coverSize} grid place-items-center bg-white/5 text-zinc-600`}
+					>
 						<MusicGlyph />
 					</div>
 				)}
 			</div>
-			<div className="max-w-full lg:max-w-md">
-				<h2 className="text-2xl font-bold leading-tight truncate">
-					{data.song.title ?? "Unknown title"}
-				</h2>
-				<a
-					href={data.song.channel}
-					target="_blank"
-					rel="noreferrer"
-					className="text-zinc-400 hover:text-zinc-200 text-sm"
-				>
-					{details?.channel?.name ?? " "}
-				</a>
+			<div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
+				<div className="w-full min-w-0">
+					<h2 className="line-clamp-2 text-lg font-bold leading-tight sm:text-2xl lg:line-clamp-1">
+						{data.song.title ?? "Unknown title"}
+					</h2>
+					<a
+						href={data.song.channel}
+						target="_blank"
+						rel="noreferrer"
+						className="text-sm text-zinc-400 hover:text-zinc-200"
+					>
+						{details?.channel?.name ?? "\u00a0"}
+					</a>
+				</div>
+				{data.skipToTimestamp && (
+					<Button variant="secondary" size="sm" onClick={skipSegment}>
+						Skip non-music
+						<DoubleArrowRightIcon className="ml-1" />
+					</Button>
+				)}
 			</div>
-			{data.skipToTimestamp && (
-				<Button variant="secondary" size="sm" onClick={skipSegment}>
-					Skip non-music
-					<DoubleArrowRightIcon className="ml-1" />
-				</Button>
-			)}
 		</div>
 	);
 }

@@ -16,21 +16,23 @@ export function Toggle({
 	disabled?: boolean
 }) {
 	return (
-		<div className="flex items-center justify-between py-4">
-			<div>
-				<p className="font-medium">{label}</p>
+		<label className="flex cursor-pointer items-center justify-between gap-4 py-4">
+			<span className="min-w-0">
+				<span className="block font-medium">{label}</span>
 				{description && (
-					<p className="text-sm text-zinc-500">{description}</p>
+					<span className="block text-sm text-zinc-500">{description}</span>
 				)}
-			</div>
+			</span>
 			<button
 				type="button"
 				role="switch"
 				aria-checked={checked}
+				aria-label={label}
 				disabled={disabled}
 				onClick={() => onChange(!checked)}
 				className={cn(
-					"relative h-6 w-11 rounded-full transition-colors disabled:opacity-50",
+					// The whole row is the tap target; the switch keeps its own focus ring
+					"relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
 					checked ? "bg-indigo-500" : "bg-white/15",
 				)}
 			>
@@ -41,6 +43,6 @@ export function Toggle({
 					)}
 				/>
 			</button>
-		</div>
+		</label>
 	)
 }

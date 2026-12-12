@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
@@ -11,6 +11,15 @@ export const metadata: Metadata = {
 	description: "Customize your Amhra!",
 }
 
+// Fills the whole phone screen, notch included; the playback bar pads itself
+// clear of the home indicator with env(safe-area-inset-bottom)
+export const viewport: Viewport = {
+	width: "device-width",
+	initialScale: 1,
+	viewportFit: "cover",
+	themeColor: "#09090b",
+}
+
 export default function RootLayout({
 	children,
 }: Readonly<{
@@ -19,7 +28,7 @@ export default function RootLayout({
 	return (
 		<html lang="en" suppressHydrationWarning className="dark">
 			<body
-				className={`${inter.className} bg-zinc-950 text-zinc-100 h-screen w-screen p-0 m-0`}
+				className={`${inter.className} bg-zinc-950 text-zinc-100 h-screen supports-[height:100dvh]:h-dvh w-full p-0 m-0`}
 			>
 				<ThemeProvider
 					attribute="class"

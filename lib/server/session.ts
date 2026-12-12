@@ -5,6 +5,8 @@ import { cookies } from "next/headers"
 // browser's JavaScript never sees them.
 export const SESSION_COOKIE = "amhra_session"
 export const ANON_COOKIE = "amhra_anon"
+/** Ties a Discord OAuth callback to the browser that started it */
+export const OAUTH_STATE_COOKIE = "amhra_oauth_state"
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 

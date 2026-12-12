@@ -11,6 +11,8 @@ interface BotRequestInit {
 	body?: BodyInit | null
 	auth?: string | null
 	contentType?: string | null
+	/** The browser's ETag for this resource, so an unchanged answer is a bodiless 304 */
+	ifNoneMatch?: string | null
 }
 
 /** Forwards a request to the bot, attaching an Authorization header if given. */
@@ -18,6 +20,7 @@ export function botFetch(path: string, init: BotRequestInit = {}) {
 	const headers: Record<string, string> = {}
 	if (init.auth) headers.Authorization = init.auth
 	if (init.contentType) headers["Content-Type"] = init.contentType
+	if (init.ifNoneMatch) headers["If-None-Match"] = init.ifNoneMatch
 	return fetch(botUrl(path), {
 		method: init.method ?? "GET",
 		headers,

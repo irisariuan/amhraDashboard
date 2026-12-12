@@ -67,13 +67,14 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
 	return (
-		<div className="border-t border-white/10 bg-zinc-950/80 backdrop-blur px-4 py-3">
-			<div className="mx-auto max-w-5xl flex flex-col gap-2">
+		<div className="border-t border-white/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3">
+			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
 				{/* seek */}
 				<div className="flex items-center gap-3 text-xs tabular-nums text-zinc-400">
 					<span className="w-10 text-right">{formatClock(Math.max(time, 0))}</span>
 					<div className="flex-1">
 						<ScrubBar
+							label="Seek"
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
 							enabled={data.canSeek && !!data.song}
@@ -83,25 +84,49 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 					</div>
 					<span className="w-10">{formatClock(duration)}</span>
 				</div>
-				{/* transport + volume */}
-				<div className="flex items-center gap-2">
-					<div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+				{/* On a phone: transport on one row, volume and disconnect on the next */}
+				<div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+					<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-1 sm:flex-wrap sm:justify-start">
 						{data.song &&
 							(data.paused ? (
-								<Button size="icon" onClick={() => run(SongEditType.Resume)}>
+								<Button
+									size="icon"
+									className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
+									onClick={() => run(SongEditType.Resume)}
+									aria-label="Resume"
+									title="Resume"
+								>
 									<PlayIcon />
 								</Button>
 							) : (
-								<Button size="icon" onClick={() => run(SongEditType.Pause)}>
+								<Button
+									size="icon"
+									className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
+									onClick={() => run(SongEditType.Pause)}
+									aria-label="Pause"
+									title="Pause"
+								>
 									<PauseIcon />
 								</Button>
 							))}
 						{data.song && (
-							<Button variant="ghost" size="icon" onClick={() => run(SongEditType.Skip)}>
+							<Button
+								variant="ghost"
+								size="icon"
+								onClick={() => run(SongEditType.Skip)}
+								aria-label="Skip"
+								title="Skip"
+							>
 								<TrackNextIcon />
 							</Button>
 						)}
-						<Button variant="ghost" size="icon" onClick={() => run(SongEditType.Stop)}>
+						<Button
+							variant="ghost"
+							size="icon"
+							onClick={() => run(SongEditType.Stop)}
+							aria-label="Stop"
+							title="Stop"
+						>
 							<StopIcon />
 						</Button>
 						<Button
@@ -109,6 +134,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							size="icon"
 							className={cn(data.loop && "text-indigo-400")}
 							onClick={() => toggle(SongEditType.Loop, { loop: !data.loop })}
+							aria-label="Loop"
+							aria-pressed={data.loop}
 							title="Loop"
 						>
 							<LoopIcon />
@@ -120,25 +147,31 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							onClick={() =>
 								toggle(SongEditType.AutoSuggest, { autoSuggest: !data.autoSuggest })
 							}
-							title="Radio (autoplay suggestions)"
+							aria-label="Radio"
+							aria-pressed={data.autoSuggest}
+							title="Radio: keep playing songs picked from your listening"
 						>
 							<ShuffleIcon />
 						</Button>
 						<FadeControls data={data} guildId={guildId} />
 						<SpeedControls data={data} guildId={guildId} />
 					</div>
-					<div className="flex items-center gap-2 w-40">
+					<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-40 sm:flex-none">
 						<Button
 							variant="ghost"
 							size="icon"
+							className="shrink-0"
 							onClick={() =>
 								run(data.isMuting ? SongEditType.Unmute : SongEditType.Mute)
 							}
+							aria-label={data.isMuting ? "Unmute" : "Mute"}
+							title={data.isMuting ? "Unmute" : "Mute"}
 						>
 							{data.isMuting ? <SpeakerOffIcon /> : <SpeakerLoudIcon />}
 						</Button>
 						<div className="flex-1">
 							<ScrubBar
+								label="Volume"
 								now={data.volume}
 								totalValue={volumeRange}
 								enabled
@@ -150,8 +183,9 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="text-zinc-400 hover:text-red-400"
+						className="shrink-0 text-zinc-400 hover:text-red-400"
 						onClick={() => run(SongEditType.Quit)}
+						aria-label="Disconnect bot"
 						title="Disconnect bot"
 					>
 						<ExitIcon />

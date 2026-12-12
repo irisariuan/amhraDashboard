@@ -21,13 +21,14 @@ export function Panels({
 	const schedules = data.schedules ?? [];
 
 	return (
-		<div className="flex h-full min-w-0 flex-col gap-3">
+		<div className="flex min-w-0 flex-col gap-3 lg:h-full">
 			<AddSongForm guildId={guildId} />
 			<Tabs
 				defaultValue="queue"
-				className="flex min-h-0 w-full min-w-0 flex-1 flex-col"
+				className="flex w-full min-w-0 flex-col lg:min-h-0 lg:flex-1"
 			>
-				<TabsList className="self-start">
+				{/* Five tabs are wider than a phone: the row scrolls sideways there */}
+				<TabsList className="max-w-full justify-start self-start max-lg:overflow-x-auto max-lg:[scrollbar-width:none]">
 					<TabsTrigger value="queue">
 						Queue
 						{data.queue?.length ? ` (${data.queue.length})` : ""}
@@ -40,7 +41,7 @@ export function Panels({
 					<TabsTrigger value="suggestions">Suggestions</TabsTrigger>
 					<TabsTrigger value="history">History</TabsTrigger>
 				</TabsList>
-				<ScrollArea className="mt-2 min-h-0 w-full min-w-0 flex-1 pr-2">
+				<ScrollArea className="mt-2 w-full min-w-0 lg:min-h-0 lg:flex-1 lg:pr-2">
 					<TabsContent
 						value="queue"
 						className="mt-0 w-full min-w-0"

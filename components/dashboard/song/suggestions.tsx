@@ -9,7 +9,11 @@ import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { formatDuration } from "@/lib/format"
 
-/** Related-track suggestions the user can enqueue with one click. */
+/**
+ * Songs picked from what this server and its listeners play, plus new
+ * releases from liked artists: the same picks radio mode plays from. Each can
+ * be queued with one click.
+ */
 export function Suggestions({ guildId }: { guildId: string }) {
 	const { data, isLoading } = useSuggestions(guildId)
 
@@ -32,7 +36,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 	if (data.length === 0) {
 		return (
 			<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-				No suggestions yet — play something first.
+				No suggestions yet. Play a few songs and they will show up here.
 			</p>
 		)
 	}
@@ -57,12 +61,19 @@ export function Suggestions({ guildId }: { guildId: string }) {
 							{s.channel ? `${s.channel} · ` : ""}
 							{formatDuration(s.durationInSec)}
 						</span>
+						{s.reason && (
+							<span className="block truncate text-xs text-indigo-300/70">
+								{s.reason}
+							</span>
+						)}
 					</div>
 					<Button
 						variant="ghost"
 						size="icon"
-						className="text-zinc-400 opacity-100 hover:text-indigo-300 active:bg-accent active:text-indigo-300 group-active:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+						className="text-zinc-400 hover:text-indigo-300 active:bg-accent active:text-indigo-300 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 						onClick={() => add(s.url, s.title)}
+						aria-label={`Add ${s.title} to queue`}
+						title="Add to queue"
 					>
 						<PlusIcon />
 					</Button>

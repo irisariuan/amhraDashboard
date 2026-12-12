@@ -43,6 +43,7 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 					size="icon"
 					className={cn(data.canCrossfade && data.crossfadeMs > 0 && "text-indigo-400")}
 					title="Crossfade"
+					aria-label="Crossfade"
 				>
 					<MixerHorizontalIcon />
 				</Button>
@@ -63,6 +64,7 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 							<span className="tabular-nums text-zinc-400">{seconds(data.crossfadeMs)}</span>
 						</span>
 						<ScrubBar
+							label="Crossfade between tracks"
 							now={data.crossfadeMs}
 							totalValue={MAX_CROSSFADE_MS}
 							enabled={data.canCrossfade}
@@ -76,6 +78,7 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 							<span className="tabular-nums text-zinc-400">{seconds(data.skipFadeMs)}</span>
 						</span>
 						<ScrubBar
+							label="Fade when skipping"
 							now={data.skipFadeMs}
 							totalValue={MAX_SKIP_FADE_MS}
 							enabled={data.canCrossfade}

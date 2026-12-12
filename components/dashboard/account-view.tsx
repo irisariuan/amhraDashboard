@@ -33,15 +33,15 @@ export function AccountView({ account }: { account: Account }) {
 	}
 
 	return (
-		<div className="max-w-lg">
-			<h2 className="text-2xl font-bold mb-6">Account</h2>
+		<div className="mx-auto w-full max-w-lg sm:mx-0">
+			<h2 className="text-2xl font-bold mb-4 sm:mb-6">Account</h2>
 			<div className="rounded-xl border border-white/10 p-5 flex flex-col gap-4">
 				<div className="flex items-center gap-3">
-					<div className="h-12 w-12 rounded-full bg-indigo-500/20 grid place-items-center text-indigo-300 font-bold">
+					<div aria-hidden className="h-12 w-12 shrink-0 rounded-full bg-indigo-500/20 grid place-items-center text-indigo-300 font-bold">
 						{(account.displayName ?? "A").slice(0, 1).toUpperCase()}
 					</div>
-					<div>
-						<p className="font-semibold">
+					<div className="min-w-0">
+						<p className="truncate font-semibold">
 							{account.displayName ?? "Web account"}
 						</p>
 						<div className="flex gap-2 mt-1">
@@ -65,7 +65,7 @@ export function AccountView({ account }: { account: Account }) {
 						className="bg-discord hover:bg-discord-dark text-white"
 						asChild
 					>
-						<a href={DISCORD_LINK}>
+						<a href="/discord">
 							<FaDiscord className="mr-2" /> Link Discord
 						</a>
 					</Button>
