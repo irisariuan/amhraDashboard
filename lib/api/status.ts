@@ -89,6 +89,8 @@ export interface BotStatus {
 			kind: "once" | "repeating"
 			reason: string | null
 			willSkip: boolean
+			/** The window has begun (newer bots only). */
+			underway?: boolean
 		} | null
 		repeating: RepeatingWindow | null
 		oneOff: { start: string; minutes: number; reason?: string } | null

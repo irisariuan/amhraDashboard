@@ -409,6 +409,7 @@ function MaintenanceCard({
 	if (maintenance.offlineUntil) pill = { tone: "warning", text: "In progress" }
 	else if (!next) pill = { tone: "neutral", text: "None planned" }
 	else if (next.willSkip) pill = { tone: "neutral", text: "Will be skipped" }
+	else if (next.underway || Date.parse(next.start) <= now) pill = { tone: "warning", text: "Starting now" }
 	else pill = { tone: "neutral", text: formatCountdown(Date.parse(next.start) - now) }
 
 	return (
