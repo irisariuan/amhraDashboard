@@ -14,12 +14,25 @@ async function proxy(req: NextRequest, path: string[]) {
 		auth,
 		contentType: isWrite ? "application/json" : null,
 		body: isWrite ? await req.text() : undefined,
+		// Polled answers (player, logs, servers, suggestions) are often the
+		// same as last time, above all while paused or idle. The bot tags each
+		// answer, and a browser already holding the tagged answer is told so
+		// in a few bytes instead of being sent it again.
+		ifNoneMatch: isWrite ? null : req.headers.get("if-none-match"),
 	})
+	const etag = res.headers.get("etag")
+	// Always asked anew, never served from the browser's cache unchecked
+	const caching: Record<string, string> = etag
+		? { etag, "cache-control": "private, no-cache" }
+		: {}
+	if (res.status === 304) {
+		return new NextResponse(null, { status: 304, headers: caching })
+	}
 	const contentType = res.headers.get("content-type") ?? "application/json"
 	const text = await res.text()
 	return new NextResponse(text || null, {
 		status: res.status,
-		headers: { "content-type": contentType },
+		headers: { "content-type": contentType, ...caching },
 	})
 }
 
