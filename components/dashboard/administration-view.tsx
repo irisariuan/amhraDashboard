@@ -387,8 +387,10 @@ function SettingField({
 	const placeholder = state.showsDefault ? describeDefault(property.default) : undefined
 
 	if (isBoolean(property)) {
-		// Unset, the box shows the default in gray. A click flips it like any
-		// checkbox, and the result becomes a choice of its own.
+		// Unset, the box shows the default in gray. The first click confirms
+		// that value, so it becomes a choice of its own; later clicks flip it.
+		// Intended, as ariuan asked: "click once to confirm, twice to set to
+		// false". Not a bug, so a review should not make it flip at once.
 		const checked = unset ? Boolean(property.default) : Boolean(value)
 		return (
 			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
@@ -400,7 +402,12 @@ function SettingField({
 					}`}
 					checked={checked}
 					aria-describedby={hint ? `${settingKey}-hint` : undefined}
-					onChange={event => onChange(settingKey, event.target.checked)}
+					onChange={event =>
+						onChange(
+							settingKey,
+							state.showsDefault ? Boolean(property.default) : event.target.checked,
+						)
+					}
 				/>
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-start justify-between gap-x-2">
@@ -672,8 +679,8 @@ export function AdministrationView() {
 					</p>
 					<p className="mt-2 max-w-2xl text-sm text-zinc-500">
 						<DefaultTick legend /> marks a setting nobody has set, so the bot
-						uses its default. Clicking a gray box flips it like any other
-						checkbox.
+						uses its default. Click a gray box once to keep that value as your
+						own choice.
 					</p>
 				</div>
 				<div className="flex gap-2">
