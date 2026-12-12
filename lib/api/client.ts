@@ -1,5 +1,5 @@
 interface ApiOptions {
-	method?: "GET" | "POST"
+	method?: "GET" | "POST" | "DELETE"
 	body?: unknown
 	cache?: RequestCache
 	/** Aborts the request, for searches superseded by newer keystrokes */

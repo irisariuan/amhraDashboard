@@ -110,6 +110,13 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
   `422` when the bot has as many queues as it can or a queue past the first is full (100 songs),
   and `404` for a queue, song or video that is gone. Stopping the player or the bot leaving voice
   clears every queue past the first.
+- **Overview (admin):** `GET /api/admin/status` returns the bot's version, uptime, memory, Discord
+  latency, every server with its voice channel, listeners, now playing and queue, what a staged
+  update waits on, the next maintenance window, cache use, and errors in the last 24 hours. The
+  page polls it every 10 seconds. `POST /api/admin/maintenance` (`{ inMinutes, minutes?, reason? }`)
+  schedules a one-off window like `/maintenance`, and `DELETE` cancels it. `/api/action` also takes
+  `applyUpdate` and `restart`, like `/restart`. The ones that make the bot exit answer `409` when it
+  is not running under its supervisor.
 - **Administration:** the settings form is generated from `/api/admin/settings/schema`, so new
   bot settings appear without a dashboard release.
 
