@@ -7,6 +7,9 @@ const nextConfig = {
 	images: {
 		remotePatterns: [new URL("https://i.ytimg.com/**")],
 	},
+	experimental: {
+		agentUpgrade: "security",
+	},
 };
 
 export default nextConfig;
