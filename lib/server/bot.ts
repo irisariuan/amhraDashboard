@@ -13,6 +13,8 @@ interface BotRequestInit {
 	contentType?: string | null
 	/** The browser's ETag for this resource, so an unchanged answer is a bodiless 304 */
 	ifNoneMatch?: string | null
+	/** Gives up on the request, e.g. AbortSignal.timeout(ms) */
+	signal?: AbortSignal
 }
 
 /** Forwards a request to the bot, attaching an Authorization header if given. */
@@ -26,5 +28,6 @@ export function botFetch(path: string, init: BotRequestInit = {}) {
 		headers,
 		body: init.body,
 		cache: "no-store",
+		signal: init.signal,
 	})
 }

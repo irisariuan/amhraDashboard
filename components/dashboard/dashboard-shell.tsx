@@ -128,7 +128,8 @@ export function DashboardShell({
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
 						<Image
-							src="/icon.png"
+							src="/bot-icon"
+							unoptimized
 							alt="Amhra Icon"
 							width={36}
 							height={36}

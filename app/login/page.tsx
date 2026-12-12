@@ -47,10 +47,12 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 				<div className="text-center">
 					<div className="flex items-center justify-center mb-3">
 						<Image
-							src="/icon.png"
+							src="/bot-icon"
+							unoptimized
 							height={48}
 							width={48}
 							alt="Amhra Icon"
+							className="rounded-xl"
 						/>
 					</div>
 					<h1 className="text-2xl font-extrabold">Amhra</h1>
