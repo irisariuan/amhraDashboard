@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import useSWR from "swr"
+import { Check } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -166,6 +167,56 @@ function labelFor(key: string) {
 	return LABELS[key] ?? humanize(key)
 }
 
+/** A setting is unset when setting.json has no value for it: the bot then uses its default */
+function isUnset(value: unknown) {
+	return value === undefined
+}
+
+function hasDefault(property: SettingProperty) {
+	return property.default !== undefined
+}
+
+/** The default as words, for placeholders and the tick's label */
+function describeDefault(value: unknown): string {
+	if (typeof value === "boolean") return value ? "on" : "off"
+	if (Array.isArray(value)) return value.length ? value.join(", ") : "none"
+	if (value === "" || value === null) return "empty"
+	return String(value)
+}
+
+/**
+ * The gray tick beside a setting nobody has set, so it reads apart from a
+ * value someone chose, even one equal to the default.
+ */
+function DefaultTick({ value, legend }: { value?: unknown; legend?: boolean }) {
+	const label = legend
+		? "Default"
+		: `Not set, using the default (${describeDefault(value)})`
+	return (
+		<span
+			className="inline-flex shrink-0 items-center gap-1 align-middle text-xs font-normal text-zinc-500"
+			title={label}
+		>
+			<Check className="h-3.5 w-3.5" aria-hidden="true" />
+			<span aria-hidden="true">Default</span>
+			<span className="sr-only">{label}</span>
+		</span>
+	)
+}
+
+/** Puts a chosen setting back to unset, so it follows the bot's default again */
+function ResetButton({ onReset }: { onReset: () => void }) {
+	return (
+		<button
+			type="button"
+			onClick={onReset}
+			className="shrink-0 rounded px-1.5 py-1 text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+		>
+			Use default
+		</button>
+	)
+}
+
 function isBoolean(property: SettingProperty) {
 	return property.type === "boolean"
 }
@@ -234,9 +285,44 @@ function SettingSection({
 	)
 }
 
+/** What a field needs to show the gray tick, or offer a way back to it */
+interface DefaultState {
+	/** The setting has no value, and the schema knows what the bot uses then */
+	showsDefault: boolean
+	defaultValue: unknown
+	/** Set, and can go back to the default: not required and the default is known */
+	onReset?: () => void
+}
+
+function FieldLabel({
+	settingKey,
+	required,
+	state,
+	htmlFor,
+}: {
+	settingKey: string
+	required: boolean
+	state: DefaultState
+	htmlFor?: string
+}) {
+	return (
+		<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2">
+			<Label htmlFor={htmlFor} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+				<span>
+					{labelFor(settingKey)}
+					{required && <span className="ml-1 text-violet-300">*</span>}
+				</span>
+				{state.showsDefault && <DefaultTick value={state.defaultValue} />}
+			</Label>
+			{state.onReset && <ResetButton onReset={state.onReset} />}
+		</div>
+	)
+}
+
 function FieldShell({
 	settingKey,
 	required,
+	state,
 	error,
 	hint,
 	children,
@@ -244,6 +330,7 @@ function FieldShell({
 }: {
 	settingKey: string
 	required: boolean
+	state: DefaultState
 	error?: string | null
 	hint?: string | null
 	children: React.ReactNode
@@ -251,10 +338,12 @@ function FieldShell({
 }) {
 	return (
 		<div className={`space-y-1.5${wide ? " md:col-span-2" : ""}`}>
-			<Label htmlFor={settingKey}>
-				{labelFor(settingKey)}
-				{required && <span className="ml-1 text-violet-300">*</span>}
-			</Label>
+			<FieldLabel
+				settingKey={settingKey}
+				required={required}
+				state={state}
+				htmlFor={settingKey}
+			/>
 			{children}
 			{error ? (
 				<p className="text-xs text-red-400">{error}</p>
@@ -285,37 +374,72 @@ function SettingField({
 		.filter(Boolean)
 		.join(" ")
 
+	const unset = isUnset(value)
+	const state: DefaultState = {
+		showsDefault: unset && hasDefault(property),
+		defaultValue: property.default,
+		onReset:
+			!unset && !required && hasDefault(property)
+				? () => onChange(settingKey, undefined)
+				: undefined,
+	}
+	// An unset field shows the default as gray placeholder text
+	const placeholder = state.showsDefault ? describeDefault(property.default) : undefined
+
 	if (isBoolean(property)) {
+		// Unset, the box shows the default in gray. The first click confirms
+		// that value, so it becomes a choice of its own; later clicks flip it.
+		// Intended, as ariuan asked: "click once to confirm, twice to set to
+		// false". Not a bug, so a review should not make it flip at once.
+		const checked = unset ? Boolean(property.default) : Boolean(value)
 		return (
-			<label className="flex min-h-16 cursor-pointer items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
+			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
 				<input
+					id={settingKey}
 					type="checkbox"
-					className="mt-0.5 h-4 w-4 accent-violet-500"
-					checked={Boolean(value)}
-					onChange={event => onChange(settingKey, event.target.checked)}
+					className={`mt-0.5 h-4 w-4 shrink-0 cursor-pointer ${
+						state.showsDefault ? "accent-zinc-500 opacity-60" : "accent-violet-500"
+					}`}
+					checked={checked}
+					aria-describedby={hint ? `${settingKey}-hint` : undefined}
+					onChange={event =>
+						onChange(
+							settingKey,
+							state.showsDefault ? Boolean(property.default) : event.target.checked,
+						)
+					}
 				/>
-				<span>
-					<span className="block text-sm font-medium text-zinc-100">
-						{labelFor(settingKey)}
-					</span>
+				<div className="min-w-0 flex-1">
+					<div className="flex flex-wrap items-start justify-between gap-x-2">
+						<label
+							htmlFor={settingKey}
+							className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-100"
+						>
+							<span>{labelFor(settingKey)}</span>
+							{state.showsDefault && <DefaultTick value={property.default} />}
+						</label>
+						{state.onReset && <ResetButton onReset={state.onReset} />}
+					</div>
 					{hint && (
-						<span className="mt-1 block text-xs text-zinc-500">{hint}</span>
+						<p id={`${settingKey}-hint`} className="mt-1 text-xs text-zinc-500">
+							{hint}
+						</p>
 					)}
-				</span>
-			</label>
+				</div>
+			</div>
 		)
 	}
 
 	// A single choice from a fixed set
 	if (property.enum) {
 		return (
-			<FieldShell settingKey={settingKey} required={required} error={error} hint={hint}>
+			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 				<Select
 					value={value === undefined || value === null ? "" : String(value)}
 					onValueChange={next => onChange(settingKey, next)}
 				>
 					<SelectTrigger id={settingKey}>
-						<SelectValue placeholder="Select…" />
+						<SelectValue placeholder={placeholder ?? "Select…"} />
 					</SelectTrigger>
 					<SelectContent>
 						{property.enum.map(option => (
@@ -331,10 +455,13 @@ function SettingField({
 
 	// An array of fixed options: PRELOAD and anything later shaped like it
 	if (property.type === "array" && property.items?.enum) {
-		const selected = Array.isArray(value) ? (value as string[]) : []
+		// Unset, the default's options show ticked in gray; changing one
+		// starts from the default, so the rest stay as they were shown
+		const shown = state.showsDefault ? property.default : value
+		const selected = Array.isArray(shown) ? (shown as string[]) : []
 		return (
 			<div className="space-y-2 md:col-span-2">
-				<Label>{labelFor(settingKey)}</Label>
+				<FieldLabel settingKey={settingKey} required={required} state={state} />
 				<div className="flex flex-wrap gap-2">
 					{property.items.enum.map(option => (
 						<label
@@ -343,7 +470,9 @@ function SettingField({
 						>
 							<input
 								type="checkbox"
-								className="h-4 w-4 accent-violet-500"
+								className={`h-4 w-4 ${
+									state.showsDefault ? "accent-zinc-500 opacity-60" : "accent-violet-500"
+								}`}
 								checked={selected.includes(option)}
 								onChange={event =>
 									onChange(
@@ -367,11 +496,11 @@ function SettingField({
 	if (property.type === "array") {
 		const list = Array.isArray(value) ? (value as string[]) : []
 		return (
-			<FieldShell settingKey={settingKey} required={required} error={error} hint={hint} wide>
+			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint} wide>
 				<Input
 					id={settingKey}
 					value={list.join(", ")}
-					placeholder="Comma-separated"
+					placeholder={placeholder ?? "Comma-separated"}
 					onChange={event =>
 						onChange(
 							settingKey,
@@ -388,10 +517,11 @@ function SettingField({
 
 	if (property.type === "number" || property.type === "integer") {
 		return (
-			<FieldShell settingKey={settingKey} required={required} error={error} hint={hint}>
+			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 				<Input
 					id={settingKey}
 					type="number"
+					placeholder={placeholder}
 					step={property.type === "integer" ? 1 : "any"}
 					min={property.minimum ?? property.exclusiveMinimum}
 					max={property.maximum ?? property.exclusiveMaximum}
@@ -410,10 +540,11 @@ function SettingField({
 	}
 
 	return (
-		<FieldShell settingKey={settingKey} required={required} error={error} hint={hint}>
+		<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 			<Input
 				id={settingKey}
 				type="text"
+				placeholder={placeholder}
 				value={value === undefined || value === null ? "" : String(value)}
 				onChange={event => onChange(settingKey, event.target.value)}
 			/>
@@ -494,11 +625,24 @@ export function AdministrationView() {
 			toast(`Fix ${count} invalid setting${count === 1 ? "" : "s"} first`)
 			return
 		}
+		// Unset fields are left out of what is sent, and the ones that had a
+		// value when the page loaded are named so the bot removes them too
+		const values = Object.fromEntries(
+			Object.entries(settings).filter(([, value]) => !isUnset(value)),
+		) as GlobalSettings
+		const unset = data
+			? Object.keys(data).filter(key => !isUnset(data[key]) && isUnset(settings[key]))
+			: []
 		setIsSaving(true)
-		const saved = await saveAdminSettings(settings)
+		const saved = await saveAdminSettings(values, unset)
 		setIsSaving(false)
 		if (saved) {
-			toast("Global settings saved and reloaded")
+			const kept = unset.filter(key => !isUnset(saved[key]))
+			toast(
+				kept.length
+					? `Saved, but this bot version cannot reset ${kept.join(", ")} to default; update the bot`
+					: "Global settings saved and reloaded",
+			)
 			mutate()
 		} else {
 			toast("Failed to save global settings")
@@ -532,6 +676,11 @@ export function AdministrationView() {
 						Manage the bot&apos;s runtime configuration and operational
 						controls. Changes are written to <code>data/setting.json</code> and
 						reloaded immediately.
+					</p>
+					<p className="mt-2 max-w-2xl text-sm text-zinc-500">
+						<DefaultTick legend /> marks a setting nobody has set, so the bot
+						uses its default. Click a gray box once to keep that value as your
+						own choice.
 					</p>
 				</div>
 				<div className="flex gap-2">
