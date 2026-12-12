@@ -625,10 +625,16 @@ export function AdministrationView() {
 			toast(`Fix ${count} invalid setting${count === 1 ? "" : "s"} first`)
 			return
 		}
-		// Unset fields are left out of what is sent, and the ones that had a
-		// value when the page loaded are named so the bot removes them too
+		// Only fields changed since the page loaded are sent. The bot keeps
+		// every field a save leaves out, so another admin's save in between
+		// is not overwritten with this page's older copy. Unset fields are
+		// left out too, and the ones that had a value when the page loaded
+		// are named so the bot removes them
 		const values = Object.fromEntries(
-			Object.entries(settings).filter(([, value]) => !isUnset(value)),
+			Object.entries(settings).filter(
+				([key, value]) =>
+					!isUnset(value) && JSON.stringify(value) !== JSON.stringify(data?.[key]),
+			),
 		) as GlobalSettings
 		const unset = data
 			? Object.keys(data).filter(key => !isUnset(data[key]) && isUnset(settings[key]))
