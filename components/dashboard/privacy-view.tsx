@@ -46,6 +46,12 @@ const OPTIONS: { id: PrivacyOption; label: string; description: string }[] = [
 		description:
 			"Your voice requests from the last minute, so \"a bit louder\" follows \"volume 40\". In memory only, never saved.",
 	},
+	{
+		id: "chatContext",
+		label: "Chat context",
+		description:
+			"Your last few messages in a text channel, shown to the bot's language model when someone tags it there, so it follows the conversation. Read at that moment, never saved.",
+	},
 ]
 
 const FORGET: { id: ForgetTarget; label: string }[] = [
