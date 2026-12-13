@@ -7,6 +7,7 @@ export type PrivacyOption =
 	| "wakeClips"
 	| "transcriptLogs"
 	| "voiceMemory"
+	| "chatContext"
 
 export type ForgetTarget = "listenHistory" | "usageHistory" | "wakeClips" | "all"
 
