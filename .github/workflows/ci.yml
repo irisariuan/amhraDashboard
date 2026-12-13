@@ -14,8 +14,39 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A push to main usually lands code a pull request already checked: GitHub
+  # tests a PR as it would look merged, and a merge or squash of an up-to-date
+  # PR produces that same tree. When a passing PR run from this repository
+  # checked exactly this tree (same git tree hash, so the same files byte for
+  # byte), the check is skipped. Anything else (main moved after the PR ran, a
+  # direct push, a fork PR, an API hiccup) runs it as before.
+  reuse:
+    name: Reuse PR results
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          sparse-checkout: .github/scripts
+      - name: Find a PR run that checked this exact code
+        id: find
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # Never let the lookup itself block main: on any error, run the check.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_ID: ${{ github.repository_id }}
+        run: .github/scripts/find-tested-run.sh
+
   check:
     name: Lint, typecheck and build
+    needs: reuse
+    if: needs.reuse.outputs.run-id == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,13 +66,41 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-  # A release for each commit on main that passed, and only those, the same
-  # way the bot's repository does: whatever deploys the dashboard takes the
-  # newest release rather than the tip of main.
+  # On a pull request that passed, leaves a small marker artifact named after
+  # the tree that was checked. The reuse job above looks for it.
+  passed:
+    name: Passed
+    if: github.event_name == 'pull_request'
+    needs: [check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Name the checked code
+        id: tree
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          jq -n --arg sha "$GITHUB_SHA" --arg tree "$tree" '{sha: $sha, tree: $tree}' > passed.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-passed-${{ steps.tree.outputs.tree }}
+          path: passed.json
+          retention-days: 7
+
+  # A release for each commit on main that passed (here, or in the PR run that
+  # checked the same tree), and only those, the same way the bot's repository
+  # does: whatever deploys the dashboard takes the newest release rather than
+  # the tip of main.
   release:
     name: Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check]
+    # A skipped check would skip this one too, so the conditions are spelled out.
+    if: >-
+      !cancelled()
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.reuse.result == 'success'
+      && (needs.reuse.outputs.run-id != '' || needs.check.result == 'success')
+    needs: [reuse, check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,6 +110,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Publish
+        env:
+          REUSED: ${{ needs.reuse.outputs.run-id }}
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -63,7 +124,9 @@ jobs:
             --arg tag "$TAG" \
             --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{sha: $sha, subject: $subject, tag: $tag, run: $run, builtAt: $builtAt, assets: {}}' \
+            --arg testedIn "${REUSED:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$REUSED}" \
+            '{sha: $sha, subject: $subject, tag: $tag, run: $run, builtAt: $builtAt, assets: {}}
+              + (if $testedIn == "" then {} else {testedIn: $testedIn} end)' \
             > release.json
           # A re-run of an older run must not take "latest" back from a newer one:
           # the hosts deploy whatever /releases/latest points at.
