@@ -52,7 +52,8 @@ export async function saveSettings(patch: PersonalPatch): Promise<AccountSetting
 	const res = await apiFetch("/api/setting", { method: "POST", body: patch })
 	if (res.status === 409) return "unlinked"
 	if (!res.ok) return null
-	return res.json()
+	// Older bots answer a plain "OK": it was saved, so read the settings back
+	return res.json().catch(() => getSettings())
 }
 
 export interface GlobalSettings {
