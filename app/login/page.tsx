@@ -12,11 +12,14 @@ import {
 	registerPasskey,
 } from "@/lib/api/auth";
 import Image from "next/image";
+import { useT } from "@/components/i18n/i18n-provider";
+import { LanguagePicker } from "@/components/i18n/language-picker";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export default function LoginPage(props: { searchParams: SearchParams }) {
 	const searchParams = use(props.searchParams);
+	const t = useT();
 	const router = useRouter();
 	const [agreed, setAgreed] = useState(searchParams?.checked === "true");
 	const [displayName, setDisplayName] = useState("");
@@ -25,8 +28,8 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	// Sent back here by /api/register when the bot couldn't be reached
 	useEffect(() => {
 		if (searchParams?.error === "bot-offline")
-			toast("The Amhra bot is offline right now. Try again in a minute.");
-	}, [searchParams?.error]);
+			toast(t("auth.botOffline"));
+	}, [searchParams?.error, t]);
 
 	// If already signed in, skip straight to the dashboard.
 	useEffect(() => {
@@ -39,7 +42,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 		setBusy(true);
 		try {
 			if (await fn()) router.push("/dashboard");
-			else toast("That didn't work. Please try again.");
+			else toast(t("auth.tryAgain"));
 		} catch {
 			toast(cancelMsg);
 		} finally {
@@ -49,6 +52,8 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 
 	return (
 		<div className="min-h-full w-full flex items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+			<div className="flex w-full max-w-sm flex-col gap-3">
+			<LanguagePicker className="self-end" />
 			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
 					{/* The Amhra banner (no text), edge to edge across the top of the card */}
@@ -63,7 +68,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					/>
 					<h1 className="text-2xl font-extrabold">Amhra</h1>
 					<p className="text-sm text-zinc-400 mt-1">
-						Sign in with a passkey — no passwords.
+						{t("auth.tagline")}
 					</p>
 				</div>
 
@@ -75,10 +80,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						onChange={(e) => setAgreed(e.target.checked)}
 					/>
 					<span>
-						I agree to the{" "}
+						{t("auth.agreeBefore")}
 						<Link href="/terms" className="text-indigo-400 underline">
-							Terms of Service
+							{t("auth.terms")}
 						</Link>
+						{t("auth.agreeAfter")}
 					</span>
 				</label>
 
@@ -90,22 +96,22 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 							onClick={() =>
 								withBusy(
 									loginPasskey,
-									"Passkey sign-in was cancelled",
+									t("auth.signInCancelled"),
 								)
 							}
 						>
-							Sign in with a passkey
+							{t("auth.signIn")}
 						</Button>
 
 						<div className="flex items-center gap-2 text-xs text-zinc-600">
 							<div className="flex-1 h-px bg-white/10" />
-							new here?
+							{t("auth.newHere")}
 							<div className="flex-1 h-px bg-white/10" />
 						</div>
 
 						<Input
-							placeholder="Display name (optional)"
-							aria-label="Display name (optional)"
+							placeholder={t("auth.displayName")}
+							aria-label={t("auth.displayName")}
 							autoComplete="nickname"
 							value={displayName}
 							onChange={(e) => setDisplayName(e.target.value)}
@@ -121,11 +127,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 										registerPasskey(
 											displayName || undefined,
 										),
-									"Passkey registration was cancelled",
+									t("auth.registerCancelled"),
 								)
 							}
 						>
-							Create an account with a passkey
+							{t("auth.register")}
 						</Button>
 
 						<Button
@@ -135,8 +141,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						>
 							{/* A plain link: /discord is a route handler that sets the OAuth state cookie */}
 							<a href="/discord">
-								<FaDiscord className="mr-2" /> Continue with
-								Discord
+								<FaDiscord className="mr-2" /> {t("auth.discord")}
 							</a>
 						</Button>
 
@@ -144,10 +149,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 							href="/invite"
 							className="py-2 text-center text-xs text-zinc-500 underline"
 						>
-							Not a user? Add Amhra to your server
+							{t("auth.invite")}
 						</Link>
 					</div>
 				)}
+			</div>
 			</div>
 		</div>
 	);

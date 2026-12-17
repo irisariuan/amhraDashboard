@@ -19,7 +19,9 @@ import {
 } from "@/lib/api/pipeline"
 import { formatAgo, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Card, Pill, type Tone, plural } from "./overview-parts"
+import { Card, Pill, type Tone } from "./overview-parts"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Row, short } from "./overview-view"
 
 /**
@@ -35,9 +37,9 @@ import { Row, short } from "./overview-view"
 /** The commit this dashboard was built from (next.config.mjs). */
 const DASHBOARD_SHA = process.env.NEXT_PUBLIC_BUILD_SHA || null
 
-const REPO_LABEL: Record<RepoPipeline["key"], string> = {
-	bot: "Bot",
-	dashboard: "Dashboard",
+const REPO_LABEL: Record<RepoPipeline["key"], MessageKey> = {
+	bot: "pipeline.bot",
+	dashboard: "pipeline.dashboard",
 }
 
 function commitUrl(repo: RepoPipeline | undefined, sha: string) {
@@ -46,7 +48,8 @@ function commitUrl(repo: RepoPipeline | undefined, sha: string) {
 
 /** A short commit, linked to GitHub when the repository is known. */
 function Sha({ sha, repo }: { sha: string | null | undefined; repo?: RepoPipeline }) {
-	if (!sha) return <span className="text-zinc-500">unknown</span>
+	const t = useT()
+	if (!sha) return <span className="text-zinc-500">{t("common.unknown")}</span>
 	const url = commitUrl(repo, sha)
 	const code = <code>{short(sha)}</code>
 	return url ? (
@@ -59,12 +62,12 @@ function Sha({ sha, repo }: { sha: string | null | undefined; repo?: RepoPipelin
 }
 
 /** How far a version is behind the newest build, as a pill. */
-function versionState(behind: number | null, latest: Release | null, sha: string | null): { tone: Tone; text: string } {
-	if (!latest) return { tone: "neutral", text: "No releases yet" }
-	if (!sha) return { tone: "neutral", text: "Version unknown" }
-	if (behind === 0) return { tone: "good", text: "On the newest build" }
-	if (behind === null) return { tone: "neutral", text: "Not a release build" }
-	return { tone: "warning", text: `${plural(behind, "build")} behind` }
+function versionState(t: T, behind: number | null, latest: Release | null, sha: string | null): { tone: Tone; text: string } {
+	if (!latest) return { tone: "neutral", text: t("pipeline.noReleases") }
+	if (!sha) return { tone: "neutral", text: t("pipeline.versionUnknown") }
+	if (behind === 0) return { tone: "good", text: t("pipeline.newest") }
+	if (behind === null) return { tone: "neutral", text: t("pipeline.notRelease") }
+	return { tone: "warning", text: t.plural("pipeline.behind", behind) }
 }
 
 /** Where `sha` sits among the releases read, the same way the bot counts it. */
@@ -75,24 +78,29 @@ function behindOf(sha: string | null, releases: Release[]): number | null {
 	return i === -1 ? null : i
 }
 
-const CHECK_TEXT: Record<LastCheck["outcome"], string> = {
-	none: "no release published yet",
-	running: "the newest is already running",
-	staged: "the newest is already staged",
-	failed: "the newest failed here before",
-	built: "staged a new release",
-	unreachable: "could not reach GitHub",
+const CHECK_TEXT: Record<LastCheck["outcome"], MessageKey> = {
+	none: "pipeline.check.none",
+	running: "pipeline.check.running",
+	staged: "pipeline.check.staged",
+	failed: "pipeline.check.failed",
+	built: "pipeline.check.built",
+	unreachable: "pipeline.check.unreachable",
+}
+
+function checkText(t: T, outcome: LastCheck["outcome"]) {
+	return outcome in CHECK_TEXT ? t(CHECK_TEXT[outcome]) : outcome
 }
 
 function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: Pipeline) => void }) {
+	const t = useT()
 	const { deploy } = pipeline
 	const repo = pipeline.repos.find((r) => r.key === "bot")
 	const [checking, setChecking] = useState(false)
 	const state = deploy.staging
-		? ({ tone: "neutral", text: "Building a new version" } as const)
+		? ({ tone: "neutral", text: t("overview.stateBuilding") } as const)
 		: deploy.pending
-			? ({ tone: "neutral", text: "Update staged" } as const)
-			: versionState(deploy.behind, deploy.latest, deploy.running.sha)
+			? ({ tone: "neutral", text: t("pipeline.updateStaged") } as const)
+			: versionState(t, deploy.behind, deploy.latest, deploy.running.sha)
 
 	async function check() {
 		setChecking(true)
@@ -100,31 +108,31 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			const result = await checkForRelease()
 			if (result.ok) {
 				onChecked(result.pipeline)
-				toast("Asked the supervisor to look for a release now")
+				toast(t("pipeline.asked"))
 			} else {
 				toast(
 					result.reason === "not-supervised"
-						? "The bot is not running under its supervisor, so nothing would check."
-						: "The bot refused the request",
+						? t("pipeline.noSupervisorCheck")
+						: t("overview.refused"),
 				)
 			}
 		} catch {
-			toast("Could not reach the bot")
+			toast(t("pipeline.unreachable"))
 		} finally {
 			setChecking(false)
 		}
 	}
 
 	return (
-		<Card title="Bot" action={<Pill tone={state.tone}>{state.text}</Pill>}>
+		<Card title={t("pipeline.bot")} action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
-				<Row label="Running">
+				<Row label={t("overview.running")}>
 					<Sha sha={deploy.running.sha} repo={repo} />
 					{deploy.running.appliedAt && (
-						<span className="text-zinc-500"> · since {formatScheduleDate(Date.parse(deploy.running.appliedAt))}</span>
+						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(deploy.running.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
-				<Row label="Newest build">
+				<Row label={t("pipeline.newestBuild")}>
 					{deploy.latest ? (
 						<>
 							<a href={deploy.latest.url} target="_blank" rel="noreferrer" className="hover:underline">
@@ -138,67 +146,66 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 							)}
 						</>
 					) : (
-						<span className="text-zinc-500">{repo?.error ? "GitHub unreachable" : "none"}</span>
+						<span className="text-zinc-500">{repo?.error ? t("pipeline.githubUnreachable") : t("common.none")}</span>
 					)}
 				</Row>
 				{deploy.staging && (
-					<Row label="Building">
+					<Row label={t("overview.building")}>
 						<Sha sha={deploy.staging.sha} repo={repo} />
-						<span className="text-zinc-500"> · started {formatAgo(deploy.staging.startedAt)}</span>
+						<span className="text-zinc-500"> · {t("overview.started", { when: formatAgo(deploy.staging.startedAt, t) })}</span>
 					</Row>
 				)}
 				{deploy.pending && (
-					<Row label="Staged">
+					<Row label={t("overview.staged")}>
 						<Sha sha={deploy.pending.sha} repo={repo} />
 						{deploy.pending.tag && <span className="text-zinc-500"> · {deploy.pending.tag}</span>}
 					</Row>
 				)}
 				{deploy.nativeStaged && (
-					<Row label="Voice engine staged">
+					<Row label={t("overview.voiceStaged")}>
 						<Sha sha={deploy.nativeStaged.sha} repo={repo} />
 					</Row>
 				)}
 				{deploy.running.nativeSha && (
-					<Row label="Voice engine">
+					<Row label={t("overview.voiceEngine")}>
 						<Sha sha={deploy.running.nativeSha} repo={repo} />
 					</Row>
 				)}
-				<Row label="Last check">
+				<Row label={t("pipeline.lastCheck")}>
 					{deploy.lastCheck ? (
 						<span title={deploy.lastCheck.error}>
-							{formatAgo(deploy.lastCheck.at)}
-							<span className="text-zinc-500"> · {CHECK_TEXT[deploy.lastCheck.outcome] ?? deploy.lastCheck.outcome}</span>
+							{formatAgo(deploy.lastCheck.at, t)}
+							<span className="text-zinc-500"> · {checkText(t, deploy.lastCheck.outcome)}</span>
 						</span>
 					) : (
-						<span className="text-zinc-500">{deploy.supervised ? "not recorded yet" : "no supervisor"}</span>
+						<span className="text-zinc-500">{deploy.supervised ? t("pipeline.notRecorded") : t("pipeline.noSupervisor")}</span>
 					)}
 				</Row>
-				<Row label="Automatic updates">
-					{deploy.autoUpgrade ? "On" : deploy.supervised ? "Off in settings" : "Off (no supervisor)"}
+				<Row label={t("overview.autoUpdates")}>
+					{deploy.autoUpgrade ? t("common.on") : deploy.supervised ? t("overview.offInSettings") : t("overview.offNoSupervisor")}
 				</Row>
 			</dl>
 
 			{deploy.failed && (
 				<div className="mt-3">
 					<Pill tone="critical">
-						Build {short(deploy.failed.sha)} failed at {deploy.failed.step}
+						{t("overview.buildFailed", { sha: short(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
 			)}
 			{deploy.checkRequested?.stuck && (
 				<p className="mt-3 text-xs text-amber-200">
-					A check asked for {formatAgo(deploy.checkRequested.at)} was not picked up. The supervisor may be an older
-					version; it updates itself with the next release.
+					{t("pipeline.checkStuck", { when: formatAgo(deploy.checkRequested.at, t) })}
 				</p>
 			)}
 
 			<div className="mt-4 flex flex-wrap items-center gap-2">
 				<Button size="sm" variant="outline" onClick={check} disabled={checking || !deploy.supervised}>
 					<UpdateIcon className={cn(checking && "animate-spin")} />
-					Check now
+					{t("pipeline.checkNow")}
 				</Button>
 				<span className="text-xs text-zinc-500">
-					{"Looks for new releases and builds them. The bot's update is applied from the Overview."}
+					{t("pipeline.checkHint")}
 				</span>
 			</div>
 		</Card>
@@ -206,24 +213,25 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 }
 
 function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipeline | undefined }) {
+	const t = useT()
 	const deploy = pipeline.dashboardDeploy
 	const managed = deploy?.managed ?? false
 	const latest = repo?.latest ?? null
 	// The supervisor's record when it runs the dashboard; else what this page was built from.
 	const sha = (managed && deploy?.running.sha) || DASHBOARD_SHA
 	const state = deploy?.staging
-		? ({ tone: "neutral", text: "Building a new version" } as const)
-		: versionState(behindOf(sha, repo?.releases ?? []), latest, sha)
+		? ({ tone: "neutral", text: t("overview.stateBuilding") } as const)
+		: versionState(t, behindOf(sha, repo?.releases ?? []), latest, sha)
 	return (
-		<Card title="Dashboard" action={<Pill tone={state.tone}>{state.text}</Pill>}>
+		<Card title={t("pipeline.dashboard")} action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
-				<Row label="Running">
+				<Row label={t("overview.running")}>
 					<Sha sha={sha} repo={repo} />
 					{managed && deploy?.running.appliedAt && (
-						<span className="text-zinc-500"> · since {formatScheduleDate(Date.parse(deploy.running.appliedAt))}</span>
+						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(deploy.running.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
-				<Row label="Newest build">
+				<Row label={t("pipeline.newestBuild")}>
 					{latest ? (
 						<>
 							<a href={latest.url} target="_blank" rel="noreferrer" className="hover:underline">
@@ -237,92 +245,93 @@ function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipel
 							)}
 						</>
 					) : (
-						<span className="text-zinc-500">{repo?.error ? "GitHub unreachable" : "none"}</span>
+						<span className="text-zinc-500">{repo?.error ? t("pipeline.githubUnreachable") : t("common.none")}</span>
 					)}
 				</Row>
 				{deploy?.staging && (
-					<Row label="Building">
+					<Row label={t("overview.building")}>
 						<Sha sha={deploy.staging.sha} repo={repo} />
-						<span className="text-zinc-500"> · started {formatAgo(deploy.staging.startedAt)}</span>
+						<span className="text-zinc-500"> · {t("overview.started", { when: formatAgo(deploy.staging.startedAt, t) })}</span>
 					</Row>
 				)}
 				{managed && (
-					<Row label="Last check">
+					<Row label={t("pipeline.lastCheck")}>
 						{deploy?.lastCheck ? (
 							<span title={deploy.lastCheck.error}>
-								{formatAgo(deploy.lastCheck.at)}
-								<span className="text-zinc-500"> · {CHECK_TEXT[deploy.lastCheck.outcome] ?? deploy.lastCheck.outcome}</span>
+								{formatAgo(deploy.lastCheck.at, t)}
+								<span className="text-zinc-500"> · {checkText(t, deploy.lastCheck.outcome)}</span>
 							</span>
 						) : (
-							<span className="text-zinc-500">not recorded yet</span>
+							<span className="text-zinc-500">{t("pipeline.notRecorded")}</span>
 						)}
 					</Row>
 				)}
 				{managed && deploy?.running.previous && (
-					<Row label="Rollback to">
+					<Row label={t("overview.rollbackTo")}>
 						<Sha sha={deploy.running.previous} repo={repo} />
 					</Row>
 				)}
-				<Row label="Updates">{managed ? "Automatic" : "By hand"}</Row>
+				<Row label={t("pipeline.updates")}>{managed ? t("pipeline.automatic") : t("pipeline.byHand")}</Row>
 			</dl>
 			{deploy?.failed && (
 				<div className="mt-3">
 					<Pill tone="critical">
-						Build {short(deploy.failed.sha)} failed at {deploy.failed.step}
+						{t("overview.buildFailed", { sha: short(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
 			)}
 			<p className="mt-3 text-xs text-zinc-500">
 				{managed
-					? "The supervisor builds each new release and swaps it in straight away; the dashboard is down for a few seconds. Check now covers it too."
-					: "The supervisor does not run the dashboard here, so new releases are installed by hand. Set AMHRA_DASHBOARD_DIR on the host to have it updated automatically."}
+					? t("pipeline.dashManaged")
+					: t("pipeline.dashManual")}
 			</p>
 		</Card>
 	)
 }
 
 /** A CI run's state, as a pill with a word: never colour alone. */
-function runState(run: CiRun): { tone: Tone; text: string } {
+function runState(t: T, run: CiRun): { tone: Tone; text: string } {
 	if (run.status !== "completed") {
-		return { tone: "neutral", text: run.status === "queued" ? "Queued" : "Running" }
+		return { tone: "neutral", text: run.status === "queued" ? t("pipeline.run.queued") : t("pipeline.run.running") }
 	}
 	switch (run.conclusion) {
 		case "success":
-			return { tone: "good", text: "Passed" }
+			return { tone: "good", text: t("pipeline.run.passed") }
 		case "failure":
 		case "timed_out":
 		case "startup_failure":
-			return { tone: "critical", text: "Failed" }
+			return { tone: "critical", text: t("pipeline.run.failed") }
 		case "cancelled":
-			return { tone: "neutral", text: "Cancelled" }
+			return { tone: "neutral", text: t("pipeline.run.cancelled") }
 		case "skipped":
-			return { tone: "neutral", text: "Skipped" }
+			return { tone: "neutral", text: t("pipeline.run.skipped") }
 		default:
-			return { tone: "warning", text: run.conclusion ?? "Unknown" }
+			return { tone: "warning", text: run.conclusion ?? t("common.unknown") }
 	}
 }
 
 function RunsCard({ repos }: { repos: RepoPipeline[] }) {
+	const t = useT()
 	const runs = repos
 		.flatMap((repo) => repo.runs.map((run) => ({ run, repo })))
 		.sort((a, b) => Date.parse(b.run.startedAt) - Date.parse(a.run.startedAt))
 		.slice(0, 15)
 	return (
-		<Card title="Recent CI runs" className="md:col-span-2">
+		<Card title={t("pipeline.recentRuns")} className="md:col-span-2">
 			{repos.map(
 				(repo) =>
 					repo.error && (
 						<p key={repo.key} className="mb-3 text-sm text-amber-200">
-							{REPO_LABEL[repo.key]}: {repo.error}
+							{t(REPO_LABEL[repo.key])}: {repo.error}
 						</p>
 					),
 			)}
 			{runs.length === 0 ? (
-				<p className="text-sm text-zinc-500">No runs to show.</p>
+				<p className="text-sm text-zinc-500">{t("pipeline.noRuns")}</p>
 			) : (
 				<ul className="divide-y divide-white/5">
 					{runs.map(({ run, repo }) => {
-						const state = runState(run)
+						const state = runState(t, run)
 						return (
 							<li key={`${repo.key}-${run.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
 								<span className="w-24 shrink-0">
@@ -337,11 +346,11 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 									{run.title || run.workflow}
 								</a>
 								<span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500">
-									<span className="rounded bg-white/5 px-1.5 py-0.5 text-zinc-300">{REPO_LABEL[repo.key]}</span>
+									<span className="rounded bg-white/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
 									<span className="max-w-40 truncate" title={run.branch ?? undefined}>
-										{run.branch === "main" ? "main" : run.event === "pull_request" ? "pull request" : (run.branch ?? run.event)}
+										{run.branch === "main" ? "main" : run.event === "pull_request" ? t("pipeline.pullRequest") : (run.branch ?? run.event)}
 									</span>
-									<span className="tabular-nums">{formatAgo(run.startedAt)}</span>
+									<span className="tabular-nums">{formatAgo(run.startedAt, t)}</span>
 								</span>
 							</li>
 						)
@@ -353,10 +362,11 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 }
 
 function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: string | null }) {
+	const t = useT()
 	const builds = repo.releases.slice(0, 6)
 	return (
 		<Card
-			title={`${REPO_LABEL[repo.key]} releases`}
+			title={t("pipeline.releases", { repo: t(REPO_LABEL[repo.key]) })}
 			action={
 				<a
 					href={`${repo.url}/releases`}
@@ -364,12 +374,12 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 					rel="noreferrer"
 					className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
 				>
-					All <ExternalLinkIcon />
+					{t("pipeline.all")} <ExternalLinkIcon />
 				</a>
 			}
 		>
 			{builds.length === 0 ? (
-				<p className="text-sm text-zinc-500">{repo.error ? "GitHub unreachable." : "No releases yet."}</p>
+				<p className="text-sm text-zinc-500">{repo.error ? t("pipeline.githubUnreachable") : t("pipeline.noReleases")}</p>
 			) : (
 				<ul className="divide-y divide-white/5">
 					{builds.map((release) => (
@@ -386,9 +396,9 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 								)}
 							</span>
 							<span className="flex shrink-0 items-center gap-2">
-								{release.sha && release.sha === runningSha && <Pill tone="good">Running</Pill>}
+								{release.sha && release.sha === runningSha && <Pill tone="good">{t("overview.running")}</Pill>}
 								{release.publishedAt && (
-									<span className="text-xs tabular-nums text-zinc-500">{formatAgo(release.publishedAt)}</span>
+									<span className="text-xs tabular-nums text-zinc-500">{formatAgo(release.publishedAt, t)}</span>
 								)}
 							</span>
 						</li>
@@ -399,20 +409,20 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 	)
 }
 
-const EVENT: Record<DeployEventKind, { tone: Tone; text: string }> = {
-	staged: { tone: "neutral", text: "Staged" },
-	"stage-failed": { tone: "critical", text: "Build failed" },
-	applied: { tone: "good", text: "Applied" },
-	"apply-failed": { tone: "critical", text: "Apply failed" },
-	"rolled-back": { tone: "warning", text: "Rolled back" },
-	"rollback-failed": { tone: "critical", text: "Rollback failed" },
-	restarted: { tone: "neutral", text: "Restarted" },
-	"native-switched": { tone: "good", text: "Voice engine updated" },
-	"native-reverted": { tone: "warning", text: "Voice engine reverted" },
-	"native-refused": { tone: "warning", text: "Voice engine refused" },
+const EVENT: Record<DeployEventKind, { tone: Tone; text: MessageKey }> = {
+	staged: { tone: "neutral", text: "overview.staged" },
+	"stage-failed": { tone: "critical", text: "pipeline.event.stageFailed" },
+	applied: { tone: "good", text: "pipeline.event.applied" },
+	"apply-failed": { tone: "critical", text: "pipeline.event.applyFailed" },
+	"rolled-back": { tone: "warning", text: "pipeline.event.rolledBack" },
+	"rollback-failed": { tone: "critical", text: "pipeline.event.rollbackFailed" },
+	restarted: { tone: "neutral", text: "pipeline.event.restarted" },
+	"native-switched": { tone: "good", text: "pipeline.event.nativeSwitched" },
+	"native-reverted": { tone: "warning", text: "pipeline.event.nativeReverted" },
+	"native-refused": { tone: "warning", text: "pipeline.event.nativeRefused" },
 }
 
-function describe(event: DeployEvent, repo: RepoPipeline | undefined) {
+function describe(t: T, event: DeployEvent, repo: RepoPipeline | undefined) {
 	const sha = <Sha sha={event.sha} repo={repo} />
 	const from = event.from ? <Sha sha={event.from} repo={repo} /> : null
 	switch (event.kind) {
@@ -421,42 +431,44 @@ function describe(event: DeployEvent, repo: RepoPipeline | undefined) {
 			return from ? <>{from} → {sha}</> : sha
 		case "rolled-back":
 		case "native-reverted":
-			return from ? <>{from} → back to {sha}</> : sha
+			return from ? <>{from} → {t("pipeline.backTo")} {sha}</> : sha
 		default:
 			return sha
 	}
 }
 
 function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
+	const t = useT()
 	const botRepo = pipeline.repos.find((r) => r.key === "bot")
 	const dashRepo = pipeline.repos.find((r) => r.key === "dashboard")
 	const history = pipeline.deploy.history
 	return (
-		<Card title="Deploy history" className="md:col-span-2">
+		<Card title={t("pipeline.history")} className="md:col-span-2">
 			{history.length === 0 ? (
 				<p className="text-sm text-zinc-500">
 					{pipeline.deploy.supervised
-						? "Nothing recorded yet. Staging, applying and rolling back show up here from now on."
-						: "The bot is not running under its supervisor, so nothing deploys here."}
+						? t("pipeline.historyEmpty")
+						: t("pipeline.historyNoSupervisor")}
 				</p>
 			) : (
 				<ol className="divide-y divide-white/5">
 					{history.map((event, i) => {
-						const look = EVENT[event.kind] ?? { tone: "neutral" as Tone, text: event.kind }
+						const known = EVENT[event.kind]
+						const look = known ? { tone: known.tone, text: t(known.text) } : { tone: "neutral" as Tone, text: event.kind }
 						const dash = event.part === "dashboard"
 						return (
 							<li key={`${event.at}-${i}`} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
 								<span className="flex w-60 shrink-0 items-center gap-2">
 									<span className="w-14 shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
-										{dash ? "Dash" : "Bot"}
+										{dash ? t("pipeline.dashShort") : t("pipeline.bot")}
 									</span>
 									<Pill tone={look.tone}>{look.text}</Pill>
 								</span>
 								<div className="min-w-0 flex-1 basis-48 text-sm">
 									<p className="text-zinc-100">
-										{describe(event, dash ? dashRepo : botRepo)}
+										{describe(t, event, dash ? dashRepo : botRepo)}
 										{event.tag && <span className="text-zinc-500"> · {event.tag}</span>}
-										{event.step && <span className="text-zinc-500"> · at {event.step}</span>}
+										{event.step && <span className="text-zinc-500"> · {t("pipeline.atStep", { step: event.step })}</span>}
 									</p>
 									{(event.subject || event.detail) && (
 										<p className="truncate text-xs text-zinc-500" title={event.detail ?? event.subject}>
@@ -466,8 +478,8 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 										</p>
 									)}
 								</div>
-								<span className="shrink-0 text-xs tabular-nums text-zinc-500" title={formatScheduleDate(Date.parse(event.at))}>
-									{formatAgo(event.at)}
+								<span className="shrink-0 text-xs tabular-nums text-zinc-500" title={formatScheduleDate(Date.parse(event.at), t.lang)}>
+									{formatAgo(event.at, t)}
 								</span>
 							</li>
 						)
@@ -479,12 +491,13 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 }
 
 export function PipelineView() {
+	const t = useT()
 	const { data, error, isLoading, mutate } = usePipeline()
 
 	if (error instanceof PipelineUnsupported) {
 		return (
 			<div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">
-				This bot is running a version without <code>/api/admin/pipeline</code>. Update it to see CI/CD here.
+				{t("overview.tooOldBefore")}<code>/api/admin/pipeline</code>{t("pipeline.tooOldAfter")}
 			</div>
 		)
 	}
@@ -493,7 +506,7 @@ export function PipelineView() {
 			<div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-2">
 				{error ? (
 					<p className="rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-sm text-red-200 md:col-span-2">
-						Could not reach the bot.
+						{t("pipeline.unreachable")}
 					</p>
 				) : (
 					[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48 rounded-xl" />)
@@ -508,12 +521,12 @@ export function PipelineView() {
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
 			<div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4 sm:pb-6">
 				<div className="min-w-0">
-					<p className="text-sm font-medium text-violet-300">Administrator only</p>
+					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
 					<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">CI/CD</h2>
 				</div>
 				<p className="text-xs text-zinc-500">
-					GitHub read {bot?.fetchedAt ? formatAgo(bot.fetchedAt) : "never"}
-					{!data.githubToken && " · no GitHub token, so it refreshes every 2 minutes"}
+					{t("pipeline.githubRead", { when: bot?.fetchedAt ? formatAgo(bot.fetchedAt, t) : t("pipeline.never") })}
+					{!data.githubToken && ` · ${t("pipeline.noToken")}`}
 				</p>
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">

@@ -3,6 +3,7 @@ import { TimerIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { PAST_PX } from "./timeline"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** Each lane's height, header and timeline alike, so the rows line up. */
 export const LANE_CLASS = "h-28"
@@ -160,6 +161,7 @@ export function GapInput({
 	gapMs: number
 	onCommit: (gapMs: number) => void
 }) {
+	const t = useT()
 	const [draft, setDraft] = useState<string | null>(null)
 	const commit = () => {
 		if (draft === null) return
@@ -170,7 +172,7 @@ export function GapInput({
 		if (ms !== gapMs) onCommit(ms)
 	}
 	return (
-		<label className="flex items-center gap-1.5 text-xs text-zinc-400" title="Silence between songs">
+		<label className="flex items-center gap-1.5 text-xs text-zinc-400" title={t("tracks.gapTitle")}>
 			<TimerIcon className="shrink-0" />
 			<input
 				type="number"
@@ -188,10 +190,10 @@ export function GapInput({
 						event.currentTarget.blur()
 					}
 				}}
-				aria-label="Seconds between songs"
+				aria-label={t("tracks.gapLabel")}
 				className="h-6 w-14 rounded border border-white/10 bg-white/5 px-1.5 text-right tabular-nums text-zinc-100 outline-none focus:border-indigo-400"
 			/>
-			<span>s gap</span>
+			<span>{t("tracks.gapUnit")}</span>
 		</label>
 	)
 }

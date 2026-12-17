@@ -4,6 +4,7 @@ import { useVideoDetails } from "@/hooks/use-video-details"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { PAST_PX, songSeconds } from "./timeline"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** What a drag carries: where the song was, which song, and where it was held. */
 export interface DragSong {
@@ -56,6 +57,7 @@ export function Clip({
 	drag?: ClipDrag
 	onRemove?: () => void
 }) {
+	const t = useT()
 	const seconds = songSeconds(durationMs)
 	const width = Math.max(seconds * zoom, 6)
 	// A playing song starts left of the playhead, and close up its start is
@@ -86,7 +88,7 @@ export function Clip({
 			}}
 			onDragEnd={() => drag?.onEnd()}
 			style={{ width }}
-			title={`${title} · ${durationMs ? formatClock(durationMs / 1000) : "length unknown"}`}
+			title={`${title} · ${durationMs ? formatClock(durationMs / 1000) : t("tracks.lengthUnknown")}`}
 			className={cn(
 				"group/clip relative my-2 flex shrink-0 flex-col justify-between overflow-hidden rounded-md border px-2 py-1 text-xs select-none",
 				colour,
@@ -115,7 +117,7 @@ export function Clip({
 			</a>
 			<span style={{ marginLeft: labelInset }} className="relative truncate tabular-nums opacity-70">
 				{loading
-					? "loading…"
+					? t("tracks.clipLoading")
 					: playedMs !== undefined && durationMs
 						? `${formatClock(playedMs / 1000)} / ${formatClock(durationMs / 1000)}`
 						: durationMs
@@ -126,8 +128,8 @@ export function Clip({
 				<button
 					type="button"
 					onClick={onRemove}
-					aria-label={`Remove ${title}`}
-					title="Remove"
+					aria-label={t("tracks.removeTitle", { title })}
+					title={t("common.remove")}
 					className="absolute top-1 right-1 rounded bg-black/50 p-1 hover:text-red-300 can-hover:p-0.5 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:focus-visible:opacity-100"
 				>
 					<Cross2Icon />
@@ -155,12 +157,13 @@ export function QueueClip({
 
 /** Silence between two songs on a queue, hatched so it reads as empty time. */
 export function Gap({ ms, zoom }: { ms: number; zoom: number }) {
+	const t = useT()
 	if (ms <= 0) return null
 	const width = (ms / 1000) * zoom
 	return (
 		<div
 			style={{ width }}
-			title={`${(ms / 1000).toFixed(1)}s of silence`}
+			title={t("tracks.silence", { seconds: (ms / 1000).toFixed(1) })}
 			className="my-4 flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.07)_0_4px,transparent_4px_8px)] text-[10px] text-zinc-500"
 		>
 			{width >= 28 && `${Math.round(ms / 100) / 10}s`}

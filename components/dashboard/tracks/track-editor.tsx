@@ -70,14 +70,16 @@ import {
 	ZOOMS,
 	type Span,
 } from "./timeline"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { MessageKey } from "@/lib/i18n/translate"
 
-const ERROR_TEXT: Record<MixError, string> = {
-	not_native: "More than one queue needs the bot's Rust voice engine (USE_RUST_VOICE), which is off",
-	not_connected: "The bot needs to be in a voice channel to play more than one queue",
-	full: "The bot has all the queues it can — add to a queue or remove one",
-	not_found: "Couldn't find that — it may have moved or ended",
-	rejected: "The bot didn't accept that — it may need updating",
-	failed: "Couldn't do that, try again",
+const ERROR_TEXT: Record<MixError, MessageKey> = {
+	not_native: "mix.error.notNative",
+	not_connected: "mix.error.notConnected",
+	full: "tracks.error.full",
+	not_found: "tracks.error.notFound",
+	rejected: "mix.error.rejected",
+	failed: "tracks.error.failed",
 }
 
 /**
@@ -101,17 +103,18 @@ interface Landing {
  * dragged along a lane, between lanes, or out to a new queue.
  */
 export function TrackEditor({ guildId }: { guildId: string }) {
+	const t = useT()
 	const { data } = usePlayer(guildId, 1000)
 	if (!data) {
-		return <p className="py-10 text-center text-sm text-zinc-500 italic">Loading the queues…</p>
+		return <p className="py-10 text-center text-sm text-zinc-500 italic">{t("tracks.loading")}</p>
 	}
 	if (!data.canMix) {
-		return <p className="py-10 text-center text-sm text-zinc-500 italic">{ERROR_TEXT.not_native}</p>
+		return <p className="py-10 text-center text-sm text-zinc-500 italic">{t(ERROR_TEXT.not_native)}</p>
 	}
 	if (!data.queues?.length) {
 		return (
 			<p className="py-10 text-center text-sm text-zinc-500 italic">
-				This bot predates equal queues — update it to edit them here.
+				{t("tracks.tooOld")}
 			</p>
 		)
 	}
@@ -127,6 +130,7 @@ function Editor({
 	lanes: MixTrack[]
 	guildId: string
 }) {
+	const t = useT()
 	const [zoom, setZoom] = useState<number>(DEFAULT_ZOOM)
 	const [dragging, setDragging] = useState<DragSong | null>(null)
 	const [landing, setLanding] = useState<Landing | null>(null)
@@ -146,11 +150,11 @@ function Editor({
 
 	const refresh = () => mutate(songKey(guildId))
 
-	async function act(key: string, run: () => Promise<boolean>, failure: string) {
+	async function act(key: string, run: () => Promise<boolean>, failure: MessageKey) {
 		if (busy) return
 		setBusy(key)
 		try {
-			if (!(await run())) toast(failure)
+			if (!(await run())) toast(t(failure))
 			await refresh()
 		} finally {
 			setBusy(null)
@@ -161,7 +165,7 @@ function Editor({
 		act(
 			`set:${lane.id}`,
 			() => editSong(guildId, SongEditType.SetMixTrack, { track: lane.id, ...settings }),
-			"That queue is gone",
+			"tracks.queueGone",
 		)
 
 	/**
@@ -206,7 +210,7 @@ function Editor({
 			{ track: to.lane, index: to.index, gapMs: to.gapMs },
 			from.url,
 		)
-		if ("error" in result) toast(ERROR_TEXT[result.error])
+		if ("error" in result) toast(t(ERROR_TEXT[result.error]))
 		refresh()
 	}
 
@@ -263,7 +267,7 @@ function Editor({
 											act(
 												`skip:${lane.id}`,
 												() => editSong(guildId, SongEditType.SkipMixTrack, { track: lane.id }),
-												"Couldn't skip",
+												"tracks.skipFailed",
 											)
 										}
 										onRemove={
@@ -274,7 +278,7 @@ function Editor({
 														act(
 															`remove:${lane.id}`,
 															() => editSong(guildId, SongEditType.RemoveMixTrack, { track: lane.id }),
-															"That queue is gone",
+															"tracks.queueGone",
 														)
 										}
 									/>
@@ -314,7 +318,7 @@ function Editor({
 															index,
 															url: song.url,
 														}),
-													"Couldn't remove that song",
+													"tracks.removeSongFailed",
 												)
 											}
 										/>
@@ -322,7 +326,7 @@ function Editor({
 								))}
 								{lane.loop && (lane.playing || lane.queue.length > 0) && (
 									<span className="my-auto ml-2 flex shrink-0 items-center gap-1 text-[10px] tracking-wide text-zinc-500 uppercase">
-										<LoopIcon /> repeats
+										<LoopIcon /> {t("tracks.repeats")}
 									</span>
 								)}
 							</LaneRow>
@@ -376,6 +380,7 @@ function LaneHeader({
 	/** Absent for queue 1, which cannot be removed */
 	onRemove?: () => void
 }) {
+	const t = useT()
 	const waiting = lane.queue.length
 	const paused = lane.paused ?? false
 	return (
@@ -384,13 +389,12 @@ function LaneHeader({
 				<span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", laneDot(lane.id))} />
 				<span className="truncate text-sm font-medium">
 					{/* The lane header is narrow on a phone, and the buttons need the room */}
-					<span className="hidden sm:inline">Queue </span>
-					<span className="sm:hidden">Q</span>
-					{lane.id}
+					<span className="hidden sm:inline">{t("tracks.queueN", { n: lane.id })}</span>
+					<span className="sm:hidden">{t("tracks.queueShort", { n: lane.id })}</span>
 				</span>
 				<span className="ml-auto flex">
 					<LaneButton
-						label={paused ? "Resume this queue" : "Pause this queue"}
+						label={paused ? t("tracks.resumeQueue") : t("tracks.pauseQueue")}
 						active={paused}
 						disabled={!paused && !lane.playing && lane.dueInMs === null}
 						busy={busy === `set:${lane.id}`}
@@ -399,7 +403,7 @@ function LaneHeader({
 						{paused ? <PlayIcon /> : <PauseIcon />}
 					</LaneButton>
 					<LaneButton
-						label={lane.loop ? "Stop looping" : "Loop this queue"}
+						label={lane.loop ? t("tracks.stopLoop") : t("tracks.loopQueue")}
 						active={lane.loop}
 						busy={busy === `set:${lane.id}`}
 						onClick={() => onSet({ loop: !lane.loop })}
@@ -407,7 +411,7 @@ function LaneHeader({
 						<LoopIcon />
 					</LaneButton>
 					<LaneButton
-						label="Skip to this queue's next song"
+						label={t("tracks.skipQueue")}
 						disabled={!lane.playing && !waiting}
 						busy={busy === `skip:${lane.id}`}
 						onClick={onSkip}
@@ -416,7 +420,7 @@ function LaneHeader({
 					</LaneButton>
 					{onRemove && (
 						<LaneButton
-							label="Remove this queue"
+							label={t("tracks.removeQueue")}
 							danger
 							busy={busy === `remove:${lane.id}`}
 							onClick={onRemove}
@@ -428,7 +432,7 @@ function LaneHeader({
 			</div>
 			<Fader
 				volume={lane.volume}
-				label={`Queue ${lane.id}'s volume, under the bot's`}
+				label={t("tracks.volumeLabel", { n: lane.id })}
 				onRelease={volume => onSet({ volume: Math.round(volume * 100) / 100 })}
 			/>
 			<GapInput gapMs={lane.gapMs} onCommit={gapMs => onSet({ gapMs })} />
@@ -448,24 +452,25 @@ function Ruler({
 	seconds: number
 	snapPx: number | null
 }) {
+	const t = useT()
 	const step = rulerStep(zoom)
 	const first = -Math.floor(PAST_PX / zoom / step) * step
 	const last = seconds + END_PX / zoom
 	const ticks: number[] = []
-	for (let t = first; t <= last; t += step) ticks.push(t)
+	for (let tick = first; tick <= last; tick += step) ticks.push(tick)
 	return (
 		<div className="sticky top-0 z-30 flex border-b border-white/10 bg-zinc-900">
 			<div className="sticky left-0 z-20 flex h-7 w-44 shrink-0 items-center border-r border-white/10 bg-zinc-900 px-2.5 text-[11px] text-zinc-500 sm:w-60">
-				Lanes
+				{t("tracks.lanes")}
 			</div>
 			<div className="relative h-7 shrink-0 overflow-hidden" style={{ width }}>
-				{ticks.map(t => (
+				{ticks.map(tick => (
 					<div
-						key={t}
+						key={tick}
 						className="absolute inset-y-0 border-l border-white/10 pl-1 text-[10px] leading-7 text-zinc-500 tabular-nums"
-						style={{ left: PAST_PX + t * zoom }}
+						style={{ left: PAST_PX + tick * zoom }}
 					>
-						{rulerLabel(t)}
+						{tick === 0 ? t("tracks.now") : rulerLabel(tick)}
 					</div>
 				))}
 				<Playhead />
@@ -500,6 +505,7 @@ function NewTrackRow({
 	ghost?: Ghost | null
 	snapPx?: number | null
 }) {
+	const t = useT()
 	const droppable = dragActive && !full
 	return (
 		<div className="flex">
@@ -512,7 +518,7 @@ function NewTrackRow({
 					className="text-zinc-400 hover:text-white"
 				>
 					<PlusIcon className="mr-1.5" />
-					{full ? "No room for more queues" : "Add queue"}
+					{full ? t("tracks.noRoom") : t("tracks.addQueue")}
 				</Button>
 			</div>
 			<div
@@ -539,9 +545,9 @@ function NewTrackRow({
 					<span className="sticky left-64">
 						{dragActive
 							? full
-								? "The bot has all the queues it can"
-								: "Drop here for a new queue, starting where you let go"
-							: "Drag a song here to give it a queue of its own"}
+								? t("tracks.allQueues")
+								: t("tracks.dropHere")
+							: t("tracks.dragHere")}
 					</span>
 				</div>
 				{droppable && ghost && <GhostClip ghost={ghost} />}
@@ -569,6 +575,7 @@ function Toolbar({
 	onZoom: (zoom: number) => void
 	onChanged: () => void
 }) {
+	const t = useT()
 	const [input, setInput] = useState("")
 	const [chosen, setTarget] = useState<string>("1")
 	const [adding, setAdding] = useState(false)
@@ -590,14 +597,14 @@ function Toolbar({
 			if (!hit && !isYoutubeVideoUrl(query)) {
 				const found = await searchYoutube(query).catch(() => null)
 				if (!found?.url) {
-					toast("Couldn't find that video")
+					toast(t("schedule.error.notFound"))
 					return
 				}
 				url = found.url
 			}
 			const result = await addMixSong(guildId, url, target === "new" ? undefined : target)
 			if ("error" in result) {
-				toast(ERROR_TEXT[result.error])
+				toast(t(ERROR_TEXT[result.error]))
 				return
 			}
 			setInput("")
@@ -619,7 +626,7 @@ function Toolbar({
 			<form onSubmit={submit} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 				<div ref={containerRef} className="relative min-w-48 flex-1">
 					<Input
-						placeholder="YouTube link or search"
+						placeholder={t("tracks.inputPlaceholder")}
 						className="border-white/10 bg-white/5"
 						value={input}
 						onChange={event => setInput(event.target.value)}
@@ -634,35 +641,35 @@ function Toolbar({
 					<SearchResults search={search} disabled={adding || blocked} onPick={add} />
 				</div>
 				<Select value={target} onValueChange={setTarget}>
-					<SelectTrigger className="w-36 border-white/10 bg-white/5" aria-label="Queue to add it to">
+					<SelectTrigger className="w-36 border-white/10 bg-white/5" aria-label={t("tracks.targetLabel")}>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
 						{lanes.map(lane => (
 							<SelectItem key={lane.id} value={lane.id}>
-								Queue {lane.id}
+								{t("tracks.queueN", { n: lane.id })}
 							</SelectItem>
 						))}
 						<SelectItem value="new" disabled={full}>
-							New queue
+							{t("tracks.newQueue")}
 						</SelectItem>
 					</SelectContent>
 				</Select>
 				<Button type="submit" disabled={adding || blocked || !input.trim()}>
 					<PlusIcon className="mr-1.5" />
-					{adding ? "Adding…" : "Add"}
+					{adding ? t("common.adding") : t("common.add")}
 				</Button>
 			</form>
 			<div className="flex items-center gap-1 text-xs text-zinc-500">
 				<span className="mr-1 tabular-nums">
-					{lanes.length}/{maxQueues} queues
+					{t("tracks.queueCount", { count: lanes.length, max: maxQueues })}
 				</span>
 				<Button
 					variant="ghost"
 					size="icon"
 					className="h-8 w-8"
-					aria-label="Zoom out"
-					title="Zoom out"
+					aria-label={t("tracks.zoomOut")}
+					title={t("tracks.zoomOut")}
 					disabled={zoomAt <= 0}
 					onClick={() => onZoom(ZOOMS[zoomAt - 1])}
 				>
@@ -673,8 +680,8 @@ function Toolbar({
 					variant="ghost"
 					size="icon"
 					className="h-8 w-8"
-					aria-label="Zoom in"
-					title="Zoom in"
+					aria-label={t("tracks.zoomIn")}
+					title={t("tracks.zoomIn")}
 					disabled={zoomAt >= ZOOMS.length - 1}
 					onClick={() => onZoom(ZOOMS[zoomAt + 1])}
 				>

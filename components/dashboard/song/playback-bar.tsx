@@ -21,19 +21,21 @@ import { cn } from "@/lib/utils"
 import { FadeControls } from "./fade-controls"
 import { SpeedControls } from "./speed-controls"
 import { ScrubBar } from "./scrub-bar"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /**
  * Persistent bottom playback bar: mini track info, transport controls, seek and
  * volume — the always-visible control surface of the player.
  */
 export function PlaybackBar({ guildId }: { guildId: string }) {
+	const t = useT()
 	const { data } = usePlayer(guildId)
 	const time = usePlaybackTime(data)
 	if (!data) return null
 
 	async function run(action: PlainSongAction) {
-		if (await editSong(guildId, action)) toast(FormatSongEditType[action])
-		else toast("Failed to run")
+		if (await editSong(guildId, action)) toast(t(FormatSongEditType[action]))
+		else toast(t("player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function toggle<T extends Record<string, boolean>>(
@@ -41,13 +43,13 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 		detail: T,
 	) {
 		if (await editSong(guildId, action as never, detail as never)) {
-			toast(FormatSongEditType[action])
-		} else toast("Failed to run")
+			toast(t(FormatSongEditType[action]))
+		} else toast(t("player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function seek(seconds: number) {
 		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
-			toast("Failed to seek")
+			toast(t("player.seekFailed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -57,7 +59,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				volume: Number.parseFloat(volume.toFixed(3)),
 			}))
 		) {
-			toast("Failed to set volume")
+			toast(t("player.volumeFailed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -74,7 +76,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 					<span className="w-10 text-right">{formatClock(Math.max(time, 0))}</span>
 					<div className="flex-1">
 						<ScrubBar
-							label="Seek"
+							label={t("player.seek")}
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
 							enabled={data.canSeek && !!data.song}
@@ -93,8 +95,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 									size="icon"
 									className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
 									onClick={() => run(SongEditType.Resume)}
-									aria-label="Resume"
-									title="Resume"
+									aria-label={t("player.resume")}
+									title={t("player.resume")}
 								>
 									<PlayIcon />
 								</Button>
@@ -103,8 +105,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 									size="icon"
 									className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
 									onClick={() => run(SongEditType.Pause)}
-									aria-label="Pause"
-									title="Pause"
+									aria-label={t("player.pause")}
+									title={t("player.pause")}
 								>
 									<PauseIcon />
 								</Button>
@@ -114,8 +116,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 								variant="ghost"
 								size="icon"
 								onClick={() => run(SongEditType.Skip)}
-								aria-label="Skip"
-								title="Skip"
+								aria-label={t("player.skip")}
+								title={t("player.skip")}
 							>
 								<TrackNextIcon />
 							</Button>
@@ -124,8 +126,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							variant="ghost"
 							size="icon"
 							onClick={() => run(SongEditType.Stop)}
-							aria-label="Stop"
-							title="Stop"
+							aria-label={t("player.stop")}
+							title={t("player.stop")}
 						>
 							<StopIcon />
 						</Button>
@@ -134,9 +136,9 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							size="icon"
 							className={cn(data.loop && "text-indigo-400")}
 							onClick={() => toggle(SongEditType.Loop, { loop: !data.loop })}
-							aria-label="Loop"
+							aria-label={t("player.loop")}
 							aria-pressed={data.loop}
-							title="Loop"
+							title={t("player.loop")}
 						>
 							<LoopIcon />
 						</Button>
@@ -147,9 +149,9 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							onClick={() =>
 								toggle(SongEditType.AutoSuggest, { autoSuggest: !data.autoSuggest })
 							}
-							aria-label="Radio"
+							aria-label={t("player.radio")}
 							aria-pressed={data.autoSuggest}
-							title="Radio: keep playing songs picked from your listening"
+							title={t("player.radioHint")}
 						>
 							<ShuffleIcon />
 						</Button>
@@ -164,14 +166,14 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							onClick={() =>
 								run(data.isMuting ? SongEditType.Unmute : SongEditType.Mute)
 							}
-							aria-label={data.isMuting ? "Unmute" : "Mute"}
-							title={data.isMuting ? "Unmute" : "Mute"}
+							aria-label={data.isMuting ? t("player.unmute") : t("player.mute")}
+							title={data.isMuting ? t("player.unmute") : t("player.mute")}
 						>
 							{data.isMuting ? <SpeakerOffIcon /> : <SpeakerLoudIcon />}
 						</Button>
 						<div className="flex-1">
 							<ScrubBar
-								label="Volume"
+								label={t("player.volume")}
 								now={data.volume}
 								totalValue={volumeRange}
 								enabled
@@ -185,8 +187,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						size="icon"
 						className="shrink-0 text-zinc-400 hover:text-red-400"
 						onClick={() => run(SongEditType.Quit)}
-						aria-label="Disconnect bot"
-						title="Disconnect bot"
+						aria-label={t("player.disconnect")}
+						title={t("player.disconnect")}
 					>
 						<ExitIcon />
 					</Button>

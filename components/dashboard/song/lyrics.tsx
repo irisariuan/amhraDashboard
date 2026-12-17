@@ -12,6 +12,7 @@ import { editSong, songKey } from "@/lib/api/songs"
 import { type LyricLine, SongEditType, type SongReply } from "@/lib/api/types"
 import { setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** After a manual scroll, leave the user in charge for this long */
 const MANUAL_SCROLL_HOLD_MS = 4000
@@ -45,6 +46,7 @@ function lineIndexAt(lines: LyricLine[], ms: number) {
  * guessed from the YouTube title, so a search box can replace it.
  */
 export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) {
+	const t = useT()
 	const link = data.song?.link ?? null
 	// A search belongs to the track it was typed for; a new song drops it
 	const [search, setSearch] = useState<{ query: string; link: string | null } | null>(null)
@@ -73,7 +75,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 		if (!link) return
 		const saved = await setLyricsDelay(guildId, link, ms)
 		if (!saved) {
-			toast("Failed to change the lyrics delay")
+			toast(t("lyrics.delayFailed"))
 			setDraftDelay(null)
 			return
 		}
@@ -105,10 +107,10 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 			<Input
 				value={draft}
 				onChange={event => setDraft(event.target.value)}
-				placeholder="Wrong lyrics? Search by song name…"
+				placeholder={t("lyrics.searchPlaceholder")}
 				className="h-8 flex-1 bg-white/5 border-white/10 text-sm"
 			/>
-			<Button type="submit" size="icon" variant="ghost" className="h-8 w-8" title="Search lyrics">
+			<Button type="submit" size="icon" variant="ghost" className="h-8 w-8" title={t("lyrics.search")}>
 				<MagnifyingGlassIcon />
 			</Button>
 			{query && (
@@ -117,7 +119,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 					size="icon"
 					variant="ghost"
 					className="h-8 w-8"
-					title="Back to the automatic match"
+					title={t("lyrics.backToAuto")}
 					onClick={() => {
 						setSearch(null)
 						setDraft("")
@@ -130,7 +132,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	)
 
 	if (!link && !query) {
-		return <Empty>Play something to see its lyrics.</Empty>
+		return <Empty>{t("lyrics.playSomething")}</Empty>
 	}
 	if (isLoading || (!error && !reply)) {
 		return (
@@ -142,11 +144,11 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 
 	let body: React.ReactNode
 	if (error) {
-		body = <Empty>The lyrics service is unavailable right now.</Empty>
+		body = <Empty>{t("lyrics.unavailable")}</Empty>
 	} else if (!lyrics) {
-		body = <Empty>No lyrics found{query ? ` for “${query}”` : " for this song"}.</Empty>
+		body = <Empty>{query ? t("lyrics.notFoundFor", { query }) : t("lyrics.notFoundSong")}</Empty>
 	} else if (!lyrics.synced && !lyrics.plain) {
-		body = <Empty>{lyrics.instrumental ? "This track is instrumental." : "No lyrics found."}</Empty>
+		body = <Empty>{lyrics.instrumental ? t("lyrics.instrumental") : t("lyrics.notFound")}</Empty>
 	} else {
 		// A search is nearly always for the playing song, so it follows too
 		const canFollow = Boolean(lyrics.synced && data.song)
@@ -161,7 +163,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 						</p>
 					</div>
 					<span className="flex-none text-[10px] uppercase tracking-wide text-zinc-500">
-						{canFollow ? "Synced" : "Plain"} · LRCLIB
+						{canFollow ? t("lyrics.synced") : t("lyrics.plain")} · LRCLIB
 					</span>
 				</div>
 				{canFollow && synced && (
@@ -199,17 +201,18 @@ function DelayControl({
 	onNudge: (by: number) => void
 	onReset: () => void
 }) {
+	const t = useT()
 	const step = (sign: number) => (event: React.MouseEvent) =>
 		onNudge(sign * DELAY_STEP_MS * (event.shiftKey ? 10 : 1))
 	const seconds = (delayMs / 1000).toFixed(1)
 	return (
 		<div className="flex items-center gap-1 px-2 text-xs text-zinc-400">
-			<span className="mr-auto">Lyrics timing for this song</span>
+			<span className="mr-auto">{t("lyrics.timing")}</span>
 			<Button
 				size="icon"
 				variant="ghost"
 				className="h-7 w-7"
-				title="Show lyrics sooner (shift: 1 s)"
+				title={t("lyrics.sooner")}
 				disabled={delayMs <= -MAX_DELAY_MS}
 				onClick={step(-1)}
 			>
@@ -223,7 +226,7 @@ function DelayControl({
 				size="icon"
 				variant="ghost"
 				className="h-7 w-7"
-				title="Show lyrics later (shift: 1 s)"
+				title={t("lyrics.later")}
 				disabled={delayMs >= MAX_DELAY_MS}
 				onClick={step(1)}
 			>
@@ -233,7 +236,7 @@ function DelayControl({
 				size="icon"
 				variant="ghost"
 				className="h-7 w-7"
-				title="Back to the default timing"
+				title={t("lyrics.resetTiming")}
 				onClick={onReset}
 			>
 				<ResetIcon />
@@ -251,6 +254,7 @@ function SyncedLyrics({
 	data: SongReply
 	guildId: string
 }) {
+	const t = useT()
 	const time = usePlaybackTime(data)
 	const current = lineIndexAt(lines, time * 1000)
 	const containerRef = useRef<HTMLDivElement>(null)
@@ -280,12 +284,12 @@ function SyncedLyrics({
 		async (line: LyricLine) => {
 			if (!canSeek) return
 			if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
-				toast("Failed to seek")
+				toast(t("player.seekFailed"))
 			}
 			manualUntil.current = 0
 			mutate(songKey(guildId))
 		},
-		[canSeek, guildId],
+		[canSeek, guildId, t],
 	)
 
 	return (

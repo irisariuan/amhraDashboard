@@ -1,16 +1,18 @@
 "use client"
 import { motion } from "framer-motion"
 import { Spinner } from "@/components/shared/spinner"
+import { useT } from "@/components/i18n/i18n-provider"
 
 export function PlayerPlaceholder({
 	showWaitedMessage,
 }: {
 	showWaitedMessage: boolean
 }) {
+	const t = useT()
 	return (
 		<div className="w-full h-full flex items-center justify-center flex-col gap-2">
 			<div className="flex items-center justify-center gap-1">
-				<p className="text-xl lg:text-3xl font-semibold">Loading...</p>
+				<p className="text-xl lg:text-3xl font-semibold">{t("common.loading")}</p>
 				<Spinner />
 			</div>
 			{showWaitedMessage && (
@@ -19,8 +21,7 @@ export function PlayerPlaceholder({
 					transition={{ duration: 0.5, type: "tween" }}
 					className="text-center"
 				>
-					The music player may not been initialized yet, please check
-					if it is initialized
+					{t("player.notInitialized")}
 				</motion.p>
 			)}
 		</div>
