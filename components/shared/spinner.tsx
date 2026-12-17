@@ -1,20 +1,65 @@
 "use client"
-import { ReloadIcon } from "@radix-ui/react-icons"
-import { motion } from "framer-motion"
+import { useState, useSyncExternalStore } from "react"
+import { cn } from "@/lib/utils"
 
-export function Spinner() {
+// Amhra's own loading animations: the logo morphs into other shapes and back.
+// Each SVG is one animated black shape, used as a mask over the brand's
+// rainbow gradient, so it takes the gradient's colours instead of black.
+export const LOADERS = {
+	fluid: "/loaders/loader-1-fluid.svg",
+	infinity: "/loaders/loader-2-infinity.svg",
+	geometry: "/loaders/loader-3-geometry.svg",
+} as const
+
+export type LoaderKind = keyof typeof LOADERS
+
+const KINDS = Object.keys(LOADERS) as LoaderKind[]
+
+const noop = () => () => {}
+
+// The logo standing still, for people who turn animations off
+const STILL = "/loaders/loader-still.svg"
+
+/**
+ * Shows one of the loaders. Without `kind`, each spinner picks one at random
+ * when it appears. The pick happens after the first render, so the server
+ * and browser agree on the page; until then the logo shows still.
+ */
+export function Spinner({
+	kind,
+	className,
+}: {
+	kind?: LoaderKind
+	className?: string
+}) {
+	const [random] = useState(
+		() => KINDS[Math.floor(Math.random() * KINDS.length)],
+	)
+	// false while the server renders and while the page hydrates, true after
+	const ready = useSyncExternalStore(
+		noop,
+		() => true,
+		() => false,
+	)
+	const picked = kind ?? (ready ? random : null)
+	const src = picked ? LOADERS[picked] : STILL
 	return (
-		<motion.div
-			animate={{ rotate: [0, 360] }}
-			transition={{
-				repeat: Number.POSITIVE_INFINITY,
-				type: "spring",
-				bounce: 0.2,
-				duration: 1,
-				repeatDelay: 0.5,
-			}}
-		>
-			<ReloadIcon className="h-6 w-6 lg:h-8 lg:w-8" />
-		</motion.div>
+		<span
+			role="status"
+			aria-label="Loading"
+			className={cn(
+				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
+				"bg-[linear-gradient(135deg,#ffe66d_0%,#5ce1ff_25%,#3b6cff_45%,#ff6a3d_70%,#a35cff_100%)]",
+				"[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
+				"[mask-image:var(--loader)] motion-reduce:[mask-image:var(--loader-still)]",
+				className,
+			)}
+			style={
+				{
+					"--loader": `url(${src})`,
+					"--loader-still": `url(${STILL})`,
+				} as React.CSSProperties
+			}
+		/>
 	)
 }
