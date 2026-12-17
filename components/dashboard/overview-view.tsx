@@ -533,7 +533,7 @@ function ServerFlags({ server, inline }: { server: ServerStatus; inline?: boolea
 	return inline ? <>{flags}</> : <div className="mt-2 flex flex-wrap gap-1.5">{flags}</div>
 }
 
-export function OverviewView() {
+export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	const { data: status, error, isLoading, mutate } = useStatus()
 
 	if (isLoading && !status) {
@@ -621,7 +621,8 @@ export function OverviewView() {
 
 			<ServersCard servers={status.servers} />
 
-			<HelpersCard />
+			{/* The bot's helper routes need the Operate flag */}
+			{showHelpers && <HelpersCard />}
 		</div>
 	)
 }
