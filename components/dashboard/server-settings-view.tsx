@@ -42,6 +42,10 @@ import { cn } from "@/lib/utils"
 
 const GLOBAL = "global"
 
+/** Shown with voice listening at the all-servers level, which reaches servers that never chose it */
+const LISTEN_EVERYWHERE =
+	"On for all servers, the bot listens in the voice channels of every server that has not turned this off for itself, including servers that never chose it."
+
 const LANGUAGES: Record<string, string> = {
 	en: "English",
 	zhTw: "繁體中文",
@@ -217,6 +221,7 @@ function SettingRow({
 	const id = `server-${entry.key}`
 	// Locked for every server, a server's own value is not the one in use
 	const overridden = scope === "server" && entry.locked === "global" && !unset
+	const listensEverywhere = scope === "global" && entry.key === "voiceCommands"
 	const header = (
 		<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2 gap-y-1">
 			<label
@@ -249,6 +254,7 @@ function SettingRow({
 					In use now: {describe(entry, entry.effective)}, locked for all servers.
 				</span>
 			)}
+			{listensEverywhere && <span className="block text-amber-300/80">{LISTEN_EVERYWHERE}</span>}
 		</p>
 	)
 
@@ -542,7 +548,16 @@ function ServerSettings({ id }: { id: string }) {
 									entry={entry}
 									scope={view.scope}
 									canLock={view.canLock}
-									onSet={value => save({ values: { [entry.key]: value } })}
+									onSet={value => {
+										// Listening in every server is privacy-sensitive: ask before turning it on
+										const everywhere =
+											view.scope === "global" &&
+											entry.key === "voiceCommands" &&
+											value === true &&
+											entry.effective !== true
+										if (everywhere && !window.confirm(`${LISTEN_EVERYWHERE} Turn it on?`)) return
+										void save({ values: { [entry.key]: value } })
+									}}
 									onUnset={() => save({ $unset: [entry.key] })}
 									onToggleLock={() => toggleLock(entry.key)}
 								/>
