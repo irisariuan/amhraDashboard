@@ -127,7 +127,24 @@ export interface Account {
 	type: "anonymous" | "web"
 	displayName: string | null
 	permission: number
+	/** Holds the whole of web admin */
 	isAdmin: boolean
+	/**
+	 * The pieces of web admin held: all of them for a full admin, some for an
+	 * account trusted with part of the bot. Missing from a bot too old to split
+	 * them, where `isAdmin` says it all.
+	 */
+	adminFlags?: string[]
+}
+
+/** Whether an account holds one piece of web admin. */
+export function holdsAdminFlag(account: Account, flag: string) {
+	return account.adminFlags ? account.adminFlags.includes(flag) : account.isAdmin
+}
+
+/** Whether an account holds any piece of web admin. */
+export function holdsAnyAdminFlag(account: Account) {
+	return account.adminFlags ? account.adminFlags.length > 0 : account.isAdmin
 }
 
 export interface Suggestion {
