@@ -12,6 +12,8 @@ export const metadata: Metadata = {
 	icons: {
 		icon: { url: "/amhra-icon.png", type: "image/png", sizes: "512x512" },
 		apple: "/apple-icon.png",
+		// One-colour outline for Safari pinned tabs
+		other: [{ rel: "mask-icon", url: "/amhra-icon.svg", color: "#ff6a3d" }],
 	},
 }
 
