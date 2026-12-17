@@ -77,7 +77,7 @@ function SettingsForm({
 	chosen: PersonalKey[]
 	mutate: (next?: AccountSettings, options?: { revalidate: boolean }) => unknown
 }) {
-	const { t, setLang } = useI18n()
+	const { lang, t, setLang } = useI18n()
 	const linked = data.linked !== false
 	const isDefault = (key: PersonalKey) => !chosen.includes(key)
 	const defaults = data.defaults
@@ -96,6 +96,7 @@ function SettingsForm({
 		const patch: PersonalPatch = unset ? { $unset: [key] } : { [key]: value }
 		// The dashboard follows the language they set, so show it at once
 		const newLang = key === "language" && !unset ? (value as BotLanguage) : null
+		const previousLang = lang
 		if (newLang) setLang(newLang)
 		const next = await saveSettings(patch)
 		if (next && next !== "unlinked") {
@@ -103,6 +104,8 @@ function SettingsForm({
 			toast(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
 		} else {
 			toast(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
+			// Not saved, so the dashboard goes back to the language it had
+			if (newLang) setLang(previousLang)
 			mutate()
 		}
 	}
