@@ -20,8 +20,15 @@ function useAccountSettings(enabled: boolean) {
 /** The language they set for the bot, or null when they never chose one. */
 function chosenLanguage(data: AccountSettings | null | undefined): Lang | null {
 	if (!data) return null
-	// Bots before the personal settings store always answer "en", chosen or not
-	const value = data.values ? data.values.language : data.language
+	// Only a real choice counts. Bots before the personal settings store
+	// always answer "en", chosen or not, so there "en" means nothing chosen.
+	const value = data.values
+		? data.chosen?.includes("language")
+			? data.values.language
+			: null
+		: data.language !== "en"
+			? data.language
+			: null
 	return isLang(value) ? value : null
 }
 
