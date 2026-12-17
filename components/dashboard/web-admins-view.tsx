@@ -30,6 +30,10 @@ const FLAGS: Record<AdminFlag, { label: string; description: string }> = {
 		label: "Manage admins",
 		description: "Give and take these on other accounts.",
 	},
+	botProfile: {
+		label: "Bot profile",
+		description: "Change the bot's and helpers' status, activity, name and avatar.",
+	},
 }
 
 export function WebAdminsView() {
@@ -66,7 +70,7 @@ export function WebAdminsView() {
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">Web admins</h3>
 				<p className="mt-1 text-sm text-zinc-400">
-					Tick what each account may do. All five together make a full admin. You cannot
+					Tick what each account may do. All of them together make a full admin. You cannot
 					change your own row.
 				</p>
 				<dl className="mt-3 grid gap-x-6 gap-y-1 text-xs text-zinc-500 sm:grid-cols-2">

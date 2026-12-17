@@ -1,0 +1,150 @@
+import { apiFetch } from "./client"
+
+/**
+ * How the main bot and its helpers show in Discord, as amhra's
+ * /api/admin/botProfile serves it. Web admins with the "Bot profile" flag.
+ */
+
+export const PRESENCE_STATUSES = ["online", "idle", "dnd", "invisible"] as const
+export type PresenceStatus = (typeof PRESENCE_STATUSES)[number]
+
+export const ACTIVITY_KINDS = ["playing", "listening", "watching", "competing", "streaming", "custom"] as const
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number]
+
+export interface Presence {
+	status: PresenceStatus
+	activity: { kind: ActivityKind; text: string; url?: string } | null
+}
+
+export interface BotProfileHelper {
+	id: string
+	label: string | null
+	enabled: boolean
+	state: "connecting" | "online" | "failed" | "offline"
+	userId: string | null
+	username: string | null
+	avatarUrl: string | null
+	/** Its own status; null means it shows the one for every helper */
+	presence: Presence | null
+}
+
+export interface BotProfileReply {
+	main: {
+		userId: string | null
+		username: string | null
+		avatarUrl: string | null
+		bannerUrl: string | null
+		presence: Presence | null
+	}
+	/** The status every helper shows unless it has its own */
+	helpersPresence: Presence | null
+	helpers: BotProfileHelper[]
+}
+
+/** "main", "helpers" (every helper), or one helper's id */
+export type PresenceTarget = string
+
+export class BotProfileUnsupported extends Error {
+	constructor(readonly reason: "old-bot" | "forbidden") {
+		super(reason)
+	}
+}
+
+export async function getBotProfile(): Promise<BotProfileReply> {
+	const res = await apiFetch("/api/admin/botProfile")
+	if (res.status === 404) throw new BotProfileUnsupported("old-bot")
+	if (res.status === 403) throw new BotProfileUnsupported("forbidden")
+	if (!res.ok) throw new Error(`botProfile ${res.status}`)
+	return res.json()
+}
+
+/** What went wrong saving, for the page to say */
+export interface SaveError {
+	error: "bad-request" | "rate-limited" | "discord-refused" | "not-found" | "failed"
+	/** Discord's own words, when it refused */
+	message?: string
+	/** Seconds to wait, when rate limited */
+	retryAfter?: number | null
+}
+
+async function saveError(res: Response): Promise<SaveError> {
+	if (res.status === 404) return { error: "not-found" }
+	const body: Partial<SaveError> | null = await res.json().catch(() => null)
+	if (body?.error === "rate-limited" || body?.error === "discord-refused") {
+		return { error: body.error, message: body.message, retryAfter: body.retryAfter ?? null }
+	}
+	if (res.status === 400) return { error: "bad-request" }
+	return { error: "failed" }
+}
+
+/** Null presence goes back to the default (online, or the shared one for a helper) */
+export async function savePresence(target: PresenceTarget, presence: Presence | null): Promise<SaveError | null> {
+	const res = await apiFetch("/api/admin/botProfile/presence", { method: "POST", body: { target, presence } })
+	return res.ok ? null : saveError(res)
+}
+
+export interface ProfileChange {
+	username?: string
+	/** A data URL, or null to go back to Discord's default */
+	avatar?: string | null
+	banner?: string | null
+}
+
+export async function saveProfile(target: PresenceTarget, change: ProfileChange): Promise<SaveError | null> {
+	const res = await apiFetch("/api/admin/botProfile/profile", { method: "POST", body: { target, ...change } })
+	return res.ok ? null : saveError(res)
+}
+
+/** The 12 ready-made helper avatars, in public/helper-avatars */
+export const PRESET_AVATARS = [
+	"01-midnight",
+	"02-plum",
+	"03-forest",
+	"04-slate",
+	"05-wine",
+	"06-teal",
+	"07-cocoa",
+	"08-rust",
+	"09-moss",
+	"10-ocean",
+	"11-rose",
+	"12-graphite",
+].map(name => ({ name, src: `/helper-avatars/${name}.png` }))
+
+const MAX_SIDE = 1024
+/** Discord refuses pictures over 10 MiB */
+const MAX_BYTES = 10 * 1024 * 1024
+
+function readAsDataUrl(blob: Blob): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader()
+		reader.onload = () => resolve(String(reader.result))
+		reader.onerror = () => reject(reader.error)
+		reader.readAsDataURL(blob)
+	})
+}
+
+/**
+ * A picked file or preset as a data URL Discord takes. Still pictures are
+ * shrunk to at most 1024 px on the long side; a GIF is sent as it is, so it
+ * stays animated.
+ */
+export async function imageDataUrl(blob: Blob): Promise<string> {
+	if (!/^image\/(png|jpeg|gif|webp)$/.test(blob.type)) throw new Error("not-an-image")
+	if (blob.type === "image/gif") {
+		if (blob.size > MAX_BYTES) throw new Error("too-big")
+		return readAsDataUrl(blob)
+	}
+	const bitmap = await createImageBitmap(blob)
+	const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+	if (scale === 1 && blob.type !== "image/webp" && blob.size <= MAX_BYTES) {
+		bitmap.close()
+		return readAsDataUrl(blob)
+	}
+	const canvas = document.createElement("canvas")
+	canvas.width = Math.round(bitmap.width * scale)
+	canvas.height = Math.round(bitmap.height * scale)
+	canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+	bitmap.close()
+	return canvas.toDataURL("image/png")
+}
