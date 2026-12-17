@@ -44,7 +44,7 @@ const GLOBAL = "global"
 
 /** Shown with voice listening at the all-servers level, which reaches servers that never chose it */
 const LISTEN_EVERYWHERE =
-	"On for all servers, the bot listens in the voice channels of every server that has not turned this off for itself, including servers that never chose it."
+	"On for all servers, the bot listens in the voice channels of every server that has not turned this off for itself, including servers that never chose it. If it is also locked, every server listens."
 
 const LANGUAGES: Record<string, string> = {
 	en: "English",
@@ -529,8 +529,19 @@ function ServerSettings({ id }: { id: string }) {
 	}
 
 	const locked = view.serverLocked ?? view.settings.filter(e => e.locked === view.scope).map(e => e.key)
-	const toggleLock = (key: string) =>
-		save({ locked: locked.includes(key) ? locked.filter(k => k !== key) : [...locked, key] })
+	const toggleLock = (key: string) => {
+		// Locked on for all servers, even servers that turned it off listen: ask first
+		const locking = !locked.includes(key)
+		const listenAll =
+			locking &&
+			view.scope === "global" &&
+			key === "voiceCommands" &&
+			view.settings.find(e => e.key === key)?.effective === true
+		const ask =
+			"Locked on, the bot listens in the voice channels of every server, including servers that turned this off. Lock it?"
+		if (listenAll && !window.confirm(ask)) return
+		void save({ locked: locking ? [...locked, key] : locked.filter(k => k !== key) })
+	}
 
 	return (
 		<div className="space-y-6">
