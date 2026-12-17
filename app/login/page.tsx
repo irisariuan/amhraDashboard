@@ -51,16 +51,16 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 		<div className="min-h-full w-full flex items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
 			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
-					<div className="flex items-center justify-center mb-3">
-						<Image
-							src="/bot-icon"
-							unoptimized
-							height={48}
-							width={48}
-							alt="Amhra Icon"
-							className="rounded-xl"
-						/>
-					</div>
+					{/* The Amhra Music banner, edge to edge across the top of the card */}
+					<Image
+						src="/amhra-banner.png"
+						unoptimized
+						width={680}
+						height={240}
+						alt=""
+						priority
+						className="-mx-6 -mt-6 mb-4 block h-auto w-[calc(100%+3rem)] max-w-none rounded-t-2xl sm:-mx-8 sm:-mt-8 sm:w-[calc(100%+4rem)]"
+					/>
 					<h1 className="text-2xl font-extrabold">Amhra</h1>
 					<p className="text-sm text-zinc-400 mt-1">
 						Sign in with a passkey — no passwords.
