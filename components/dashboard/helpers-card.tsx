@@ -14,7 +14,7 @@ import {
 	removeHelper,
 	setHelperEnabled,
 } from "@/lib/api/helpers"
-import { Card, ConfirmButton, Pill, type Tone, plural } from "./overview-view"
+import { Card, ConfirmButton, Pill, type Tone, plural } from "./overview-parts"
 
 /**
  * Helper bots on the admin Overview: each one, whether it is logged in, where

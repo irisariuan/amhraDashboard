@@ -19,7 +19,8 @@ import {
 } from "@/lib/api/pipeline"
 import { formatAgo, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Card, Pill, Row, type Tone, plural, short } from "./overview-view"
+import { Card, Pill, type Tone, plural } from "./overview-parts"
+import { Row, short } from "./overview-view"
 
 /**
  * The admin CI/CD page: what CI did lately in both repositories, which
