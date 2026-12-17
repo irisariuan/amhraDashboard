@@ -183,7 +183,7 @@ export function HelpersCard() {
 	})
 	const refresh = () => void mutate()
 
-	// An admin without the full Admin flag: nothing here is theirs.
+	// An admin without the Operate flag: nothing here is theirs.
 	if (error instanceof HelpersUnsupported && error.reason === "forbidden") return null
 	// A bot from before helpers: say so rather than hide, so the panel can be
 	// found before the bot is restarted onto the new code.
