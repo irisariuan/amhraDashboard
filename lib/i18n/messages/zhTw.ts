@@ -838,6 +838,7 @@ export const zhTw: Messages = {
 	"botProfile.error.failed": "無法儲存。請查看機器人的日誌。",
 	"botProfile.error.not-an-image": "請選擇 PNG、JPEG、GIF 或 WebP 圖片。",
 	"botProfile.error.too-big": "這張圖片超過 10 MB。",
+	"botProfile.webpStill": "這張 WebP 是動態圖片，已儲存為靜態圖片。若要保留動畫，請使用 GIF。",
 	"botProfile.retryIn_one": "{count} 分鐘後再試一次。",
 	"botProfile.retryIn_other": "{count} 分鐘後再試一次。",
 }

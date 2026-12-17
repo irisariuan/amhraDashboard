@@ -248,7 +248,7 @@ function ProfileEditor({
 	const avatarInput = useRef<HTMLInputElement>(null)
 	const bannerInput = useRef<HTMLInputElement>(null)
 
-	async function send(change: ProfileChange) {
+	async function send(change: ProfileChange, note?: string) {
 		setBusy(true)
 		const error = await saveProfile(target, change)
 		setBusy(false)
@@ -256,13 +256,17 @@ function ProfileEditor({
 			toast(errorText(t, error))
 			return
 		}
-		toast(t("botProfile.saved"))
+		toast(t("botProfile.saved"), note ? { description: note } : undefined)
 		onSaved()
 	}
 
 	async function fromBlob(blob: Blob, field: "avatar" | "banner") {
 		try {
-			await send({ [field]: await imageDataUrl(blob) })
+			const image = await imageDataUrl(blob)
+			await send(
+				{ [field]: image.dataUrl },
+				image.animationDropped ? t("botProfile.webpStill") : undefined,
+			)
 		} catch (error) {
 			const key = (error as Error).message
 			toast(key === "too-big" ? t("botProfile.error.too-big") : t("botProfile.error.not-an-image"))

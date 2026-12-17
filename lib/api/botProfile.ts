@@ -125,26 +125,50 @@ function readAsDataUrl(blob: Blob): Promise<string> {
 }
 
 /**
+ * Whether a WebP holds an animation: a VP8X header with the animation flag
+ * (bit 1 of the byte after the chunk size).
+ */
+async function isAnimatedWebp(blob: Blob): Promise<boolean> {
+	const head = new Uint8Array(await blob.slice(0, 21).arrayBuffer())
+	const text = (from: number, to: number) => String.fromCharCode(...head.subarray(from, to))
+	return (
+		head.length === 21 &&
+		text(0, 4) === "RIFF" &&
+		text(8, 12) === "WEBP" &&
+		text(12, 16) === "VP8X" &&
+		(head[20] & 0x02) !== 0
+	)
+}
+
+export interface PreparedImage {
+	dataUrl: string
+	/** An animated WebP was redrawn as a still PNG, so the page can say so */
+	animationDropped: boolean
+}
+
+/**
  * A picked file or preset as a data URL Discord takes. Still pictures are
  * shrunk to at most 1024 px on the long side; a GIF is sent as it is, so it
- * stays animated.
+ * stays animated. A WebP is always redrawn as a PNG, so an animated one
+ * becomes its first frame, and animationDropped says so.
  */
-export async function imageDataUrl(blob: Blob): Promise<string> {
+export async function imageDataUrl(blob: Blob): Promise<PreparedImage> {
 	if (!/^image\/(png|jpeg|gif|webp)$/.test(blob.type)) throw new Error("not-an-image")
 	if (blob.type === "image/gif") {
 		if (blob.size > MAX_BYTES) throw new Error("too-big")
-		return readAsDataUrl(blob)
+		return { dataUrl: await readAsDataUrl(blob), animationDropped: false }
 	}
+	const animationDropped = blob.type === "image/webp" && (await isAnimatedWebp(blob))
 	const bitmap = await createImageBitmap(blob)
 	const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
 	if (scale === 1 && blob.type !== "image/webp" && blob.size <= MAX_BYTES) {
 		bitmap.close()
-		return readAsDataUrl(blob)
+		return { dataUrl: await readAsDataUrl(blob), animationDropped }
 	}
 	const canvas = document.createElement("canvas")
 	canvas.width = Math.round(bitmap.width * scale)
 	canvas.height = Math.round(bitmap.height * scale)
 	canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 	bitmap.close()
-	return canvas.toDataURL("image/png")
+	return { dataUrl: canvas.toDataURL("image/png"), animationDropped }
 }
