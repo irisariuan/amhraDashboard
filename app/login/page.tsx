@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { FaDiscord } from "react-icons/fa";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,14 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	const [displayName, setDisplayName] = useState("");
 	const [busy, setBusy] = useState(false);
 
-	// Sent back here by /api/register when the bot couldn't be reached
+	// Sent back here by /api/register when the bot couldn't be reached.
+	// Once: t changes with the language, which must not show it again.
+	const offlineShown = useRef(false);
 	useEffect(() => {
-		if (searchParams?.error === "bot-offline")
+		if (searchParams?.error === "bot-offline" && !offlineShown.current) {
+			offlineShown.current = true;
 			toast(t("auth.botOffline"));
+		}
 	}, [searchParams?.error, t]);
 
 	// If already signed in, skip straight to the dashboard.
