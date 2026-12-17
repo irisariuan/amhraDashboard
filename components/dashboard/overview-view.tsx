@@ -173,12 +173,12 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 					&ldquo;{pending.subject}&rdquo;
 					<span className="block text-xs text-zinc-500">
 						{pending.manualReason
-							? `Needs an admin: ${pending.manualReason}. Apply it below or with /restart.`
+							? `Needs an admin: ${pending.manualReason}. Apply it below.`
 							: upgrade.automatic
 								? holds.length
 									? `Goes in once no server is busy. Waiting on ${holds.join(", ")}.`
 									: "Every server is quiet; it goes in within a minute."
-								: "Apply it below, with /restart, or in a maintenance window."}
+								: "Apply it below or in a maintenance window."}
 					</span>
 				</p>
 			)}

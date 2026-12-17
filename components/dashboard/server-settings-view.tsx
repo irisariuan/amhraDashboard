@@ -710,7 +710,7 @@ export function ServerSettingsView() {
 			) : (
 				<p className="text-sm text-zinc-500">
 					You do not manage any server the bot is in. A server&apos;s administrators can
-					change its settings, and can let roles do so with <code>/managers</code>.
+					change its settings here, and can let roles do so too.
 				</p>
 			)}
 		</div>

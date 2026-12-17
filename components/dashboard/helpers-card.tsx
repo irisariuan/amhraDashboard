@@ -191,8 +191,8 @@ export function HelpersCard() {
 		return (
 			<Card title="Helper bots">
 				<p className="text-sm text-zinc-400">
-					The running bot is older than helper bots. /restart it onto the latest version; if it says the
-					database changed, run <code>bunx prisma db push</code> on the bot&apos;s machine and /restart it again.
+					The running bot is older than helper bots. Press Apply update on the Overview; if it says the
+					database changed, run <code>bunx prisma db push</code> on the bot&apos;s machine and press Restart.
 					Then they show up here.
 				</p>
 			</Card>
