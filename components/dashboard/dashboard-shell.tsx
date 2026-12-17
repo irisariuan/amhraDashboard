@@ -1,6 +1,7 @@
 "use client";
 import {
 	EyeNoneIcon,
+	FaceIcon,
 	GearIcon,
 	GlobeIcon,
 	LockClosedIcon,
@@ -30,6 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { AccountView } from "./account-view";
 import { AdministrationView } from "./administration-view";
+import { BotProfileView } from "./bot-profile-view";
 import { LogView } from "./log-tab";
 import { OverviewView } from "./overview-view";
 import { PipelineView } from "./pipeline-view";
@@ -54,6 +56,7 @@ type View =
 	| "privacy"
 	| "account"
 	| "logs"
+	| "profile"
 	| "administration";
 
 /**
@@ -139,6 +142,13 @@ export function DashboardShell({
 			label: t("nav.privacy"),
 			icon: <EyeNoneIcon />,
 			show: !isVisitor,
+		},
+		{
+			id: "profile",
+			label: t("nav.botProfile"),
+			short: t("nav.botProfileShort"),
+			icon: <FaceIcon />,
+			show: can("botProfile"),
 		},
 		{
 			id: "administration",
@@ -303,6 +313,7 @@ export function DashboardShell({
 					{view === "account" && !isVisitor && (
 						<AccountView account={account} />
 					)}
+					{view === "profile" && can("botProfile") && <BotProfileView />}
 					{view === "administration" && onAdministration && (
 						<div className="space-y-6">
 							{can("globalSettings") && <AdministrationView />}

@@ -103,7 +103,7 @@ export async function saveServerSettings(
 }
 
 /** The pieces of web admin, as the bot names them */
-export type AdminFlag = "globalSettings" | "servers" | "logs" | "operate" | "manageAdmins"
+export type AdminFlag = "globalSettings" | "servers" | "logs" | "operate" | "manageAdmins" | "botProfile"
 
 export interface WebAccount {
 	id: string
