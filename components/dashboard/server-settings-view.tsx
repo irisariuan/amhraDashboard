@@ -521,8 +521,9 @@ function ServerSettings({ id }: { id: string }) {
 			same(result.view.roles[roleId] ?? [], flags),
 		)
 		if (applied) return void (await mutate(result.view, { revalidate: false }))
-		// An older bot ignores rolePatch: send the whole table, as before
-		const whole = { ...view.roles, ...changed }
+		// An older bot ignores rolePatch: send the whole table, as before,
+		// built from the roles it just returned so others' newer edits stay
+		const whole = { ...result.view.roles, ...changed }
 		for (const roleId of Object.keys(changed)) if (whole[roleId].length === 0) delete whole[roleId]
 		await save({ roles: whole })
 	}
