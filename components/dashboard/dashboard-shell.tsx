@@ -43,6 +43,8 @@ import { PlaybackBar } from "./song/playback-bar";
 import { SongDashboard } from "./song/song-dashboard";
 import { TrackEditor } from "./tracks/track-editor";
 import Image from "next/image";
+import { useT } from "@/components/i18n/i18n-provider";
+import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-picker";
 
 type View =
 	| "overview"
@@ -70,6 +72,7 @@ export function DashboardShell({
 	/** For visitor sessions, the single guild they may control. */
 	fixedGuildId?: string;
 }) {
+	const t = useT();
 	const { data: guilds } = usePlayingGuilds();
 	const [chosenGuildId, setGuildId] = useState<string | null>(null);
 	// Web admin comes in pieces; a full admin holds them all
@@ -103,40 +106,40 @@ export function DashboardShell({
 	}[] = [
 		{
 			id: "overview",
-			label: "Overview",
+			label: t("nav.overview"),
 			icon: <DashboardIcon />,
 			show: anyAdmin,
 		},
 		{
 			id: "pipeline",
-			label: "CI/CD",
+			label: t("nav.pipeline"),
 			icon: <CodeIcon />,
 			show: can("operate"),
 		},
-		{ id: "player", label: "Player", icon: <RocketIcon />, show: true },
-		{ id: "tracks", label: "Tracks", icon: <MixIcon />, show: true },
+		{ id: "player", label: t("nav.player"), icon: <RocketIcon />, show: true },
+		{ id: "tracks", label: t("nav.tracks"), icon: <MixIcon />, show: true },
 		{
 			id: "logs",
-			label: "Logs",
+			label: t("nav.logs"),
 			icon: <ListBulletIcon />,
 			show: can("logs"),
 		},
 		{
 			id: "settings",
-			label: "Settings",
+			label: t("nav.settings"),
 			icon: <GearIcon />,
 			show: !isVisitor,
 		},
 		{
 			id: "servers",
-			label: "Server settings",
-			short: "Servers",
+			label: t("nav.servers"),
+			short: t("nav.serversShort"),
 			icon: <GlobeIcon />,
 			show: managesServers,
 		},
 		{
 			id: "privacy",
-			label: "Privacy",
+			label: t("nav.privacy"),
 			icon: <EyeNoneIcon />,
 			show: !isVisitor,
 		},
@@ -149,14 +152,14 @@ export function DashboardShell({
 		},
 		{
 			id: "administration",
-			label: "Administration",
-			short: "Admin",
+			label: t("nav.administration"),
+			short: t("nav.administrationShort"),
 			icon: <LockClosedIcon />,
 			show: onAdministration,
 		},
 		{
 			id: "account",
-			label: "Account",
+			label: t("nav.account"),
 			icon: <PersonIcon />,
 			show: !isVisitor,
 		},
@@ -171,14 +174,14 @@ export function DashboardShell({
 			 */}
 			<div className="relative hidden w-16 shrink-0 sm:block">
 				<nav
-					aria-label="Dashboard navigation"
+					aria-label={t("nav.label")}
 					className="group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-white/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-black/60 has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-black/60 motion-reduce:transition-none"
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
 						<Image
 							src="/amhra-icon-colored.svg"
 							unoptimized
-							alt="Amhra Icon"
+							alt={t("common.amhraIcon")}
 							width={36}
 							height={36}
 							className="shrink-0"
@@ -225,12 +228,12 @@ export function DashboardShell({
 								onValueChange={setGuildId}
 								disabled={guilds.length === 0}
 							>
-								<SelectTrigger aria-label="Server">
+								<SelectTrigger aria-label={t("overview.colServer")}>
 									<SelectValue
 										placeholder={
 											guilds.length
-												? "Select a server"
-												: "No active players"
+												? t("shell.selectServer")
+											: t("shell.noPlayers")
 										}
 									/>
 								</SelectTrigger>
@@ -244,8 +247,12 @@ export function DashboardShell({
 							</Select>
 						</div>
 					)}
+					<LanguagePicker
+						saveToAccount={!isVisitor}
+						className={cn(!(onPlayer && !fixedGuildId) && "ml-auto")}
+					/>
 					<nav
-						aria-label="Dashboard navigation"
+						aria-label={t("nav.label")}
 						className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-1 sm:hidden"
 					>
 						{nav
@@ -284,7 +291,7 @@ export function DashboardShell({
 							<SongDashboard guildId={guildId} />
 						) : (
 							<div className="grid place-items-center h-full text-zinc-500">
-								Select a server to start controlling playback.
+								{t("shell.selectToPlay")}
 							</div>
 						))}
 					{view === "tracks" &&
@@ -292,7 +299,7 @@ export function DashboardShell({
 							<TrackEditor guildId={guildId} />
 						) : (
 							<div className="grid place-items-center h-full text-zinc-500">
-								Select a server to edit its tracks.
+								{t("shell.selectToEdit")}
 							</div>
 						))}
 					{view === "overview" && anyAdmin && (
@@ -314,6 +321,8 @@ export function DashboardShell({
 						</div>
 					)}
 				</main>
+
+				<AccountLanguageSync enabled={!isVisitor} />
 
 				{/* Persistent playback bar */}
 				{onPlayer && guildId && (

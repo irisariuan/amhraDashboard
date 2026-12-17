@@ -14,7 +14,9 @@ import {
 	removeHelper,
 	setHelperEnabled,
 } from "@/lib/api/helpers"
-import { Card, ConfirmButton, Pill, type Tone, plural } from "./overview-parts"
+import { Card, ConfirmButton, Pill, type Tone } from "./overview-parts"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /**
  * Helper bots on the admin Overview: each one, whether it is logged in, where
@@ -25,24 +27,25 @@ import { Card, ConfirmButton, Pill, type Tone, plural } from "./overview-parts"
  * straight to the bot, which stores it encrypted; it is never shown again.
  */
 
-const ADD_ERROR: Record<AddHelperError, string> = {
-	"not-a-bot-token": "That does not look like a bot token. Copy it from the Bot page of the app in the Discord developer portal.",
-	"already-added": "That bot is already a helper.",
-	"main-bot": "That is the main bot's own token.",
-	"no-key": "Set HELPER_TOKEN_KEY in the bot's .env (any long random string) and restart it first.",
-	failed: "Could not add it. Check the bot's log.",
+const ADD_ERROR: Record<AddHelperError, MessageKey> = {
+	"not-a-bot-token": "helpers.error.notToken",
+	"already-added": "helpers.error.alreadyAdded",
+	"main-bot": "helpers.error.mainBot",
+	"no-key": "helpers.error.noKey",
+	failed: "helpers.error.failed",
 }
 
-function helperState(helper: Helper): { tone: Tone; text: string } {
-	if (!helper.enabled) return { tone: "neutral", text: "Turned off" }
-	if (helper.state === "failed") return { tone: "critical", text: "Login refused" }
-	if (helper.state === "connecting") return { tone: "warning", text: "Connecting" }
-	if (helper.state === "offline") return { tone: "neutral", text: "Offline" }
-	if (helper.seats.length) return { tone: "good", text: `Playing in ${plural(helper.seats.length, "server")}` }
-	return { tone: "good", text: "Free" }
+function helperState(t: T, helper: Helper): { tone: Tone; text: string } {
+	if (!helper.enabled) return { tone: "neutral", text: t("helpers.stateOff") }
+	if (helper.state === "failed") return { tone: "critical", text: t("helpers.stateRefused") }
+	if (helper.state === "connecting") return { tone: "warning", text: t("helpers.stateConnecting") }
+	if (helper.state === "offline") return { tone: "neutral", text: t("helpers.stateOffline") }
+	if (helper.seats.length) return { tone: "good", text: t("helpers.statePlaying", { servers: t.plural("common.servers", helper.seats.length) }) }
+	return { tone: "good", text: t("helpers.stateFree") }
 }
 
 function AddHelperForm({ onAdded }: { onAdded: () => void }) {
+	const t = useT()
 	const [token, setToken] = useState("")
 	const [label, setLabel] = useState("")
 	const [busy, setBusy] = useState(false)
@@ -56,12 +59,12 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 		const result = await addHelper(token, label)
 		setBusy(false)
 		if ("error" in result) {
-			setError(ADD_ERROR[result.error])
+			setError(t(ADD_ERROR[result.error]))
 			return
 		}
 		setToken("")
 		setLabel("")
-		toast("Helper added. It logs in within a few seconds.")
+		toast(t("helpers.added"))
 		onAdded()
 	}
 
@@ -69,23 +72,23 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 		<form onSubmit={submit} className="mt-4 space-y-3 border-t border-white/10 pt-4">
 			<div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
 				<div className="space-y-1.5">
-					<Label htmlFor="helper-token">Bot token</Label>
+					<Label htmlFor="helper-token">{t("helpers.token")}</Label>
 					<Input
 						id="helper-token"
 						type="password"
 						autoComplete="off"
 						spellCheck={false}
-						placeholder="Paste a bot token"
+						placeholder={t("helpers.tokenPlaceholder")}
 						value={token}
 						onChange={(e) => setToken(e.target.value)}
 					/>
 				</div>
 				<div className="space-y-1.5">
-					<Label htmlFor="helper-label">Name (optional)</Label>
+					<Label htmlFor="helper-label">{t("helpers.nameOptional")}</Label>
 					<Input
 						id="helper-label"
 						maxLength={60}
-						placeholder="Helper 1"
+						placeholder={t("helpers.namePlaceholder")}
 						value={label}
 						onChange={(e) => setLabel(e.target.value)}
 					/>
@@ -94,10 +97,10 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 			{error && <p className="text-sm text-red-300">{error}</p>}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-xs text-zinc-500">
-					Make a new app in the Discord developer portal, add a bot, and paste its token here.
+					{t("helpers.addHint")}
 				</p>
 				<Button type="submit" size="sm" disabled={busy || !token.trim()}>
-					{busy ? "Adding…" : "Add helper"}
+					{busy ? t("common.adding") : t("helpers.add")}
 				</Button>
 			</div>
 		</form>
@@ -105,17 +108,18 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 }
 
 function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => void }) {
-	const state = helperState(helper)
-	const name = helper.label ?? helper.username ?? "Helper bot"
+	const t = useT()
+	const state = helperState(t, helper)
+	const name = helper.label ?? helper.username ?? t("helpers.helperBot")
 
 	async function toggle() {
-		if (!(await setHelperEnabled(helper.id, !helper.enabled))) toast("Could not change it")
+		if (!(await setHelperEnabled(helper.id, !helper.enabled))) toast(t("helpers.changeFailed"))
 		onChanged()
 	}
 
 	async function remove() {
-		if (!(await removeHelper(helper.id))) toast("Could not remove it")
-		else toast(`${name} removed`)
+		if (!(await removeHelper(helper.id))) toast(t("helpers.removeFailed"))
+		else toast(t("helpers.removed", { name }))
 		onChanged()
 	}
 
@@ -132,7 +136,7 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 					<p className="truncate text-sm font-medium text-zinc-100">{name}</p>
 					<p className="truncate text-xs text-zinc-500">
 						{helper.username && helper.label ? `${helper.username} · ` : ""}
-						in {plural(helper.serverCount, "server")}
+						{t("helpers.inServers", { servers: t.plural("common.servers", helper.serverCount) })}
 					</p>
 				</div>
 				<Pill tone={state.tone}>{state.text}</Pill>
@@ -140,18 +144,18 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 					{helper.inviteUrl && (
 						<Button asChild variant="outline" size="sm">
 							<a href={helper.inviteUrl} target="_blank" rel="noreferrer">
-								Invite
+								{t("helpers.invite")}
 							</a>
 						</Button>
 					)}
 					<Button variant="outline" size="sm" onClick={toggle}>
-						{helper.enabled ? "Turn off" : "Turn on"}
+						{helper.enabled ? t("helpers.turnOff") : t("helpers.turnOn")}
 					</Button>
 					<ConfirmButton
-						label="Remove"
+						label={t("common.remove")}
 						variant="destructive"
-						title={`Remove ${name}?`}
-						body="It stops anything it is playing, logs out, and its token is deleted. The bot stays in its servers until someone kicks it."
+						title={t("helpers.removeTitle", { name })}
+						body={t("helpers.removeBody")}
 						onConfirm={remove}
 					/>
 				</div>
@@ -167,7 +171,7 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 							{" · #"}
 							{seat.channelName ?? seat.channelId}
 							{" · "}
-							{seat.nowPlaying ?? (seat.ready ? "nothing playing" : "joining")}
+							{seat.nowPlaying ?? (seat.ready ? t("player.helperIdle") : t("helpers.joining"))}
 						</li>
 					))}
 				</ul>
@@ -177,6 +181,7 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 }
 
 export function HelpersCard() {
+	const t = useT()
 	const { data, error, mutate } = useSWR("/api/admin/helpers", getHelpers, {
 		refreshInterval: 10_000,
 		shouldRetryOnError: false,
@@ -189,11 +194,9 @@ export function HelpersCard() {
 	// found before the bot is restarted onto the new code.
 	if (error instanceof HelpersUnsupported) {
 		return (
-			<Card title="Helper bots">
+			<Card title={t("helpers.title")}>
 				<p className="text-sm text-zinc-400">
-					The running bot is older than helper bots. /restart it onto the latest version; if it says the
-					database changed, run <code>bunx prisma db push</code> on the bot&apos;s machine and /restart it again.
-					Then they show up here.
+					{t("helpers.tooOldBefore")}<code>bunx prisma db push</code>{t("helpers.tooOldAfter")}
 				</p>
 			</Card>
 		)
@@ -204,34 +207,33 @@ export function HelpersCard() {
 	const problem = !data
 		? null
 		: !data.rustVoice
-			? "Helpers play through the Rust voice path. Turn on USE_RUST_VOICE and build the Rust binaries."
+			? t("helpers.needRust")
 			: !data.fleetBuilt
-				? "The amhra-fleet binary is not built. Run bun run build:native on the bot's machine."
+				? t("helpers.needFleet")
 				: !data.keySet
-					? "Set HELPER_TOKEN_KEY in the bot's .env (any long random string) and restart it before adding helpers."
+					? t("helpers.needKey")
 					: null
 
 	return (
 		<Card
-			title="Helper bots"
+			title={t("helpers.title")}
 			action={
 				helpers.length ? (
 					<Pill tone="neutral" plain>
-						{playing} of {helpers.length} playing
+						{t("helpers.playingOf", { playing, total: helpers.length })}
 					</Pill>
 				) : undefined
 			}
 		>
 			<p className="text-sm text-zinc-400">
-				Extra bots that play in other voice channels while the main bot is busy in one. Servers add them with{" "}
-				<code>/addbots</code>.
+				{t("helpers.introBefore")}<code>/addbots</code>{t("helpers.introAfter")}
 			</p>
 			{problem && (
 				<p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
 					{problem}
 				</p>
 			)}
-			{error && !data && <p className="mt-3 text-sm text-red-300">Could not load the helpers.</p>}
+			{error && !data && <p className="mt-3 text-sm text-red-300">{t("helpers.loadFailed")}</p>}
 			{helpers.length > 0 && (
 				<ul className="mt-3">
 					{helpers.map((helper) => (

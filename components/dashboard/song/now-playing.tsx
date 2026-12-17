@@ -7,6 +7,7 @@ import { useVideoDetails } from "@/hooks/use-video-details";
 import { editSong, songKey } from "@/lib/api/songs";
 import { SongEditType, type SongReply } from "@/lib/api/types";
 import Image from "next/image";
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** Large album-art-forward now-playing hero. */
 export function NowPlaying({
@@ -16,13 +17,14 @@ export function NowPlaying({
 	data: SongReply;
 	guildId: string;
 }) {
+	const t = useT();
 	const { data: details } = useVideoDetails(data.song?.link ?? "");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
 
 	async function skipSegment() {
 		if (await editSong(guildId, SongEditType.SkipSegment)) {
-			toast("Skipped non-music");
+			toast(t("player.skippedNonMusic"));
 		}
 		mutate(songKey(guildId));
 	}
@@ -34,7 +36,7 @@ export function NowPlaying({
 					<MusicGlyph />
 				</div>
 				<p className="text-zinc-500 italic">
-					Nothing is playing right now
+					{t("player.nothingPlaying")}
 				</p>
 			</div>
 		);
@@ -50,7 +52,7 @@ export function NowPlaying({
 				{art ? (
 					<Image
 						src={art}
-						alt={`Cover of ${data.song.title ?? "the current song"}`}
+						alt={t("player.coverOf", { title: data.song.title ?? t("player.currentSong") })}
 						width={256}
 						height={256}
 						className={`${coverSize} object-cover shadow-2xl shadow-black/50 ring-1 ring-white/10`}
@@ -66,7 +68,7 @@ export function NowPlaying({
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
 				<div className="w-full min-w-0">
 					<h2 className="line-clamp-2 text-lg font-bold leading-tight sm:text-2xl lg:line-clamp-1">
-						{data.song.title ?? "Unknown title"}
+						{data.song.title ?? t("player.unknownTitle")}
 					</h2>
 					<a
 						href={data.song.channel}
@@ -79,7 +81,7 @@ export function NowPlaying({
 				</div>
 				{data.skipToTimestamp && (
 					<Button variant="secondary" size="sm" onClick={skipSegment}>
-						Skip non-music
+						{t("player.skipNonMusic")}
 						<DoubleArrowRightIcon className="ml-1" />
 					</Button>
 				)}

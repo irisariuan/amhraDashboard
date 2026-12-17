@@ -3,15 +3,17 @@ import { ClockIcon } from "lucide-react"
 import { Spinner } from "@/components/shared/spinner"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { formatDuration } from "@/lib/format"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** Title, channel, and duration for a YouTube URL. */
 export function VideoDetails({ url }: { url: string }) {
+	const t = useT()
 	const { data, isLoading, error } = useVideoDetails(url)
 
 	if (error && !data) {
 		return (
 			<p role="alert" className="text-sm text-red-400">
-				Could not load this video&apos;s details.
+				{t("player.videoDetailsFailed")}
 			</p>
 		)
 	}

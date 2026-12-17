@@ -13,6 +13,9 @@ export type ForgetTarget = "listenHistory" | "usageHistory" | "wakeClips" | "all
 
 export interface PrivacyReport {
 	choices: Record<PrivacyOption, boolean>
+	/** The choices they made; the rest follow the default. Missing on older bots. */
+	chosen?: PrivacyOption[]
+	defaults?: Record<PrivacyOption, boolean>
 	/** Whether the bot's owner uses each at all; off means the choice does nothing. */
 	available: Record<PrivacyOption, boolean>
 	stored: { listens: number; uses: number; clips: number }
@@ -31,7 +34,7 @@ export async function getPrivacy(): Promise<PrivacyReport | "unlinked" | null> {
 }
 
 export async function savePrivacy(
-	patch: Partial<Record<PrivacyOption, boolean>>,
+	patch: Partial<Record<PrivacyOption, boolean>> & { $unset?: PrivacyOption[] },
 ): Promise<PrivacyReport | null> {
 	const res = await apiFetch("/api/privacy", { method: "POST", body: patch })
 	return res.ok ? res.json() : null

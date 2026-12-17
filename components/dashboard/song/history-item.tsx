@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button"
 import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { VideoLink } from "./video-link"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** A previously played (or suggested) track with a one-click enqueue button. */
 export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
+	const t = useT()
 	async function addToQueue() {
 		if (await editSong(guildId, SongEditType.AddSong, { url })) {
-			toast("Added song to queue")
+			toast(t("player.addedToQueue"))
 		} else {
-			toast("Failed to add song to queue")
+			toast(t("player.addToQueueFailed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -28,8 +30,8 @@ export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
 				size="icon"
 				className="text-zinc-400 hover:text-indigo-300 active:bg-accent active:text-indigo-300 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 				onClick={addToQueue}
-				aria-label="Add to queue"
-				title="Add to queue"
+				aria-label={t("player.addToQueue")}
+				title={t("player.addToQueue")}
 			>
 				<PlusIcon />
 			</Button>

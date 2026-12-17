@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/types"
 import { getPlaylistDetails, searchYoutube } from "@/lib/api/videos"
 import { SearchResults, useYoutubeSearch } from "./search-results"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /**
  * Adds a song by URL or free-text search.
@@ -24,6 +25,7 @@ import { SearchResults, useYoutubeSearch } from "./search-results"
  * A playlist link is previewed first, then queued whole.
  */
 export function AddSongForm({ guildId }: { guildId: string }) {
+	const t = useT()
 	const [query, setQuery] = useState("")
 	const [busy, setBusy] = useState(false)
 	const containerRef = useRef<HTMLDivElement>(null)
@@ -64,7 +66,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		try {
 			const result = await addSong(guildId, url)
 			if (result === "failed") {
-				toast("Failed to add to queue")
+				toast(t("player.addFailed"))
 				return
 			}
 			mutate(songKey(guildId))
@@ -72,9 +74,9 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			search.clear()
 			if (result === "scheduled") {
 				// Premieres cannot play until they start, so the bot schedules them
-				toast("That's an upcoming premiere — it will cut in when it starts (see Scheduled)")
+				toast(t("player.premiereScheduled"))
 			} else {
-				toast(title ? `Added "${title}" to queue` : "Added to queue")
+				toast(title ? t("player.addedTitle", { title }) : t("player.added"))
 			}
 		} finally {
 			setBusy(false)
@@ -90,11 +92,14 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 				setQuery("")
 				toast(
 					playlist
-						? `Added ${playlist.videos.length} songs from "${playlist.title}"${next ? " to play next" : ""}`
-						: "Added playlist to queue",
+						? t(next ? "player.addedPlaylistNext" : "player.addedPlaylist", {
+								count: playlist.videos.length,
+								title: playlist.title,
+							})
+						: t("player.addedPlaylistUnknown"),
 				)
 			} else {
-				toast("Failed to add playlist")
+				toast(t("player.addPlaylistFailed"))
 			}
 		} finally {
 			setBusy(false)
@@ -117,7 +122,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			const result = await searchYoutube(value)
 			await add(result.url, result.title)
 		} catch {
-			toast("Search failed")
+			toast(t("player.searchFailed"))
 		} finally {
 			setBusy(false)
 		}
@@ -127,7 +132,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		<div ref={containerRef} className="relative w-full">
 			<form onSubmit={submit} className="flex w-full items-center gap-2">
 				<Input
-					placeholder="Search, or paste a YouTube link…"
+					placeholder={t("player.searchPlaceholder")}
 					className="flex-1 bg-white/5 border-white/10"
 					disabled={busy}
 					value={query}
@@ -136,27 +141,27 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 					onKeyDown={search.onKeyDown}
 					autoComplete="off"
 					enterKeyHint="search"
-					aria-label="Add a song"
+					aria-label={t("player.addSong")}
 					aria-expanded={search.open}
 					aria-autocomplete="list"
 					role="combobox"
 				/>
-				<Button type="submit" disabled={busy} size="icon" aria-label="Add to queue" title="Add to queue">
+				<Button type="submit" disabled={busy} size="icon" aria-label={t("player.addToQueue")} title={t("player.addToQueue")}>
 					<PlusCircledIcon />
 				</Button>
 			</form>
 
 			{search.searching && !search.open && (
-				<p className="mt-1 text-xs text-zinc-500">Searching…</p>
+				<p className="mt-1 text-xs text-zinc-500">{t("player.searching")}</p>
 			)}
 
 			{isPlaylist && (
 				<div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm">
 					<span className="min-w-0 flex-1 truncate text-zinc-300">
-						{playlistState === "loading" && "Reading playlist…"}
-						{playlistState === "failed" && "Couldn't read this playlist"}
+						{playlistState === "loading" && t("player.readingPlaylist")}
+						{playlistState === "failed" && t("player.playlistFailed")}
 						{playlist &&
-							`${playlist.title} · ${playlist.videos.length} song${playlist.videos.length === 1 ? "" : "s"}`}
+							`${playlist.title} · ${t.plural("player.songCount", playlist.videos.length)}`}
 					</span>
 					<Button
 						type="button"
@@ -165,7 +170,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 						disabled={busy || !playlist?.videos.length}
 						onClick={() => addPlaylist(true)}
 					>
-						Play next
+						{t("player.playNext")}
 					</Button>
 					<Button
 						type="button"
@@ -173,7 +178,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 						disabled={busy || !playlist?.videos.length}
 						onClick={() => addPlaylist(false)}
 					>
-						Add all
+						{t("player.addAll")}
 					</Button>
 				</div>
 			)}

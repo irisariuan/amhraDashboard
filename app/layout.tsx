@@ -3,6 +3,9 @@ import { Inter } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { I18nProvider } from "@/components/i18n/i18n-provider"
+import { LANG_TAGS } from "@/lib/i18n/config"
+import { requestLang } from "@/lib/i18n/server"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -30,13 +33,14 @@ export const viewport: Viewport = {
 	themeColor: "#09090b",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
 	children,
 }: Readonly<{
 	children: React.ReactNode
 }>) {
+	const lang = await requestLang()
 	return (
-		<html lang="en" suppressHydrationWarning className="dark">
+		<html lang={LANG_TAGS[lang]} suppressHydrationWarning className="dark">
 			<body
 				className={`${inter.className} bg-zinc-950 text-zinc-100 h-screen supports-[height:100dvh]:h-dvh w-full p-0 m-0`}
 			>
@@ -46,7 +50,9 @@ export default function RootLayout({
 					enableSystem
 					disableTransitionOnChange
 				>
-					<main className="h-full w-full">{children}</main>
+					<I18nProvider initialLang={lang}>
+						<main className="h-full w-full">{children}</main>
+					</I18nProvider>
 				</ThemeProvider>
 				<Toaster />
 			</body>

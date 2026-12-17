@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react"
 import useSWR from "swr"
-import { Check } from "lucide-react"
 import { toast } from "sonner"
+import { DefaultTick, describeDefault, ResetButton } from "@/components/shared/default-tick"
 import { Button } from "@/components/ui/button"
 import {
 	Dialog,
@@ -33,6 +33,8 @@ import {
 	type SettingProperty,
 	type SettingSchema,
 } from "@/lib/api/settings"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /**
  * Which section a setting belongs to, and what to call it.
@@ -42,10 +44,10 @@ import {
  * without a dashboard release. Anything not listed lands in "Other settings"
  * rather than disappearing.
  */
-const GROUPS: { title: string; description: string; keys: string[] }[] = [
+const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] = [
 	{
-		title: "Server",
-		description: "Connection, command, and Discord application behavior.",
+		title: "admin.group.server",
+		description: "admin.groupDesc.server",
 		keys: [
 			"PREFIX",
 			"CLIENT_ID",
@@ -59,8 +61,8 @@ const GROUPS: { title: string; description: string; keys: string[] }[] = [
 		],
 	},
 	{
-		title: "Playback",
-		description: "Audio streaming, buffering, cache, and access behavior.",
+		title: "admin.group.playback",
+		description: "admin.groupDesc.playback",
 		keys: [
 			"VOLUME_MODIFIER",
 			"AUTO_LEAVE",
@@ -77,14 +79,13 @@ const GROUPS: { title: string; description: string; keys: string[] }[] = [
 		],
 	},
 	{
-		title: "Native engine",
-		description: "The Rust downloader and voice sidecar, and where their binaries live.",
+		title: "admin.group.native",
+		description: "admin.groupDesc.native",
 		keys: ["USE_NATIVE_FETCH", "NATIVE_FETCH_BIN", "USE_RUST_VOICE", "NATIVE_VOICE_BIN"],
 	},
 	{
-		title: "Updates and maintenance",
-		description:
-			"When the bot puts in new versions on its own, and a repeating window for going offline to update.",
+		title: "admin.group.updates",
+		description: "admin.groupDesc.updates",
 		keys: [
 			"AUTO_UPGRADE",
 			"VOICE_UPGRADE_PER_SERVER",
@@ -97,51 +98,52 @@ const GROUPS: { title: string; description: string; keys: string[] }[] = [
 		],
 	},
 	{
-		title: "Logging",
-		description: "Choose startup logs and diagnostic output.",
+		title: "admin.group.logging",
+		description: "admin.groupDesc.logging",
 		keys: ["PRELOAD", "DETAIL_LOGGING", "MESSAGE_LOGGING", "VOICE_LOGGING"],
 	},
 ]
 
-const LABELS: Record<string, string> = {
-	PREFIX: "Command prefix",
-	CLIENT_ID: "Client ID",
-	TEST_CLIENT_ID: "Testing client ID",
-	REDIRECT_URI: "OAuth redirect URI",
-	WEBSITE: "Website host",
-	PORT: "Port",
-	RATE_LIMIT: "Rate limit",
-	QUEUE_SIZE: "Log queue size",
-	HTTPS: "Use HTTPS",
-	VOLUME_MODIFIER: "Volume modifier",
-	AUTO_LEAVE: "Auto-leave delay (ms)",
-	AUTO_LEAVE_ALONE: "Leave when alone after (ms)",
-	CROSSFADE_IN_MS: "Crossfade (ms)",
-	SKIP_FADE_IN_MS: "Skip fade (ms)",
-	USE_NATIVE_FETCH: "Use Rust downloader",
-	NATIVE_FETCH_BIN: "Rust downloader binary",
-	USE_RUST_VOICE: "Use Rust voice",
-	NATIVE_VOICE_BIN: "Rust voice binary",
-	MAX_CACHE_IN_GB: "Maximum cache (GB)",
-	MAX_REPLAY_BUFFER_IN_SEC: "Replay buffer (seconds)",
-	MAX_STREAM_BUFFER_IN_MB: "Stream buffer (MB)",
-	BANNED_IDS: "Banned IDs",
-	USE_YOUTUBE_DL: "Use yt-dlp",
-	SEEK: "Enable seeking",
-	USE_COOKIES: "Use cookies",
-	AUTO_UPGRADE: "Update automatically when servers are quiet",
-	VOICE_UPGRADE_PER_SERVER: "Move servers to a new voice engine one at a time",
-	MAINTENANCE_TIME: "Maintenance start time (HH:MM)",
-	MAINTENANCE_TIMEZONE: "Maintenance time zone",
-	MAINTENANCE_DAYS: "Maintenance days",
-	MAINTENANCE_MINUTES: "Maintenance length (minutes)",
-	MAINTENANCE_ANNOUNCE_MINUTES: "Warn servers before (minutes)",
-	MAINTENANCE_ONLY_WITH_UPDATE: "Skip maintenance when nothing is new",
-	PRELOAD: "Preload log files",
-	DETAIL_LOGGING: "Detailed logging",
-	MESSAGE_LOGGING: "Message logging",
-	VOICE_LOGGING: "Voice logging",
-}
+/** Settings with a label of their own (lib/i18n/messages: `admin.label.<KEY>`). */
+const LABELED = new Set([
+	"PREFIX",
+	"CLIENT_ID",
+	"TEST_CLIENT_ID",
+	"REDIRECT_URI",
+	"WEBSITE",
+	"PORT",
+	"RATE_LIMIT",
+	"QUEUE_SIZE",
+	"HTTPS",
+	"VOLUME_MODIFIER",
+	"AUTO_LEAVE",
+	"AUTO_LEAVE_ALONE",
+	"CROSSFADE_IN_MS",
+	"SKIP_FADE_IN_MS",
+	"USE_NATIVE_FETCH",
+	"NATIVE_FETCH_BIN",
+	"USE_RUST_VOICE",
+	"NATIVE_VOICE_BIN",
+	"MAX_CACHE_IN_GB",
+	"MAX_REPLAY_BUFFER_IN_SEC",
+	"MAX_STREAM_BUFFER_IN_MB",
+	"BANNED_IDS",
+	"USE_YOUTUBE_DL",
+	"SEEK",
+	"USE_COOKIES",
+	"AUTO_UPGRADE",
+	"VOICE_UPGRADE_PER_SERVER",
+	"MAINTENANCE_TIME",
+	"MAINTENANCE_TIMEZONE",
+	"MAINTENANCE_DAYS",
+	"MAINTENANCE_MINUTES",
+	"MAINTENANCE_ANNOUNCE_MINUTES",
+	"MAINTENANCE_ONLY_WITH_UPDATE",
+	"PRELOAD",
+	"DETAIL_LOGGING",
+	"MESSAGE_LOGGING",
+	"VOICE_LOGGING",
+])
 
 /**
  * Words kept uppercase when a key is turned into a label. Matched explicitly
@@ -163,8 +165,8 @@ function humanize(key: string) {
 	return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(" ")
 }
 
-function labelFor(key: string) {
-	return LABELS[key] ?? humanize(key)
+function labelFor(t: T, key: string) {
+	return LABELED.has(key) ? t(`admin.label.${key}` as MessageKey) : humanize(key)
 }
 
 /** A setting is unset when setting.json has no value for it: the bot then uses its default */
@@ -176,61 +178,20 @@ function hasDefault(property: SettingProperty) {
 	return property.default !== undefined
 }
 
-/** The default as words, for placeholders and the tick's label */
-function describeDefault(value: unknown): string {
-	if (typeof value === "boolean") return value ? "on" : "off"
-	if (Array.isArray(value)) return value.length ? value.join(", ") : "none"
-	if (value === "" || value === null) return "empty"
-	return String(value)
-}
-
-/**
- * The gray tick beside a setting nobody has set, so it reads apart from a
- * value someone chose, even one equal to the default.
- */
-function DefaultTick({ value, legend }: { value?: unknown; legend?: boolean }) {
-	const label = legend
-		? "Default"
-		: `Not set, using the default (${describeDefault(value)})`
-	return (
-		<span
-			className="inline-flex shrink-0 items-center gap-1 align-middle text-xs font-normal text-zinc-500"
-			title={label}
-		>
-			<Check className="h-3.5 w-3.5" aria-hidden="true" />
-			<span aria-hidden="true">Default</span>
-			<span className="sr-only">{label}</span>
-		</span>
-	)
-}
-
-/** Puts a chosen setting back to unset, so it follows the bot's default again */
-function ResetButton({ onReset }: { onReset: () => void }) {
-	return (
-		<button
-			type="button"
-			onClick={onReset}
-			className="shrink-0 rounded px-1.5 py-1 text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-		>
-			Use default
-		</button>
-	)
-}
-
 function isBoolean(property: SettingProperty) {
 	return property.type === "boolean"
 }
 
 /** Human-readable bounds, since a number input cannot express exclusivity */
-function rangeHint(property: SettingProperty) {
+function rangeHint(t: T, property: SettingProperty) {
 	const parts: string[] = []
-	if (property.minimum !== undefined) parts.push(`at least ${property.minimum}`)
+	if (property.minimum !== undefined) parts.push(t("admin.atLeast", { n: property.minimum }))
 	if (property.exclusiveMinimum !== undefined)
-		parts.push(`greater than ${property.exclusiveMinimum}`)
-	if (property.maximum !== undefined) parts.push(`at most ${property.maximum}`)
+		parts.push(t("admin.greaterThan", { n: property.exclusiveMinimum }))
+	if (property.maximum !== undefined) parts.push(t("admin.atMost", { n: property.maximum }))
 	if (property.exclusiveMaximum !== undefined)
-		parts.push(`less than ${property.exclusiveMaximum}`)
-	return parts.length ? `Must be ${parts.join(", ")}.` : null
+		parts.push(t("admin.lessThan", { n: property.exclusiveMaximum }))
+	return parts.length ? t("admin.mustBe", { range: parts.join(t("common.listSeparator")) }) : null
 }
 
 /**
@@ -240,27 +201,29 @@ function rangeHint(property: SettingProperty) {
  * without this one bad field fails the save with nothing pointing at which.
  */
 function validate(
+	t: T,
 	key: string,
 	property: SettingProperty,
 	value: unknown,
 	required: boolean,
 ): string | null {
 	if (value === undefined || value === "" || value === null) {
-		return required ? `${labelFor(key)} is required.` : null
+		return required ? t("admin.required", { label: labelFor(t, key) }) : null
 	}
+	const mustBe = (range: string) => t("admin.mustBe", { range })
 	if (property.type === "number" || property.type === "integer") {
 		const n = Number(value)
-		if (!Number.isFinite(n)) return "Must be a number."
+		if (!Number.isFinite(n)) return t("admin.mustBeNumber")
 		if (property.type === "integer" && !Number.isInteger(n))
-			return "Must be a whole number."
+			return t("admin.mustBeWhole")
 		if (property.minimum !== undefined && n < property.minimum)
-			return `Must be at least ${property.minimum}.`
+			return mustBe(t("admin.atLeast", { n: property.minimum }))
 		if (property.exclusiveMinimum !== undefined && n <= property.exclusiveMinimum)
-			return `Must be greater than ${property.exclusiveMinimum}.`
+			return mustBe(t("admin.greaterThan", { n: property.exclusiveMinimum }))
 		if (property.maximum !== undefined && n > property.maximum)
-			return `Must be at most ${property.maximum}.`
+			return mustBe(t("admin.atMost", { n: property.maximum }))
 		if (property.exclusiveMaximum !== undefined && n >= property.exclusiveMaximum)
-			return `Must be less than ${property.exclusiveMaximum}.`
+			return mustBe(t("admin.lessThan", { n: property.exclusiveMaximum }))
 	}
 	return null
 }
@@ -305,11 +268,12 @@ function FieldLabel({
 	state: DefaultState
 	htmlFor?: string
 }) {
+	const t = useT()
 	return (
 		<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2">
 			<Label htmlFor={htmlFor} className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<span>
-					{labelFor(settingKey)}
+					{labelFor(t, settingKey)}
 					{required && <span className="ml-1 text-violet-300">*</span>}
 				</span>
 				{state.showsDefault && <DefaultTick value={state.defaultValue} />}
@@ -370,7 +334,8 @@ function SettingField({
 	error?: string | null
 	onChange: (key: string, value: unknown) => void
 }) {
-	const hint = [property.description, rangeHint(property)]
+	const t = useT()
+	const hint = [property.description, rangeHint(t, property)]
 		.filter(Boolean)
 		.join(" ")
 
@@ -384,7 +349,7 @@ function SettingField({
 				: undefined,
 	}
 	// An unset field shows the default as gray placeholder text
-	const placeholder = state.showsDefault ? describeDefault(property.default) : undefined
+	const placeholder = state.showsDefault ? describeDefault(t, property.default) : undefined
 
 	if (isBoolean(property)) {
 		// Unset, the box shows the default in gray. The first click confirms
@@ -415,7 +380,7 @@ function SettingField({
 							htmlFor={settingKey}
 							className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-100"
 						>
-							<span>{labelFor(settingKey)}</span>
+							<span>{labelFor(t, settingKey)}</span>
 							{state.showsDefault && <DefaultTick value={property.default} />}
 						</label>
 						{state.onReset && <ResetButton onReset={state.onReset} />}
@@ -439,7 +404,7 @@ function SettingField({
 					onValueChange={next => onChange(settingKey, next)}
 				>
 					<SelectTrigger id={settingKey}>
-						<SelectValue placeholder={placeholder ?? "Select…"} />
+						<SelectValue placeholder={placeholder ?? t("admin.select")} />
 					</SelectTrigger>
 					<SelectContent>
 						{property.enum.map(option => (
@@ -500,7 +465,7 @@ function SettingField({
 				<Input
 					id={settingKey}
 					value={list.join(", ")}
-					placeholder={placeholder ?? "Comma-separated"}
+					placeholder={placeholder ?? t("admin.commaSeparated")}
 					onChange={event =>
 						onChange(
 							settingKey,
@@ -554,6 +519,7 @@ function SettingField({
 
 /** Global bot settings and operational controls, restricted to administrators. */
 export function AdministrationView() {
+	const t = useT()
 	const { data, isLoading, mutate } = useSWR(
 		"/api/admin/settings",
 		getAdminSettings,
@@ -592,9 +558,8 @@ export function AdministrationView() {
 			...(leftovers.length
 				? [
 						{
-							title: "Other settings",
-							description:
-								"Reported by the bot but not yet given a place in this dashboard.",
+							title: "admin.group.other" as MessageKey,
+							description: "admin.groupDesc.other" as MessageKey,
 							keys: leftovers,
 						},
 					]
@@ -606,11 +571,11 @@ export function AdministrationView() {
 		if (!schema || !settings) return {} as Record<string, string>
 		const found: Record<string, string> = {}
 		for (const [key, property] of Object.entries(schema.properties)) {
-			const message = validate(key, property, settings[key], required.has(key))
+			const message = validate(t, key, property, settings[key], required.has(key))
 			if (message) found[key] = message
 		}
 		return found
-	}, [schema, settings, required])
+	}, [schema, settings, required, t])
 
 	function update(key: string, value: unknown) {
 		setSettings(current =>
@@ -622,7 +587,7 @@ export function AdministrationView() {
 		if (!settings) return
 		const count = Object.keys(errors).length
 		if (count > 0) {
-			toast(`Fix ${count} invalid setting${count === 1 ? "" : "s"} first`)
+			toast(t.plural("admin.fixInvalid", count))
 			return
 		}
 		// Only fields changed since the page loaded are sent. The bot keeps
@@ -646,24 +611,23 @@ export function AdministrationView() {
 			const kept = unset.filter(key => !isUnset(saved[key]))
 			toast(
 				kept.length
-					? `Saved, but this bot version cannot reset ${kept.join(", ")} to default; update the bot`
-					: "Global settings saved and reloaded",
+					? t("admin.savedCannotReset", { keys: kept.join(", ") })
+					: t("admin.saved"),
 			)
 			mutate()
 		} else {
-			toast("Failed to save global settings")
+			toast(t("admin.saveFailed"))
 		}
 	}
 
 	if (isLoading || isSchemaLoading || !settings) {
-		return <div className="text-sm text-zinc-500">Loading administration…</div>
+		return <div className="text-sm text-zinc-500">{t("admin.loading")}</div>
 	}
 
 	if (!schema) {
 		return (
 			<div className="text-sm text-red-400">
-				Could not load the settings schema from the bot. It may be running a
-				version that predates <code>/api/admin/settings/schema</code>.
+				{t("admin.schemaFailed")}<code>/api/admin/settings/schema</code>{t("admin.schemaFailedAfter")}
 			</div>
 		)
 	}
@@ -673,28 +637,24 @@ export function AdministrationView() {
 			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
 				<div>
 					<p className="text-sm font-medium text-violet-300">
-						Administrator only
+						{t("overview.adminOnly")}
 					</p>
 					<h2 className="mt-1 text-3xl font-bold tracking-tight">
-						Administration
+						{t("nav.administration")}
 					</h2>
 					<p className="mt-2 max-w-2xl text-sm text-zinc-400">
-						Manage the bot&apos;s runtime configuration and operational
-						controls. Changes are written to <code>data/setting.json</code> and
-						reloaded immediately.
+						{t("admin.introBefore")}<code>data/setting.json</code>{t("admin.introAfter")}
 					</p>
 					<p className="mt-2 max-w-2xl text-sm text-zinc-500">
-						<DefaultTick legend /> marks a setting nobody has set, so the bot
-						uses its default. Click a gray box once to keep that value as your
-						own choice.
+						<DefaultTick legend /> {t("admin.defaultLegend")}
 					</p>
 				</div>
 				<div className="flex gap-2">
 					<Button variant="outline" onClick={() => data && setSettings(data)}>
-						Discard changes
+						{t("admin.discard")}
 					</Button>
 					<Button onClick={save} disabled={isSaving}>
-						{isSaving ? "Saving…" : "Save settings"}
+						{isSaving ? t("common.saving") : t("admin.save")}
 					</Button>
 				</div>
 			</div>
@@ -702,8 +662,8 @@ export function AdministrationView() {
 			{sections.map(section => (
 				<SettingSection
 					key={section.title}
-					title={section.title}
-					description={section.description}
+					title={t(section.title)}
+					description={t(section.description)}
 				>
 					{section.keys.map(key => (
 						<SettingField
@@ -720,8 +680,8 @@ export function AdministrationView() {
 			))}
 
 			<SettingSection
-				title="Operations"
-				description="Run administrative actions on the bot process."
+				title={t("admin.operations")}
+				description={t("admin.operationsDesc")}
 			>
 				<div className="flex flex-wrap gap-3 md:col-span-2">
 					<Button
@@ -729,46 +689,46 @@ export function AdministrationView() {
 						onClick={async () =>
 							toast(
 								(await postAction("reload"))
-									? "Commands reloaded"
-									: "Failed to reload commands",
+									? t("admin.commandsReloaded")
+									: t("admin.commandsReloadFailed"),
 							)
 						}
 					>
-						Reload commands
+						{t("admin.reloadCommands")}
 					</Button>
 					<Button
 						variant="secondary"
 						onClick={async () =>
 							toast(
 								(await postAction("reloadSetting"))
-									? "Settings reloaded"
-									: "Failed to reload settings",
+									? t("admin.settingsReloaded")
+									: t("admin.settingsReloadFailed"),
 							)
 						}
 					>
-						Reload settings
+						{t("admin.reloadSettings")}
 					</Button>
 					<Dialog>
 						<DialogTrigger asChild>
-							<Button variant="destructive">Terminate bot</Button>
+							<Button variant="destructive">{t("admin.terminateBot")}</Button>
 						</DialogTrigger>
 						<DialogContent>
 							<DialogHeader>
-								<DialogTitle>Terminate the bot?</DialogTitle>
+								<DialogTitle>{t("admin.terminateTitle")}</DialogTitle>
 								<DialogDescription>
-									This immediately stops the bot for every guild.
+									{t("admin.terminateBody")}
 								</DialogDescription>
 							</DialogHeader>
 							<DialogFooter className="gap-2">
 								<DialogClose asChild>
-									<Button variant="outline">Cancel</Button>
+									<Button variant="outline">{t("common.cancel")}</Button>
 								</DialogClose>
 								<DialogClose asChild>
 									<Button
 										variant="destructive"
 										onClick={() => postAction("exit")}
 									>
-										Terminate
+										{t("admin.terminate")}
 									</Button>
 								</DialogClose>
 							</DialogFooter>

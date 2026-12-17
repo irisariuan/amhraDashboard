@@ -1,12 +1,45 @@
 import { apiFetch } from "./client"
 
+/** The languages the bot's own replies come in. */
+export type BotLanguage = "en" | "zhTw" | "ja" | "ko"
+/** The languages someone can be heard and answered in by voice. */
+export type VoiceLanguage = "en" | "zh" | "yue" | "ja" | "ko"
+
+/**
+ * Someone's own settings, as amhra's lib/personalSettings.ts keeps them: one
+ * store with what they set in Discord (/transcript, /voicefeedback,
+ * /voicelanguage). null means "nothing of its own" (follow the server, their
+ * Discord language, or the language they spoke).
+ */
+export interface PersonalValues {
+	startRadio: boolean | null
+	startLoop: boolean | null
+	startAutoSkip: boolean | null
+	language: BotLanguage | null
+	showTranscript: boolean
+	spokenAnswers: boolean
+	voiceLanguages: VoiceLanguage[]
+	voiceOutputLanguage: VoiceLanguage | null
+}
+export type PersonalKey = keyof PersonalValues
+
 export interface AccountSettings {
 	accountId: string
-	autoSkip: boolean
-	loop: boolean
-	autoSuggest: boolean
-	language: "en" | "zhTw" | "ja" | "ko"
+	/** Whether a Discord account is linked; nothing can be saved without one. Missing on older bots. */
+	linked?: boolean
+	/** Each value in effect, chosen or default. Missing on older bots. */
+	values?: PersonalValues
+	/** The keys they chose; the rest show the "Default" tick. */
+	chosen?: PersonalKey[]
+	defaults?: PersonalValues
+	// The names older bots answer with
+	autoSkip?: boolean
+	loop?: boolean
+	autoSuggest?: boolean
+	language?: BotLanguage
 }
+
+export type PersonalPatch = { [K in PersonalKey]?: PersonalValues[K] | null } & { $unset?: PersonalKey[] }
 
 export async function getSettings(): Promise<AccountSettings | null> {
 	const res = await apiFetch("/api/setting")
@@ -14,11 +47,13 @@ export async function getSettings(): Promise<AccountSettings | null> {
 	return res.json()
 }
 
-export async function saveSettings(
-	patch: Partial<Omit<AccountSettings, "accountId">>,
-): Promise<boolean> {
+/** The settings after the change, "unlinked" without a linked Discord account, or null on failure. */
+export async function saveSettings(patch: PersonalPatch): Promise<AccountSettings | "unlinked" | null> {
 	const res = await apiFetch("/api/setting", { method: "POST", body: patch })
-	return res.ok
+	if (res.status === 409) return "unlinked"
+	if (!res.ok) return null
+	// Older bots answer a plain "OK": it was saved, so read the settings back
+	return res.json().catch(() => getSettings())
 }
 
 export interface GlobalSettings {
@@ -117,7 +152,7 @@ export async function saveAdminSettings(
 export interface AdminAction {
 	/**
 	 * `applyUpdate` puts the staged release in now and `restart` restarts on
-	 * the same version, as /restart does. Both need the bot's supervisor.
+	 * the same version. Both need the bot's supervisor.
 	 */
 	action: "exit" | "reload" | "reloadSetting" | "applyUpdate" | "restart"
 }

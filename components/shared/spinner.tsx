@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/i18n/i18n-provider"
 
 // Amhra's own loading animations: the logo morphs into other shapes and back.
 // Each SVG is one animated black shape, used as a mask over the brand's
@@ -33,6 +34,7 @@ export function Spinner({
 	kind?: LoaderKind
 	className?: string
 }) {
+	const t = useT()
 	const [random] = useState(
 		() => KINDS[Math.floor(Math.random() * KINDS.length)],
 	)
@@ -76,7 +78,7 @@ export function Spinner({
 				} as React.CSSProperties
 			}
 		>
-			<span className="sr-only">Loading</span>
+			<span className="sr-only">{t("common.loading")}</span>
 		</span>
 	)
 }

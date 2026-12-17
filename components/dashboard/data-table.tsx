@@ -24,6 +24,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /**
  * Filtering then pagination. `includesString` is what a string column's
@@ -52,8 +53,9 @@ interface DataTableProps<TData extends RowData> {
 export function DataTable<TData extends RowData>({
 	columns,
 	data,
-	emptyMessage = "No results found.",
+	emptyMessage,
 }: DataTableProps<TData>) {
+	const t = useT()
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 	const table = useTable({
 		features: dataTableFeatures,
@@ -67,8 +69,8 @@ export function DataTable<TData extends RowData>({
 		<div>
 			<div className="flex flex-wrap items-center justify-between gap-3 pb-4">
 				<Input
-					aria-label="Search logs"
-					placeholder="Search messages..."
+					aria-label={t("logs.search")}
+					placeholder={t("logs.searchPlaceholder")}
 					value={
 						(table.getColumn("message")?.getFilterValue() as string) ??
 						""
@@ -80,7 +82,7 @@ export function DataTable<TData extends RowData>({
 					}
 					className="max-w-sm"
 				/>
-				<p className="text-sm text-zinc-500">{table.getFilteredRowModel().rows.length} entries</p>
+				<p className="text-sm text-zinc-500">{t("logs.entries", { count: table.getFilteredRowModel().rows.length })}</p>
 			</div>
 			<div className="overflow-hidden rounded-lg border border-white/10">
 				<Table>
@@ -121,7 +123,7 @@ export function DataTable<TData extends RowData>({
 									colSpan={columns.length}
 									className="h-24 text-center"
 								>
-									{emptyMessage}
+									{emptyMessage ?? t("common.noResults")}
 								</TableCell>
 							</TableRow>
 						)}
@@ -129,14 +131,14 @@ export function DataTable<TData extends RowData>({
 				</Table>
 			</div>
 			<div className="flex items-center justify-end gap-3 pt-4">
-				<p className="mr-auto text-xs text-zinc-500">Page {table.state.pagination.pageIndex + 1} of {table.getPageCount() || 1}</p>
+				<p className="mr-auto text-xs text-zinc-500">{t("common.pageOf", { page: table.state.pagination.pageIndex + 1, pages: table.getPageCount() || 1 })}</p>
 				<Button
 					variant="outline"
 					size="sm"
 					onClick={() => table.previousPage()}
 					disabled={!table.getCanPreviousPage()}
 				>
-					Previous
+					{t("common.previous")}
 				</Button>
 				<Button
 					variant="outline"
@@ -144,7 +146,7 @@ export function DataTable<TData extends RowData>({
 					onClick={() => table.nextPage()}
 					disabled={!table.getCanNextPage()}
 				>
-					Next
+					{t("common.next")}
 				</Button>
 			</div>
 		</div>

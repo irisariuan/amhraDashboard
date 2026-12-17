@@ -5,6 +5,7 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { Spinner } from "@/components/shared/spinner"
 import { useAccount } from "@/hooks/use-account"
 import { loginAnonymous } from "@/lib/api/auth"
+import { useT } from "@/components/i18n/i18n-provider"
 
 enum Status {
 	Loading = 0,
@@ -20,6 +21,7 @@ type Params = Promise<{ data: string }>
  * an anonymous session cookie) and then render the player for that one guild.
  */
 export default function VisitorPage(props: { params: Params }) {
+	const t = useT()
 	const params = use(props.params)
 	const [status, setStatus] = useState(Status.Loading)
 	const [guildId, setGuildId] = useState<string | null>(null)
@@ -50,9 +52,9 @@ export default function VisitorPage(props: { params: Params }) {
 	if (status === Status.Error) {
 		return (
 			<div className="flex flex-col items-center justify-center h-full gap-2">
-				<p className="text-2xl">This link has expired.</p>
+				<p className="text-2xl">{t("visitor.expired")}</p>
 				<Link href="/" className="text-indigo-400 underline">
-					Return home
+					{t("visitor.home")}
 				</Link>
 			</div>
 		)

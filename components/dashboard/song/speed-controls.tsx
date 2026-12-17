@@ -16,6 +16,7 @@ import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { ScrubBar } from "./scrub-bar"
+import { useT } from "@/components/i18n/i18n-provider"
 
 // The bot's bounds and step for SetSpeed
 export const MAX_SPEED = 10
@@ -37,6 +38,7 @@ const times = (speed: number) => `${speed.toFixed(2)}×`
  * the controls are shown but disabled.
  */
 export function SpeedControls({ data, guildId }: { data: SongReply; guildId: string }) {
+	const t = useT()
 	const speed = data.speed ?? 1
 	const enabled = data.canSpeed ?? false
 	const [typed, setTyped] = useState(speed.toFixed(2))
@@ -51,7 +53,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 		const value = stepSpeed(next)
 		setTyped(value.toFixed(2))
 		if (!(await editSong(guildId, SongEditType.SetSpeed, { speed: value }))) {
-			toast("Failed to set speed")
+			toast(t("speed.failed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -62,24 +64,24 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 				<Button
 					variant="ghost"
 					className={cn("h-10 px-2 tabular-nums text-xs", enabled && speed !== 1 && "text-indigo-400")}
-					title="Speed"
-					aria-label={`Speed, ${times(speed)}`}
+					title={t("speed.title")}
+					aria-label={t("speed.current", { speed: times(speed) })}
 				>
 					{times(speed)}
 				</Button>
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Speed</DialogTitle>
+					<DialogTitle>{t("speed.title")}</DialogTitle>
 					<DialogDescription>
 						{enabled
-							? "How fast songs play, without changing their pitch. 0 holds the song silent."
-							: "Changing speed needs the bot's Rust voice engine (USE_RUST_VOICE), which is off."}
+							? t("speed.description")
+							: t("speed.needsRust")}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-4 pt-2">
 					<ScrubBar
-						label="Speed"
+						label={t("speed.title")}
 						now={speed}
 						totalValue={MAX_SPEED}
 						enabled={enabled}
@@ -102,10 +104,10 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 							disabled={!enabled}
 							onChange={event => setTyped(event.target.value)}
 							className="w-28 tabular-nums"
-							aria-label="Speed"
+							aria-label={t("speed.title")}
 						/>
 						<Button type="submit" variant="secondary" disabled={!enabled}>
-							Set
+							{t("common.set")}
 						</Button>
 					</form>
 					<div className="flex flex-wrap gap-1">

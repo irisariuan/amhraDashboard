@@ -10,6 +10,7 @@ import { SongEditType, type QueueItem } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { VideoLink } from "./video-link"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** How far sideways a song has to be pulled before letting go mixes it in. */
 const SPLIT_DISTANCE = 96
@@ -26,6 +27,7 @@ export function QueueEntry({
 	/** Mix this song in now; absent where the bot cannot mix */
 	onSplit?: () => void
 }) {
+	const t = useT()
 	const controls = useDragControls()
 	const [splitting, setSplitting] = useState(false)
 
@@ -40,9 +42,9 @@ export function QueueEntry({
 
 	async function remove() {
 		if (await editSong(guildId, SongEditType.RemoveSong, { index })) {
-			toast("Removed song from queue")
+			toast(t("player.removedFromQueue"))
 		} else {
-			toast("Failed to remove song from queue")
+			toast(t("player.removeFromQueueFailed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -68,8 +70,8 @@ export function QueueEntry({
 				type="button"
 				onPointerDown={e => controls.start(e)}
 				className="-my-1 -ml-1 grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-zinc-500 hover:text-zinc-300 active:cursor-grabbing active:text-zinc-300"
-				aria-label={onSplit ? "Drag to reorder, or sideways to mix in" : "Drag to reorder"}
-				title={onSplit ? "Drag to reorder, or sideways to mix in" : "Drag to reorder"}
+				aria-label={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
+				title={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
 			>
 				<DragHandleDots2Icon />
 			</button>
@@ -81,18 +83,18 @@ export function QueueEntry({
 			</div>
 			{value.seek ? (
 				<span className="text-[10px] uppercase tracking-wide text-amber-400">
-					resumes {formatClock(value.seek)}
+					{t("player.resumesAt", { time: formatClock(value.seek) })}
 				</span>
 			) : null}
 			{value.repeating && (
 				<span className="text-[10px] uppercase tracking-wide text-indigo-400">
-					loop
+					{t("player.loopTag")}
 				</span>
 			)}
 			{splitting && (
 				<span className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-indigo-300">
 					<MixIcon />
-					release to mix in
+					{t("player.releaseToMix")}
 				</span>
 			)}
 			<Button
@@ -100,8 +102,8 @@ export function QueueEntry({
 				size="icon"
 				className="text-zinc-400 hover:text-red-400 active:bg-accent active:text-red-400 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 				onClick={remove}
-				aria-label="Remove from queue"
-				title="Remove from queue"
+				aria-label={t("player.removeFromQueue")}
+				title={t("player.removeFromQueue")}
 			>
 				<TrashIcon />
 			</Button>
