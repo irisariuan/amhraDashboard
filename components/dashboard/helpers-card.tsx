@@ -183,7 +183,7 @@ export function HelpersCard() {
 	})
 	const refresh = () => void mutate()
 
-	// A bot from before helpers: say nothing rather than show an error.
+	// A bot from before helpers, or an admin without the full Admin flag: say nothing rather than show an error.
 	if (error instanceof HelpersUnsupported) return null
 
 	const helpers = data?.helpers ?? []
