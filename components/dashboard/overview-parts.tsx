@@ -56,7 +56,6 @@ export function Card({
 	)
 }
 
-
 export type Tone = "good" | "warning" | "critical" | "neutral"
 const TONE: Record<Tone, string> = {
 	good: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
