@@ -117,7 +117,7 @@ export async function saveAdminSettings(
 export interface AdminAction {
 	/**
 	 * `applyUpdate` puts the staged release in now and `restart` restarts on
-	 * the same version, as /restart does. Both need the bot's supervisor.
+	 * the same version. Both need the bot's supervisor.
 	 */
 	action: "exit" | "reload" | "reloadSetting" | "applyUpdate" | "restart"
 }

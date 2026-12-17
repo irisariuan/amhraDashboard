@@ -114,8 +114,8 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
   latency, every server with its voice channel, listeners, now playing and queue, what a staged
   update waits on, the next maintenance window, cache use, and errors in the last 24 hours. The
   page polls it every 10 seconds. `POST /api/admin/maintenance` (`{ inMinutes, minutes?, reason? }`)
-  schedules a one-off window like `/maintenance`, and `DELETE` cancels it. `/api/action` also takes
-  `applyUpdate` and `restart`, like `/restart`. The ones that make the bot exit answer `409` when it
+  schedules a one-off window, and `DELETE` cancels it. `/api/action` also takes
+  `applyUpdate` and `restart`. The ones that make the bot exit answer `409` when it
   is not running under its supervisor.
 - **Administration:** the settings form is generated from `/api/admin/settings/schema`, so new
   bot settings appear without a dashboard release.

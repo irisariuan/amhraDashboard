@@ -192,7 +192,7 @@ export function HelpersCard() {
 			<Card title="Helper bots">
 				<p className="text-sm text-zinc-400">
 					The running bot is older than helper bots. Run <code>bunx prisma db push</code> on the bot&apos;s machine,
-					then /restart it onto the latest version, and they show up here.
+					then restart it onto the latest version from the Overview, and they show up here.
 				</p>
 			</Card>
 		)
