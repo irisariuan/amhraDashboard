@@ -62,7 +62,6 @@ export function Spinner({
 	return (
 		<span
 			role="status"
-			aria-label="Loading"
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
 				"bg-[linear-gradient(135deg,#ffe66d_0%,#5ce1ff_25%,#3b6cff_45%,#ff6a3d_70%,#a35cff_100%)]",
@@ -76,6 +75,8 @@ export function Spinner({
 					"--loader-still": `url(${STILL})`,
 				} as React.CSSProperties
 			}
-		/>
+		>
+			<span className="sr-only">Loading</span>
+		</span>
 	)
 }
