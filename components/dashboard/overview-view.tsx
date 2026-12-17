@@ -45,6 +45,7 @@ export function short(sha: string | null | undefined) {
 	return sha ? sha.slice(0, 7) : "unknown"
 }
 
+/** One headline number. Text stays in text colours; no colour carries meaning here. */
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
 	return (
 		<div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:p-4">
