@@ -14,69 +14,28 @@ import {
 	type PrivacyReport,
 	savePrivacy,
 } from "@/lib/api/privacy"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { MessageKey, T } from "@/lib/i18n/translate"
 
-const OPTIONS: { id: PrivacyOption; label: string; description: string }[] = [
-	{
-		id: "listenHistory",
-		label: "Listen history",
-		description:
-			"Songs played while you're in the voice channel, kept under your name so radio mode knows your taste in every server. Off: radio only learns from each server's own history.",
-	},
-	{
-		id: "usageHistory",
-		label: "Usage history",
-		description:
-			"Which commands you used, when and where, shown below as your stats. Never what you typed or said. Kept 90 days.",
-	},
-	{
-		id: "wakeClips",
-		label: "Voice clips",
-		description:
-			"The second or so of audio when you say the bot's name, kept to train it to hear the name better.",
-	},
-	{
-		id: "transcriptLogs",
-		label: "Voice transcripts in the log",
-		description:
-			"Your words after the bot's name may be written to its log while the owner tunes voice commands.",
-	},
-	{
-		id: "voiceMemory",
-		label: "Follow-ups",
-		description:
-			"What you asked the bot in the last minute, by voice or by tagging it, so \"a bit louder\" follows \"volume 40\". In memory only, never saved.",
-	},
-	{
-		id: "chatContext",
-		label: "Chat context",
-		description:
-			"Your last few messages in a text channel, shown to the bot's language model when someone tags it there, so it follows the conversation. Read at that moment, never saved.",
-	},
+const OPTIONS: PrivacyOption[] = [
+	"listenHistory",
+	"usageHistory",
+	"wakeClips",
+	"transcriptLogs",
+	"voiceMemory",
+	"chatContext",
 ]
 
-/** Words added for the "Default" tick, kept together for translation. */
-const STRINGS = {
-	notSet: "Not set, using the default",
-	on: "on",
-	off: "off",
-	backToDefault: "Back to the default",
-}
+const FORGET: ForgetTarget[] = ["listenHistory", "usageHistory", "wakeClips", "all"]
 
-const FORGET: { id: ForgetTarget; label: string }[] = [
-	{ id: "listenHistory", label: "Listen history" },
-	{ id: "usageHistory", label: "Usage history" },
-	{ id: "wakeClips", label: "Voice clips" },
-	{ id: "all", label: "Everything" },
-]
-
-function storedText(id: PrivacyOption, report: PrivacyReport) {
+function storedText(t: T, id: PrivacyOption, report: PrivacyReport) {
 	const { listens, uses, clips } = report.stored
-	if (id === "listenHistory") return `${listens} songs kept`
-	if (id === "usageHistory") return `${uses} uses kept`
+	if (id === "listenHistory") return t("privacy.storedListens", { count: listens })
+	if (id === "usageHistory") return t("privacy.storedUses", { count: uses })
 	if (id === "wakeClips") {
 		return report.clipKeepDays > 0
-			? `${clips} clips kept, each deleted after ${report.clipKeepDays} days; copies taken for training are kept until you turn this off or delete them`
-			: `${clips} clips kept`
+			? t("privacy.storedClipsDays", { count: clips, days: report.clipKeepDays })
+			: t("privacy.storedClips", { count: clips })
 	}
 	return null
 }
@@ -86,6 +45,7 @@ function storedText(id: PrivacyOption, report: PrivacyReport) {
  * ways to delete or download it. Keyed by your linked Discord account.
  */
 export function PrivacyView() {
+	const t = useT()
 	const { data, isLoading, mutate } = useSWR("/api/privacy", getPrivacy)
 	const [confirming, setConfirming] = useState<ForgetTarget | null>(null)
 	const [busy, setBusy] = useState(false)
@@ -95,16 +55,15 @@ export function PrivacyView() {
 	if (data === "unlinked") {
 		return (
 			<div className="max-w-lg">
-				<h2 className="text-2xl font-bold mb-4">Privacy</h2>
+				<h2 className="text-2xl font-bold mb-4">{t("nav.privacy")}</h2>
 				<p className="text-zinc-400">
-					The bot keeps data under your Discord account. Link Discord on the Account tab
-					to see and change it here, or use <code>/privacy</code> in Discord.
+					{t("privacy.unlinkedBefore")}<code>/privacy</code>{t("privacy.unlinkedAfter")}
 				</p>
 			</div>
 		)
 	}
 	if (!data) {
-		return <p className="text-zinc-400">Could not load your privacy choices.</p>
+		return <p className="text-zinc-400">{t("privacy.loadFailed")}</p>
 	}
 	const report = data
 
@@ -126,7 +85,7 @@ export function PrivacyView() {
 			setSaving(false),
 		)
 		if (!next) {
-			toast("Failed to save")
+			toast(t("common.saveFailed"))
 			mutate()
 			return
 		}
@@ -134,12 +93,12 @@ export function PrivacyView() {
 		const deleted = next.deleted ? next.deleted.listens + next.deleted.uses + next.deleted.clips : 0
 		toast(
 			value === null
-				? STRINGS.backToDefault
+				? t("privacy.backToDefault")
 				: value
-					? "Turned on"
+					? t("privacy.turnedOn")
 					: deleted
-						? `Turned off and deleted ${deleted} items`
-						: "Turned off",
+						? t("privacy.turnedOffDeleted", { count: deleted })
+						: t("privacy.turnedOff"),
 		)
 	}
 
@@ -153,25 +112,26 @@ export function PrivacyView() {
 		const next = await forgetPrivacy(what)
 		setBusy(false)
 		if (!next) {
-			toast("Failed to delete")
+			toast(t("privacy.deleteFailed"))
 			return
 		}
 		mutate(next, { revalidate: false })
 		const d = next.deleted ?? { listens: 0, uses: 0, clips: 0 }
-		toast(`Deleted ${d.listens} songs, ${d.uses} uses and ${d.clips} clips`)
+		toast(t("privacy.deleted", { listens: d.listens, uses: d.uses, clips: d.clips }))
 	}
 
 	return (
 		<div className="max-w-lg">
-			<h2 className="text-2xl font-bold mb-2">Privacy</h2>
+			<h2 className="text-2xl font-bold mb-2">{t("nav.privacy")}</h2>
 			<p className="text-sm text-zinc-500 mb-4">
-				Listen history, usage history and voice clips are on unless you turn them off.
-				Turning something off also deletes what it kept.
+				{t("privacy.intro")}
 			</p>
 			<div className="flex flex-col divide-y divide-white/5">
-				{OPTIONS.map(({ id, label, description }) => {
-					const stored = storedText(id, report)
-					const unused = report.available[id] ? "" : " Not used on this bot right now."
+				{OPTIONS.map(id => {
+					const label = t(`privacy.option.${id}` as MessageKey)
+					const description = t(`privacy.desc.${id}` as MessageKey)
+					const stored = storedText(t, id, report)
+					const unused = report.available[id] ? "" : ` ${t("privacy.unused")}`
 					return (
 						<Toggle
 							key={id}
@@ -180,7 +140,7 @@ export function PrivacyView() {
 							checked={report.choices[id]}
 							disabled={saving}
 							isDefault={isDefault(id)}
-							defaultLabel={`${STRINGS.notSet} (${report.choices[id] ? STRINGS.on : STRINGS.off})`}
+							defaultLabel={t("privacy.notSet", { value: report.choices[id] ? t("admin.on") : t("admin.off") })}
 							// A gray switch's first click makes the default a choice of theirs
 							onChange={(value) => toggle(id, isDefault(id) ? report.choices[id] : value)}
 							onReset={report.chosen ? () => toggle(id, null) : undefined}
@@ -191,7 +151,7 @@ export function PrivacyView() {
 
 			{report.topCommands.length > 0 && (
 				<section className="mt-8">
-					<h3 className="font-semibold mb-3">Your most used commands</h3>
+					<h3 className="font-semibold mb-3">{t("privacy.topCommands")}</h3>
 					<ul className="flex flex-col gap-2">
 						{report.topCommands.map(({ name, count }) => {
 							const most = report.topCommands[0]?.count ?? 1
@@ -211,17 +171,17 @@ export function PrivacyView() {
 			)}
 
 			<section className="mt-8">
-				<h3 className="font-semibold mb-1">Delete your data</h3>
-				<p className="text-sm text-zinc-500 mb-3">Your choices stay as they are. Tap twice to confirm.</p>
+				<h3 className="font-semibold mb-1">{t("privacy.deleteTitle")}</h3>
+				<p className="text-sm text-zinc-500 mb-3">{t("privacy.deleteHint")}</p>
 				<div className="grid grid-cols-2 gap-2">
-					{FORGET.map(({ id, label }) => (
+					{FORGET.map(id => (
 						<Button
 							key={id}
 							variant={id === "all" || confirming === id ? "destructive" : "secondary"}
 							disabled={busy}
 							onClick={() => forget(id)}
 						>
-							{confirming === id ? "Tap again to delete" : label}
+							{confirming === id ? t("privacy.tapAgain") : t(`privacy.forget.${id}` as MessageKey)}
 						</Button>
 					))}
 				</div>
@@ -232,10 +192,10 @@ export function PrivacyView() {
 					variant="secondary"
 					className="w-full"
 					onClick={async () => {
-						if (!(await downloadPrivacyExport())) toast("Failed to download")
+						if (!(await downloadPrivacyExport())) toast(t("privacy.downloadFailed"))
 					}}
 				>
-					Download everything kept about you
+					{t("privacy.download")}
 				</Button>
 			</section>
 		</div>

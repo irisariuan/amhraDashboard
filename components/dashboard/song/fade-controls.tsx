@@ -15,6 +15,7 @@ import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { ScrubBar } from "./scrub-bar"
+import { useT } from "@/components/i18n/i18n-provider"
 
 // The bot's bounds for SetCrossfade
 const MAX_CROSSFADE_MS = 15_000
@@ -28,9 +29,10 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
  * accepting a value that would be silently ignored.
  */
 export function FadeControls({ data, guildId }: { data: SongReply; guildId: string }) {
+	const t = useT()
 	async function set(detail: { crossfadeMs?: number; skipFadeMs?: number }) {
 		if (!(await editSong(guildId, SongEditType.SetCrossfade, detail))) {
-			toast("Failed to set fade")
+			toast(t("fade.failed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -42,29 +44,29 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 					variant="ghost"
 					size="icon"
 					className={cn(data.canCrossfade && data.crossfadeMs > 0 && "text-indigo-400")}
-					title="Crossfade"
-					aria-label="Crossfade"
+					title={t("fade.title")}
+					aria-label={t("fade.title")}
 				>
 					<MixerHorizontalIcon />
 				</Button>
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Crossfade</DialogTitle>
+					<DialogTitle>{t("fade.title")}</DialogTitle>
 					<DialogDescription>
 						{data.canCrossfade
-							? "How long one track blends into the next. Applies to this server only."
-							: "Crossfading needs the bot's Rust voice engine (USE_RUST_VOICE), which is off."}
+							? t("fade.description")
+							: t("fade.needsRust")}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-4 pt-2">
 					<label className="flex flex-col gap-1 text-sm">
 						<span className="flex justify-between">
-							Between tracks
+							{t("fade.between")}
 							<span className="tabular-nums text-zinc-400">{seconds(data.crossfadeMs)}</span>
 						</span>
 						<ScrubBar
-							label="Crossfade between tracks"
+							label={t("fade.betweenLabel")}
 							now={data.crossfadeMs}
 							totalValue={MAX_CROSSFADE_MS}
 							enabled={data.canCrossfade}
@@ -74,11 +76,11 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 					</label>
 					<label className="flex flex-col gap-1 text-sm">
 						<span className="flex justify-between">
-							When skipping
+							{t("fade.skipping")}
 							<span className="tabular-nums text-zinc-400">{seconds(data.skipFadeMs)}</span>
 						</span>
 						<ScrubBar
-							label="Fade when skipping"
+							label={t("fade.skippingLabel")}
 							now={data.skipFadeMs}
 							totalValue={MAX_SKIP_FADE_MS}
 							enabled={data.canCrossfade}

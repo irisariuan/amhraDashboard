@@ -8,6 +8,7 @@ import { Lyrics } from "./lyrics";
 import { Suggestions } from "./suggestions";
 import { TrackRow } from "./history-item";
 import { Schedules } from "./schedule";
+import { useT } from "@/components/i18n/i18n-provider"
 
 /** Right-hand column: add form plus tabbed Queue / Scheduled / Lyrics / Suggestions / History. The mix has a view of its own, Tracks. */
 export function Panels({
@@ -17,6 +18,7 @@ export function Panels({
 	data: SongReply;
 	guildId: string;
 }) {
+	const t = useT();
 	const history = Array.from(new Set(data.history ?? [])).reverse();
 	const schedules = data.schedules ?? [];
 
@@ -30,16 +32,16 @@ export function Panels({
 				{/* Five tabs are wider than a phone: the row scrolls sideways there */}
 				<TabsList className="max-w-full justify-start self-start max-lg:overflow-x-auto max-lg:[scrollbar-width:none]">
 					<TabsTrigger value="queue">
-						Queue
+						{t("player.tabQueue")}
 						{data.queue?.length ? ` (${data.queue.length})` : ""}
 					</TabsTrigger>
 					<TabsTrigger value="scheduled">
-						Scheduled
+						{t("player.tabScheduled")}
 						{schedules.length ? ` (${schedules.length})` : ""}
 					</TabsTrigger>
-					<TabsTrigger value="lyrics">Lyrics</TabsTrigger>
-					<TabsTrigger value="suggestions">Suggestions</TabsTrigger>
-					<TabsTrigger value="history">History</TabsTrigger>
+					<TabsTrigger value="lyrics">{t("player.tabLyrics")}</TabsTrigger>
+					<TabsTrigger value="suggestions">{t("player.tabSuggestions")}</TabsTrigger>
+					<TabsTrigger value="history">{t("player.tabHistory")}</TabsTrigger>
 				</TabsList>
 				<ScrollArea className="mt-2 w-full min-w-0 lg:min-h-0 lg:flex-1 lg:pr-2">
 					<TabsContent
@@ -50,7 +52,7 @@ export function Panels({
 							<Queue initQueue={data.queue} guildId={guildId} />
 						) : (
 							<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-								Queue is empty
+								{t("player.queueEmpty")}
 							</p>
 						)}
 					</TabsContent>
@@ -93,7 +95,7 @@ export function Panels({
 							</div>
 						) : (
 							<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-								No history yet
+								{t("player.historyEmpty")}
 							</p>
 						)}
 					</TabsContent>

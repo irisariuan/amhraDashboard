@@ -8,6 +8,7 @@ import { useSuggestions } from "@/hooks/use-suggestions"
 import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { formatDuration } from "@/lib/format"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /**
  * Songs picked from what this server and its listeners play, plus new
@@ -15,13 +16,14 @@ import { formatDuration } from "@/lib/format"
  * be queued with one click.
  */
 export function Suggestions({ guildId }: { guildId: string }) {
+	const t = useT()
 	const { data, isLoading } = useSuggestions(guildId)
 
 	async function add(url: string, title: string) {
 		if (await editSong(guildId, SongEditType.AddSong, { url })) {
-			toast(`Queued "${title}"`)
+			toast(t("player.queuedTitle", { title }))
 		} else {
-			toast("Failed to add song")
+			toast(t("player.addSongFailed"))
 		}
 		mutate(songKey(guildId))
 	}
@@ -36,7 +38,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 	if (data.length === 0) {
 		return (
 			<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-				No suggestions yet. Play a few songs and they will show up here.
+				{t("player.suggestionsEmpty")}
 			</p>
 		)
 	}
@@ -72,8 +74,8 @@ export function Suggestions({ guildId }: { guildId: string }) {
 						size="icon"
 						className="text-zinc-400 hover:text-indigo-300 active:bg-accent active:text-indigo-300 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 						onClick={() => add(s.url, s.title)}
-						aria-label={`Add ${s.title} to queue`}
-						title="Add to queue"
+						aria-label={t("player.addTitleToQueue", { title: s.title })}
+						title={t("player.addToQueue")}
 					>
 						<PlusIcon />
 					</Button>

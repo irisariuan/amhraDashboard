@@ -1,3 +1,4 @@
+import type { MessageKey } from "@/lib/i18n/translate"
 // Shapes returned by the Amhra bot server. See docs/API.md for the full contract.
 
 export interface QueueItem {
@@ -190,34 +191,35 @@ export enum SongEditType {
 	MoveMixSong = "moveMixSong",
 }
 
-export const FormatSongEditType: Record<SongEditType, string> = {
-	[SongEditType.Pause]: "Paused",
-	[SongEditType.Resume]: "Resumed",
-	[SongEditType.Skip]: "Skipped",
-	[SongEditType.Stop]: "Stopped",
-	[SongEditType.AddSong]: "Added Song",
-	[SongEditType.AddPlaylist]: "Added Playlist",
-	[SongEditType.SetTime]: "Set Time",
-	[SongEditType.RemoveSong]: "Removed Song",
-	[SongEditType.SetVolume]: "Set Volume",
-	[SongEditType.SetCrossfade]: "Set Crossfade",
-	[SongEditType.SetQueue]: "Set Queue",
-	[SongEditType.Quit]: "Quitted",
-	[SongEditType.Mute]: "Muted",
-	[SongEditType.Unmute]: "Unmuted",
-	[SongEditType.Loop]: "Loop Toggled",
-	[SongEditType.SkipSegment]: "Skipped Non-Music",
-	[SongEditType.AutoSuggest]: "Radio Toggled",
-	[SongEditType.SetMainVolume]: "Set Queue Song Mix Volume",
-	[SongEditType.SetSpeed]: "Set Speed",
-	[SongEditType.AddMixTrack]: "Added Mix Track",
-	[SongEditType.RemoveMixTrack]: "Removed Mix Track",
-	[SongEditType.SetMixTrack]: "Changed Mix Track",
-	[SongEditType.SkipMixTrack]: "Skipped On Mix Track",
-	[SongEditType.AddMixSong]: "Queued On Mix Track",
-	[SongEditType.RemoveMixSong]: "Removed Mix Track Song",
-	[SongEditType.MoveMixSong]: "Moved Song",
-} as const
+/** The toast after each action, as an i18n key (lib/i18n/messages). */
+export const FormatSongEditType: Record<SongEditType, MessageKey> = {
+	[SongEditType.Pause]: "songEdit.pause",
+	[SongEditType.Resume]: "songEdit.resume",
+	[SongEditType.Skip]: "songEdit.skip",
+	[SongEditType.Stop]: "songEdit.stop",
+	[SongEditType.AddSong]: "songEdit.addSong",
+	[SongEditType.AddPlaylist]: "songEdit.addPlaylist",
+	[SongEditType.SetTime]: "songEdit.setTime",
+	[SongEditType.RemoveSong]: "songEdit.removeSong",
+	[SongEditType.SetVolume]: "songEdit.setVolume",
+	[SongEditType.SetCrossfade]: "songEdit.setCrossfade",
+	[SongEditType.SetQueue]: "songEdit.setQueue",
+	[SongEditType.Quit]: "songEdit.quit",
+	[SongEditType.Mute]: "songEdit.mute",
+	[SongEditType.Unmute]: "songEdit.unmute",
+	[SongEditType.Loop]: "songEdit.loop",
+	[SongEditType.SkipSegment]: "songEdit.skipSegment",
+	[SongEditType.AutoSuggest]: "songEdit.autoSuggest",
+	[SongEditType.SetMainVolume]: "songEdit.setMainVolume",
+	[SongEditType.SetSpeed]: "songEdit.setSpeed",
+	[SongEditType.AddMixTrack]: "songEdit.addMixTrack",
+	[SongEditType.RemoveMixTrack]: "songEdit.removeMixTrack",
+	[SongEditType.SetMixTrack]: "songEdit.setMixTrack",
+	[SongEditType.SkipMixTrack]: "songEdit.skipMixTrack",
+	[SongEditType.AddMixSong]: "songEdit.addMixSong",
+	[SongEditType.RemoveMixSong]: "songEdit.removeMixSong",
+	[SongEditType.MoveMixSong]: "songEdit.moveMixSong",
+}
 
 export interface YoutubeVideoData {
 	id: string
@@ -274,19 +276,19 @@ export interface Log {
 	time: number
 }
 
-export const LogFormatted: Record<LogType | LogExtraType | "null", string> = {
-	dcblog: "Bot Log",
-	dcbmsg: "Message",
-	errim: "Important",
-	error: "Error",
-	errwn: "Warning",
-	experr: "Express Error",
-	explog: "Express Log",
-	voice: "Voice",
-	delete: "Delete",
-	edit: "Edit",
-	null: "",
-} as const
+/** Each log type's label, as an i18n key; `null` (no context) shows nothing. */
+export const LogFormatted: Record<LogType | LogExtraType, MessageKey> = {
+	dcblog: "log.type.dcblog",
+	dcbmsg: "log.type.dcbmsg",
+	errim: "log.type.errim",
+	error: "log.type.error",
+	errwn: "log.type.errwn",
+	experr: "log.type.experr",
+	explog: "log.type.explog",
+	voice: "log.type.voice",
+	delete: "log.type.delete",
+	edit: "log.type.edit",
+}
 
 export interface Guild {
 	id: string

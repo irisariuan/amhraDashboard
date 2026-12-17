@@ -7,14 +7,16 @@ import { usePlayer } from "@/hooks/use-player"
 import { SongEditType, type QueueItem } from "@/lib/api/types"
 import { editSong, moveMixSong, songKey, type MixError } from "@/lib/api/songs"
 import { QueueEntry } from "./queue-item"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { MessageKey } from "@/lib/i18n/translate"
 
-const MIX_ERROR_TEXT: Record<MixError, string> = {
-	not_native: "More than one queue needs the bot's Rust voice engine (USE_RUST_VOICE), which is off",
-	not_connected: "The bot needs to be in a voice channel to play more than one queue",
-	full: "The bot has all the queues it can — remove one in Tracks first",
-	not_found: "That song is no longer in the queue",
-	rejected: "The bot didn't accept that — it may need updating",
-	failed: "Couldn't move that song",
+export const MIX_ERROR_TEXT: Record<MixError, MessageKey> = {
+	not_native: "mix.error.notNative",
+	not_connected: "mix.error.notConnected",
+	full: "mix.error.full",
+	not_found: "mix.error.notFound",
+	rejected: "mix.error.rejected",
+	failed: "mix.error.failed",
 }
 
 /**
@@ -29,6 +31,7 @@ export function Queue({
 	initQueue: QueueItem[]
 	guildId: string
 }) {
+	const t = useT()
 	const { data } = usePlayer(guildId)
 
 	const [syncedQueue, setSyncedQueue] = useState<QueueItem[]>(initQueue)
@@ -70,10 +73,10 @@ export function Queue({
 		setSyncedQueue(rest)
 		queueRef.current = rest
 		syncedRef.current = rest
-		toast("Moving to a new queue…")
+		toast(t("mix.movingToNew"))
 		const result = await moveMixSong(guildId, { track: "1", index }, { track: "new" }, item.url)
 		// Either way the next poll is the truth: without it, or back in place
-		toast("error" in result ? MIX_ERROR_TEXT[result.error] : "Moved to a queue of its own — see Tracks")
+		toast("error" in result ? t(MIX_ERROR_TEXT[result.error]) : t("mix.movedToOwn"))
 		mutate(songKey(guildId))
 	}
 

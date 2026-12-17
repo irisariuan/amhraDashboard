@@ -1,6 +1,7 @@
 'use client' // Error components must be Client Components
 
 import { useEffect } from 'react'
+import { useT } from '@/components/i18n/i18n-provider'
 
 export default function CustomError({
     error,
@@ -9,6 +10,7 @@ export default function CustomError({
     error: Error & { digest?: string }
     reset: () => void
 }) {
+    const t = useT()
     useEffect(() => {
         // Log the error to an error reporting service
         console.error(error)
@@ -16,7 +18,7 @@ export default function CustomError({
 
     return (
         <div>
-            <h2>Something went wrong!</h2>
+            <h2>{t("error.title")}</h2>
             <button
                 type='button'
                 onClick={
@@ -24,7 +26,7 @@ export default function CustomError({
                     () => reset()
                 }
             >
-                Try again
+                {t("error.retry")}
             </button>
         </div>
     )

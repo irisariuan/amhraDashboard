@@ -18,15 +18,12 @@ import {
 	DialogTrigger,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/i18n/i18n-provider"
 
 /**
  * Small pieces shared by the Overview, Pipeline and Helpers views. They live
  * here so helpers-card.tsx does not import overview-view.tsx, which renders it.
  */
-
-export function plural(n: number, word: string) {
-	return `${n} ${word}${n === 1 ? "" : "s"}`
-}
 
 /** A card with a title row; the shared frame of every section here. */
 export function Card({
@@ -109,6 +106,7 @@ export function ConfirmButton({
 	variant?: "default" | "outline" | "destructive"
 	onConfirm: () => void
 }) {
+	const t = useT()
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
@@ -123,7 +121,7 @@ export function ConfirmButton({
 				</DialogHeader>
 				<DialogFooter className="gap-2">
 					<DialogClose asChild>
-						<Button variant="outline">Cancel</Button>
+						<Button variant="outline">{t("common.cancel")}</Button>
 					</DialogClose>
 					<DialogClose asChild>
 						<Button variant={variant === "outline" ? "default" : variant} onClick={onConfirm}>

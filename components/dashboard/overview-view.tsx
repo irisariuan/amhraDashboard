@@ -24,7 +24,10 @@ import {
 	formatUptime,
 } from "@/lib/format"
 import { HelpersCard } from "./helpers-card"
-import { Card, ConfirmButton, Pill, type Tone, plural } from "./overview-parts"
+import { Card, ConfirmButton, Pill, type Tone } from "./overview-parts"
+import { useT } from "@/components/i18n/i18n-provider"
+import { LANG_TAGS } from "@/lib/i18n/config"
+import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /**
  * The admin landing page: is the bot healthy, who is using it, and what is
@@ -34,15 +37,22 @@ import { Card, ConfirmButton, Pill, type Tone, plural } from "./overview-parts"
  * Laid out as a single column on phones and widens to a grid from `md` up.
  */
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const HOLD_LABEL: Record<HoldReason, string> = {
-	playing: "playing",
-	listening: "with listeners",
-	scheduled: "with a scheduled song",
+const HOLD_LABEL: Record<HoldReason, MessageKey> = {
+	playing: "overview.hold.playing",
+	listening: "overview.hold.listening",
+	scheduled: "overview.hold.scheduled",
+}
+
+/** A weekday's short name (0 is Sunday) in the shown language. */
+function weekday(day: number, t: T) {
+	// 2023-01-01 was a Sunday
+	return new Intl.DateTimeFormat(LANG_TAGS[t.lang], { weekday: "short", timeZone: "UTC" }).format(
+		new Date(Date.UTC(2023, 0, 1 + day)),
+	)
 }
 
 export function short(sha: string | null | undefined) {
-	return sha ? sha.slice(0, 7) : "unknown"
+	return sha ? sha.slice(0, 7) : "—"
 }
 
 /** One headline number. Text stays in text colours; no colour carries meaning here. */
@@ -70,13 +80,14 @@ export function Row({ label, children }: { label: string; children: React.ReactN
 
 /** How full something is, as a thin bar with the numbers written beside it. */
 function Meter({ used, max, label }: { used: number; max: number; label: string }) {
+	const t = useT()
 	const share = Math.min(1, used / max)
 	return (
 		<div>
 			<div className="flex justify-between text-sm">
 				<span className="text-zinc-400">{label}</span>
 				<span className="tabular-nums text-zinc-100">
-					{formatBytes(used)} of {formatBytes(max)}
+					{t("overview.usedOf", { used: formatBytes(used), max: formatBytes(max) })}
 				</span>
 			</div>
 			<div
@@ -97,74 +108,78 @@ function Meter({ used, max, label }: { used: number; max: number; label: string 
 }
 
 function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () => void }) {
+	const t = useT()
 	const { upgrade, bot, activity } = status
 	const pending = upgrade.pending
 	const holds = (Object.entries(upgrade.holds) as [HoldReason, number][])
 		.filter(([, n]) => n > 0)
-		.map(([reason, n]) => `${plural(n, "server")} ${HOLD_LABEL[reason]}`)
+		.map(([reason, n]) => t(HOLD_LABEL[reason], { servers: t.plural("common.servers", n) }))
+	const cutsOff = activity.playing
+		? t("overview.cutsOff", { servers: t.plural("common.servers", activity.playing) })
+		: t("overview.nothingPlaying")
 
 	let state: { tone: Tone; text: string }
-	if (upgrade.staging) state = { tone: "neutral", text: "Building a new version" }
-	else if (!pending) state = { tone: "good", text: "Up to date" }
-	else if (pending.manualReason) state = { tone: "warning", text: "Needs an admin" }
-	else if (!upgrade.automatic) state = { tone: "warning", text: "Waiting for you" }
-	else if (holds.length) state = { tone: "neutral", text: "Waiting for servers" }
-	else state = { tone: "neutral", text: "Going in shortly" }
+	if (upgrade.staging) state = { tone: "neutral", text: t("overview.stateBuilding") }
+	else if (!pending) state = { tone: "good", text: t("overview.stateUpToDate") }
+	else if (pending.manualReason) state = { tone: "warning", text: t("overview.stateNeedsAdmin") }
+	else if (!upgrade.automatic) state = { tone: "warning", text: t("overview.stateWaitingYou") }
+	else if (holds.length) state = { tone: "neutral", text: t("overview.stateWaitingServers") }
+	else state = { tone: "neutral", text: t("overview.stateShortly") }
 
 	async function act(action: "applyUpdate" | "restart") {
 		const result = await updateAction(action)
 		toast(
 			result === "ok"
 				? action === "applyUpdate"
-					? "Updating; the bot will be back in a moment"
-					: "Restarting; the bot will be back in a moment"
+					? t("overview.updating")
+					: t("overview.restarting")
 				: result === "nothing-staged"
-					? "Nothing is staged any more"
+					? t("overview.nothingStaged")
 					: result === "not-supervised"
-						? "The bot refused. It needs its supervisor to restart itself."
-						: "The bot refused the request",
+						? t("overview.notSupervised")
+						: t("overview.refused"),
 		)
 		onChanged()
 	}
 
 	return (
-		<Card title="Update" action={<Pill tone={state.tone}>{state.text}</Pill>}>
+		<Card title={t("overview.update")} action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
-				<Row label="Running">
+				<Row label={t("overview.running")}>
 					<code>{short(bot.version.sha)}</code>
 					{bot.version.appliedAt && (
-						<span className="text-zinc-500"> · since {formatScheduleDate(Date.parse(bot.version.appliedAt))}</span>
+						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(bot.version.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
 				{pending && (
-					<Row label="Staged">
+					<Row label={t("overview.staged")}>
 						<code>{short(pending.sha)}</code>
 						{pending.tag && <span className="text-zinc-500"> · {pending.tag}</span>}
 					</Row>
 				)}
 				{upgrade.staging && (
-					<Row label="Building">
+					<Row label={t("overview.building")}>
 						<code>{short(upgrade.staging.sha)}</code>
-						<span className="text-zinc-500"> · started {formatScheduleDate(Date.parse(upgrade.staging.startedAt))}</span>
+						<span className="text-zinc-500"> · {t("overview.started", { when: formatScheduleDate(Date.parse(upgrade.staging.startedAt), t.lang) })}</span>
 					</Row>
 				)}
 				{upgrade.nativeStaged && (
-					<Row label="Voice engine staged">
+					<Row label={t("overview.voiceStaged")}>
 						<code>{short(upgrade.nativeStaged.sha)}</code>
 					</Row>
 				)}
 				{upgrade.serversOnOldVoiceBuild > 0 && (
-					<Row label="Moving to new voice engine">
-						{plural(upgrade.serversOnOldVoiceBuild, "server")} left
+					<Row label={t("overview.movingVoice")}>
+						{t("overview.serversLeft", { servers: t.plural("common.servers", upgrade.serversOnOldVoiceBuild) })}
 					</Row>
 				)}
 				{bot.version.previous && (
-					<Row label="Rollback to">
+					<Row label={t("overview.rollbackTo")}>
 						<code>{short(bot.version.previous)}</code>
 					</Row>
 				)}
-				<Row label="Automatic updates">
-					{bot.autoUpgrade ? "On" : bot.supervised ? "Off in settings" : "Off (no supervisor)"}
+				<Row label={t("overview.autoUpdates")}>
+					{bot.autoUpgrade ? t("common.on") : bot.supervised ? t("overview.offInSettings") : t("overview.offNoSupervisor")}
 				</Row>
 			</dl>
 
@@ -173,60 +188,59 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 					&ldquo;{pending.subject}&rdquo;
 					<span className="block text-xs text-zinc-500">
 						{pending.manualReason
-							? `Needs an admin: ${pending.manualReason}. Apply it below.`
+							? t("overview.needsAdminReason", { reason: pending.manualReason })
 							: upgrade.automatic
 								? holds.length
-									? `Goes in once no server is busy. Waiting on ${holds.join(", ")}.`
-									: "Every server is quiet; it goes in within a minute."
-								: "Apply it below or in a maintenance window."}
+									? t("overview.waitingOn", { holds: holds.join(t("common.listSeparator")) })
+									: t("overview.allQuiet")
+								: t("overview.applyBelow")}
 					</span>
 				</p>
 			)}
 			{upgrade.failed && (
 				<div className="mt-3">
 					<Pill tone="critical">
-						Build {short(upgrade.failed.sha)} failed at {upgrade.failed.step}
+						{t("overview.buildFailed", { sha: short(upgrade.failed.sha), step: upgrade.failed.step })}
 					</Pill>
 				</div>
 			)}
 
 			<div className="mt-4 flex flex-wrap gap-2">
 				<ConfirmButton
-					label="Apply now"
+					label={t("overview.applyNow")}
 					disabled={!pending || !bot.supervised}
-					title={`Apply ${short(pending?.sha)} now?`}
-					body={`The bot restarts into the new version. ${
-						activity.playing
-							? `This cuts off ${plural(activity.playing, "server")} playing right now.`
-							: "Nothing is playing right now."
-					}`}
+					title={t("overview.applyTitle", { sha: short(pending?.sha) })}
+					body={`${t("overview.applyBody")} ${cutsOff}`}
 					onConfirm={() => act("applyUpdate")}
 				/>
 				<ConfirmButton
-					label="Restart"
+					label={t("overview.restart")}
 					variant="outline"
 					disabled={!bot.supervised}
-					title="Restart on the same version?"
-					body={`For getting out of a stuck state. ${
-						activity.playing
-							? `This cuts off ${plural(activity.playing, "server")} playing right now.`
-							: "Nothing is playing right now."
-					}`}
+					title={t("overview.restartTitle")}
+					body={`${t("overview.restartBody")} ${cutsOff}`}
 					onConfirm={() => act("restart")}
 				/>
 			</div>
 			{!bot.supervised && (
 				<p className="mt-2 text-xs text-zinc-500">
-					The bot is not running under its supervisor, so it cannot restart itself.
+					{t("overview.noSupervisor")}
 				</p>
 			)}
 		</Card>
 	)
 }
 
-function describeRepeating(window: NonNullable<BotStatus["maintenance"]["repeating"]>) {
-	const days = window.days?.length ? window.days.map(d => DAYS[d]).join(", ") : "Every day"
-	return `${days} at ${window.time} ${window.timezone ?? "UTC"}, ${window.minutes} min`
+export function describeRepeating(window: NonNullable<BotStatus["maintenance"]["repeating"]>, t: T) {
+	const days = window.days?.length
+		? window.days.map(d => weekday(d, t)).join(t("common.listSeparator"))
+		: t("overview.everyDay")
+	return t("overview.repeatingAt", {
+		days,
+		time: window.time,
+		zone: window.timezone ?? "UTC",
+		minutes: window.minutes,
+	})
 }
 
 function MaintenanceCard({
@@ -238,6 +252,7 @@ function MaintenanceCard({
 	now: number
 	onChanged: () => void
 }) {
+	const t = useT()
 	const { maintenance } = status
 	const next = maintenance.next
 	const [inMinutes, setInMinutes] = useState("30")
@@ -264,61 +279,61 @@ function MaintenanceCard({
 		setBusy(false)
 		toast(
 			result === "ok"
-				? "Maintenance scheduled; servers are told 10 minutes before"
+				? t("overview.mxScheduled")
 				: result === "not-supervised"
-					? "Maintenance needs the bot's supervisor"
-					: "Could not schedule maintenance",
+					? t("overview.mxNeedsSupervisor")
+					: t("overview.mxFailed"),
 		)
 		if (result === "ok") setReason("")
 		onChanged()
 	}
 
 	async function cancel() {
-		toast((await cancelMaintenance()) ? "Maintenance cancelled" : "Nothing to cancel")
+		toast((await cancelMaintenance()) ? t("overview.mxCancelled") : t("overview.mxNothing"))
 		onChanged()
 	}
 
 	let pill: { tone: Tone; text: string }
-	if (maintenance.offlineUntil) pill = { tone: "warning", text: "In progress" }
-	else if (!next) pill = { tone: "neutral", text: "None planned" }
-	else if (next.willSkip) pill = { tone: "neutral", text: "Will be skipped" }
-	else if (next.underway || Date.parse(next.start) <= now) pill = { tone: "warning", text: "Starting now" }
-	else pill = { tone: "neutral", text: formatCountdown(Date.parse(next.start) - now) }
+	if (maintenance.offlineUntil) pill = { tone: "warning", text: t("overview.mxInProgress") }
+	else if (!next) pill = { tone: "neutral", text: t("overview.mxNone") }
+	else if (next.willSkip) pill = { tone: "neutral", text: t("overview.mxWillSkip") }
+	else if (next.underway || Date.parse(next.start) <= now) pill = { tone: "warning", text: t("overview.mxStarting") }
+	else pill = { tone: "neutral", text: formatCountdown(Date.parse(next.start) - now, t) }
 
 	return (
-		<Card title="Maintenance" action={<Pill tone={pill.tone}>{pill.text}</Pill>}>
+		<Card title={t("overview.maintenance")} action={<Pill tone={pill.tone}>{pill.text}</Pill>}>
 			<dl>
-				<Row label="Next window">
+				<Row label={t("overview.nextWindow")}>
 					{next
-						? `${formatScheduleDate(Date.parse(next.start))} · ${Math.round(
-								(Date.parse(next.end) - Date.parse(next.start)) / 60_000,
-							)} min`
-						: "None"}
+						? `${formatScheduleDate(Date.parse(next.start), t.lang)} · ${t("overview.minutes", {
+								n: Math.round((Date.parse(next.end) - Date.parse(next.start)) / 60_000),
+							})}`
+						: t("common.none")}
 				</Row>
 				{next && (
-					<Row label="Kind">
-						{next.kind === "once" ? "One-off" : "Repeating"}
-						{next.willSkip && <span className="text-zinc-500"> · skipped, nothing new to put in</span>}
+					<Row label={t("overview.kind")}>
+						{next.kind === "once" ? t("overview.oneOff") : t("overview.repeating")}
+						{next.willSkip && <span className="text-zinc-500"> · {t("overview.skippedNothingNew")}</span>}
 					</Row>
 				)}
-				{next?.reason && <Row label="Reason">{next.reason}</Row>}
-				<Row label="Repeating schedule">
-					{maintenance.repeating ? describeRepeating(maintenance.repeating) : "Off"}
+				{next?.reason && <Row label={t("overview.reason")}>{next.reason}</Row>}
+				<Row label={t("overview.repeatingSchedule")}>
+					{maintenance.repeating ? describeRepeating(maintenance.repeating, t) : t("common.off")}
 				</Row>
 				{maintenance.offlineUntil && (
-					<Row label="Offline until">{formatScheduleDate(Date.parse(maintenance.offlineUntil))}</Row>
+					<Row label={t("overview.offlineUntil")}>{formatScheduleDate(Date.parse(maintenance.offlineUntil), t.lang)}</Row>
 				)}
 			</dl>
 
 			{maintenance.oneOff && (
 				<Button variant="outline" size="sm" className="mt-3" onClick={cancel}>
-					Cancel the one-off window
+					{t("overview.cancelOneOff")}
 				</Button>
 			)}
 
 			<form onSubmit={schedule} className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
 				<div className="space-y-1.5">
-					<Label htmlFor="mx-in">Start in (minutes)</Label>
+					<Label htmlFor="mx-in">{t("overview.startIn")}</Label>
 					<Input
 						id="mx-in"
 						type="number"
@@ -330,7 +345,7 @@ function MaintenanceCard({
 					/>
 				</div>
 				<div className="space-y-1.5">
-					<Label htmlFor="mx-len">Offline for (minutes)</Label>
+					<Label htmlFor="mx-len">{t("overview.offlineFor")}</Label>
 					<Input
 						id="mx-len"
 						type="number"
@@ -342,7 +357,7 @@ function MaintenanceCard({
 					/>
 				</div>
 				<div className="col-span-2 space-y-1.5">
-					<Label htmlFor="mx-reason">Reason shown to servers (optional)</Label>
+					<Label htmlFor="mx-reason">{t("overview.reasonShown")}</Label>
 					<Input
 						id="mx-reason"
 						maxLength={200}
@@ -352,44 +367,45 @@ function MaintenanceCard({
 				</div>
 				<div className="col-span-2 flex flex-wrap items-center gap-3">
 					<Button type="submit" size="sm" disabled={!valid || busy || !maintenance.available}>
-						{maintenance.oneOff ? "Replace the one-off window" : "Schedule maintenance"}
+						{maintenance.oneOff ? t("overview.replaceOneOff") : t("overview.scheduleMx")}
 					</Button>
 					{!maintenance.available && (
-						<span className="text-xs text-zinc-500">Needs the bot&apos;s supervisor.</span>
+						<span className="text-xs text-zinc-500">{t("overview.needsSupervisor")}</span>
 					)}
 				</div>
 			</form>
 			<p className="mt-2 text-xs text-zinc-500">
-				The repeating schedule is set in Administration, under Updates and maintenance.
+				{t("overview.repeatingHint")}
 			</p>
 		</Card>
 	)
 }
 
 function SystemCard({ status }: { status: BotStatus }) {
+	const t = useT()
 	const { bot, voice, cache } = status
 	return (
-		<Card title="System">
+		<Card title={t("overview.system")}>
 			<dl>
-				<Row label="Started">{formatScheduleDate(Date.parse(bot.startedAt))}</Row>
-				<Row label="Runtime">{bot.runtime}</Row>
-				<Row label="Platform">{bot.platform}</Row>
-				<Row label="Memory">{formatBytes(bot.memory.rssBytes)}</Row>
-				<Row label="Discord latency">{bot.discordPingMs === null ? "Unknown" : `${bot.discordPingMs} ms`}</Row>
-				<Row label="Voice engine">
-					{voice.rust ? (voice.sidecarRunning ? "Rust, running" : "Rust, stopped") : "JavaScript"}
+				<Row label={t("overview.startedAt")}>{formatScheduleDate(Date.parse(bot.startedAt), t.lang)}</Row>
+				<Row label={t("overview.runtime")}>{bot.runtime}</Row>
+				<Row label={t("overview.platform")}>{bot.platform}</Row>
+				<Row label={t("overview.memory")}>{formatBytes(bot.memory.rssBytes)}</Row>
+				<Row label={t("overview.latency")}>{bot.discordPingMs === null ? t("common.unknown") : `${bot.discordPingMs} ms`}</Row>
+				<Row label={t("overview.voiceEngine")}>
+					{voice.rust ? (voice.sidecarRunning ? t("overview.rustRunning") : t("overview.rustStopped")) : "JavaScript"}
 				</Row>
-				{voice.rust && <Row label="Voice sessions">{voice.voiceSessions}</Row>}
+				{voice.rust && <Row label={t("overview.voiceSessions")}>{voice.voiceSessions}</Row>}
 				{bot.version.nativeSha && (
-					<Row label="Voice engine build"><code>{short(bot.version.nativeSha)}</code></Row>
+					<Row label={t("overview.voiceBuild")}><code>{short(bot.version.nativeSha)}</code></Row>
 				)}
 			</dl>
 			{cache.bytes !== null && (
 				<div className="mt-4">
 					{cache.maxBytes ? (
-						<Meter used={cache.bytes} max={cache.maxBytes} label="Song cache" />
+						<Meter used={cache.bytes} max={cache.maxBytes} label={t("overview.songCache")} />
 					) : (
-						<Row label="Song cache">{formatBytes(cache.bytes)}</Row>
+						<Row label={t("overview.songCache")}>{formatBytes(cache.bytes)}</Row>
 					)}
 				</div>
 			)}
@@ -397,11 +413,11 @@ function SystemCard({ status }: { status: BotStatus }) {
 	)
 }
 
-function serverState(s: ServerStatus): { tone: Tone; text: string } {
-	if (s.playing && !s.paused) return { tone: "good", text: "Playing" }
-	if (s.playing && s.paused) return { tone: "neutral", text: "Paused" }
-	if (s.voiceChannel) return { tone: "neutral", text: "In voice" }
-	return { tone: "neutral", text: "Idle" }
+function serverState(t: T, s: ServerStatus): { tone: Tone; text: string } {
+	if (s.playing && !s.paused) return { tone: "good", text: t("overview.sPlaying") }
+	if (s.playing && s.paused) return { tone: "neutral", text: t("overview.sPaused") }
+	if (s.voiceChannel) return { tone: "neutral", text: t("overview.sInVoice") }
+	return { tone: "neutral", text: t("overview.sIdle") }
 }
 
 function ServerIcon({ server }: { server: ServerStatus }) {
@@ -416,6 +432,7 @@ function ServerIcon({ server }: { server: ServerStatus }) {
 }
 
 function ServersCard({ servers }: { servers: ServerStatus[] }) {
+	const t = useT()
 	const [showIdle, setShowIdle] = useState(false)
 	const sorted = useMemo(
 		() =>
@@ -423,32 +440,32 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 				(a, b) =>
 					Number(b.voiceChannel !== null) - Number(a.voiceChannel !== null) ||
 					(b.listeners ?? 0) - (a.listeners ?? 0) ||
-					a.name.localeCompare(b.name),
+					a.name.localeCompare(b.name, LANG_TAGS[t.lang]),
 			),
-		[servers],
+		[servers, t.lang],
 	)
 	const active = sorted.filter(s => s.voiceChannel || s.queues > 0 || s.scheduled)
 	const shown = showIdle ? sorted : active
 
 	return (
 		<Card
-			title={`Servers (${servers.length})`}
+			title={t("overview.serversTitle", { count: servers.length })}
 			action={
 				<Button variant="ghost" size="sm" onClick={() => setShowIdle(v => !v)}>
-					{showIdle ? "Only active" : `Show all ${servers.length}`}
+					{showIdle ? t("overview.onlyActive") : t("overview.showAll", { count: servers.length })}
 				</Button>
 			}
 		>
 			{shown.length === 0 ? (
 				<p className="py-6 text-center text-sm text-zinc-500">
-					No server is using the bot right now.
+					{t("overview.noServers")}
 				</p>
 			) : (
 				<>
 					{/* Phones: one card per server */}
 					<ul className="space-y-2 md:hidden">
 						{shown.map(s => {
-							const state = serverState(s)
+							const state = serverState(t, s)
 							return (
 								<li key={s.id} className="rounded-lg border border-white/10 p-3">
 									<div className="flex items-center gap-3">
@@ -457,16 +474,16 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 											<p className="truncate text-sm font-medium">{s.name}</p>
 											<p className="truncate text-xs text-zinc-500">
 												{s.voiceChannel
-													? `${s.voiceChannel} · ${plural(s.listeners ?? 0, "listener")}`
-													: `${s.members ?? "?"} members`}
+													? `${s.voiceChannel} · ${t.plural("overview.listeners", s.listeners ?? 0)}`
+													: t("overview.members", { count: s.members ?? "?" })}
 											</p>
 										</div>
 										<Pill tone={state.tone}>{state.text}</Pill>
 									</div>
 									{(s.nowPlaying || s.queued > 0) && (
 										<p className="mt-2 truncate text-xs text-zinc-400">
-											{s.nowPlaying ?? "Nothing playing"}
-											{s.queued > 0 && ` · ${s.queued} queued`}
+											{s.nowPlaying ?? t("overview.nothingPlayingShort")}
+											{s.queued > 0 && ` · ${t("player.queuedCount", { count: s.queued })}`}
 										</p>
 									)}
 									<ServerFlags server={s} />
@@ -480,17 +497,17 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 						<table className="w-full text-left text-sm">
 							<thead className="text-xs text-zinc-500">
 								<tr className="border-b border-white/10">
-									<th className="py-2 pr-3 font-medium">Server</th>
-									<th className="py-2 pr-3 font-medium">Voice channel</th>
-									<th className="py-2 pr-3 text-right font-medium">Listeners</th>
-									<th className="py-2 pr-3 font-medium">Now playing</th>
-									<th className="py-2 pr-3 text-right font-medium">Queued</th>
-									<th className="py-2 font-medium">State</th>
+									<th className="py-2 pr-3 font-medium">{t("overview.colServer")}</th>
+									<th className="py-2 pr-3 font-medium">{t("overview.colVoice")}</th>
+									<th className="py-2 pr-3 text-right font-medium">{t("overview.colListeners")}</th>
+									<th className="py-2 pr-3 font-medium">{t("overview.colNowPlaying")}</th>
+									<th className="py-2 pr-3 text-right font-medium">{t("overview.colQueued")}</th>
+									<th className="py-2 font-medium">{t("overview.colState")}</th>
 								</tr>
 							</thead>
 							<tbody>
 								{shown.map(s => {
-									const state = serverState(s)
+									const state = serverState(t, s)
 									return (
 										<tr key={s.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.02]">
 											<td className="py-2 pr-3">
@@ -498,7 +515,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 													<ServerIcon server={s} />
 													<div className="min-w-0">
 														<p className="max-w-48 truncate font-medium">{s.name}</p>
-														<p className="text-xs text-zinc-500">{s.members ?? "?"} members</p>
+														<p className="text-xs text-zinc-500">{t("overview.members", { count: s.members ?? "?" })}</p>
 													</div>
 												</div>
 											</td>
@@ -526,15 +543,17 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 
 /** The extra states worth seeing: a scheduled song, an old voice build, holding an update. */
 function ServerFlags({ server, inline }: { server: ServerStatus; inline?: boolean }) {
+	const t = useT()
 	const flags: React.ReactNode[] = []
-	if (server.scheduled) flags.push(<Pill key="s" tone="neutral" plain>Song scheduled</Pill>)
-	if (server.onOldVoiceBuild) flags.push(<Pill key="o" tone="neutral" plain>Old voice build</Pill>)
-	if (server.queues > 1) flags.push(<Pill key="q" tone="neutral" plain>{server.queues} queues</Pill>)
+	if (server.scheduled) flags.push(<Pill key="s" tone="neutral" plain>{t("overview.flagScheduled")}</Pill>)
+	if (server.onOldVoiceBuild) flags.push(<Pill key="o" tone="neutral" plain>{t("overview.flagOldBuild")}</Pill>)
+	if (server.queues > 1) flags.push(<Pill key="q" tone="neutral" plain>{t("overview.flagQueues", { count: server.queues })}</Pill>)
 	if (!flags.length) return null
 	return inline ? <>{flags}</> : <div className="mt-2 flex flex-wrap gap-1.5">{flags}</div>
 }
 
 export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
+	const t = useT()
 	const { data: status, error, isLoading, mutate } = useStatus()
 
 	if (isLoading && !status) {
@@ -554,7 +573,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	if (error instanceof StatusUnsupported) {
 		return (
 			<div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">
-				This bot is running a version without <code>/api/admin/status</code>. Update it to see the overview.
+				{t("overview.tooOldBefore")}<code>/api/admin/status</code>{t("overview.tooOldAfter")}
 			</div>
 		)
 	}
@@ -562,7 +581,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	if (!status) {
 		return (
 			<div className="mx-auto max-w-3xl rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-sm text-red-200">
-				Cannot reach the bot. It may be offline for maintenance or restarting; this page keeps retrying.
+				{t("overview.unreachableLong")}
 			</div>
 		)
 	}
@@ -581,20 +600,20 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 					<img src={bot.avatarUrl} alt="" className="h-12 w-12 rounded-xl" />
 				)}
 				<div className="min-w-0 flex-1">
-					<p className="text-sm font-medium text-violet-300">Administrator only</p>
+					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
 					<h2 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">
-						{bot.tag ?? "Overview"}
+						{bot.tag ?? t("nav.overview")}
 					</h2>
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					{error ? (
-						<Pill tone="critical">Unreachable</Pill>
+						<Pill tone="critical">{t("overview.unreachable")}</Pill>
 					) : status.maintenance.offlineUntil ? (
-						<Pill tone="warning">Maintenance</Pill>
+						<Pill tone="warning">{t("overview.maintenance")}</Pill>
 					) : (
-						<Pill tone="good">Online</Pill>
+						<Pill tone="good">{t("overview.online")}</Pill>
 					)}
-					<Button variant="ghost" size="sm" onClick={refresh} aria-label="Refresh">
+					<Button variant="ghost" size="sm" onClick={refresh} aria-label={t("common.refresh")}>
 						<UpdateIcon />
 					</Button>
 				</div>
@@ -602,15 +621,15 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 
 			{/* Headline numbers */}
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-				<Stat label="Playing now" value={activity.playing} sub={`${plural(activity.inVoice, "server")} in voice`} />
-				<Stat label="Listeners" value={activity.listeners} sub="people in the bot's channels" />
-				<Stat label="Servers" value={activity.servers} sub={activity.scheduled ? `${activity.scheduled} with scheduled songs` : "the bot is in"} />
-				<Stat label="Queued songs" value={activity.queued} sub="across every server" />
-				<Stat label="Uptime" value={formatUptime(bot.uptimeMs)} sub={`version ${short(bot.version.sha)}`} />
+				<Stat label={t("overview.statPlaying")} value={activity.playing} sub={t("overview.statInVoice", { servers: t.plural("common.servers", activity.inVoice) })} />
+				<Stat label={t("overview.colListeners")} value={activity.listeners} sub={t("overview.statListenersSub")} />
+				<Stat label={t("overview.statServers")} value={activity.servers} sub={activity.scheduled ? t("overview.statScheduledSub", { count: activity.scheduled }) : t("overview.statServersSub")} />
+				<Stat label={t("overview.statQueued")} value={activity.queued} sub={t("overview.statQueuedSub")} />
+				<Stat label={t("overview.statUptime")} value={formatUptime(bot.uptimeMs, t)} sub={t("overview.version", { sha: short(bot.version.sha) })} />
 				<Stat
-					label="Errors (24h)"
+					label={t("overview.statErrors")}
 					value={logs.errors24h}
-					sub={`${plural(logs.warnings24h, "warning")}`}
+					sub={t.plural("overview.warnings", logs.warnings24h)}
 				/>
 			</div>
 

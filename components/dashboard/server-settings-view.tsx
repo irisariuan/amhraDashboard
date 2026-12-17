@@ -25,6 +25,9 @@ import {
 	type ServerSettingValue,
 } from "@/lib/api/servers"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/i18n/i18n-provider"
+import { LANG_NAMES } from "@/lib/i18n/config"
+import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -42,50 +45,48 @@ import { cn } from "@/lib/utils"
 
 const GLOBAL = "global"
 
-/** Shown with voice listening at the all-servers level, which reaches servers that never chose it */
-const LISTEN_EVERYWHERE =
-	"On for all servers, the bot listens in the voice channels of every server that has not turned this off for itself, including servers that never chose it. If it is also locked, every server listens."
+const LANGUAGES: Record<string, string> = LANG_NAMES
 
-const LANGUAGES: Record<string, string> = {
-	en: "English",
-	zhTw: "繁體中文",
-	ja: "日本語",
-	ko: "한국어",
+const FLAG_LABELS: Record<string, MessageKey> = {
+	voice: "serverSet.chunkLabel.voice",
+	chat: "serverSet.chunkLabel.chat",
+	playback: "serverSet.chunkLabel.playback",
+	starting: "serverSet.chunkLabel.starting",
+	roles: "serverSet.flagRoles",
 }
 
-const FLAG_LABELS: Record<string, string> = {
-	voice: "Voice",
-	chat: "Chat",
-	playback: "Playback",
-	starting: "Starting choices",
-	roles: "Manage roles",
-}
+const flagLabel = (t: T, flag: string) => (flag in FLAG_LABELS ? t(FLAG_LABELS[flag]) : flag)
+const settingLabel = (t: T, entry: ServerSettingEntry) =>
+	botText(t, `serverSet.setLabel.${entry.key}`, entry.label)
+const settingDescription = (t: T, entry: ServerSettingEntry) =>
+	botText(t, `serverSet.setDesc.${entry.key}`, entry.description)
 
 /** A value as words, for the tick's label and placeholders */
-function describe(entry: ServerSettingEntry, value: ServerSettingValue | null): string {
-	if (value === null) return entry.key === "language" ? "each member's own" : "none"
-	if (typeof value === "boolean") return value ? "on" : "off"
+function describe(t: T, entry: ServerSettingEntry, value: ServerSettingValue | null): string {
+	if (value === null) return entry.key === "language" ? t("serverSet.eachMember") : t("admin.none")
+	if (typeof value === "boolean") return value ? t("admin.on") : t("admin.off")
 	if (entry.type === "enum") return LANGUAGES[String(value)] ?? String(value)
 	return String(value)
 }
 
-function serverName(server: ManagedServer) {
-	const name = server.name ?? `Server ${server.id}`
-	return server.joined ? name : `${name} (not joined)`
+function serverName(t: T, server: ManagedServer) {
+	const name = server.name ?? t("serverSet.serverN", { id: server.id })
+	return server.joined ? name : t("serverSet.notJoined", { name })
 }
 
 /** Where an unset setting's value comes from, in a few words */
-function sourceText(entry: ServerSettingEntry, scope: View["scope"]) {
-	const value = describe(entry, entry.inherited)
-	if (scope === "server" && entry.inheritedFrom === "global") return `All servers: ${value}`
-	return `Default: ${value}`
+function sourceText(t: T, entry: ServerSettingEntry, scope: View["scope"]) {
+	const value = describe(t, entry, entry.inherited)
+	if (scope === "server" && entry.inheritedFrom === "global") return t("serverSet.fromAll", { value })
+	return t("serverSet.fromDefault", { value })
 }
 
 function DefaultTick({ label }: { label: string }) {
+	const t = useT()
 	return (
 		<span
 			className="inline-flex shrink-0 items-center gap-1 align-middle text-xs font-normal text-zinc-500"
-			title={`Not set here. ${label}`}
+			title={t("serverSet.notSetHere", { label })}
 		>
 			<Check className="h-3.5 w-3.5" aria-hidden="true" />
 			<span>{label}</span>
@@ -104,6 +105,7 @@ function LockControl({
 	canLock: boolean
 	onToggle: () => void
 }) {
+	const t = useT()
 	// A lock set for every server is taken off there, not on one server's page
 	const fromAbove = scope === "server" && entry.locked === "global"
 	if (!canLock || fromAbove) {
@@ -111,7 +113,7 @@ function LockControl({
 		return (
 			<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">
 				<Lock className="h-3 w-3" aria-hidden="true" />
-				{fromAbove ? "Locked for all servers" : "Locked by a web admin"}
+				{fromAbove ? t("serverSet.lockedAll") : t("serverSet.lockedAdmin")}
 			</span>
 		)
 	}
@@ -120,12 +122,8 @@ function LockControl({
 		<button
 			type="button"
 			aria-pressed={locked}
-			aria-label={`${locked ? "Unlock" : "Lock"} ${entry.label}`}
-			title={
-				locked
-					? "Locked: only web admins can change this. Click to unlock."
-					: "Lock, so only web admins can change this"
-			}
+			aria-label={t(locked ? "serverSet.unlockN" : "serverSet.lockN", { label: settingLabel(t, entry) })}
+			title={locked ? t("serverSet.lockedHint") : t("serverSet.lockHint")}
 			onClick={onToggle}
 			className={cn(
 				"grid h-7 w-7 shrink-0 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-violet-400",
@@ -153,6 +151,7 @@ function NumberField({
 	placeholder: string
 	onCommit: (value: number) => void
 }) {
+	const t = useT()
 	const saved = entry.value === null ? "" : String(entry.value)
 	const [draft, setDraft] = useState(saved)
 	const [from, setFrom] = useState(saved)
@@ -166,13 +165,13 @@ function NumberField({
 		draft === ""
 			? null
 			: !Number.isFinite(n)
-				? "Must be a number."
+				? t("admin.mustBeNumber")
 				: entry.type === "integer" && !Number.isInteger(n)
-					? "Must be a whole number."
+					? t("admin.mustBeWhole")
 					: entry.min !== null && n < entry.min
-						? `Must be at least ${entry.min}.`
+						? t("admin.mustBe", { range: t("admin.atLeast", { n: entry.min }) })
 						: entry.max !== null && n > entry.max
-							? `Must be at most ${entry.max}.`
+							? t("admin.mustBe", { range: t("admin.atMost", { n: entry.max }) })
 							: null
 	const commit = () => {
 		if (draft === "" || error) return setDraft(saved)
@@ -217,6 +216,7 @@ function SettingRow({
 	onUnset: () => void
 	onToggleLock: () => void
 }) {
+	const t = useT()
 	const unset = entry.value === null
 	const id = `server-${entry.key}`
 	// Locked for every server, a server's own value is not the one in use
@@ -228,8 +228,8 @@ function SettingRow({
 				htmlFor={id}
 				className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-100"
 			>
-				<span>{entry.label}</span>
-				{unset && <DefaultTick label={sourceText(entry, scope)} />}
+				<span>{settingLabel(t, entry)}</span>
+				{unset && <DefaultTick label={sourceText(t, entry, scope)} />}
 			</label>
 			<span className="flex items-center gap-1">
 				{!unset && entry.editable && (
@@ -238,7 +238,7 @@ function SettingRow({
 						onClick={onUnset}
 						className="shrink-0 rounded px-1.5 py-1 text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
 					>
-						Use default
+						{t("admin.useDefault")}
 					</button>
 				)}
 				<LockControl entry={entry} scope={scope} canLock={canLock} onToggle={onToggleLock} />
@@ -247,14 +247,14 @@ function SettingRow({
 	)
 	const hint = (
 		<p className="text-xs text-zinc-500">
-			{entry.description}
+			{settingDescription(t, entry)}
 			{overridden && (
 				<span className="text-amber-300/80">
 					{" "}
-					In use now: {describe(entry, entry.effective)}, locked for all servers.
+					{t("serverSet.inUseNow", { value: describe(t, entry, entry.effective) })}
 				</span>
 			)}
-			{listensEverywhere && <span className="block text-amber-300/80">{LISTEN_EVERYWHERE}</span>}
+			{listensEverywhere && <span className="block text-amber-300/80">{t("serverSet.listenEverywhere")}</span>}
 		</p>
 	)
 
@@ -296,7 +296,7 @@ function SettingRow({
 					disabled={!entry.editable}
 				>
 					<SelectTrigger id={id}>
-						<SelectValue placeholder={describe(entry, entry.inherited)} />
+						<SelectValue placeholder={describe(t, entry, entry.inherited)} />
 					</SelectTrigger>
 					<SelectContent>
 						{(entry.options ?? []).map(option => (
@@ -309,7 +309,7 @@ function SettingRow({
 			) : (
 				<NumberField
 					entry={entry}
-					placeholder={describe(entry, entry.inherited)}
+					placeholder={describe(t, entry, entry.inherited)}
 					onCommit={onSet}
 				/>
 			)}
@@ -327,6 +327,7 @@ function RolesSection({
 	/** The roles that changed, each with its whole new list of flags */
 	onSave: (changed: Record<string, string[]>) => void
 }) {
+	const t = useT()
 	const [adding, setAdding] = useState("")
 	const names = new Map(view.guildRoles.map(role => [role.id, role]))
 	const listed = Object.keys(view.roles)
@@ -344,7 +345,7 @@ function RolesSection({
 	const [pending, setPending] = useState<string[]>([])
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
 	const add = (roleId: string) => {
-		if (!/^\d{5,25}$/.test(roleId)) return toast("That is not a role ID")
+		if (!/^\d{5,25}$/.test(roleId)) return toast(t("serverSet.notRoleId"))
 		if (!rows.includes(roleId)) setPending(current => [...current, roleId])
 		setAdding("")
 	}
@@ -352,26 +353,25 @@ function RolesSection({
 	return (
 		<section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
 			<div className="mb-5">
-				<h3 className="text-base font-semibold text-zinc-100">Roles that can change settings</h3>
+				<h3 className="text-base font-semibold text-zinc-100">{t("serverSet.rolesTitle")}</h3>
 				<p className="mt-1 text-sm text-zinc-400">
-					Administrators of the server can always change everything here. Tick what each
-					other role may change. &ldquo;Manage roles&rdquo; lets a role edit this table too.
+					{t("serverSet.rolesIntro")}
 				</p>
 			</div>
 
 			{rows.length === 0 ? (
 				<p className="text-sm text-zinc-500">
-					No roles yet. Only administrators can change this server&apos;s settings.
+					{t("serverSet.noRoles")}
 				</p>
 			) : (
 				<div className="-mx-2 overflow-x-auto">
 					<table className="w-full min-w-[34rem] text-sm">
 						<thead>
 							<tr className="text-left text-xs text-zinc-500">
-								<th className="px-2 py-2 font-medium">Role</th>
+								<th className="px-2 py-2 font-medium">{t("serverSet.role")}</th>
 								{view.roleFlags.map(flag => (
 									<th key={flag} className="px-2 py-2 text-center font-medium">
-										{FLAG_LABELS[flag] ?? flag}
+										{flagLabel(t, flag)}
 									</th>
 								))}
 								<th className="w-10" />
@@ -380,7 +380,7 @@ function RolesSection({
 						<tbody>
 							{rows.map(roleId => {
 								const role = names.get(roleId)
-								const label = role?.name ?? `Role ${roleId}`
+								const label = role?.name ?? t("serverSet.roleN", { id: roleId })
 								return (
 									<tr key={roleId} className="border-t border-white/5">
 										<td className="px-2 py-2">
@@ -401,7 +401,7 @@ function RolesSection({
 												<input
 													type="checkbox"
 													className="h-4 w-4 cursor-pointer accent-violet-500 disabled:cursor-not-allowed"
-													aria-label={`${label}: ${FLAG_LABELS[flag] ?? flag}`}
+													aria-label={`${label}: ${flagLabel(t, flag)}`}
 													disabled={!editable}
 													checked={view.roles[roleId]?.includes(flag) ?? false}
 													onChange={event => toggle(roleId, flag, event.target.checked)}
@@ -412,8 +412,8 @@ function RolesSection({
 											{editable && (
 												<button
 													type="button"
-													aria-label={`Remove ${label}`}
-													title="Remove"
+													aria-label={t("tracks.removeTitle", { title: label })}
+													title={t("common.remove")}
 													onClick={() => {
 														setPending(current => current.filter(id => id !== roleId))
 														if (roleId in view.roles) remove(roleId)
@@ -441,8 +441,8 @@ function RolesSection({
 								onValueChange={add}
 								disabled={free.filter(role => !pending.includes(role.id)).length === 0}
 							>
-								<SelectTrigger aria-label="Add a role">
-									<SelectValue placeholder="Add a role…" />
+								<SelectTrigger aria-label={t("serverSet.addRole")}>
+									<SelectValue placeholder={t("serverSet.addRolePlaceholder")} />
 								</SelectTrigger>
 								<SelectContent>
 									{free
@@ -465,14 +465,14 @@ function RolesSection({
 							}}
 						>
 							<Input
-								aria-label="Role ID"
-								placeholder="Role ID"
+								aria-label={t("serverSet.roleId")}
+								placeholder={t("serverSet.roleId")}
 								inputMode="numeric"
 								value={adding}
 								onChange={event => setAdding(event.target.value)}
 							/>
 							<Button type="submit" variant="secondary">
-								Add
+								{t("common.add")}
 							</Button>
 						</form>
 					)}
@@ -483,16 +483,17 @@ function RolesSection({
 }
 
 function ServerSettings({ id }: { id: string }) {
+	const t = useT()
 	const { data: view, error, isLoading, mutate } = useSWR(
 		["/api/servers/settings", id],
 		() => getServerSettings(id),
 	)
 
-	if (isLoading) return <p className="text-sm text-zinc-500">Loading…</p>
+	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
 	if (error || !view) {
 		return (
 			<p className="text-sm text-red-400">
-				Could not load these settings. You may no longer be allowed to change them.
+				{t("serverSet.loadFailed")}
 			</p>
 		)
 	}
@@ -537,8 +538,7 @@ function ServerSettings({ id }: { id: string }) {
 			view.scope === "global" &&
 			key === "voiceCommands" &&
 			view.settings.find(e => e.key === key)?.effective === true
-		const ask =
-			"Locked on, the bot listens in the voice channels of every server, including servers that turned this off. Lock it?"
+		const ask = t("serverSet.lockListenAsk")
 		if (listenAll && !window.confirm(ask)) return
 		void save({ locked: locking ? [...locked, key] : locked.filter(k => k !== key) })
 	}
@@ -547,7 +547,7 @@ function ServerSettings({ id }: { id: string }) {
 		<div className="space-y-6">
 			{view.scope === "server" && !view.joined && (
 				<p className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-sm text-zinc-400">
-					The bot is not in this server. What you set here is kept, and applies when it joins.
+					{t("serverSet.notInServer")}
 				</p>
 			)}
 
@@ -561,12 +561,12 @@ function ServerSettings({ id }: { id: string }) {
 					>
 						<div className="mb-5 flex flex-wrap items-start justify-between gap-2">
 							<div>
-								<h3 className="text-base font-semibold text-zinc-100">{chunk.label}</h3>
-								<p className="mt-1 text-sm text-zinc-400">{chunk.description}</p>
+								<h3 className="text-base font-semibold text-zinc-100">{botText(t, `serverSet.chunkLabel.${chunk.id}`, chunk.label)}</h3>
+								<p className="mt-1 text-sm text-zinc-400">{botText(t, `serverSet.chunkDesc.${chunk.id}`, chunk.description)}</p>
 							</div>
 							{!chunk.editable && (
 								<span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-zinc-400">
-									View only
+									{t("serverSet.viewOnly")}
 								</span>
 							)}
 						</div>
@@ -589,7 +589,7 @@ function ServerSettings({ id }: { id: string }) {
 											entry.key === "voiceCommands" &&
 											value === true &&
 											entry.effective !== true
-										if (everywhere && !window.confirm(`${LISTEN_EVERYWHERE} Turn it on?`)) return
+										if (everywhere && !window.confirm(`${t("serverSet.listenEverywhere")} ${t("serverSet.turnOnAsk")}`)) return
 										void save({ values: { [entry.key]: value } })
 									}}
 									onUnset={() => save({ $unset: [entry.key] })}
@@ -609,6 +609,7 @@ function ServerSettings({ id }: { id: string }) {
 }
 
 export function ServerSettingsView() {
+	const t = useT()
 	const { data, error, isLoading } = useSWR("/api/servers", getManagedServers, {
 		shouldRetryOnError: false,
 	})
@@ -617,16 +618,16 @@ export function ServerSettingsView() {
 	const [extra, setExtra] = useState<ManagedServer[]>([])
 	const [typedId, setTypedId] = useState("")
 
-	if (isLoading) return <p className="text-sm text-zinc-500">Loading…</p>
+	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
 	if (error instanceof ServersUnsupported) {
 		return (
 			<p className="text-sm text-red-400">
-				The bot is running a version that predates server settings.
+				{t("serverSet.tooOld")}
 			</p>
 		)
 	}
 	if (error || !data) {
-		return <p className="text-sm text-red-400">Could not load your servers.</p>
+		return <p className="text-sm text-red-400">{t("serverSet.serversFailed")}</p>
 	}
 
 	const servers = [
@@ -637,7 +638,7 @@ export function ServerSettingsView() {
 
 	const openTyped = () => {
 		const typed = typedId.trim()
-		if (!/^\d{5,25}$/.test(typed)) return toast("A server ID is a long number")
+		if (!/^\d{5,25}$/.test(typed)) return toast(t("serverSet.badServerId"))
 		if (!servers.some(server => server.id === typed)) {
 			setExtra(current => [...current, { id: typed, name: null, joined: false }])
 		}
@@ -649,17 +650,16 @@ export function ServerSettingsView() {
 		<div className="mx-auto max-w-5xl space-y-6 pb-8">
 			<div className="border-b border-white/10 pb-6">
 				<p className="text-sm font-medium text-violet-300">
-					{data.webAdmin ? "Web admin" : "Server admins and chosen roles"}
+					{data.webAdmin ? t("serverSet.eyebrowAdmin") : t("serverSet.eyebrowServer")}
 				</p>
-				<h2 className="mt-1 text-3xl font-bold tracking-tight">Server settings</h2>
+				<h2 className="mt-1 text-3xl font-bold tracking-tight">{t("nav.servers")}</h2>
 				<p className="mt-2 max-w-2xl text-sm text-zinc-400">
 					{data.webAdmin
-						? "Set values for all servers, or for one. A server's own value wins over the one for all servers, unless you lock it."
-						: "How the bot behaves in your server. Changes are saved as you make them."}
+						? t("serverSet.introAdmin")
+						: t("serverSet.introServer")}
 				</p>
 				<p className="mt-2 max-w-2xl text-sm text-zinc-500">
-					<DefaultTick label="Default" /> marks a setting not set here, with the value it
-					uses instead. Click a gray box once to keep that value as your own choice.
+					<DefaultTick label={t("admin.default")} /> {t("serverSet.defaultLegend")}
 				</p>
 
 				<div className="mt-5 flex flex-wrap items-center gap-2">
@@ -669,14 +669,14 @@ export function ServerSettingsView() {
 							onValueChange={setChosen}
 							disabled={!data.webAdmin && servers.length === 0}
 						>
-							<SelectTrigger aria-label="Server">
-								<SelectValue placeholder="No servers" />
+							<SelectTrigger aria-label={t("overview.colServer")}>
+								<SelectValue placeholder={t("serverSet.noServers")} />
 							</SelectTrigger>
 							<SelectContent>
-								{data.webAdmin && <SelectItem value={GLOBAL}>All servers</SelectItem>}
+								{data.webAdmin && <SelectItem value={GLOBAL}>{t("admins.flag.servers")}</SelectItem>}
 								{servers.map(server => (
 									<SelectItem key={server.id} value={server.id}>
-										{serverName(server)}
+										{serverName(t, server)}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -691,14 +691,14 @@ export function ServerSettingsView() {
 							}}
 						>
 							<Input
-								aria-label="Open a server by ID"
-								placeholder="Any server ID"
+								aria-label={t("serverSet.openById")}
+								placeholder={t("serverSet.anyServerId")}
 								inputMode="numeric"
 								value={typedId}
 								onChange={event => setTypedId(event.target.value)}
 							/>
 							<Button type="submit" variant="secondary">
-								Open
+								{t("serverSet.open")}
 							</Button>
 						</form>
 					)}
@@ -709,8 +709,7 @@ export function ServerSettingsView() {
 				<ServerSettings key={id} id={id} />
 			) : (
 				<p className="text-sm text-zinc-500">
-					You do not manage any server the bot is in. A server&apos;s administrators can
-					change its settings here, and can let roles do so too.
+					{t("serverSet.noManaged")}
 				</p>
 			)}
 		</div>
