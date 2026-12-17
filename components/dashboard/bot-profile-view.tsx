@@ -29,6 +29,8 @@ import {
 	saveProfile,
 } from "@/lib/api/botProfile"
 import { cn } from "@/lib/utils"
+import { useT } from "@/components/i18n/i18n-provider"
+import type { T } from "@/lib/i18n/translate"
 import { Card } from "./overview-parts"
 
 /**
@@ -36,74 +38,7 @@ import { Card } from "./overview-parts"
  * the name and the line under it apply at once and stay after a restart.
  * Name, avatar and banner go straight to Discord, which allows a name change
  * only twice an hour.
- *
- * Every word a person reads is in TEXT, so the page can be translated by
- * swapping that one object.
  */
-export const TEXT = {
-	title: "Bot profile",
-	intro:
-		"Choose how Amhra and its helpers look in Discord. Status and activity change right away and stay after a restart.",
-	loading: "Loading…",
-	loadFailed: "Could not load the bot profile.",
-	oldBot: "The bot is too old for this page. Update it first.",
-	forbidden: "You need the Bot profile permission for this page.",
-	mainBot: "Main bot",
-	allHelpers: "All helpers",
-	allHelpersHint: "Every helper shows this, unless it has its own below.",
-	helpers: "Helpers",
-	noHelpers: "No helper bots are added yet. Add them on the Overview page.",
-	helperOffline: "Offline: changes apply when it logs in.",
-	status: {
-		online: "Online",
-		idle: "Idle",
-		dnd: "Do not disturb",
-		invisible: "Invisible",
-	} satisfies Record<PresenceStatus, string>,
-	statusLabel: "Status",
-	activityLabel: "Activity",
-	activityNone: "No activity",
-	kind: {
-		playing: "Playing",
-		listening: "Listening to",
-		watching: "Watching",
-		competing: "Competing in",
-		streaming: "Streaming",
-		custom: "Custom status",
-	} satisfies Record<ActivityKind, string>,
-	activityText: "Text",
-	activityTextPlaceholder: "/play to start music",
-	streamUrl: "Twitch or YouTube link",
-	streamUrlHint: "Discord only shows Streaming with a Twitch or YouTube link.",
-	save: "Save",
-	saved: "Saved",
-	resetMain: "Back to default",
-	resetHelper: "Use the shared status",
-	ownStatus: "Give this helper its own status",
-	hasOwn: "Has its own status",
-	usesShared: "Shows the shared status",
-	nameLabel: "Name",
-	nameHint: "2 to 32 characters. Discord allows two changes an hour.",
-	avatarLabel: "Avatar",
-	bannerLabel: "Banner",
-	upload: "Upload picture",
-	remove: "Remove",
-	presets: "Ready-made avatars",
-	preview: "How it looks",
-	edit: "Edit",
-	close: "Close",
-	errors: {
-		"bad-request": "Discord would not take that. Check the text and link.",
-		"rate-limited": "Discord says too many changes. Try again later.",
-		"discord-refused": "Discord refused the change.",
-		"not-found": "That bot is gone. Reload the page.",
-		failed: "Could not save. Check the bot's log.",
-		"not-an-image": "Pick a PNG, JPEG, GIF or WebP picture.",
-		"too-big": "That picture is over 10 MB.",
-	},
-	retryIn: (seconds: number) => `Try again in ${Math.ceil(seconds / 60)} min.`,
-}
-
 const STATUS_DOT: Record<PresenceStatus, string> = {
 	online: "bg-emerald-500",
 	idle: "bg-amber-400",
@@ -111,19 +46,19 @@ const STATUS_DOT: Record<PresenceStatus, string> = {
 	invisible: "bg-zinc-500",
 }
 
-function errorText(error: SaveError): string {
-	const base = TEXT.errors[error.error]
+function errorText(t: T, error: SaveError): string {
+	const base = t(`botProfile.error.${error.error}`)
 	const detail = error.message ? ` ${error.message}` : ""
-	const wait = error.retryAfter ? ` ${TEXT.retryIn(error.retryAfter)}` : ""
+	const wait = error.retryAfter ? ` ${t.plural("botProfile.retryIn", Math.ceil(error.retryAfter / 60))}` : ""
 	return `${base}${detail}${wait}`
 }
 
 /** The line under a name, as Discord writes it. */
-function activityLine(presence: Presence | null): string | null {
+function activityLine(t: T, presence: Presence | null): string | null {
 	const activity = presence?.activity
 	if (!activity?.text.trim()) return null
 	if (activity.kind === "custom") return activity.text
-	return `${TEXT.kind[activity.kind]} ${activity.text}`
+	return t(`botProfile.line.${activity.kind}`, { text: activity.text })
 }
 
 /** A member-list row: avatar, status dot, name, activity. */
@@ -138,8 +73,9 @@ function PresencePreview({
 	presence: Presence | null
 	size?: "sm" | "md"
 }) {
+	const t = useT()
 	const status = presence?.status ?? "online"
-	const line = activityLine(presence)
+	const line = activityLine(t, presence)
 	const box = size === "sm" ? "h-9 w-9" : "h-12 w-12"
 	return (
 		<div className="flex min-w-0 items-center gap-3">
@@ -153,8 +89,8 @@ function PresencePreview({
 					</div>
 				)}
 				<span
-					aria-label={TEXT.status[status]}
-					title={TEXT.status[status]}
+					aria-label={t(`botProfile.status.${status}`)}
+					title={t(`botProfile.status.${status}`)}
 					className={cn(
 						"absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-[3px] ring-zinc-900",
 						STATUS_DOT[status],
@@ -185,6 +121,7 @@ function PresenceEditor({
 	resetLabel?: string
 	idPrefix: string
 }) {
+	const t = useT()
 	const [status, setStatus] = useState<PresenceStatus>(value?.status ?? "online")
 	const [kind, setKind] = useState<ActivityKind | typeof NONE>(value?.activity?.kind ?? NONE)
 	const [text, setText] = useState(value?.activity?.text ?? "")
@@ -203,13 +140,13 @@ function PresenceEditor({
 		setBusy(true)
 		const ok = await action()
 		setBusy(false)
-		if (ok) toast(TEXT.saved)
+		if (ok) toast(t("botProfile.saved"))
 	}
 
 	return (
 		<div className="space-y-3">
 			<fieldset>
-				<legend className="mb-1.5 text-xs font-medium text-zinc-400">{TEXT.statusLabel}</legend>
+				<legend className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.statusLabel")}</legend>
 				<div className="flex flex-wrap gap-1.5">
 					{PRESENCE_STATUSES.map(option => (
 						<button
@@ -225,7 +162,7 @@ function PresenceEditor({
 							)}
 						>
 							<span className={cn("h-2.5 w-2.5 rounded-full", STATUS_DOT[option])} />
-							{TEXT.status[option]}
+							{t(`botProfile.status.${option}`)}
 						</button>
 					))}
 				</div>
@@ -233,17 +170,17 @@ function PresenceEditor({
 			<div className="grid gap-2 sm:grid-cols-[11rem_1fr]">
 				<div>
 					<Label htmlFor={`${idPrefix}-kind`} className="mb-1.5 block text-xs text-zinc-400">
-						{TEXT.activityLabel}
+						{t("botProfile.activityLabel")}
 					</Label>
 					<Select value={kind} onValueChange={v => setKind(v as ActivityKind | typeof NONE)}>
 						<SelectTrigger id={`${idPrefix}-kind`}>
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value={NONE}>{TEXT.activityNone}</SelectItem>
+							<SelectItem value={NONE}>{t("botProfile.activityNone")}</SelectItem>
 							{ACTIVITY_KINDS.map(option => (
 								<SelectItem key={option} value={option}>
-									{TEXT.kind[option]}
+									{t(`botProfile.kind.${option}`)}
 								</SelectItem>
 							))}
 						</SelectContent>
@@ -252,13 +189,13 @@ function PresenceEditor({
 				{kind !== NONE && (
 					<div>
 						<Label htmlFor={`${idPrefix}-text`} className="mb-1.5 block text-xs text-zinc-400">
-							{TEXT.activityText}
+							{t("botProfile.activityText")}
 						</Label>
 						<Input
 							id={`${idPrefix}-text`}
 							value={text}
 							maxLength={128}
-							placeholder={TEXT.activityTextPlaceholder}
+							placeholder={t("botProfile.activityTextPlaceholder")}
 							onChange={e => setText(e.target.value)}
 						/>
 					</div>
@@ -267,7 +204,7 @@ function PresenceEditor({
 			{kind === "streaming" && (
 				<div>
 					<Label htmlFor={`${idPrefix}-url`} className="mb-1.5 block text-xs text-zinc-400">
-						{TEXT.streamUrl}
+						{t("botProfile.streamUrl")}
 					</Label>
 					<Input
 						id={`${idPrefix}-url`}
@@ -276,12 +213,12 @@ function PresenceEditor({
 						placeholder="https://twitch.tv/…"
 						onChange={e => setUrl(e.target.value)}
 					/>
-					<p className="mt-1 text-xs text-zinc-500">{TEXT.streamUrlHint}</p>
+					<p className="mt-1 text-xs text-zinc-500">{t("botProfile.streamUrlHint")}</p>
 				</div>
 			)}
 			<div className="flex flex-wrap gap-2">
 				<Button size="sm" disabled={busy} onClick={() => run(() => onSave(draft))}>
-					{TEXT.save}
+					{t("botProfile.save")}
 				</Button>
 				{onReset && (
 					<Button size="sm" variant="outline" disabled={busy} onClick={() => run(onReset)}>
@@ -305,6 +242,7 @@ function ProfileEditor({
 	withBanner?: boolean
 	onSaved: () => void
 }) {
+	const t = useT()
 	const [name, setName] = useState(username ?? "")
 	const [busy, setBusy] = useState(false)
 	const avatarInput = useRef<HTMLInputElement>(null)
@@ -315,10 +253,10 @@ function ProfileEditor({
 		const error = await saveProfile(target, change)
 		setBusy(false)
 		if (error) {
-			toast(errorText(error))
+			toast(errorText(t, error))
 			return
 		}
-		toast(TEXT.saved)
+		toast(t("botProfile.saved"))
 		onSaved()
 	}
 
@@ -327,7 +265,7 @@ function ProfileEditor({
 			await send({ [field]: await imageDataUrl(blob) })
 		} catch (error) {
 			const key = (error as Error).message
-			toast(key === "too-big" ? TEXT.errors["too-big"] : TEXT.errors["not-an-image"])
+			toast(key === "too-big" ? t("botProfile.error.too-big") : t("botProfile.error.not-an-image"))
 		}
 	}
 
@@ -340,7 +278,7 @@ function ProfileEditor({
 		<div className="space-y-4">
 			<div>
 				<Label htmlFor={`${target}-name`} className="mb-1.5 block text-xs text-zinc-400">
-					{TEXT.nameLabel}
+					{t("botProfile.nameLabel")}
 				</Label>
 				<div className="flex gap-2">
 					<Input
@@ -357,19 +295,19 @@ function ProfileEditor({
 						disabled={busy || name.trim().length < 2 || name.trim() === username}
 						onClick={() => send({ username: name.trim() })}
 					>
-						{TEXT.save}
+						{t("botProfile.save")}
 					</Button>
 				</div>
-				<p className="mt-1 text-xs text-zinc-500">{TEXT.nameHint}</p>
+				<p className="mt-1 text-xs text-zinc-500">{t("botProfile.nameHint")}</p>
 			</div>
 			<div>
-				<div className="mb-1.5 text-xs font-medium text-zinc-400">{TEXT.avatarLabel}</div>
+				<div className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.avatarLabel")}</div>
 				<div className="flex flex-wrap gap-2">
 					<Button size="sm" variant="outline" disabled={busy} onClick={() => avatarInput.current?.click()}>
-						{TEXT.upload}
+						{t("botProfile.upload")}
 					</Button>
 					<Button size="sm" variant="outline" disabled={busy} onClick={() => send({ avatar: null })}>
-						{TEXT.remove}
+						{t("common.remove")}
 					</Button>
 					<input
 						ref={avatarInput}
@@ -383,7 +321,7 @@ function ProfileEditor({
 						}}
 					/>
 				</div>
-				<div className="mt-2 text-xs text-zinc-500">{TEXT.presets}</div>
+				<div className="mt-2 text-xs text-zinc-500">{t("botProfile.presets")}</div>
 				<div className="mt-1.5 flex flex-wrap gap-2">
 					{PRESET_AVATARS.map(avatar => (
 						<button
@@ -403,13 +341,13 @@ function ProfileEditor({
 			</div>
 			{withBanner && (
 				<div>
-					<div className="mb-1.5 text-xs font-medium text-zinc-400">{TEXT.bannerLabel}</div>
+					<div className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.bannerLabel")}</div>
 					<div className="flex flex-wrap gap-2">
 						<Button size="sm" variant="outline" disabled={busy} onClick={() => bannerInput.current?.click()}>
-							{TEXT.upload}
+							{t("botProfile.upload")}
 						</Button>
 						<Button size="sm" variant="outline" disabled={busy} onClick={() => send({ banner: null })}>
-							{TEXT.remove}
+							{t("common.remove")}
 						</Button>
 						<input
 							ref={bannerInput}
@@ -438,6 +376,7 @@ function HelperRow({
 	shared: Presence | null
 	onChanged: () => void
 }) {
+	const t = useT()
 	const [open, setOpen] = useState(false)
 	// What the box shows until the saved value catches up
 	const [ownChoice, setOwn] = useState<boolean | null>(null)
@@ -451,12 +390,12 @@ function HelperRow({
 				<div className="min-w-0">
 					<PresencePreview name={name} avatarUrl={helper.avatarUrl} presence={shown} size="sm" />
 					<div className="mt-1 pl-12 text-xs text-zinc-500">
-						{helper.presence ? TEXT.hasOwn : TEXT.usesShared}
-						{helper.state !== "online" && ` · ${TEXT.helperOffline}`}
+						{helper.presence ? t("botProfile.hasOwn") : t("botProfile.usesShared")}
+						{helper.state !== "online" && ` · ${t("botProfile.helperOffline")}`}
 					</div>
 				</div>
 				<Button size="sm" variant="outline" onClick={() => setOpen(!open)} aria-expanded={open}>
-					{open ? TEXT.close : TEXT.edit}
+					{open ? t("common.close") : t("botProfile.edit")}
 				</Button>
 			</div>
 			{open && (
@@ -471,13 +410,13 @@ function HelperRow({
 								// Turning it off goes back to the shared status at once
 								if (!next && helper.presence) {
 									const error = await savePresence(helper.id, null)
-									if (error) toast(errorText(error))
+									if (error) toast(errorText(t, error))
 									else setOwn(null)
 									onChanged()
 								}
 							}}
 						/>
-						{TEXT.ownStatus}
+						{t("botProfile.ownStatus")}
 					</label>
 					{own && (
 						<PresenceEditor
@@ -486,7 +425,7 @@ function HelperRow({
 							value={helper.presence ?? shared}
 							onSave={async presence => {
 								const error = await savePresence(helper.id, presence)
-								if (error) toast(errorText(error))
+								if (error) toast(errorText(t, error))
 								onChanged()
 								return !error
 							}}
@@ -507,6 +446,7 @@ function HelperRow({
 }
 
 export function BotProfileView() {
+	const t = useT()
 	const { data, error, isLoading, mutate } = useSWR("/api/admin/botProfile", getBotProfile, {
 		shouldRetryOnError: false,
 	})
@@ -516,20 +456,20 @@ export function BotProfileView() {
 		setTimeout(() => void mutate(), 2500)
 	}
 
-	if (isLoading) return <p className="text-sm text-zinc-500">{TEXT.loading}</p>
+	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
 	if (error || !data) {
 		const text =
 			error instanceof BotProfileUnsupported
 				? error.reason === "old-bot"
-					? TEXT.oldBot
-					: TEXT.forbidden
-				: TEXT.loadFailed
+					? t("botProfile.oldBot")
+					: t("botProfile.forbidden")
+				: t("botProfile.loadFailed")
 		return <p className="text-sm text-red-400">{text}</p>
 	}
 
 	const save = (target: string) => async (presence: Presence | null) => {
 		const failure = await savePresence(target, presence)
-		if (failure) toast(errorText(failure))
+		if (failure) toast(errorText(t, failure))
 		await mutate()
 		return !failure
 	}
@@ -537,11 +477,11 @@ export function BotProfileView() {
 	return (
 		<div className="mx-auto max-w-5xl space-y-6">
 			<div>
-				<h2 className="text-xl font-semibold">{TEXT.title}</h2>
-				<p className="mt-1 text-sm text-zinc-400">{TEXT.intro}</p>
+				<h2 className="text-xl font-semibold">{t("botProfile.title")}</h2>
+				<p className="mt-1 text-sm text-zinc-400">{t("botProfile.intro")}</p>
 			</div>
 
-			<Card title={TEXT.mainBot}>
+			<Card title={t("botProfile.mainBot")}>
 				{data.main.bannerUrl && (
 					// eslint-disable-next-line @next/next/no-img-element
 					<img src={data.main.bannerUrl} alt="" className="mb-4 h-24 w-full rounded-lg object-cover" />
@@ -560,7 +500,7 @@ export function BotProfileView() {
 						value={data.main.presence}
 						onSave={save("main")}
 						onReset={() => save("main")(null)}
-						resetLabel={TEXT.resetMain}
+						resetLabel={t("botProfile.resetDefault")}
 					/>
 					<ProfileEditor
 						key={data.main.username}
@@ -572,21 +512,21 @@ export function BotProfileView() {
 				</div>
 			</Card>
 
-			<Card title={TEXT.helpers}>
+			<Card title={t("botProfile.helpers")}>
 				{data.helpers.length === 0 ? (
-					<p className="text-sm text-zinc-500">{TEXT.noHelpers}</p>
+					<p className="text-sm text-zinc-500">{t("botProfile.noHelpers")}</p>
 				) : (
 					<div className="space-y-6">
 						<div>
-							<h4 className="text-sm font-semibold text-zinc-200">{TEXT.allHelpers}</h4>
-							<p className="mb-3 text-xs text-zinc-500">{TEXT.allHelpersHint}</p>
+							<h4 className="text-sm font-semibold text-zinc-200">{t("botProfile.allHelpers")}</h4>
+							<p className="mb-3 text-xs text-zinc-500">{t("botProfile.allHelpersHint")}</p>
 							<PresenceEditor
 								key={JSON.stringify(data.helpersPresence)}
 								idPrefix="helpers"
 								value={data.helpersPresence}
 								onSave={save("helpers")}
 								onReset={() => save("helpers")(null)}
-								resetLabel={TEXT.resetMain}
+								resetLabel={t("botProfile.resetDefault")}
 							/>
 						</div>
 						<ul className="space-y-2">

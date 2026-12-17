@@ -145,8 +145,8 @@ export function DashboardShell({
 		},
 		{
 			id: "profile",
-			label: "Bot profile",
-			short: "Profile",
+			label: t("nav.botProfile"),
+			short: t("nav.botProfileShort"),
 			icon: <FaceIcon />,
 			show: can("botProfile"),
 		},
