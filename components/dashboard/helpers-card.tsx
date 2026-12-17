@@ -183,8 +183,20 @@ export function HelpersCard() {
 	})
 	const refresh = () => void mutate()
 
-	// A bot from before helpers, or an admin without the full Admin flag: say nothing rather than show an error.
-	if (error instanceof HelpersUnsupported) return null
+	// An admin without the full Admin flag: nothing here is theirs.
+	if (error instanceof HelpersUnsupported && error.reason === "forbidden") return null
+	// A bot from before helpers: say so rather than hide, so the panel can be
+	// found before the bot is restarted onto the new code.
+	if (error instanceof HelpersUnsupported) {
+		return (
+			<Card title="Helper bots">
+				<p className="text-sm text-zinc-400">
+					The running bot is older than helper bots. Run <code>bunx prisma db push</code> on the bot&apos;s machine,
+					then /restart it onto the latest version, and they show up here.
+				</p>
+			</Card>
+		)
+	}
 
 	const helpers = data?.helpers ?? []
 	const playing = helpers.filter((helper) => helper.seats.length).length

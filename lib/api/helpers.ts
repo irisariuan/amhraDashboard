@@ -40,12 +40,17 @@ export interface HelpersReply {
 	helpers: Helper[]
 }
 
-/** Thrown when the bot predates helpers, or this admin may not manage them. */
-export class HelpersUnsupported extends Error {}
+/** Thrown when the bot predates helpers (404), or this admin may not manage them (403). */
+export class HelpersUnsupported extends Error {
+	constructor(readonly reason: "old-bot" | "forbidden") {
+		super(reason)
+	}
+}
 
 export async function getHelpers(): Promise<HelpersReply> {
 	const res = await apiFetch("/api/admin/helpers")
-	if (res.status === 404 || res.status === 403) throw new HelpersUnsupported("not supported")
+	if (res.status === 404) throw new HelpersUnsupported("old-bot")
+	if (res.status === 403) throw new HelpersUnsupported("forbidden")
 	if (!res.ok) throw new Error(`helpers ${res.status}`)
 	return res.json()
 }
