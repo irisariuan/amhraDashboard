@@ -855,7 +855,7 @@ export const en = {
 	"botProfile.upload": "Upload picture",
 	"botProfile.presets": "Ready-made avatars",
 	"botProfile.edit": "Edit",
-	"botProfile.error.bad-request": "Discord would not take that. Check the text and link.",
+	"botProfile.error.bad-request": "That was not accepted. Check the text and link.",
 	"botProfile.error.rate-limited": "Discord says too many changes. Try again later.",
 	"botProfile.error.discord-refused": "Discord refused the change.",
 	"botProfile.error.not-found": "That bot is gone. Reload the page.",

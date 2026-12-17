@@ -831,7 +831,7 @@ export const ko: Messages = {
 	"botProfile.upload": "사진 올리기",
 	"botProfile.presets": "준비된 아바타",
 	"botProfile.edit": "편집",
-	"botProfile.error.bad-request": "Discord가 받아들이지 않았습니다. 텍스트와 링크를 확인하세요.",
+	"botProfile.error.bad-request": "받아들여지지 않았습니다. 텍스트와 링크를 확인하세요.",
 	"botProfile.error.rate-limited": "Discord에서 변경이 너무 많다고 합니다. 나중에 다시 시도하세요.",
 	"botProfile.error.discord-refused": "Discord가 변경을 거부했습니다.",
 	"botProfile.error.not-found": "그 봇은 없어졌습니다. 페이지를 새로 고치세요.",

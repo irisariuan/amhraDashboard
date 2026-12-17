@@ -831,7 +831,7 @@ export const ja: Messages = {
 	"botProfile.upload": "画像をアップロード",
 	"botProfile.presets": "用意されたアバター",
 	"botProfile.edit": "編集",
-	"botProfile.error.bad-request": "Discord に受け付けられませんでした。テキストとリンクを確認してください。",
+	"botProfile.error.bad-request": "受け付けられませんでした。テキストとリンクを確認してください。",
 	"botProfile.error.rate-limited": "変更が多すぎると Discord に言われました。しばらくしてからもう一度お試しください。",
 	"botProfile.error.discord-refused": "Discord が変更を拒否しました。",
 	"botProfile.error.not-found": "そのボットはもうありません。ページを再読み込みしてください。",
