@@ -504,7 +504,7 @@ function ServerSettings({ id }: { id: string }) {
 		await mutate(result.view, { revalidate: false })
 	}
 
-	const locked = view.serverLocked
+	const locked = view.serverLocked ?? view.settings.filter(e => e.locked === view.scope).map(e => e.key)
 	const toggleLock = (key: string) =>
 		save({ locked: locked.includes(key) ? locked.filter(k => k !== key) : [...locked, key] })
 
