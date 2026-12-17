@@ -545,7 +545,12 @@ function ServerSettings({ id }: { id: string }) {
 							{entries.map(entry => (
 								<SettingRow
 									key={entry.key}
-									entry={entry}
+									// Locked for all servers, a value set here would never be used
+									entry={
+										view.scope === "server" && entry.locked === "global"
+											? { ...entry, editable: false }
+											: entry
+									}
 									scope={view.scope}
 									canLock={view.canLock}
 									onSet={value => {
