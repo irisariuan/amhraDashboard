@@ -2,6 +2,7 @@
 import {
 	EyeNoneIcon,
 	GearIcon,
+	GlobeIcon,
 	LockClosedIcon,
 	DashboardIcon,
 	CodeIcon,
@@ -11,6 +12,7 @@ import {
 	RocketIcon,
 } from "@radix-ui/react-icons";
 import { useEffect, useState } from "react";
+import useSWR from "swr";
 import {
 	Select,
 	SelectContent,
@@ -19,7 +21,12 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { usePlayingGuilds } from "@/hooks/use-guilds";
-import type { Account } from "@/lib/api/types";
+import { getManagedServers } from "@/lib/api/servers";
+import {
+	holdsAdminFlag,
+	holdsAnyAdminFlag,
+	type Account,
+} from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { AccountView } from "./account-view";
 import { AdministrationView } from "./administration-view";
@@ -27,7 +34,9 @@ import { LogView } from "./log-tab";
 import { OverviewView } from "./overview-view";
 import { PipelineView } from "./pipeline-view";
 import { PrivacyView } from "./privacy-view";
+import { ServerSettingsView } from "./server-settings-view";
 import { SettingsView } from "./settings-view";
+import { WebAdminsView } from "./web-admins-view";
 import { PlaybackBar } from "./song/playback-bar";
 import { SongDashboard } from "./song/song-dashboard";
 import { TrackEditor } from "./tracks/track-editor";
@@ -39,6 +48,7 @@ type View =
 	| "player"
 	| "tracks"
 	| "settings"
+	| "servers"
 	| "privacy"
 	| "account"
 	| "logs"
@@ -59,12 +69,24 @@ export function DashboardShell({
 }) {
 	const { data: guilds } = usePlayingGuilds();
 	const [chosenGuildId, setGuildId] = useState<string | null>(null);
-	const [view, setView] = useState<View>(account.isAdmin ? "overview" : "player");
+	// Web admin comes in pieces; a full admin holds them all
+	const anyAdmin = holdsAnyAdminFlag(account);
+	const can = (flag: string) => holdsAdminFlag(account, flag);
+	const [view, setView] = useState<View>(anyAdmin ? "overview" : "player");
 
 	// Until one is picked, default to the first available guild
 	const guildId = fixedGuildId ?? chosenGuildId ?? guilds[0]?.id ?? null;
 
 	const isVisitor = account.type === "anonymous";
+	// Server settings are for whoever may change some server's: a web admin,
+	// a server's administrators, or a role they chose. Nobody else sees the tab.
+	const { data: managed } = useSWR(
+		isVisitor ? null : "/api/servers",
+		getManagedServers,
+		{ shouldRetryOnError: false, revalidateOnFocus: false },
+	);
+	const managesServers = !!managed && (managed.webAdmin || managed.content.length > 0);
+	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one guild's playback, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
 
@@ -80,13 +102,13 @@ export function DashboardShell({
 			id: "overview",
 			label: "Overview",
 			icon: <DashboardIcon />,
-			show: account.isAdmin,
+			show: anyAdmin,
 		},
 		{
 			id: "pipeline",
 			label: "CI/CD",
 			icon: <CodeIcon />,
-			show: account.isAdmin,
+			show: can("operate"),
 		},
 		{ id: "player", label: "Player", icon: <RocketIcon />, show: true },
 		{ id: "tracks", label: "Tracks", icon: <MixIcon />, show: true },
@@ -94,13 +116,20 @@ export function DashboardShell({
 			id: "logs",
 			label: "Logs",
 			icon: <ListBulletIcon />,
-			show: account.isAdmin,
+			show: can("logs"),
 		},
 		{
 			id: "settings",
 			label: "Settings",
 			icon: <GearIcon />,
 			show: !isVisitor,
+		},
+		{
+			id: "servers",
+			label: "Server settings",
+			short: "Servers",
+			icon: <GlobeIcon />,
+			show: managesServers,
 		},
 		{
 			id: "privacy",
@@ -113,7 +142,7 @@ export function DashboardShell({
 			label: "Administration",
 			short: "Admin",
 			icon: <LockClosedIcon />,
-			show: account.isAdmin,
+			show: onAdministration,
 		},
 		{
 			id: "account",
@@ -256,16 +285,20 @@ export function DashboardShell({
 								Select a server to edit its tracks.
 							</div>
 						))}
-					{view === "overview" && account.isAdmin && <OverviewView />}
-					{view === "pipeline" && account.isAdmin && <PipelineView />}
-					{view === "logs" && account.isAdmin && <LogView />}
+					{view === "overview" && anyAdmin && <OverviewView />}
+					{view === "pipeline" && can("operate") && <PipelineView />}
+					{view === "logs" && can("logs") && <LogView />}
+					{view === "servers" && managesServers && <ServerSettingsView />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "privacy" && !isVisitor && <PrivacyView />}
 					{view === "account" && !isVisitor && (
 						<AccountView account={account} />
 					)}
-					{view === "administration" && account.isAdmin && (
-						<AdministrationView />
+					{view === "administration" && onAdministration && (
+						<div className="space-y-6">
+							{can("globalSettings") && <AdministrationView />}
+							{can("manageAdmins") && <WebAdminsView />}
+						</div>
 					)}
 				</main>
 
