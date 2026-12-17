@@ -9,8 +9,16 @@ const inter = Inter({ subsets: ["latin"] })
 export const metadata: Metadata = {
 	title: "Amhra Dashboard",
 	description: "Customize your Amhra!",
-	// The bot's own Discord picture (see app/bot-icon/route.ts)
-	icons: { icon: "/bot-icon", apple: "/bot-icon" },
+	icons: {
+		// Sharp vector icon first; the PNG is for browsers without SVG icons
+		icon: [
+			{ url: "/amhra-icon-colored.svg", type: "image/svg+xml" },
+			{ url: "/amhra-icon.png", type: "image/png", sizes: "512x512" },
+		],
+		apple: "/apple-icon.png",
+		// One-colour outline for Safari pinned tabs
+		other: [{ rel: "mask-icon", url: "/amhra-icon.svg", color: "#ff6a3d" }],
+	},
 }
 
 // Fills the whole phone screen, notch included; the playback bar pads itself

@@ -1,3 +1,5 @@
+<p align="center"><img src="public/amhra-banner.png" alt="Amhra Music" width="680"></p>
+
 # Amhra Dashboard
 This is the dashboard for the Discord music bot - [Amhra](https://github.com/irisariuan/amhra), aimed to provide a integrated, smooth music playing experience by using modern web technologies.
 
