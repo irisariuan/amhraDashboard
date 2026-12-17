@@ -65,6 +65,8 @@ export interface ServerSettingsView {
 	canLock: boolean
 	chunks: { id: string; label: string; description: string; editable: boolean }[]
 	settings: ServerSettingEntry[]
+	/** The settings this level locks itself, including any also locked for all servers */
+	serverLocked: string[]
 	/** Role id to the flags its members hold */
 	roles: Record<string, string[]>
 	roleFlags: string[]

@@ -40,6 +40,8 @@ export function WebAdminsView() {
 		return <p className="text-sm text-red-400">Could not load the accounts.</p>
 	}
 	const flags = data.flags.filter(flag => flag in FLAGS)
+	// The bot refuses flags the viewer lacks, and accounts holding one
+	const mine = data.content.find(account => account.self)?.flags ?? []
 
 	const toggle = async (id: string, held: AdminFlag[], flag: AdminFlag, on: boolean) => {
 		const next = on ? [...held, flag] : held.filter(f => f !== flag)
@@ -114,7 +116,11 @@ export function WebAdminsView() {
 												type="checkbox"
 												className="h-4 w-4 cursor-pointer accent-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
 												aria-label={`${name}: ${FLAGS[flag].label}`}
-												disabled={account.self}
+												disabled={
+													account.self ||
+													!mine.includes(flag) ||
+													account.flags.some(held => !mine.includes(held))
+												}
 												checked={account.flags.includes(flag)}
 												onChange={event =>
 													toggle(account.id, account.flags, flag, event.target.checked)
