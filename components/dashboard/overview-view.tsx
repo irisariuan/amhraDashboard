@@ -40,6 +40,7 @@ import {
 	formatUptime,
 } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { HelpersCard } from "./helpers-card"
 
 /**
  * The admin landing page: is the bot healthy, who is using it, and what is
@@ -309,7 +310,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 	)
 }
 
-function ConfirmButton({
+export function ConfirmButton({
 	label,
 	title,
 	body,
@@ -748,6 +749,8 @@ export function OverviewView() {
 			</div>
 
 			<ServersCard servers={status.servers} />
+
+			<HelpersCard />
 		</div>
 	)
 }
