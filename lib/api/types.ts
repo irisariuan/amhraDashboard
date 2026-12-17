@@ -71,6 +71,11 @@ export interface SongReply {
 	 * Absent on a bot from before queues were equal
 	 */
 	queues?: MixTrack[]
+	/**
+	 * Helper bots playing in other voice channels of this server, beside the
+	 * main bot this page controls. Absent on a bot without helpers
+	 */
+	helpers?: HelperPlaying[]
 	/** When this reply arrived, by this browser's clock; set by `getSong`, not the bot */
 	receivedAt?: number
 }
@@ -338,4 +343,14 @@ export interface LyricsReply {
 export interface LyricsDelayReply {
 	link: string
 	delayMs: number
+}
+
+/** A helper bot playing in another voice channel of the same server */
+export interface HelperPlaying {
+	botId: string
+	name: string | null
+	channelId: string
+	channelName: string | null
+	nowPlaying: string | null
+	queueLength: number
 }
