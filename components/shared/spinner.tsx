@@ -1,5 +1,5 @@
 "use client"
-import { useState, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
 
 // Amhra's own loading animations: the logo morphs into other shapes and back.
@@ -23,7 +23,8 @@ const STILL = "/loaders/loader-still.svg"
 /**
  * Shows one of the loaders. Without `kind`, each spinner picks one at random
  * when it appears. The pick happens after the first render, so the server
- * and browser agree on the page; until then the logo shows still.
+ * and browser agree on the page; until then, and until the animated file
+ * has loaded, the logo shows still.
  */
 export function Spinner({
 	kind,
@@ -43,6 +44,21 @@ export function Spinner({
 	)
 	const picked = kind ?? (ready ? random : null)
 	const src = picked ? LOADERS[picked] : STILL
+	// The animated file once it has loaded; the still logo stands in till then
+	const [loaded, setLoaded] = useState<string | null>(null)
+	useEffect(() => {
+		if (src === STILL) return
+		// Not fetched at all for people who turn animations off
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		const image = new Image()
+		image.crossOrigin = "anonymous"
+		image.onload = () => setLoaded(src)
+		image.src = src
+		return () => {
+			image.onload = null
+		}
+	}, [src])
+	const shown = loaded === src ? src : STILL
 	return (
 		<span
 			role="status"
@@ -56,7 +72,7 @@ export function Spinner({
 			)}
 			style={
 				{
-					"--loader": `url(${src})`,
+					"--loader": `url(${shown})`,
 					"--loader-still": `url(${STILL})`,
 				} as React.CSSProperties
 			}
