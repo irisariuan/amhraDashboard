@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react"
 import useSWR from "swr"
-import { Check } from "lucide-react"
 import { toast } from "sonner"
+import { DefaultTick, describeDefault, ResetButton } from "@/components/shared/default-tick"
 import { Button } from "@/components/ui/button"
 import {
 	Dialog,
@@ -176,49 +176,6 @@ function isUnset(value: unknown) {
 
 function hasDefault(property: SettingProperty) {
 	return property.default !== undefined
-}
-
-/** The default as words, for placeholders and the tick's label */
-function describeDefault(t: T, value: unknown): string {
-	if (typeof value === "boolean") return value ? t("admin.on") : t("admin.off")
-	if (Array.isArray(value)) return value.length ? value.join(", ") : t("admin.none")
-	if (value === "" || value === null) return t("admin.empty")
-	return String(value)
-}
-
-/**
- * The gray tick beside a setting nobody has set, so it reads apart from a
- * value someone chose, even one equal to the default.
- */
-export function DefaultTick({ value, legend }: { value?: unknown; legend?: boolean }) {
-	const t = useT()
-	const label = legend
-		? t("admin.default")
-		: t("admin.notSetUsing", { value: describeDefault(t, value) })
-	return (
-		<span
-			className="inline-flex shrink-0 items-center gap-1 align-middle text-xs font-normal text-zinc-500"
-			title={label}
-		>
-			<Check className="h-3.5 w-3.5" aria-hidden="true" />
-			<span aria-hidden="true">{t("admin.default")}</span>
-			<span className="sr-only">{label}</span>
-		</span>
-	)
-}
-
-/** Puts a chosen setting back to unset, so it follows the bot's default again */
-function ResetButton({ onReset }: { onReset: () => void }) {
-	const t = useT()
-	return (
-		<button
-			type="button"
-			onClick={onReset}
-			className="shrink-0 rounded px-1.5 py-1 text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-		>
-			{t("admin.useDefault")}
-		</button>
-	)
 }
 
 function isBoolean(property: SettingProperty) {

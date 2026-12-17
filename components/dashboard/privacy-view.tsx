@@ -67,10 +67,23 @@ export function PrivacyView() {
 	}
 	const report = data
 
-	async function toggle(id: PrivacyOption, value: boolean) {
-		mutate({ ...report, choices: { ...report.choices, [id]: value } }, { revalidate: false })
+	// Older bots don't say which were chosen: everything then looks chosen
+	const isDefault = (id: PrivacyOption) => !!report.chosen && !report.chosen.includes(id)
+
+	async function toggle(id: PrivacyOption, value: boolean | null) {
+		const shown = value ?? report.defaults?.[id] ?? report.choices[id]
+		mutate(
+			{
+				...report,
+				choices: { ...report.choices, [id]: shown },
+				chosen: report.chosen && (value === null ? report.chosen.filter(c => c !== id) : [...new Set([...report.chosen, id])]),
+			},
+			{ revalidate: false },
+		)
 		setSaving(true)
-		const next = await savePrivacy({ [id]: value }).finally(() => setSaving(false))
+		const next = await savePrivacy(value === null ? { $unset: [id] } : { [id]: value }).finally(() =>
+			setSaving(false),
+		)
 		if (!next) {
 			toast(t("common.saveFailed"))
 			mutate()
@@ -78,7 +91,15 @@ export function PrivacyView() {
 		}
 		mutate(next, { revalidate: false })
 		const deleted = next.deleted ? next.deleted.listens + next.deleted.uses + next.deleted.clips : 0
-		toast(value ? t("privacy.turnedOn") : deleted ? t("privacy.turnedOffDeleted", { count: deleted }) : t("privacy.turnedOff"))
+		toast(
+			value === null
+				? t("privacy.backToDefault")
+				: value
+					? t("privacy.turnedOn")
+					: deleted
+						? t("privacy.turnedOffDeleted", { count: deleted })
+						: t("privacy.turnedOff"),
+		)
 	}
 
 	async function forget(what: ForgetTarget) {
@@ -118,7 +139,11 @@ export function PrivacyView() {
 							description={`${description}${unused}${stored ? ` · ${stored}` : ""}`}
 							checked={report.choices[id]}
 							disabled={saving}
-							onChange={(value) => toggle(id, value)}
+							isDefault={isDefault(id)}
+							defaultLabel={t("privacy.notSet", { value: report.choices[id] ? t("admin.on") : t("admin.off") })}
+							// A gray switch's first click makes the default a choice of theirs
+							onChange={(value) => toggle(id, isDefault(id) ? report.choices[id] : value)}
+							onReset={report.chosen ? () => toggle(id, null) : undefined}
 						/>
 					)
 				})}

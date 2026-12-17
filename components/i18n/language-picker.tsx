@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { toast } from "sonner"
 import useSWR from "swr"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getSettings, saveSettings } from "@/lib/api/settings"
+import { type AccountSettings, getSettings, saveSettings } from "@/lib/api/settings"
 import { isLang, LANG_NAMES, LANGS, type Lang } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 import { useI18n } from "./i18n-provider"
@@ -17,17 +17,25 @@ function useAccountSettings(enabled: boolean) {
 	})
 }
 
+/** The language they set for the bot, or null when they never chose one. */
+function chosenLanguage(data: AccountSettings | null | undefined): Lang | null {
+	if (!data) return null
+	// Bots before the personal settings store always answer "en", chosen or not
+	const value = data.values ? data.values.language : data.language
+	return isLang(value) ? value : null
+}
+
 /**
- * Shows the dashboard in the language the account has set (Settings →
- * Language, the one the bot answers in), whenever that is loaded or changes.
- * Before sign-in, and for visitors, the browser's language stands.
+ * Shows the dashboard in the language they set for the bot (Settings →
+ * Bot reply language), whenever that is loaded or changes. When they never
+ * chose one, and before sign-in, this browser's choice or language stands.
  */
 export function AccountLanguageSync({ enabled }: { enabled: boolean }) {
 	const { setLang } = useI18n()
 	const { data } = useAccountSettings(enabled)
-	const saved = data?.language
+	const saved = chosenLanguage(data)
 	useEffect(() => {
-		if (isLang(saved)) setLang(saved)
+		if (saved) setLang(saved)
 	}, [saved, setLang])
 	return null
 }
@@ -45,19 +53,24 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		const previous: Lang = lang
 		setLang(value)
 		if (!saveToAccount || !data) return
-		mutate({ ...data, language: value }, { revalidate: false })
-		if (!(await saveSettings({ language: value }))) {
+		// Without a linked Discord account there is nowhere to save it: this browser remembers it
+		if (data.linked === false) return
+		const next = await saveSettings({ language: value })
+		if (next === "unlinked") return
+		if (!next) {
 			toast(t("settings.saveFailed"))
 			setLang(previous)
 			mutate()
+			return
 		}
+		mutate(next, { revalidate: false })
 	}
 
 	return (
 		<Select value={lang} onValueChange={pick}>
 			<SelectTrigger
-				aria-label={t("settings.language")}
-				title={t("settings.language")}
+				aria-label={t("settings.languageTitle")}
+				title={t("settings.languageTitle")}
 				className={cn("h-9 w-auto gap-1.5 border-white/10 bg-transparent px-2.5 text-sm", className)}
 			>
 				<GlobeIcon className="shrink-0 text-zinc-400" />
