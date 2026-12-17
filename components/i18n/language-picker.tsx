@@ -62,7 +62,8 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		if (!saveToAccount || !data) return
 		// Without a linked Discord account there is nowhere to save it: this browser remembers it
 		if (data.linked === false) return
-		const next = await saveSettings({ language: value })
+		// A network error counts as a failed save: toast and go back
+		const next = await saveSettings({ language: value }).catch(() => null)
 		if (next === "unlinked") return
 		if (!next) {
 			toast(t("settings.saveFailed"))
