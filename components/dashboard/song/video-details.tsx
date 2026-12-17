@@ -8,7 +8,15 @@ import { formatDuration } from "@/lib/format"
 export function VideoDetails({ url }: { url: string }) {
 	const { data, isLoading, error } = useVideoDetails(url)
 
-	if (isLoading || !data || error) {
+	if (error && !data) {
+		return (
+			<p role="alert" className="text-sm text-red-400">
+				Could not load this video&apos;s details.
+			</p>
+		)
+	}
+
+	if (isLoading || !data) {
 		return (
 			<div className="w-min h-min overflow-hidden">
 				<Spinner />

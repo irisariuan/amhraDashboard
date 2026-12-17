@@ -285,7 +285,9 @@ export function DashboardShell({
 								Select a server to edit its tracks.
 							</div>
 						))}
-					{view === "overview" && anyAdmin && <OverviewView />}
+					{view === "overview" && anyAdmin && (
+						<OverviewView showHelpers={can("operate")} />
+					)}
 					{view === "pipeline" && can("operate") && <PipelineView />}
 					{view === "logs" && can("logs") && <LogView />}
 					{view === "servers" && managesServers && <ServerSettingsView />}

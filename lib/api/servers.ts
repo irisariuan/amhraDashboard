@@ -85,6 +85,8 @@ export interface ServerSettingsPatch {
 	$unset?: string[]
 	/** The whole new role table */
 	roles?: Record<string, string[]>
+	/** Only the roles that changed, each with its whole new list of flags; an empty list takes the role out (newer bots) */
+	rolePatch?: Record<string, string[]>
 	/** The whole new list of locked settings */
 	locked?: string[]
 }

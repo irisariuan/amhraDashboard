@@ -42,6 +42,10 @@ import { cn } from "@/lib/utils"
 
 const GLOBAL = "global"
 
+/** Shown with voice listening at the all-servers level, which reaches servers that never chose it */
+const LISTEN_EVERYWHERE =
+	"On for all servers, the bot listens in the voice channels of every server that has not turned this off for itself, including servers that never chose it."
+
 const LANGUAGES: Record<string, string> = {
 	en: "English",
 	zhTw: "繁體中文",
@@ -217,6 +221,7 @@ function SettingRow({
 	const id = `server-${entry.key}`
 	// Locked for every server, a server's own value is not the one in use
 	const overridden = scope === "server" && entry.locked === "global" && !unset
+	const listensEverywhere = scope === "global" && entry.key === "voiceCommands"
 	const header = (
 		<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2 gap-y-1">
 			<label
@@ -249,6 +254,7 @@ function SettingRow({
 					In use now: {describe(entry, entry.effective)}, locked for all servers.
 				</span>
 			)}
+			{listensEverywhere && <span className="block text-amber-300/80">{LISTEN_EVERYWHERE}</span>}
 		</p>
 	)
 
@@ -318,7 +324,8 @@ function RolesSection({
 	onSave,
 }: {
 	view: View
-	onSave: (roles: Record<string, string[]>) => void
+	/** The roles that changed, each with its whole new list of flags */
+	onSave: (changed: Record<string, string[]>) => void
 }) {
 	const [adding, setAdding] = useState("")
 	const names = new Map(view.guildRoles.map(role => [role.id, role]))
@@ -330,12 +337,9 @@ function RolesSection({
 		const flags = new Set(view.roles[roleId] ?? [])
 		if (on) flags.add(flag)
 		else flags.delete(flag)
-		onSave({ ...view.roles, [roleId]: [...flags] })
+		onSave({ [roleId]: [...flags] })
 	}
-	const remove = (roleId: string) => {
-		const { [roleId]: _gone, ...rest } = view.roles
-		onSave(rest)
-	}
+	const remove = (roleId: string) => onSave({ [roleId]: [] })
 	// A new role starts with nothing ticked, so it is kept here until it has a flag
 	const [pending, setPending] = useState<string[]>([])
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
@@ -504,6 +508,25 @@ function ServerSettings({ id }: { id: string }) {
 		await mutate(result.view, { revalidate: false })
 	}
 
+	// Only the changed roles go, so two people editing different roles keep both edits
+	const saveRoles = async (changed: Record<string, string[]>) => {
+		const result = await saveServerSettings(id, { rolePatch: changed })
+		if ("error" in result) {
+			toast(result.error)
+			void mutate()
+			return
+		}
+		const same = (a: string[], b: string[]) => a.length === b.length && a.every(flag => b.includes(flag))
+		const applied = Object.entries(changed).every(([roleId, flags]) =>
+			same(result.view.roles[roleId] ?? [], flags),
+		)
+		if (applied) return void (await mutate(result.view, { revalidate: false }))
+		// An older bot ignores rolePatch: send the whole table, as before
+		const whole = { ...view.roles, ...changed }
+		for (const roleId of Object.keys(changed)) if (whole[roleId].length === 0) delete whole[roleId]
+		await save({ roles: whole })
+	}
+
 	const locked = view.serverLocked ?? view.settings.filter(e => e.locked === view.scope).map(e => e.key)
 	const toggleLock = (key: string) =>
 		save({ locked: locked.includes(key) ? locked.filter(k => k !== key) : [...locked, key] })
@@ -539,10 +562,24 @@ function ServerSettings({ id }: { id: string }) {
 							{entries.map(entry => (
 								<SettingRow
 									key={entry.key}
-									entry={entry}
+									// Locked for all servers, a value set here would never be used
+									entry={
+										view.scope === "server" && entry.locked === "global"
+											? { ...entry, editable: false }
+											: entry
+									}
 									scope={view.scope}
 									canLock={view.canLock}
-									onSet={value => save({ values: { [entry.key]: value } })}
+									onSet={value => {
+										// Listening in every server is privacy-sensitive: ask before turning it on
+										const everywhere =
+											view.scope === "global" &&
+											entry.key === "voiceCommands" &&
+											value === true &&
+											entry.effective !== true
+										if (everywhere && !window.confirm(`${LISTEN_EVERYWHERE} Turn it on?`)) return
+										void save({ values: { [entry.key]: value } })
+									}}
 									onUnset={() => save({ $unset: [entry.key] })}
 									onToggleLock={() => toggleLock(entry.key)}
 								/>
@@ -553,7 +590,7 @@ function ServerSettings({ id }: { id: string }) {
 			})}
 
 			{view.scope === "server" && (
-				<RolesSection view={view} onSave={roles => save({ roles })} />
+				<RolesSection view={view} onSave={changed => void saveRoles(changed)} />
 			)}
 		</div>
 	)
