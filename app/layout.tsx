@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 	title: "Amhra Dashboard",
 	description: "Customize your Amhra!",
 	icons: {
-		icon: { url: "/amhra-icon.png", type: "image/png", sizes: "512x512" },
+		// Sharp vector icon first; the PNG is for browsers without SVG icons
+		icon: [
+			{ url: "/amhra-icon-colored.svg", type: "image/svg+xml" },
+			{ url: "/amhra-icon.png", type: "image/png", sizes: "512x512" },
+		],
 		apple: "/apple-icon.png",
 		// One-colour outline for Safari pinned tabs
 		other: [{ rel: "mask-icon", url: "/amhra-icon.svg", color: "#ff6a3d" }],

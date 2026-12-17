@@ -51,12 +51,12 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 		<div className="min-h-full w-full flex items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
 			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
-					{/* The Amhra Music banner, edge to edge across the top of the card */}
+					{/* The Amhra banner (no text), edge to edge across the top of the card */}
 					<Image
-						src="/amhra-banner.png"
+						src="/amhra-banner.webp"
 						unoptimized
-						width={680}
-						height={240}
+						width={1400}
+						height={494}
 						alt=""
 						priority
 						className="-mx-6 -mt-6 mb-4 block h-auto w-[calc(100%+3rem)] max-w-none rounded-t-2xl sm:-mx-8 sm:-mt-8 sm:w-[calc(100%+4rem)]"
