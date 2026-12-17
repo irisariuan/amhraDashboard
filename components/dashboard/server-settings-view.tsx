@@ -324,7 +324,8 @@ function RolesSection({
 	onSave,
 }: {
 	view: View
-	onSave: (roles: Record<string, string[]>) => void
+	/** The roles that changed, each with its whole new list of flags */
+	onSave: (changed: Record<string, string[]>) => void
 }) {
 	const [adding, setAdding] = useState("")
 	const names = new Map(view.guildRoles.map(role => [role.id, role]))
@@ -336,12 +337,9 @@ function RolesSection({
 		const flags = new Set(view.roles[roleId] ?? [])
 		if (on) flags.add(flag)
 		else flags.delete(flag)
-		onSave({ ...view.roles, [roleId]: [...flags] })
+		onSave({ [roleId]: [...flags] })
 	}
-	const remove = (roleId: string) => {
-		const { [roleId]: _gone, ...rest } = view.roles
-		onSave(rest)
-	}
+	const remove = (roleId: string) => onSave({ [roleId]: [] })
 	// A new role starts with nothing ticked, so it is kept here until it has a flag
 	const [pending, setPending] = useState<string[]>([])
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
@@ -510,6 +508,25 @@ function ServerSettings({ id }: { id: string }) {
 		await mutate(result.view, { revalidate: false })
 	}
 
+	// Only the changed roles go, so two people editing different roles keep both edits
+	const saveRoles = async (changed: Record<string, string[]>) => {
+		const result = await saveServerSettings(id, { rolePatch: changed })
+		if ("error" in result) {
+			toast(result.error)
+			void mutate()
+			return
+		}
+		const same = (a: string[], b: string[]) => a.length === b.length && a.every(flag => b.includes(flag))
+		const applied = Object.entries(changed).every(([roleId, flags]) =>
+			same(result.view.roles[roleId] ?? [], flags),
+		)
+		if (applied) return void (await mutate(result.view, { revalidate: false }))
+		// An older bot ignores rolePatch: send the whole table, as before
+		const whole = { ...view.roles, ...changed }
+		for (const roleId of Object.keys(changed)) if (whole[roleId].length === 0) delete whole[roleId]
+		await save({ roles: whole })
+	}
+
 	const locked = view.serverLocked ?? view.settings.filter(e => e.locked === view.scope).map(e => e.key)
 	const toggleLock = (key: string) =>
 		save({ locked: locked.includes(key) ? locked.filter(k => k !== key) : [...locked, key] })
@@ -573,7 +590,7 @@ function ServerSettings({ id }: { id: string }) {
 			})}
 
 			{view.scope === "server" && (
-				<RolesSection view={view} onSave={roles => save({ roles })} />
+				<RolesSection view={view} onSave={changed => void saveRoles(changed)} />
 			)}
 		</div>
 	)
