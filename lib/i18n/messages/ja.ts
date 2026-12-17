@@ -839,6 +839,7 @@ export const ja: Messages = {
 	"botProfile.error.not-an-image": "PNG、JPEG、GIF、WebP の画像を選んでください。",
 	"botProfile.error.too-big": "その画像は 10 MB を超えています。",
 	"botProfile.webpStill": "その WebP はアニメーション画像でした。静止画として保存しました。アニメーションを残すには GIF を使ってください。",
+	"botProfile.presetFailed": "そのアバターを読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
 	"botProfile.retryIn_one": "{count} 分後にもう一度お試しください。",
 	"botProfile.retryIn_other": "{count} 分後にもう一度お試しください。",
 }

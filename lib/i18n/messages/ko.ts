@@ -839,6 +839,7 @@ export const ko: Messages = {
 	"botProfile.error.not-an-image": "PNG, JPEG, GIF, WebP 사진을 고르세요.",
 	"botProfile.error.too-big": "그 사진은 10MB가 넘습니다.",
 	"botProfile.webpStill": "그 WebP는 움직이는 사진이었습니다. 정지 사진으로 저장했습니다. 움직임을 유지하려면 GIF를 쓰세요.",
+	"botProfile.presetFailed": "그 아바타를 불러오지 못했습니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
 	"botProfile.retryIn_one": "{count}분 뒤에 다시 시도하세요.",
 	"botProfile.retryIn_other": "{count}분 뒤에 다시 시도하세요.",
 }

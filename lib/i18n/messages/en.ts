@@ -863,6 +863,7 @@ export const en = {
 	"botProfile.error.not-an-image": "Pick a PNG, JPEG, GIF or WebP picture.",
 	"botProfile.error.too-big": "That picture is over 10 MB.",
 	"botProfile.webpStill": "That WebP was animated. It was saved as a still picture; use a GIF to keep the animation.",
+	"botProfile.presetFailed": "Could not load that avatar. Reload the page and try again.",
 	"botProfile.retryIn_one": "Try again in {count} min.",
 	"botProfile.retryIn_other": "Try again in {count} min.",
 } as const

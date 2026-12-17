@@ -839,6 +839,7 @@ export const zhTw: Messages = {
 	"botProfile.error.not-an-image": "請選擇 PNG、JPEG、GIF 或 WebP 圖片。",
 	"botProfile.error.too-big": "這張圖片超過 10 MB。",
 	"botProfile.webpStill": "這張 WebP 是動態圖片，已儲存為靜態圖片。若要保留動畫，請使用 GIF。",
+	"botProfile.presetFailed": "無法載入那個頭像。請重新載入頁面後再試一次。",
 	"botProfile.retryIn_one": "{count} 分鐘後再試一次。",
 	"botProfile.retryIn_other": "{count} 分鐘後再試一次。",
 }

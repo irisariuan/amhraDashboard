@@ -274,8 +274,11 @@ function ProfileEditor({
 	}
 
 	async function preset(src: string) {
-		const res = await fetch(src)
-		if (res.ok) await fromBlob(await res.blob(), "avatar")
+		const blob = await fetch(src)
+			.then(res => (res.ok ? res.blob() : null))
+			.catch(() => null)
+		if (blob) await fromBlob(blob, "avatar")
+		else toast(t("botProfile.presetFailed"))
 	}
 
 	return (
