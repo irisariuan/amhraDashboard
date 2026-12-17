@@ -42,9 +42,9 @@ const OPTIONS: { id: PrivacyOption; label: string; description: string }[] = [
 	},
 	{
 		id: "voiceMemory",
-		label: "Voice follow-ups",
+		label: "Follow-ups",
 		description:
-			"Your voice requests from the last minute, so \"a bit louder\" follows \"volume 40\". In memory only, never saved.",
+			"What you asked the bot in the last minute, by voice or by tagging it, so \"a bit louder\" follows \"volume 40\". In memory only, never saved.",
 	},
 	{
 		id: "chatContext",
@@ -53,6 +53,14 @@ const OPTIONS: { id: PrivacyOption; label: string; description: string }[] = [
 			"Your last few messages in a text channel, shown to the bot's language model when someone tags it there, so it follows the conversation. Read at that moment, never saved.",
 	},
 ]
+
+/** Words added for the "Default" tick, kept together for translation. */
+const STRINGS = {
+	notSet: "Not set, using the default",
+	on: "on",
+	off: "off",
+	backToDefault: "Back to the default",
+}
 
 const FORGET: { id: ForgetTarget; label: string }[] = [
 	{ id: "listenHistory", label: "Listen history" },
@@ -100,10 +108,23 @@ export function PrivacyView() {
 	}
 	const report = data
 
-	async function toggle(id: PrivacyOption, value: boolean) {
-		mutate({ ...report, choices: { ...report.choices, [id]: value } }, { revalidate: false })
+	// Older bots don't say which were chosen: everything then looks chosen
+	const isDefault = (id: PrivacyOption) => !!report.chosen && !report.chosen.includes(id)
+
+	async function toggle(id: PrivacyOption, value: boolean | null) {
+		const shown = value ?? report.defaults?.[id] ?? report.choices[id]
+		mutate(
+			{
+				...report,
+				choices: { ...report.choices, [id]: shown },
+				chosen: report.chosen && (value === null ? report.chosen.filter(c => c !== id) : [...new Set([...report.chosen, id])]),
+			},
+			{ revalidate: false },
+		)
 		setSaving(true)
-		const next = await savePrivacy({ [id]: value }).finally(() => setSaving(false))
+		const next = await savePrivacy(value === null ? { $unset: [id] } : { [id]: value }).finally(() =>
+			setSaving(false),
+		)
 		if (!next) {
 			toast("Failed to save")
 			mutate()
@@ -111,7 +132,15 @@ export function PrivacyView() {
 		}
 		mutate(next, { revalidate: false })
 		const deleted = next.deleted ? next.deleted.listens + next.deleted.uses + next.deleted.clips : 0
-		toast(value ? "Turned on" : deleted ? `Turned off and deleted ${deleted} items` : "Turned off")
+		toast(
+			value === null
+				? STRINGS.backToDefault
+				: value
+					? "Turned on"
+					: deleted
+						? `Turned off and deleted ${deleted} items`
+						: "Turned off",
+		)
 	}
 
 	async function forget(what: ForgetTarget) {
@@ -150,7 +179,11 @@ export function PrivacyView() {
 							description={`${description}${unused}${stored ? ` · ${stored}` : ""}`}
 							checked={report.choices[id]}
 							disabled={saving}
-							onChange={(value) => toggle(id, value)}
+							isDefault={isDefault(id)}
+							defaultLabel={`${STRINGS.notSet} (${report.choices[id] ? STRINGS.on : STRINGS.off})`}
+							// A gray switch's first click makes the default a choice of theirs
+							onChange={(value) => toggle(id, isDefault(id) ? report.choices[id] : value)}
+							onReset={report.chosen ? () => toggle(id, null) : undefined}
 						/>
 					)
 				})}
