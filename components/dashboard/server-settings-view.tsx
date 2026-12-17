@@ -255,7 +255,7 @@ function SettingRow({
 	if (entry.type === "boolean") {
 		// Unset, the box shows the inherited value in gray. The first click
 		// keeps that value as this level's own choice; later clicks flip it.
-		// The same rule as the Administration page, as ariuan asked for there.
+		// The same rule as the Administration page.
 		const checked = unset ? Boolean(entry.inherited) : Boolean(entry.value)
 		return (
 			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
