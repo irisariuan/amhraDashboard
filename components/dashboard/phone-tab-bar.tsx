@@ -325,7 +325,7 @@ export function PhoneTabBar<Id extends string>({
 										layoutId="tab-highlight"
 										aria-hidden
 										style={{ translate: leanCss }}
-										className="absolute inset-0 -z-0 rounded-lg"
+										className="pointer-events-none absolute inset-0 -z-0 rounded-lg"
 									>
 										<motion.span
 											className="absolute inset-0 rounded-lg bg-white/10"
