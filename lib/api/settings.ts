@@ -47,13 +47,21 @@ export async function getSettings(): Promise<AccountSettings | null> {
 	return res.json()
 }
 
-/** The settings after the change, "unlinked" without a linked Discord account, or null on failure. */
-export async function saveSettings(patch: PersonalPatch): Promise<AccountSettings | "unlinked" | null> {
+/**
+ * The settings after the change, "saved" when it was saved but could not be
+ * read back, "unlinked" without a linked Discord account, or null on failure.
+ */
+export async function saveSettings(patch: PersonalPatch): Promise<AccountSettings | "saved" | "unlinked" | null> {
 	const res = await apiFetch("/api/setting", { method: "POST", body: patch })
 	if (res.status === 409) return "unlinked"
 	if (!res.ok) return null
-	// Older bots answer a plain "OK": it was saved, so read the settings back
-	return res.json().catch(() => getSettings())
+	// Older bots answer a plain "OK": it was saved, so read the settings back.
+	// A failed read-back does not undo the save.
+	return res.json().catch(() =>
+		getSettings()
+			.catch(() => null)
+			.then(read => read ?? "saved"),
+	)
 }
 
 export interface GlobalSettings {

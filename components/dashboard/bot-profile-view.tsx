@@ -30,7 +30,7 @@ import {
 } from "@/lib/api/botProfile"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
-import type { T } from "@/lib/i18n/translate"
+import { hasMessage, type T } from "@/lib/i18n/translate"
 import { Card } from "./overview-parts"
 
 /**
@@ -46,9 +46,17 @@ const STATUS_DOT: Record<PresenceStatus, string> = {
 	invisible: "bg-zinc-500",
 }
 
+/** A ready-made avatar's colour name in the page's language; the file name if there is none. */
+function avatarLabel(t: T, name: string): string {
+	const key = `botProfile.avatar.${name.replace(/^\d+-/, "")}`
+	return hasMessage(key) ? t(key) : name
+}
+
 function errorText(t: T, error: SaveError): string {
 	const base = t(`botProfile.error.${error.error}`)
-	const detail = error.message ? ` ${error.message}` : ""
+	// Discord's own words are English: shown only on an English page, logged otherwise
+	if (error.message && t.lang !== "en") console.warn("Discord:", error.message)
+	const detail = error.message && t.lang === "en" ? ` ${error.message}` : ""
 	const wait = error.retryAfter ? ` ${t.plural("botProfile.retryIn", Math.ceil(error.retryAfter / 60))}` : ""
 	return `${base}${detail}${wait}`
 }
@@ -254,6 +262,8 @@ function ProfileEditor({
 		setBusy(false)
 		if (error) {
 			toast(errorText(t, error))
+			// It may have gone through: read the profile again
+			if (error.error === "maybe-applied") onSaved()
 			return
 		}
 		toast(t("botProfile.saved"), note ? { description: note } : undefined)
@@ -335,8 +345,8 @@ function ProfileEditor({
 							key={avatar.name}
 							type="button"
 							disabled={busy}
-							title={avatar.name}
-							aria-label={avatar.name}
+							title={avatarLabel(t, avatar.name)}
+							aria-label={avatarLabel(t, avatar.name)}
 							onClick={() => preset(avatar.src)}
 							className="h-10 w-10 overflow-hidden rounded-full ring-white/40 transition hover:ring-2 focus-visible:ring-2 disabled:opacity-50"
 						>

@@ -60,7 +60,7 @@ export async function getBotProfile(): Promise<BotProfileReply> {
 
 /** What went wrong saving, for the page to say */
 export interface SaveError {
-	error: "bad-request" | "rate-limited" | "discord-refused" | "not-found" | "failed"
+	error: "bad-request" | "rate-limited" | "discord-refused" | "not-found" | "maybe-applied" | "failed"
 	/** Discord's own words, when it refused */
 	message?: string
 	/** Seconds to wait, when rate limited */
@@ -73,6 +73,8 @@ async function saveError(res: Response): Promise<SaveError> {
 	if (body?.error === "rate-limited" || body?.error === "discord-refused") {
 		return { error: body.error, message: body.message, retryAfter: body.retryAfter ?? null }
 	}
+	// Discord timed out: the change may still have gone through
+	if (body?.error === "maybe-applied" || res.status === 504) return { error: "maybe-applied" }
 	if (res.status === 400) return { error: "bad-request" }
 	return { error: "failed" }
 }

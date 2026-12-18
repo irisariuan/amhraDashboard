@@ -1,4 +1,5 @@
 "use client"
+import { useEffect, useRef } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -78,6 +79,13 @@ function SettingsForm({
 	mutate: (next?: AccountSettings, options?: { revalidate: boolean }) => unknown
 }) {
 	const { lang, t, setLang } = useI18n()
+	// The language now, for a save that finishes after another change
+	const langNow = useRef(lang)
+	useEffect(() => {
+		langNow.current = lang
+	}, [lang])
+	// The last language known to be saved, to go back to when a save fails
+	const lastSaved = useRef<BotLanguage>((chosen.includes("language") ? values.language : null) ?? lang)
 	const linked = data.linked !== false
 	const isDefault = (key: PersonalKey) => !chosen.includes(key)
 	const defaults = data.defaults
@@ -96,16 +104,21 @@ function SettingsForm({
 		const patch: PersonalPatch = unset ? { $unset: [key] } : { [key]: value }
 		// The dashboard follows the language they set, so show it at once
 		const newLang = key === "language" && !unset ? (value as BotLanguage) : null
-		const previousLang = lang
 		if (newLang) setLang(newLang)
-		const next = await saveSettings(patch)
+		// A network error counts as a failed save: toast and go back
+		const next = await saveSettings(patch).catch(() => null)
 		if (next && next !== "unlinked") {
-			mutate(next, { revalidate: false })
+			// "saved": it went through but could not be read back, so keep what is shown
+			if (next !== "saved") mutate(next, { revalidate: false })
+			if (newLang) lastSaved.current = newLang
+			// Back to default keeps the language shown, so that is now the one to go back to
+			else if (key === "language" && unset) lastSaved.current = langNow.current
 			toast(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
 		} else {
 			toast(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
-			// Not saved, so the dashboard goes back to the language it had
-			if (newLang) setLang(previousLang)
+			// Not saved, so the dashboard goes back to the last saved language,
+			// unless they have picked another one since
+			if (newLang && langNow.current === newLang) setLang(lastSaved.current)
 			mutate()
 		}
 	}
