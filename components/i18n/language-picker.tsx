@@ -74,9 +74,10 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		if (next === "unlinked") return
 		if (!next) {
 			toast(t("settings.saveFailed"))
-			// Back to the last saved language, unless they have picked another one since
-			if (langNow.current === value) setLang(lastSaved.current)
-			mutate()
+			// Re-read the account and go back to the language saved there (or, when
+			// it has none, the last one known), unless they have picked another one since
+			const fresh = await mutate().catch(() => undefined)
+			if (langNow.current === value) setLang(chosenLanguage(fresh) ?? lastSaved.current)
 			return
 		}
 		lastSaved.current = value
