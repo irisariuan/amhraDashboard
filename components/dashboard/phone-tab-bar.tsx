@@ -26,8 +26,6 @@ const TAB_PAD = 12;
 const TAB_GAP = 4;
 /** Width of a radix icon, in px */
 const ICON = 15;
-/** Narrowest a squished tab gets, in px */
-const MIN_SQUISHED = 28;
 /** How far a finger moves before a press becomes a drag, in px */
 const DRAG_START = 6;
 /** How far the highlight can lean toward the finger, at most, in px */
@@ -46,6 +44,11 @@ const rubberBand = (offset: number) =>
 
 /** Bouncy, and picks up from wherever it is when interrupted */
 const SPRING = { type: "spring", stiffness: 520, damping: 30, mass: 0.9 } as const;
+/** The same spring with just enough damping not to overshoot */
+const DRAG_SPRING = {
+	...SPRING,
+	damping: 2 * Math.sqrt(SPRING.stiffness * SPRING.mass),
+} as const;
 
 /**
  * The phone tab row.
@@ -129,8 +132,8 @@ export function PhoneTabBar<Id extends string>({
 		natural.reduce((a, b) => a + b, 0) + gaps <= navWidth;
 	// Before measuring, fall back to equal widths with every label shown
 	const squish = natural !== null && navWidth > 0 && !fitsAll;
-	// Room left for the selected tab when every other tab is at its narrowest
-	const room = navWidth - gaps - (tabs.length - 1) * MIN_SQUISHED;
+	// Room left for the selected tab when every other tab is down to its icon
+	const room = navWidth - gaps - (tabs.length - 1) * ICON;
 	const currentIndex = tabs.findIndex((t) => t.id === current);
 	const selectedBasis =
 		natural?.[currentIndex] !== undefined
@@ -141,13 +144,13 @@ export function PhoneTabBar<Id extends string>({
 	const minSquished =
 		tabs.length > 1
 			? Math.min(
-					MIN_SQUISHED,
+					ICON,
 					Math.max(
 						0,
 						Math.floor((navWidth - gaps - selectedBasis) / (tabs.length - 1)),
 					),
 				)
-			: MIN_SQUISHED;
+			: ICON;
 
 	/** The tab nearest to a point on screen, and how far off its middle */
 	const tabAt = (clientX: number) => {
@@ -194,8 +197,17 @@ export function PhoneTabBar<Id extends string>({
 		const lean = rubberBand(hit.offset);
 		// Crossing into another tab springs over from the current lean
 		// instead of jumping from one side to the other
-		if (hit.id !== lastHit.current || pull.isAnimating()) pullTo(lean);
-		else pull.set(lean);
+		// Once the spring has caught up, track the finger directly so the
+		// lean doesn't trail behind on fast drags
+		if (
+			hit.id !== lastHit.current ||
+			(pull.isAnimating() && Math.abs(pull.get() - lean) > 1)
+		)
+			pullTo(lean);
+		else {
+			pull.stop();
+			pull.set(lean);
+		}
 		lastHit.current = hit.id;
 	};
 
@@ -227,7 +239,12 @@ export function PhoneTabBar<Id extends string>({
 					onPointerMove={onPointerMove}
 					onPointerUp={(e) => endDrag(e, true)}
 					onPointerCancel={(e) => endDrag(e, false)}
-					onLostPointerCapture={(e) => endDrag(e, false)}
+					// Only the nav's own capture ending counts; on touch the
+					// inner element loses its implicit capture when the nav
+					// takes it, and that event bubbles up here too
+					onLostPointerCapture={(e) => {
+						if (e.target === e.currentTarget) endDrag(e, false);
+					}}
 					// Leave vertical page scrolling to the browser
 					style={{ touchAction: "pan-y" }}
 					className={cn(
@@ -275,7 +292,13 @@ export function PhoneTabBar<Id extends string>({
 								aria-current={selected ? "page" : undefined}
 								onClick={() => onSelect(t.id)}
 								initial={false}
-								animate={{ flexBasis: `${basis}px`, flexGrow: grow }}
+								animate={{
+									flexBasis: `${basis}px`,
+									flexGrow: grow,
+									// Squished tabs give up their side padding to keep the icon
+									paddingLeft: squish && !selected ? 0 : TAB_PAD / 2,
+									paddingRight: squish && !selected ? 0 : TAB_PAD / 2,
+								}}
 								style={{
 									flexShrink: selected && squish ? 0 : 1,
 									minWidth: squish && !selected ? minSquished : 0,
@@ -290,6 +313,10 @@ export function PhoneTabBar<Id extends string>({
 									<motion.span
 										layoutId="tab-highlight"
 										aria-hidden
+										// Under the finger it glides from tab to tab without
+										// overshooting, so it never twitches backward mid-drag;
+										// letting go springs it home with the bounce
+										transition={hover && !reduce ? DRAG_SPRING : undefined}
 										className="absolute inset-0 -z-0 rounded-lg"
 									>
 										<motion.span
