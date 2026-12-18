@@ -1,6 +1,6 @@
 "use client"
 import { GlobeIcon } from "@radix-ui/react-icons"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 import useSWR from "swr"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -54,10 +54,17 @@ export function AccountLanguageSync({ enabled }: { enabled: boolean }) {
 export function LanguagePicker({ saveToAccount = false, className }: { saveToAccount?: boolean; className?: string }) {
 	const { lang, setLang, t } = useI18n()
 	const { data, mutate } = useAccountSettings(saveToAccount)
+	// The language now, for a save that finishes after another pick
+	const langNow = useRef(lang)
+	useEffect(() => {
+		langNow.current = lang
+	}, [lang])
+	// The last language known to be saved, to go back to when a save fails
+	const lastSaved = useRef<Lang | null>(null)
 
 	async function pick(value: string) {
 		if (!isLang(value) || value === lang) return
-		const previous: Lang = lang
+		lastSaved.current ??= chosenLanguage(data) ?? lang
 		setLang(value)
 		if (!saveToAccount || !data) return
 		// Without a linked Discord account there is nowhere to save it: this browser remembers it
@@ -67,10 +74,12 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		if (next === "unlinked") return
 		if (!next) {
 			toast(t("settings.saveFailed"))
-			setLang(previous)
+			// Back to the last saved language, unless they have picked another one since
+			if (langNow.current === value) setLang(lastSaved.current)
 			mutate()
 			return
 		}
+		lastSaved.current = value
 		// "saved": it went through but could not be read back, so keep what is shown
 		if (next !== "saved") mutate(next, { revalidate: false })
 	}
