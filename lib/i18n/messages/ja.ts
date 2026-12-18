@@ -846,6 +846,7 @@ export const ja: Messages = {
 	"botProfile.error.bad-request": "受け付けられませんでした。テキストとリンクを確認してください。",
 	"botProfile.error.rate-limited": "変更が多すぎるため、Discord に制限されました。しばらくしてからもう一度お試しください。",
 	"botProfile.error.discord-refused": "Discord が変更を拒否しました。",
+	"botProfile.error.maybe-applied": "Discord の応答に時間がかかりすぎました。変更は反映されている可能性があります。再読み込みして確認してください。",
 	"botProfile.error.not-found": "そのボットはもうありません。ページを再読み込みしてください。",
 	"botProfile.error.failed": "保存できませんでした。ボットのログを確認してください。",
 	"botProfile.error.not-an-image": "PNG、JPEG、GIF、WebP の画像を選んでください。",

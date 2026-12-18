@@ -870,6 +870,7 @@ export const en = {
 	"botProfile.error.bad-request": "That was not accepted. Check the text and link.",
 	"botProfile.error.rate-limited": "Discord says too many changes. Try again later.",
 	"botProfile.error.discord-refused": "Discord refused the change.",
+	"botProfile.error.maybe-applied": "Discord took too long to answer. The change may have been applied; refresh to check.",
 	"botProfile.error.not-found": "That bot is gone. Reload the page.",
 	"botProfile.error.failed": "Could not save. Check the bot's log.",
 	"botProfile.error.not-an-image": "Pick a PNG, JPEG, GIF or WebP picture.",

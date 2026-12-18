@@ -846,6 +846,7 @@ export const ko: Messages = {
 	"botProfile.error.bad-request": "받아들여지지 않았습니다. 텍스트와 링크를 확인하세요.",
 	"botProfile.error.rate-limited": "Discord에서 변경이 너무 많다고 합니다. 나중에 다시 시도하세요.",
 	"botProfile.error.discord-refused": "Discord가 변경을 거부했습니다.",
+	"botProfile.error.maybe-applied": "Discord의 응답이 너무 오래 걸렸습니다. 변경이 적용되었을 수 있으니 새로 고쳐서 확인하세요.",
 	"botProfile.error.not-found": "그 봇은 없어졌습니다. 페이지를 새로 고치세요.",
 	"botProfile.error.failed": "저장하지 못했습니다. 봇의 로그를 확인하세요.",
 	"botProfile.error.not-an-image": "PNG, JPEG, GIF, WebP 사진을 고르세요.",

@@ -846,6 +846,7 @@ export const zhTw: Messages = {
 	"botProfile.error.bad-request": "這個內容不被接受。請檢查文字和連結。",
 	"botProfile.error.rate-limited": "Discord 表示變更太頻繁。請稍後再試。",
 	"botProfile.error.discord-refused": "Discord 拒絕了這項變更。",
+	"botProfile.error.maybe-applied": "Discord 回應太久。變更可能已經套用，請重新整理確認。",
 	"botProfile.error.not-found": "那個機器人已經不在了。請重新載入頁面。",
 	"botProfile.error.failed": "無法儲存。請查看機器人的日誌。",
 	"botProfile.error.not-an-image": "請選擇 PNG、JPEG、GIF 或 WebP 圖片。",
