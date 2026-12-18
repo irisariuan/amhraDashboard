@@ -54,7 +54,9 @@ function avatarLabel(t: T, name: string): string {
 
 function errorText(t: T, error: SaveError): string {
 	const base = t(`botProfile.error.${error.error}`)
-	const detail = error.message ? ` ${error.message}` : ""
+	// Discord's own words are English: shown only on an English page, logged otherwise
+	if (error.message && t.lang !== "en") console.warn("Discord:", error.message)
+	const detail = error.message && t.lang === "en" ? ` ${error.message}` : ""
 	const wait = error.retryAfter ? ` ${t.plural("botProfile.retryIn", Math.ceil(error.retryAfter / 60))}` : ""
 	return `${base}${detail}${wait}`
 }
