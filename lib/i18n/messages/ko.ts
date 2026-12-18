@@ -399,7 +399,7 @@ export const ko: Messages = {
 	"admins.loadFailed": "계정을 불러오지 못했습니다.",
 	"admins.changeFailed": "그 계정을 바꾸지 못했습니다",
 	"admins.title": "웹 관리자",
-	"admins.intro": "각 계정이 할 수 있는 일을 체크하세요. 모두 있으면 전체 관리자입니다. 자신의 행은 바꿀 수 없습니다.",
+	"admins.intro": "각 계정이 할 수 있는 일을 체크하세요. 모두 체크하면 전체 관리자입니다. 자신의 행은 바꿀 수 없습니다.",
 	"admins.accountN": "계정 {id}",
 	"admins.you": "나",
 	"admins.fullAdmin": "전체 관리자",
