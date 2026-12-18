@@ -44,8 +44,11 @@ const rubberBand = (offset: number) =>
 
 /** Bouncy, and picks up from wherever it is when interrupted */
 const SPRING = { type: "spring", stiffness: 520, damping: 30, mass: 0.9 } as const;
-/** The same spring with just enough damping not to overshoot */
-const DRAG_SPRING = {
+/**
+ * The same spring with just enough damping not to overshoot, for tab
+ * widths: an overshooting selected tab would push the row past the nav
+ */
+const WIDTH_SPRING = {
 	...SPRING,
 	damping: 2 * Math.sqrt(SPRING.stiffness * SPRING.mass),
 } as const;
@@ -101,6 +104,9 @@ export function PhoneTabBar<Id extends string>({
 	};
 	// The highlight stretches a little in the direction it is pulled
 	const stretch = useTransform(pull, (v) => 1 + Math.abs(v) / 120);
+	// The lean goes on the CSS translate property, which browsers apply after
+	// the layout animation's transform, so its scale doesn't magnify the lean
+	const leanCss = useTransform(pull, (v) => `${v}px 0px`);
 
 	const labelKey = tabs.map((t) => t.label).join("\u0000");
 
@@ -292,6 +298,11 @@ export function PhoneTabBar<Id extends string>({
 								aria-current={selected ? "page" : undefined}
 								onClick={() => onSelect(t.id)}
 								initial={false}
+								transition={
+									reduce
+										? { duration: 0 }
+										: { default: SPRING, flexBasis: WIDTH_SPRING }
+								}
 								animate={{
 									flexBasis: `${basis}px`,
 									flexGrow: grow,
@@ -313,15 +324,12 @@ export function PhoneTabBar<Id extends string>({
 									<motion.span
 										layoutId="tab-highlight"
 										aria-hidden
-										// Under the finger it glides from tab to tab without
-										// overshooting, so it never twitches backward mid-drag;
-										// letting go springs it home with the bounce
-										transition={hover && !reduce ? DRAG_SPRING : undefined}
+										style={{ translate: leanCss }}
 										className="absolute inset-0 -z-0 rounded-lg"
 									>
 										<motion.span
 											className="absolute inset-0 rounded-lg bg-white/10"
-											style={{ x: pull, scaleX: stretch }}
+											style={{ scaleX: stretch }}
 										/>
 									</motion.span>
 								)}
