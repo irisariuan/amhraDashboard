@@ -21,6 +21,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { PhoneTabBar } from "./phone-tab-bar";
 import { usePlayingGuilds } from "@/hooks/use-guilds";
 import { getManagedServers } from "@/lib/api/servers";
 import {
@@ -251,37 +252,20 @@ export function DashboardShell({
 						saveToAccount={!isVisitor}
 						className={cn(!(onPlayer && !fixedGuildId) && "ml-auto")}
 					/>
-					<nav
-						aria-label={t("nav.label")}
-						className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-1 sm:hidden"
-					>
-						{nav
+					<PhoneTabBar
+						label={t("nav.label")}
+						className="-mx-1 w-[calc(100%+0.5rem)] sm:hidden"
+						tabs={nav
 							.filter((n) => n.show)
-							.map((n) => (
-								<button
-									key={n.id}
-									type="button"
-									aria-label={n.label}
-									aria-current={
-										view === n.id ? "page" : undefined
-									}
-									onClick={() => setView(n.id)}
-									className={cn(
-										"flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-zinc-400 transition-colors hover:bg-white/5 hover:text-white active:bg-white/10 active:text-white",
-										view === n.id &&
-											"bg-white/10 text-white",
-									)}
-								>
-									{n.icon}
-									<span
-										aria-hidden
-										className="max-w-full truncate text-[11px] leading-none"
-									>
-										{n.short ?? n.label}
-									</span>
-								</button>
-							))}
-					</nav>
+							.map((n) => ({
+								id: n.id,
+								label: n.short ?? n.label,
+								ariaLabel: n.label,
+								icon: n.icon,
+							}))}
+						current={view}
+						onSelect={setView}
+					/>
 				</header>
 
 				{/* Main view */}
