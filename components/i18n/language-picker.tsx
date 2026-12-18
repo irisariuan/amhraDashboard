@@ -75,9 +75,12 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		if (!next) {
 			toast(t("settings.saveFailed"))
 			// Re-read the account and go back to the language saved there (or, when
-			// it has none, the last one known), unless they have picked another one since
+			// it has none, the last one known), unless they have picked another one since.
+			// A re-read that gives nothing (the bot is down) falls back to the account as
+			// it was before this pick.
 			const fresh = await mutate().catch(() => undefined)
-			if (langNow.current === value) setLang(chosenLanguage(fresh) ?? lastSaved.current)
+			if (langNow.current === value)
+				setLang((fresh ? chosenLanguage(fresh) : chosenLanguage(data)) ?? lastSaved.current)
 			return
 		}
 		lastSaved.current = value
