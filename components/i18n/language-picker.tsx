@@ -71,7 +71,8 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 			mutate()
 			return
 		}
-		mutate(next, { revalidate: false })
+		// "saved": it went through but could not be read back, so keep what is shown
+		if (next !== "saved") mutate(next, { revalidate: false })
 	}
 
 	return (

@@ -98,9 +98,11 @@ function SettingsForm({
 		const newLang = key === "language" && !unset ? (value as BotLanguage) : null
 		const previousLang = lang
 		if (newLang) setLang(newLang)
-		const next = await saveSettings(patch)
+		// A network error counts as a failed save: toast and go back
+		const next = await saveSettings(patch).catch(() => null)
 		if (next && next !== "unlinked") {
-			mutate(next, { revalidate: false })
+			// "saved": it went through but could not be read back, so keep what is shown
+			if (next !== "saved") mutate(next, { revalidate: false })
 			toast(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
 		} else {
 			toast(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
