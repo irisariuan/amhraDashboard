@@ -54,6 +54,8 @@ export interface BotStatus {
 			appliedAt: string | null
 			previous: string | null
 			nativeSha: string | null
+			/** Set when the source was pulled by hand past `sha`, whose built code still runs (newer bots only). */
+			handPulled?: HandPulled | null
 		}
 		runtime: string
 		platform: string
@@ -138,3 +140,6 @@ export async function cancelMaintenance(): Promise<boolean> {
 	const res = await apiFetch("/api/admin/maintenance", { method: "DELETE" })
 	return res.ok
 }
+
+/** The live checkout was pulled by hand past the build that runs. */
+export type HandPulled = { sha: string; builtFrom: string | null; note: string }

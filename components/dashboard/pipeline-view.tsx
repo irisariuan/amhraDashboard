@@ -175,7 +175,13 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 					{deploy.lastCheck ? (
 						<span title={deploy.lastCheck.error}>
 							{formatAgo(deploy.lastCheck.at, t)}
-							<span className="text-zinc-500"> · {checkText(t, deploy.lastCheck.outcome)}</span>
+							<span className="text-zinc-500">
+								{" "}
+								·{" "}
+								{deploy.lastCheck.outcome === "running" && deploy.running.handPulled
+									? t("pipeline.check.inSource")
+									: checkText(t, deploy.lastCheck.outcome)}
+							</span>
 						</span>
 					) : (
 						<span className="text-zinc-500">{deploy.supervised ? t("pipeline.notRecorded") : t("pipeline.noSupervisor")}</span>
@@ -192,6 +198,14 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 						{t("overview.buildFailed", { sha: short(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
+			)}
+			{deploy.running.handPulled && (
+				<p className="mt-3 text-xs text-amber-200">
+					{t("overview.handPulledNote", {
+						sha: short(deploy.running.handPulled.sha),
+						built: short(deploy.running.handPulled.builtFrom),
+					})}
+				</p>
 			)}
 			{deploy.checkRequested?.stuck && (
 				<p className="mt-3 text-xs text-amber-200">

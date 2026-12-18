@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useStatus } from "@/hooks/use-status"
+import { usePipeline } from "@/hooks/use-pipeline"
 import {
 	type BotStatus,
 	type HoldReason,
@@ -111,6 +112,13 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 	const t = useT()
 	const { upgrade, bot, activity } = status
 	const pending = upgrade.pending
+	// The status call knows only what the host staged; how far behind the
+	// newest build it runs comes from the CI/CD call, so both pages agree.
+	// An older bot without it (or GitHub unreachable) leaves this null.
+	const { data: pipeline } = usePipeline()
+	const behind = (pipeline?.deploy.running.sha === bot.version.sha && pipeline.deploy.behind) || 0
+	const latest = pipeline?.deploy.latest ?? null
+	const handPulled = bot.version.handPulled ?? null
 	const holds = (Object.entries(upgrade.holds) as [HoldReason, number][])
 		.filter(([, n]) => n > 0)
 		.map(([reason, n]) => t(HOLD_LABEL[reason], { servers: t.plural("common.servers", n) }))
@@ -120,6 +128,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 
 	let state: { tone: Tone; text: string }
 	if (upgrade.staging) state = { tone: "neutral", text: t("overview.stateBuilding") }
+	else if (!pending && behind > 0) state = { tone: "warning", text: t.plural("pipeline.behind", behind) }
 	else if (!pending) state = { tone: "good", text: t("overview.stateUpToDate") }
 	else if (pending.manualReason) state = { tone: "warning", text: t("overview.stateNeedsAdmin") }
 	else if (!upgrade.automatic) state = { tone: "warning", text: t("overview.stateWaitingYou") }
@@ -151,6 +160,12 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(bot.version.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
+				{!pending && behind > 0 && latest && (
+					<Row label={t("pipeline.newestBuild")}>
+						{latest.tag}
+						{latest.sha && <span className="text-zinc-500"> · <code>{short(latest.sha)}</code></span>}
+					</Row>
+				)}
 				{pending && (
 					<Row label={t("overview.staged")}>
 						<code>{short(pending.sha)}</code>
@@ -197,6 +212,14 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 					</span>
 				</p>
 			)}
+			{handPulled && (
+				<p className="mt-3 text-xs text-amber-200">
+					{t("overview.handPulledNote", { sha: short(handPulled.sha), built: short(handPulled.builtFrom) })}
+				</p>
+			)}
+			{!pending && !upgrade.staging && behind > 0 && !handPulled ? (
+				<p className="mt-3 text-xs text-zinc-500">{t("overview.behindNotStaged")}</p>
+			) : null}
 			{upgrade.failed && (
 				<div className="mt-3">
 					<Pill tone="critical">
