@@ -1,4 +1,5 @@
 "use client"
+import { useEffect, useRef } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -78,6 +79,11 @@ function SettingsForm({
 	mutate: (next?: AccountSettings, options?: { revalidate: boolean }) => unknown
 }) {
 	const { lang, t, setLang } = useI18n()
+	// The language now, for a save that finishes after another change
+	const langNow = useRef(lang)
+	useEffect(() => {
+		langNow.current = lang
+	}, [lang])
 	const linked = data.linked !== false
 	const isDefault = (key: PersonalKey) => !chosen.includes(key)
 	const defaults = data.defaults
@@ -106,8 +112,9 @@ function SettingsForm({
 			toast(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
 		} else {
 			toast(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
-			// Not saved, so the dashboard goes back to the language it had
-			if (newLang) setLang(previousLang)
+			// Not saved, so the dashboard goes back to the language it had,
+			// unless they have picked another one since
+			if (newLang && langNow.current === newLang) setLang(previousLang)
 			mutate()
 		}
 	}
