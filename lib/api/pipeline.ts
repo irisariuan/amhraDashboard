@@ -1,5 +1,5 @@
 import { apiFetch } from "./client"
-import type { PendingRelease } from "./status"
+import type { HandPulled, PendingRelease } from "./status"
 
 /**
  * The CI/CD page, as GET /api/admin/pipeline serves it (amhra lib/pipeline.ts):
@@ -85,6 +85,8 @@ export interface Pipeline {
 			appliedAt: string | null
 			previous: string | null
 			nativeSha: string | null
+			/** Set when the source was pulled by hand past `sha` (newer bots only). */
+			handPulled?: HandPulled | null
 		}
 		latest: Release | null
 		/** Builds newer than what runs; null when what runs is not among them. */
