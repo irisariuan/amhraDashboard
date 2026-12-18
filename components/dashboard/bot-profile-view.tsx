@@ -262,6 +262,8 @@ function ProfileEditor({
 		setBusy(false)
 		if (error) {
 			toast(errorText(t, error))
+			// It may have gone through: read the profile again
+			if (error.error === "maybe-applied") onSaved()
 			return
 		}
 		toast(t("botProfile.saved"), note ? { description: note } : undefined)
