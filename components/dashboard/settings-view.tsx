@@ -111,6 +111,8 @@ function SettingsForm({
 			// "saved": it went through but could not be read back, so keep what is shown
 			if (next !== "saved") mutate(next, { revalidate: false })
 			if (newLang) lastSaved.current = newLang
+			// Back to default keeps the language shown, so that is now the one to go back to
+			else if (key === "language" && unset) lastSaved.current = langNow.current
 			toast(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
 		} else {
 			toast(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
