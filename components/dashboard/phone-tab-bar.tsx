@@ -5,6 +5,7 @@ import {
 	motion,
 	MotionConfig,
 	useMotionValue,
+	useReducedMotion,
 	useTransform,
 } from "framer-motion";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -86,7 +87,15 @@ export function PhoneTabBar<Id extends string>({
 		startX: number;
 		moved: boolean;
 	} | null>(null);
+	// The tab the finger was last over, to tell when it crosses into another
+	const lastHit = useRef<Id | null>(null);
 	const pull = useMotionValue(0);
+	const reduce = useReducedMotion();
+	/** Springs the lean to a value, or jumps there when motion is reduced */
+	const pullTo = (v: number) => {
+		if (reduce) pull.set(v);
+		else animate(pull, v, SPRING);
+	};
 	// The highlight stretches a little in the direction it is pulled
 	const stretch = useTransform(pull, (v) => 1 + Math.abs(v) / 120);
 
@@ -99,8 +108,9 @@ export function PhoneTabBar<Id extends string>({
 		const measure = () => {
 			const widths = Array.from(box.children).map(
 				(el) =>
-					Math.ceil(Math.max(ICON, (el as HTMLElement).offsetWidth)) +
-					TAB_PAD,
+					Math.ceil(
+						Math.max(ICON, (el as HTMLElement).getBoundingClientRect().width),
+					) + TAB_PAD,
 			);
 			setNatural(widths);
 			setNavWidth(nav.clientWidth);
@@ -119,6 +129,25 @@ export function PhoneTabBar<Id extends string>({
 		natural.reduce((a, b) => a + b, 0) + gaps <= navWidth;
 	// Before measuring, fall back to equal widths with every label shown
 	const squish = natural !== null && navWidth > 0 && !fitsAll;
+	// Room left for the selected tab when every other tab is at its narrowest
+	const room = navWidth - gaps - (tabs.length - 1) * MIN_SQUISHED;
+	const currentIndex = tabs.findIndex((t) => t.id === current);
+	const selectedBasis =
+		natural?.[currentIndex] !== undefined
+			? Math.min(natural[currentIndex], Math.max(room, ICON + TAB_PAD))
+			: 0;
+	// On a very narrow row the other tabs give up some of their minimum too,
+	// so the row is never wider than the nav
+	const minSquished =
+		tabs.length > 1
+			? Math.min(
+					MIN_SQUISHED,
+					Math.max(
+						0,
+						Math.floor((navWidth - gaps - selectedBasis) / (tabs.length - 1)),
+					),
+				)
+			: MIN_SQUISHED;
 
 	/** The tab nearest to a point on screen, and how far off its middle */
 	const tabAt = (clientX: number) => {
@@ -144,6 +173,14 @@ export function PhoneTabBar<Id extends string>({
 	const onPointerMove = (e: React.PointerEvent) => {
 		const d = drag.current;
 		if (!d || d.pointerId !== e.pointerId) return;
+		// The button came up somewhere we never heard about
+		if (e.pointerType === "mouse" && e.buttons === 0) {
+			drag.current = null;
+			lastHit.current = null;
+			setHover(null);
+			pullTo(0);
+			return;
+		}
 		if (!d.moved) {
 			if (Math.abs(e.clientX - d.startX) < DRAG_START) return;
 			d.moved = true;
@@ -154,17 +191,23 @@ export function PhoneTabBar<Id extends string>({
 		setHover(hit.id);
 		// Lean toward the finger. Past the first or last tab this is what
 		// stretches the highlight out like Apple's rubber band.
-		pull.set(rubberBand(hit.offset));
+		const lean = rubberBand(hit.offset);
+		// Crossing into another tab springs over from the current lean
+		// instead of jumping from one side to the other
+		if (hit.id !== lastHit.current || pull.isAnimating()) pullTo(lean);
+		else pull.set(lean);
+		lastHit.current = hit.id;
 	};
 
 	const endDrag = (e: React.PointerEvent, commit: boolean) => {
 		const d = drag.current;
 		if (!d || d.pointerId !== e.pointerId) return;
 		drag.current = null;
+		lastHit.current = null;
 		if (!d.moved) return; // a plain tap; the button's click handles it
 		const hit = commit ? tabAt(e.clientX) : null;
 		setHover(null);
-		animate(pull, 0, SPRING);
+		pullTo(0);
 		if (hit) onSelect(hit.id);
 	};
 
@@ -172,7 +215,10 @@ export function PhoneTabBar<Id extends string>({
 	const lit = hover ?? current;
 
 	return (
-		<MotionConfig transition={SPRING} reducedMotion="user">
+		<MotionConfig
+			transition={reduce ? { duration: 0 } : SPRING}
+			reducedMotion="user"
+		>
 			<LayoutGroup id={groupId}>
 				<nav
 					ref={navRef}
@@ -181,6 +227,7 @@ export function PhoneTabBar<Id extends string>({
 					onPointerMove={onPointerMove}
 					onPointerUp={(e) => endDrag(e, true)}
 					onPointerCancel={(e) => endDrag(e, false)}
+					onLostPointerCapture={(e) => endDrag(e, false)}
 					// Leave vertical page scrolling to the browser
 					style={{ touchAction: "pan-y" }}
 					className={cn(
@@ -211,9 +258,11 @@ export function PhoneTabBar<Id extends string>({
 						let grow = 1;
 						if (w !== undefined && !squish) basis = w;
 						else if (w !== undefined && selected) {
-							basis = w;
+							basis = selectedBasis;
 							grow = 0;
 						}
+						// The selected label can't fit whole: end it with dots
+						const cramped = squish && selected && w !== undefined && w > room;
 						return (
 							<motion.button
 								key={t.id}
@@ -229,7 +278,7 @@ export function PhoneTabBar<Id extends string>({
 								animate={{ flexBasis: `${basis}px`, flexGrow: grow }}
 								style={{
 									flexShrink: selected && squish ? 0 : 1,
-									minWidth: squish && !selected ? MIN_SQUISHED : 0,
+									minWidth: squish && !selected ? minSquished : 0,
 								}}
 								className={cn(
 									"relative flex h-12 flex-col items-center justify-center rounded-lg px-1.5 text-zinc-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/40 active:text-white",
@@ -265,7 +314,7 @@ export function PhoneTabBar<Id extends string>({
 										className={cn(
 											"max-w-full whitespace-nowrap text-[11px] leading-none",
 											// Clip with dots only before the first measure
-											w === undefined && "truncate",
+											(w === undefined || cramped) && "truncate",
 										)}
 									>
 										{t.label}
