@@ -455,6 +455,7 @@ export const en = {
 	"overview.rollbackTo": "Rollback to",
 	"overview.handPulledNote": "The code on the host was pulled by hand to {sha}, but the bot still runs the build made from {built}. It catches up when the next new build comes out.",
 	"overview.behindNotStaged": "A newer build is out but not staged yet. The host checks for builds on its own; Check now on the CI/CD page asks it right away.",
+	"overview.unknownCommit": "an unknown commit",
 	"overview.autoUpdates": "Automatic updates",
 	"overview.offInSettings": "Off in settings",
 	"overview.offNoSupervisor": "Off (no supervisor)",

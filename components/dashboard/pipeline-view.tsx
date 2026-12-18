@@ -178,7 +178,7 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 							<span className="text-zinc-500">
 								{" "}
 								·{" "}
-								{deploy.lastCheck.outcome === "running" && deploy.running.handPulled
+								{deploy.lastCheck.outcome === "running" && deploy.running.handPulled && deploy.behind !== 0
 									? t("pipeline.check.inSource")
 									: checkText(t, deploy.lastCheck.outcome)}
 							</span>
@@ -203,7 +203,9 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 				<p className="mt-3 text-xs text-amber-200">
 					{t("overview.handPulledNote", {
 						sha: short(deploy.running.handPulled.sha),
-						built: short(deploy.running.handPulled.builtFrom),
+						built: deploy.running.handPulled.builtFrom
+							? short(deploy.running.handPulled.builtFrom)
+							: t("overview.unknownCommit"),
 					})}
 				</p>
 			)}

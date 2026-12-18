@@ -436,6 +436,7 @@ export const zhTw: Messages = {
 	"overview.rollbackTo": "回復到",
 	"overview.handPulledNote": "主機上的程式碼已手動 pull 到 {sha}，但機器人仍在執行從 {built} 建置的版本。下一個新版本推出時會自動跟上。",
 	"overview.behindNotStaged": "已有較新的版本，但尚未準備好。主機會自行檢查；在 CI/CD 頁面按「立即檢查」可馬上檢查。",
+	"overview.unknownCommit": "未知的提交",
 	"overview.autoUpdates": "自動更新",
 	"overview.offInSettings": "已在設定中關閉",
 	"overview.offNoSupervisor": "關閉（沒有監督程式）",

@@ -436,6 +436,7 @@ export const ko: Messages = {
 	"overview.rollbackTo": "되돌릴 버전",
 	"overview.handPulledNote": "호스트의 코드는 직접 {sha}까지 pull되었지만, 봇은 아직 {built}에서 만든 빌드로 실행 중입니다. 다음 새 빌드가 나오면 따라잡습니다.",
 	"overview.behindNotStaged": "새 빌드가 나왔지만 아직 준비되지 않았습니다. 호스트가 스스로 확인하며, CI/CD 페이지의 지금 확인으로 바로 확인할 수 있습니다.",
+	"overview.unknownCommit": "알 수 없는 커밋",
 	"overview.autoUpdates": "자동 업데이트",
 	"overview.offInSettings": "설정에서 꺼짐",
 	"overview.offNoSupervisor": "꺼짐(슈퍼바이저 없음)",

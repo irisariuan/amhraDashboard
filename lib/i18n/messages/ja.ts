@@ -436,6 +436,7 @@ export const ja: Messages = {
 	"overview.rollbackTo": "戻し先",
 	"overview.handPulledNote": "ホストのコードは手動で {sha} まで pull されていますが、ボットはまだ {built} からのビルドで動いています。次の新しいビルドが出たときに追いつきます。",
 	"overview.behindNotStaged": "新しいビルドがありますが、まだ準備されていません。ホストは自動で確認します。CI/CD ページの「今すぐ確認」ですぐに確認できます。",
+	"overview.unknownCommit": "不明なコミット",
 	"overview.autoUpdates": "自動更新",
 	"overview.offInSettings": "設定でオフ",
 	"overview.offNoSupervisor": "オフ（スーパーバイザーなし）",

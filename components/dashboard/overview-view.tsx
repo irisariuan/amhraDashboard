@@ -214,10 +214,13 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 			)}
 			{handPulled && (
 				<p className="mt-3 text-xs text-amber-200">
-					{t("overview.handPulledNote", { sha: short(handPulled.sha), built: short(handPulled.builtFrom) })}
+					{t("overview.handPulledNote", {
+						sha: short(handPulled.sha),
+						built: handPulled.builtFrom ? short(handPulled.builtFrom) : t("overview.unknownCommit"),
+					})}
 				</p>
 			)}
-			{!pending && !upgrade.staging && behind > 0 && !handPulled ? (
+			{!pending && !upgrade.staging && behind > 0 && !handPulled && bot.supervised && upgrade.failed?.sha !== latest?.sha ? (
 				<p className="mt-3 text-xs text-zinc-500">{t("overview.behindNotStaged")}</p>
 			) : null}
 			{upgrade.failed && (
