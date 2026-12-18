@@ -30,7 +30,7 @@ import {
 } from "@/lib/api/botProfile"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
-import type { T } from "@/lib/i18n/translate"
+import { hasMessage, type T } from "@/lib/i18n/translate"
 import { Card } from "./overview-parts"
 
 /**
@@ -44,6 +44,12 @@ const STATUS_DOT: Record<PresenceStatus, string> = {
 	idle: "bg-amber-400",
 	dnd: "bg-red-500",
 	invisible: "bg-zinc-500",
+}
+
+/** A ready-made avatar's colour name in the page's language; the file name if there is none. */
+function avatarLabel(t: T, name: string): string {
+	const key = `botProfile.avatar.${name.replace(/^\d+-/, "")}`
+	return hasMessage(key) ? t(key) : name
 }
 
 function errorText(t: T, error: SaveError): string {
@@ -335,8 +341,8 @@ function ProfileEditor({
 							key={avatar.name}
 							type="button"
 							disabled={busy}
-							title={avatar.name}
-							aria-label={avatar.name}
+							title={avatarLabel(t, avatar.name)}
+							aria-label={avatarLabel(t, avatar.name)}
 							onClick={() => preset(avatar.src)}
 							className="h-10 w-10 overflow-hidden rounded-full ring-white/40 transition hover:ring-2 focus-visible:ring-2 disabled:opacity-50"
 						>
