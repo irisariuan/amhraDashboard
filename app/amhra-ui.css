@@ -30,12 +30,12 @@
 @property --m1x {
   syntax: "<percentage>";
   inherits: false;
-  initial-value: 20%;
+  initial-value: 15%;
 }
 @property --m1y {
   syntax: "<percentage>";
   inherits: false;
-  initial-value: -30%;
+  initial-value: 20%;
 }
 @property --m2x {
   syntax: "<percentage>";
@@ -47,6 +47,16 @@
   inherits: false;
   initial-value: 15%;
 }
+@property --m3x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 30%;
+}
+@property --m3y {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 85%;
+}
 @property --m4x {
   syntax: "<percentage>";
   inherits: false;
@@ -57,34 +67,32 @@
   inherits: false;
   initial-value: 75%;
 }
-
-@property --mesh-turn {
-  syntax: "<angle>";
+@property --m5x {
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 0deg;
+  initial-value: 55%;
+}
+@property --m5y {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 45%;
 }
 
-/*
-  Three loops of different lengths, so the picture rarely repeats:
-  a: the colour wheel's centre drifts along outside the box (above it), so
-     the box shows a smooth arc of neighbouring colours, never the point
-     where they all meet
-  b: a soft light and a soft shade wander over it, for depth
-  c: the wheel turns, sweeping the colours across
-*/
+/* Three overlapping loops of different lengths, so the pattern rarely repeats */
 @keyframes amhra-mesh-a {
-  0% { --m1x: -20%; --m1y: -35%; }
-  50% { --m1x: 50%; --m1y: -18%; }
-  100% { --m1x: 120%; --m1y: -40%; }
+  0% { --m1x: 15%; --m1y: 20%; --m4x: 85%; --m4y: 75%; }
+  50% { --m1x: 60%; --m1y: 70%; --m4x: 25%; --m4y: 30%; }
+  100% { --m1x: 85%; --m1y: 15%; --m4x: 40%; --m4y: 90%; }
 }
 @keyframes amhra-mesh-b {
-  0% { --m2x: 15%; --m2y: 25%; --m4x: 85%; --m4y: 80%; }
-  50% { --m2x: 70%; --m2y: 65%; --m4x: 30%; --m4y: 35%; }
-  100% { --m2x: 40%; --m2y: 15%; --m4x: 75%; --m4y: 20%; }
+  0% { --m2x: 80%; --m2y: 15%; --m5x: 55%; --m5y: 45%; }
+  50% { --m2x: 20%; --m2y: 60%; --m5x: 85%; --m5y: 20%; }
+  100% { --m2x: 50%; --m2y: 90%; --m5x: 15%; --m5y: 70%; }
 }
 @keyframes amhra-mesh-c {
-  from { --mesh-turn: -40deg; }
-  to { --mesh-turn: 200deg; }
+  0% { --m3x: 30%; --m3y: 85%; }
+  50% { --m3x: 75%; --m3y: 40%; }
+  100% { --m3x: 10%; --m3y: 30%; }
 }
 
 @layer components {
@@ -189,33 +197,22 @@
   paths, blending into each other. Each blob's position is a registered
   custom property, so the browser can animate it smoothly.
 */
-.amhra-mesh,
-.amhra-mesh-soft::before {
-  /*
-    The icon's colours in wheel order and back again (yellow, orange, pink,
-    purple, blue, cyan, then back), blended in OKLCH so each meets only its
-    neighbours: no muddy mix of opposites, and no corner left uncoloured.
-  */
+.amhra-mesh {
+  filter: saturate(1.35);
   background-image:
-    radial-gradient(55% 70% at var(--m2x) var(--m2y), rgb(255 255 255 / 0.28), transparent 70%),
-    radial-gradient(60% 75% at var(--m4x) var(--m4y), rgb(18 10 48 / 0.3), transparent 70%),
-    conic-gradient(
-      from var(--mesh-turn) at var(--m1x) var(--m1y),
-      #ffe66d, #ff9f43, #ff6a3d, #ff4d8d, #a35cff, #3b6cff, #5ce1ff, #3b6cff, #a35cff, #ff4d8d, #ff6a3d, #ff9f43, #ffe66d
-    );
-  background-image:
-    radial-gradient(55% 70% at var(--m2x) var(--m2y), rgb(255 255 255 / 0.28), transparent 70%),
-    radial-gradient(60% 75% at var(--m4x) var(--m4y), rgb(18 10 48 / 0.3), transparent 70%),
-    conic-gradient(
-      from var(--mesh-turn) at var(--m1x) var(--m1y) in oklch,
-      #ffe66d, #ff9f43, #ff6a3d, #ff4d8d, #a35cff, #3b6cff, #5ce1ff, #3b6cff, #a35cff, #ff4d8d, #ff6a3d, #ff9f43, #ffe66d
-    );
-  /* Each element gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
-     so no two show the same picture at the same time */
+    radial-gradient(60% 80% at var(--m1x) var(--m1y), rgb(255 214 0), rgb(255 214 0 / 0) 70%),
+    radial-gradient(60% 80% at var(--m2x) var(--m2y), rgb(0 220 255), rgb(0 220 255 / 0) 70%),
+    radial-gradient(65% 85% at var(--m3x) var(--m3y), rgb(30 80 255), rgb(30 80 255 / 0) 70%),
+    radial-gradient(60% 80% at var(--m4x) var(--m4y), rgb(255 70 30), rgb(255 70 30 / 0) 70%),
+    radial-gradient(65% 85% at var(--m5x) var(--m5y), rgb(160 50 255), rgb(160 50 255 / 0) 70%),
+    /* The full rainbow underneath, so no corner is ever left uncoloured */
+    var(--amhra-rainbow);
+  /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
+     so no two boxes show the same picture at the same time */
   animation:
-    amhra-mesh-a calc(14s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-a, 0s) infinite alternate,
-    amhra-mesh-b calc(11s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-b, 0s) infinite alternate,
-    amhra-mesh-c calc(19s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-c, 0s) infinite alternate;
+    amhra-mesh-a calc(11s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-a, 0s) infinite alternate,
+    amhra-mesh-b calc(13s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-b, 0s) infinite alternate,
+    amhra-mesh-c calc(17s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-c, 0s) infinite alternate;
 }
 /* Quieter, for big loading boxes behind content */
 .amhra-mesh-soft {
@@ -228,7 +225,22 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  opacity: 0.55;
+  opacity: 0.6;
+  filter: saturate(1.35);
+  background-image:
+    radial-gradient(60% 80% at var(--m1x) var(--m1y), rgb(255 214 0), rgb(255 214 0 / 0) 70%),
+    radial-gradient(60% 80% at var(--m2x) var(--m2y), rgb(0 220 255), rgb(0 220 255 / 0) 70%),
+    radial-gradient(65% 85% at var(--m3x) var(--m3y), rgb(30 80 255), rgb(30 80 255 / 0) 70%),
+    radial-gradient(60% 80% at var(--m4x) var(--m4y), rgb(255 70 30), rgb(255 70 30 / 0) 70%),
+    radial-gradient(65% 85% at var(--m5x) var(--m5y), rgb(160 50 255), rgb(160 50 255 / 0) 70%),
+    /* The full rainbow underneath, so no corner is ever left uncoloured */
+    var(--amhra-rainbow);
+  /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
+     so no two boxes show the same picture at the same time */
+  animation:
+    amhra-mesh-a calc(11s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-a, 0s) infinite alternate,
+    amhra-mesh-b calc(13s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-b, 0s) infinite alternate,
+    amhra-mesh-c calc(17s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-c, 0s) infinite alternate;
 }
 
 /* A row that just arrived glows in the rainbow, then settles */
