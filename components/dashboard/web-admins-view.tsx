@@ -22,6 +22,7 @@ const FLAGS: Record<AdminFlag, { label: MessageKey; description: MessageKey }> =
 	manageAdmins: { label: "admins.flag.manageAdmins", description: "admins.flagDesc.manageAdmins" },
 	botProfile: { label: "admins.flag.botProfile", description: "admins.flagDesc.botProfile" },
 	aiReview: { label: "admins.flag.aiReview", description: "admins.flagDesc.aiReview" },
+	tickets: { label: "admins.flag.tickets", description: "admins.flagDesc.tickets" },
 }
 
 export function WebAdminsView() {

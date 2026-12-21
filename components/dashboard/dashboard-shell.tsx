@@ -10,6 +10,7 @@ import {
 	ListBulletIcon,
 	MixIcon,
 	PersonIcon,
+	QuestionMarkCircledIcon,
 	RocketIcon,
 } from "@radix-ui/react-icons";
 import { useEffect, useState } from "react";
@@ -37,6 +38,7 @@ import { LogView } from "./log-tab";
 import { OverviewView } from "./overview-view";
 import { PipelineView } from "./pipeline-view";
 import { PrivacyView } from "./privacy-view";
+import { HelpView } from "./help-view";
 import { ServerSettingsView } from "./server-settings-view";
 import { SettingsView } from "./settings-view";
 import { WebAdminsView } from "./web-admins-view";
@@ -55,6 +57,7 @@ type View =
 	| "settings"
 	| "servers"
 	| "privacy"
+	| "help"
 	| "account"
 	| "logs"
 	| "profile"
@@ -68,10 +71,13 @@ type View =
 export function DashboardShell({
 	account,
 	fixedGuildId,
+	initialView,
 }: {
 	account: Account;
 	/** For visitor sessions, the single guild they may control. */
 	fixedGuildId?: string;
+	/** The view to open on, such as "help" for the /help page */
+	initialView?: "help";
 }) {
 	const t = useT();
 	const { data: guilds } = usePlayingGuilds();
@@ -79,7 +85,7 @@ export function DashboardShell({
 	// Web admin comes in pieces; a full admin holds them all
 	const anyAdmin = holdsAnyAdminFlag(account);
 	const can = (flag: string) => holdsAdminFlag(account, flag);
-	const [view, setView] = useState<View>(anyAdmin ? "overview" : "player");
+	const [view, setView] = useState<View>(initialView ?? (anyAdmin ? "overview" : "player"));
 
 	// Until one is picked, default to the first available guild
 	const guildId = fixedGuildId ?? chosenGuildId ?? guilds[0]?.id ?? null;
@@ -157,6 +163,12 @@ export function DashboardShell({
 			short: t("nav.administrationShort"),
 			icon: <LockClosedIcon />,
 			show: onAdministration,
+		},
+		{
+			id: "help",
+			label: t("nav.help"),
+			icon: <QuestionMarkCircledIcon />,
+			show: !isVisitor,
 		},
 		{
 			id: "account",
@@ -294,6 +306,7 @@ export function DashboardShell({
 					{view === "servers" && managesServers && <ServerSettingsView />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "privacy" && !isVisitor && <PrivacyView />}
+					{view === "help" && !isVisitor && <HelpView accountId={account.id} />}
 					{view === "account" && !isVisitor && (
 						<AccountView account={account} />
 					)}
