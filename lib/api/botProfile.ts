@@ -90,7 +90,6 @@ export async function savePresence(target: PresenceTarget, presence: Presence | 
 
 export interface ProfileChange {
 	username?: string
-	/** A data URL, or null to go back to Discord's default */
 	/** A data URL, null for Discord's default, or "main" to copy the main bot's (helpers only) */
 	avatar?: string | null
 	banner?: string | null
