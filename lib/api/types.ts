@@ -331,6 +331,32 @@ export function isYoutubePlaylistUrl(text: string): boolean {
 	return url?.pathname === "/playlist" && !!list && !/^(RD|UL|LL|WL)/.test(list)
 }
 
+/**
+ * A Spotify or Apple Music link to a song, album or playlist. The bot finds
+ * each song on YouTube, so it is queued like a playlist. Mirrors
+ * lib/musicLinkPlan.ts in the bot.
+ */
+export function isMusicLinkUrl(text: string): boolean {
+	const value = text.trim()
+	if (/^spotify:(track|album|playlist):[A-Za-z0-9]{22}$/.test(value)) return true
+	let url: URL
+	try {
+		url = new URL(value)
+	} catch {
+		return false
+	}
+	if (url.hostname === "spotify.link" || url.hostname === "spotify.app.link") {
+		return url.pathname.length > 1
+	}
+	if (url.hostname === "open.spotify.com" || url.hostname === "play.spotify.com") {
+		return /^\/(?:(?:intl-[\w-]+|embed)\/)*(?:user\/[^/]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}\b/.test(url.pathname)
+	}
+	if (["music.apple.com", "geo.music.apple.com", "itunes.apple.com", "embed.music.apple.com"].includes(url.hostname)) {
+		return /^\/(?:[a-z]{2}\/)?(album|song|playlist)\/.+/i.test(url.pathname)
+	}
+	return false
+}
+
 /** Synced lyric line; `time` is milliseconds from the start of the track */
 export interface LyricLine {
 	time: number
