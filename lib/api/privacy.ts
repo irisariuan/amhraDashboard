@@ -2,6 +2,7 @@ import { apiFetch } from "./client"
 
 /** What the bot may keep about the signed-in person's linked Discord user. */
 export type PrivacyOption =
+	| "voiceCommands"
 	| "listenHistory"
 	| "usageHistory"
 	| "wakeClips"

@@ -18,6 +18,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
 const OPTIONS: PrivacyOption[] = [
+	"voiceCommands",
 	"listenHistory",
 	"usageHistory",
 	"wakeClips",
@@ -127,7 +128,8 @@ export function PrivacyView() {
 				{t("privacy.intro")}
 			</p>
 			<div className="flex flex-col divide-y divide-white/5">
-				{OPTIONS.map(id => {
+				{/* A bot from before a choice existed does not report it */}
+				{OPTIONS.filter(id => id in report.choices).map(id => {
 					const label = t(`privacy.option.${id}` as MessageKey)
 					const description = t(`privacy.desc.${id}` as MessageKey)
 					const stored = storedText(t, id, report)
