@@ -5,6 +5,7 @@ import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { Moving } from "@/components/shared/motion-blur"
+import { SCREEN_GAP } from "@/hooks/use-on-screen"
 import { cn } from "@/lib/utils"
 import { SPRING } from "@/components/shared/slide-highlight"
 
@@ -39,7 +40,7 @@ const HoverCardTrigger = HoverCardPrimitive.Trigger
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>
->(({ className, align = "center", sideOffset = 6, children, ...props }, ref) => {
+>(({ className, align = "center", sideOffset = 6, collisionPadding = SCREEN_GAP, children, ...props }, ref) => {
   const open = React.useContext(OpenContext)
   const reduce = useReducedMotion()
   return (
@@ -50,13 +51,14 @@ const HoverCardContent = React.forwardRef<
             ref={ref}
             align={align}
             sideOffset={sideOffset}
+            collisionPadding={collisionPadding}
             forceMount
             asChild
             {...props}
           >
             <Moving
               className={cn(
-                "z-50 w-64 origin-(--radix-hover-card-content-transform-origin) rounded-xl amhra-ring bg-zinc-950/95 p-4 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(163,92,255,0.45)] backdrop-blur-md outline-hidden [--amhra-ring-opacity:0.5]",
+                "z-50 flex max-h-(--radix-hover-card-content-available-height) w-64 max-w-(--radix-hover-card-content-available-width) flex-col origin-(--radix-hover-card-content-transform-origin) rounded-xl amhra-ring bg-zinc-950/95 p-4 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(163,92,255,0.45)] backdrop-blur-md outline-hidden [--amhra-ring-opacity:0.5]",
                 className
               )}
               initial={{ opacity: 0, scale: 0.95 }}
@@ -64,7 +66,8 @@ const HoverCardContent = React.forwardRef<
               exit={{ opacity: 0, scale: 0.97 }}
               transition={reduce ? { duration: 0 } : { default: SPRING, opacity: { duration: 0.12 } }}
             >
-              {children}
+              {/* Scrolls inside, so the edge around the card stays put */}
+              <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
             </Moving>
           </HoverCardPrimitive.Content>
         </HoverCardPrimitive.Portal>

@@ -10,6 +10,7 @@ import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-h
 import { Button } from "@/components/ui/button"
 import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
 import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/time-wheel"
+import { useOnScreen } from "@/hooks/use-on-screen"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
@@ -174,10 +175,10 @@ function Picker({
   const [move, setMove] = React.useState({ way: 1, zoom: 0 })
   // Where the wheels stand before a time is picked
   const [suggested, setSuggested] = React.useState<[number, number]>([0, 0])
-  const [above, setAbove] = React.useState(false)
 
   const rootRef = React.useRef<HTMLDivElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
+  const panelRef = React.useRef<HTMLDivElement>(null)
   const gridRef = React.useRef<HTMLDivElement>(null)
   const calendarRef = React.useRef<HTMLDivElement>(null)
   const hourRef = React.useRef<TimeWheelHandle>(null)
@@ -298,9 +299,6 @@ function Picker({
     const start = dates[which] ?? from ?? clamp(now)
     setView(monthStart(start))
     setFocusDay(startOfDay(start))
-    // Opens upwards when there's no room below
-    const r = triggerRef.current?.getBoundingClientRect()
-    if (r) setAbove(window.innerHeight - r.bottom < (range ? 580 : 520) && r.top > window.innerHeight - r.bottom)
     setMode("days")
     wantFocus.current = true
     setOpen(true)
@@ -312,7 +310,7 @@ function Picker({
   }, [])
 
   const pageKey = mode === "days" ? monthKey(view) : mode === "months" ? `m${view.getFullYear()}` : `y${firstYear}`
-  const { pull, pulling, level, translate } = usePullToPage({
+  const { pull, pulling, blocked, level, translate } = usePullToPage({
     scroller: calendarRef,
     ready: open,
     canGo: canFlip,
@@ -327,6 +325,8 @@ function Picker({
       ?.querySelector<HTMLButtonElement>(`[data-page="${pageKey}"] [tabindex="0"]`)
       ?.focus()
   })
+
+  useOnScreen({ open, anchor: triggerRef, popup: panelRef })
 
   // Clicks outside close it, leaving focus where the click put it
   React.useEffect(() => {
@@ -629,19 +629,17 @@ function Picker({
       <AnimatePresence>
         {open && (
           <Moving
+            ref={panelRef}
             id={panelId}
+            popover="manual"
             role="dialog"
             aria-label={ariaLabel ?? t(range ? "dateTime.rangeDialog" : "dateTime.dialog")}
             onKeyDown={onPanelKey}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: above ? 6 : -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: above ? 6 : -6, scale: 0.97 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-            style={{ transformOrigin: above ? "bottom left" : "top left" }}
-            className={cn(
-              "absolute left-0 z-50 w-[19rem] max-w-[calc(100vw-2rem)] rounded-xl border border-white/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.8),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md",
-              above ? "bottom-full mb-2" : "top-full mt-2",
-            )}
+            className="fixed inset-auto z-50 m-0 w-[19rem] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.8),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md"
           >
             {/* Which end is being picked */}
             {range && (
@@ -750,8 +748,8 @@ function Picker({
               <div className="relative overflow-hidden">
               {pulling && (
                 <>
-                  <PullEdge pull={pull} level={level} way={1} />
-                  <PullEdge pull={pull} level={level} way={-1} />
+                  <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
+                  <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
                 </>
               )}
               {/* Months and years need no weekdays, and take over their room */}

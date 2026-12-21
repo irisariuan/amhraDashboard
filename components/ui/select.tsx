@@ -1,163 +1,347 @@
 "use client"
 
 import * as React from "react"
-import * as SelectPrimitive from "@radix-ui/react-select"
-import { Check, ChevronDown, ChevronUp } from "lucide-react"
+import { createPortal } from "react-dom"
+import { Check, ChevronDown } from "lucide-react"
 
-import { cn } from "@/lib/utils"
 import { SlideHighlight } from "@/components/shared/slide-highlight"
+import { useOnScreen } from "@/hooks/use-on-screen"
+import { cn } from "@/lib/utils"
 
-const Select = SelectPrimitive.Root
+/*
+  Amhra's drop-down menu. The page behind it keeps scrolling and working while
+  it is open, and the menu follows its button. Its parts are named and nested
+  like Radix's Select, which locks the page and so is not used here.
 
-const SelectGroup = SelectPrimitive.Group
+  The focus stays on the button; the option the keys are on is told to screen
+  readers with aria-activedescendant.
+*/
 
-const SelectValue = SelectPrimitive.Value
+// Letters typed within this long (ms) of each other make one word
+const TYPING = 700
 
-const SelectTrigger = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "amhra-edge-focus flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] hover:border-white/20 data-[placeholder]:text-zinc-400 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&[data-state=open]>svg]:rotate-180",
-      className
-    )}
-    {...props}
-  >
-    {children}
-    <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 shrink-0 opacity-60 transition-transform duration-200 motion-reduce:transition-none" />
-    </SelectPrimitive.Icon>
-  </SelectPrimitive.Trigger>
-))
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
+interface Menu {
+  id: string
+  value: string
+  disabled?: boolean
+  open: boolean
+  /** The option under the pointer or the keys */
+  active: string | null
+  /** Where the button shows the chosen option */
+  slot: HTMLElement | null
+  setSlot: (el: HTMLElement | null) => void
+  trigger: React.RefObject<HTMLButtonElement | null>
+  list: React.RefObject<HTMLDivElement | null>
+  /** The mouse button went down on the menu's button and is still held */
+  pressedRef: React.RefObject<boolean>
+  setActive: (value: string | null) => void
+  show: () => void
+  hide: () => void
+  pick: (value: string) => void
+}
+const MenuContext = React.createContext<Menu | null>(null)
 
-const SelectScrollUpButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollUpButton
-    ref={ref}
-    className={cn(
-      "flex cursor-default items-center justify-center py-1",
-      className
-    )}
-    {...props}
-  >
-    <ChevronUp className="h-4 w-4" />
-  </SelectPrimitive.ScrollUpButton>
-))
-SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName
+function useMenu() {
+  const menu = React.useContext(MenuContext)
+  if (!menu) throw new Error("Select parts must sit inside <Select>")
+  return menu
+}
 
-const SelectScrollDownButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollDownButton
-    ref={ref}
-    className={cn(
-      "flex cursor-default items-center justify-center py-1",
-      className
-    )}
-    {...props}
-  >
-    <ChevronDown className="h-4 w-4" />
-  </SelectPrimitive.ScrollDownButton>
-))
-SelectScrollDownButton.displayName =
-  SelectPrimitive.ScrollDownButton.displayName
+const optionId = (menu: string, value: string) => `${menu}-${encodeURIComponent(value)}`
 
-const SelectContent = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
+function Select({
+  value: valueProp,
+  defaultValue = "",
+  onValueChange,
+  disabled,
+  children,
+}: {
+  value?: string
+  defaultValue?: string
+  onValueChange?: (value: string) => void
+  disabled?: boolean
+  children: React.ReactNode
+}) {
+  const id = React.useId()
+  const [inner, setInner] = React.useState(defaultValue)
+  const value = valueProp ?? inner
+  const [open, setOpen] = React.useState(false)
+  const [active, setActive] = React.useState<string | null>(null)
+  const [slot, setSlot] = React.useState<HTMLElement | null>(null)
+  const trigger = React.useRef<HTMLButtonElement>(null)
+  const list = React.useRef<HTMLDivElement>(null)
+  const pressedRef = React.useRef(false)
+
+  const menu: Menu = {
+    id,
+    value,
+    disabled,
+    open: open && !disabled,
+    active,
+    slot,
+    setSlot,
+    trigger,
+    list,
+    pressedRef,
+    setActive,
+    show: () => {
+      if (disabled) return
+      setActive(value || null)
+      setOpen(true)
+    },
+    hide: () => setOpen(false),
+    pick: (next) => {
+      setOpen(false)
+      if (next === value) return
+      if (valueProp === undefined) setInner(next)
+      onValueChange?.(next)
+    },
+  }
+  return <MenuContext.Provider value={menu}>{children}</MenuContext.Provider>
+}
+
+function SelectTrigger({ className, children, ...props }: React.ComponentProps<"button">) {
+  const menu = useMenu()
+  const { id, value, open, active, disabled, trigger, list, pressedRef, setActive, show, hide, pick } = menu
+  const typed = React.useRef({ word: "", at: 0 })
+
+  // The menu goes away when its button scrolls out of view
+  const away = React.useEffectEvent(hide)
+  React.useEffect(() => {
+    const el = trigger.current
+    if (!open || !el) return
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) away()
+    })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [open, trigger])
+
+  const options = () =>
+    Array.from(list.current?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') ?? [])
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const now = performance.now()
+    const typing = now - typed.current.at < TYPING && typed.current.word !== ""
+    // A letter jumps to the option that starts with it; in a word, so does a space
+    if (event.key.length === 1 && (event.key !== " " || typing)) {
+      event.preventDefault()
+      const word = (typing ? typed.current.word : "") + event.key.toLowerCase()
+      typed.current = { word, at: now }
+      const all = options()
+      const from = all.findIndex((el) => el.dataset.value === (open ? active : value))
+      // The same letter again goes on to the next option with it
+      const same = Array.from(word).every((letter) => letter === word[0])
+      const start = same ? from + 1 : Math.max(from, 0)
+      const match = [...all.slice(start), ...all.slice(0, start)].find((el) =>
+        el.textContent?.trim().toLowerCase().startsWith(same ? word[0] : word),
+      )
+      if (!match) return
+      if (open) setActive(match.dataset.value!)
+      else pick(match.dataset.value!)
+      return
+    }
+    typed.current.word = ""
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+        event.preventDefault()
+        show()
+      }
+      return
+    }
+    if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
+      hide()
+      return
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      if (active === null) hide()
+      else pick(active)
+      return
+    }
+    const all = options()
+    const at = all.findIndex((el) => el.dataset.value === active)
+    const to = {
+      ArrowDown: at + 1,
+      ArrowUp: at < 0 ? all.length - 1 : at - 1,
+      PageDown: at + 8,
+      PageUp: at - 8,
+      Home: 0,
+      End: all.length - 1,
+    }[event.key]
+    if (to === undefined || all.length === 0) return
+    event.preventDefault()
+    setActive(all[Math.min(Math.max(to, 0), all.length - 1)].dataset.value!)
+  }
+
+  return (
+    <button
+      type="button"
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-expanded={open}
+      aria-controls={`${id}-list`}
+      aria-activedescendant={open && active !== null ? optionId(id, active) : undefined}
+      data-state={open ? "open" : "closed"}
+      data-placeholder={value === "" ? "" : undefined}
       className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5] origin-(--radix-select-content-transform-origin) transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.2)] starting:scale-95 starting:opacity-0 motion-reduce:transition-none",
-        position === "popper" &&
-          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+        "amhra-edge-focus flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] hover:border-white/20 data-[placeholder]:text-zinc-400 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&[data-state=open]>svg:last-child]:rotate-180",
         className
       )}
-      position={position}
       {...props}
+      ref={trigger}
+      disabled={disabled || props.disabled}
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        // A mouse opens it on press, so press, drag and let go picks in one go
+        if (event.pointerType !== "mouse" || event.button !== 0) return
+        pressedRef.current = true
+        window.addEventListener("pointerup", () => setTimeout(() => (pressedRef.current = false)), { once: true })
+        if (open) hide()
+        else show()
+      }}
+      onClick={(event) => {
+        // A finger opens it on the tap, so the page can be scrolled from here.
+        // Screen readers click without any press
+        const { pointerType } = event.nativeEvent as PointerEvent
+        event.currentTarget.focus()
+        if (pointerType === "mouse") return
+        if (open) hide()
+        else show()
+      }}
+      onBlur={hide}
     >
-      <SelectScrollUpButton />
-      <SelectPrimitive.Viewport
-        className={cn(
-          "relative p-1",
-          position === "popper" &&
-            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
-        )}
-      >
-        {/* The lighter background glides to the option under the pointer or keys */}
-        <SlideHighlight selector="[data-highlighted]" />
-        {children}
-      </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
-))
-SelectContent.displayName = SelectPrimitive.Content.displayName
-
-const SelectLabel = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label
-    ref={ref}
-    className={cn("py-1.5 pl-8 pr-2 text-xs font-semibold uppercase tracking-wide text-zinc-400", className)}
-    {...props}
-  />
-))
-SelectLabel.displayName = SelectPrimitive.Label.displayName
-
-const SelectItem = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative z-10 flex w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-sm text-zinc-300 outline-hidden transition-colors focus:text-white data-[state=checked]:text-white data-disabled:pointer-events-none data-disabled:opacity-50",
-      className
-    )}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4 text-sky-300" />
-      </SelectPrimitive.ItemIndicator>
-    </span>
-
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-  </SelectPrimitive.Item>
-))
-SelectItem.displayName = SelectPrimitive.Item.displayName
-
-const SelectSeparator = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator
-    ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-white/10", className)}
-    {...props}
-  />
-))
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName
-
-export {
-  Select,
-  SelectGroup,
-  SelectValue,
-  SelectTrigger,
-  SelectContent,
-  SelectLabel,
-  SelectItem,
-  SelectSeparator,
-  SelectScrollUpButton,
-  SelectScrollDownButton,
+      {children}
+      <ChevronDown
+        aria-hidden
+        className="h-4 w-4 shrink-0 opacity-60 transition-transform duration-200 motion-reduce:transition-none"
+      />
+    </button>
+  )
 }
+
+/** The chosen option, or `children` in its place */
+function SelectValue({ placeholder, children }: { placeholder?: React.ReactNode; children?: React.ReactNode }) {
+  const { value, setSlot } = useMenu()
+  if (value === "") return <span>{placeholder}</span>
+  if (children !== undefined) return <span>{children}</span>
+  // Filled by the option itself
+  return <span ref={setSlot} />
+}
+
+function SelectContent({
+  className,
+  children,
+  align = "start",
+}: {
+  className?: string
+  children: React.ReactNode
+  align?: "start" | "end"
+}) {
+  const { id, open, active, trigger, list, setActive, hide } = useMenu()
+  const scroller = React.useRef<HTMLDivElement>(null)
+  useOnScreen({ open, anchor: trigger, popup: list, clear: true, wide: "least", end: align === "end", tallest: 384 })
+
+  React.useLayoutEffect(() => {
+    const el = list.current
+    if (!open && el?.matches(":popover-open")) el.hidePopover()
+  }, [open, list])
+
+  // Keeps the option the keys are on in view, without moving the page
+  React.useLayoutEffect(() => {
+    const box = scroller.current
+    if (!open || active === null || !box) return
+    const option = box.querySelector<HTMLElement>(`[id="${CSS.escape(optionId(id, active))}"]`)
+    if (!option) return
+    const top = option.offsetTop - 4
+    const bottom = option.offsetTop + option.offsetHeight + 4
+    if (top < box.scrollTop) box.scrollTop = top
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight
+  }, [open, active, id])
+
+  // A press anywhere else closes it, and still does what it does there
+  const close = React.useEffectEvent(hide)
+  React.useEffect(() => {
+    if (!open) return
+    const press = (event: PointerEvent) => {
+      const on = event.target as Node
+      if (!list.current?.contains(on) && !trigger.current?.contains(on)) close()
+    }
+    document.addEventListener("pointerdown", press, true)
+    return () => document.removeEventListener("pointerdown", press, true)
+  }, [open, list, trigger])
+
+  return (
+    <div
+      ref={list}
+      id={`${id}-list`}
+      role="listbox"
+      popover="manual"
+      // Keeps the focus on the button
+      onPointerDown={(event) => event.pointerType === "mouse" && event.preventDefault()}
+      onMouseDown={(event) => event.preventDefault()}
+      onPointerLeave={() => setActive(null)}
+      className={cn(
+        "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5]",
+        // It stays drawn (display, overlay) until it has shrunk away
+        "scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.2)] motion-reduce:transition-none",
+        "open:flex open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0",
+        className
+      )}
+    >
+      <div ref={scroller} role="presentation" className="relative min-h-0 overflow-y-auto overscroll-contain p-1">
+        {/* The lighter background glides to the option under the pointer or keys */}
+        {open && <SlideHighlight selector="[data-highlighted]" />}
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function SelectItem({
+  value,
+  disabled,
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"div">, "value"> & { value: string; disabled?: boolean }) {
+  const menu = useMenu()
+  const { id, open, active, slot, pressedRef, setActive, pick } = menu
+  const chosen = menu.value === value
+  return (
+    <div
+      {...props}
+      id={optionId(id, value)}
+      role="option"
+      data-value={value}
+      aria-selected={chosen}
+      aria-disabled={disabled || undefined}
+      data-highlighted={(open && active === value) || undefined}
+      onPointerMove={(event) => {
+        if (event.pointerType === "mouse" && active !== value) setActive(disabled ? null : value)
+      }}
+      onPointerUp={() => {
+        // Let go over an option after pressing the button and dragging here
+        if (pressedRef.current && !disabled) pick(value)
+      }}
+      onClick={() => !disabled && pick(value)}
+      className={cn(
+        "relative z-10 flex w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-sm text-zinc-300 transition-colors data-highlighted:text-white aria-selected:text-white aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        className
+      )}
+    >
+      {chosen && (
+        <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+          <Check aria-hidden className="h-4 w-4 text-sky-300" />
+        </span>
+      )}
+      <span>{children}</span>
+      {chosen && slot && createPortal(children, slot)}
+    </div>
+  )
+}
+
+export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem }

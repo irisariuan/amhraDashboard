@@ -174,26 +174,31 @@ html[data-loading-cursor] * {
   opacity: 1;
 }
 /*
-  The glow starts as a point in the middle and spreads out past the edge; on
-  leaving it draws back in. A transition, so it turns around mid-way.
+  The glow comes out from behind the button and spreads outwards; on leaving
+  it draws back in. Shadows, as those are never painted over the button's own
+  background. It grows instead of fading, and turns around mid-way.
 */
 .amhra-ring-flow::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--amhra-mesh-static);
-  background-size: 100% 100%;
-  filter: blur(9px);
-  opacity: 0.55;
-  scale: 0;
   pointer-events: none;
-  transition: scale 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  box-shadow:
+    0 0 0 -10px rgb(71 84 229 / 0.65),
+    0 0 0 -10px rgb(225 105 50 / 0.6),
+    0 0 0 -10px rgb(104 189 234 / 0.5),
+    0 0 0 -10px rgb(163 92 255 / 0.55);
+  transition: box-shadow 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .amhra-ring-flow:hover:not([aria-busy])::after,
 .amhra-ring-flow:focus-visible::after {
-  scale: 1;
+  box-shadow:
+    -9px -4px 22px -2px rgb(71 84 229 / 0.65),
+    10px 3px 22px -3px rgb(225 105 50 / 0.6),
+    -6px 9px 24px -5px rgb(104 189 234 / 0.5),
+    7px -7px 24px -5px rgb(163 92 255 / 0.55);
 }
 /* Quiet edge that lights up only on focus or when open */
 .amhra-ring-quiet::before {

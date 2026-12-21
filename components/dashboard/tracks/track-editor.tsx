@@ -638,7 +638,7 @@ function Toolbar({
 						aria-autocomplete="list"
 						role="combobox"
 					/>
-					<SearchResults search={search} disabled={adding || blocked} onPick={add} />
+					<SearchResults anchor={containerRef} search={search} disabled={adding || blocked} onPick={add} />
 				</div>
 				<Select value={target} onValueChange={setTarget}>
 					<SelectTrigger className="w-36 border-white/10 bg-white/5" aria-label={t("tracks.targetLabel")}>

@@ -10,7 +10,7 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { Ban, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
@@ -18,11 +18,19 @@ import { cn } from "@/lib/utils"
 
 // How far (px) to pull past the edge before the page turns
 const FULL = 110
+// How far (px) it can be pulled where there is no further page
+const STOP = 64
 // How far the page can follow the pull at most
 const LIMIT = 140
 // A trackpad says nothing when the fingers lift; this long (ms) without
 // movement counts as letting go
 const IDLE = 140
+// After a turn, how long (ms) until the next one can begin, so the page can
+// be seen on its way through several
+const PAUSE = 200
+
+// Back from the end a bit slower, so the stop sign can be seen
+const SLOW = { ...SPRING, stiffness: 200 }
 
 /** Follows the pull less and less the further it goes, like Apple's rubber band */
 const rubber = (pull: number) => {
@@ -34,7 +42,9 @@ const rubber = (pull: number) => {
  * Turns pages by pulling a sideways scroller past its edge, as note apps do:
  * the edge melts into a soft glow while you pull, and once that is full the
  * page turns. With a finger the page turns on letting go, so you can still
- * change your mind; on a trackpad it turns as soon as the glow is full.
+ * change your mind; on a trackpad it turns as soon as the glow is full, and
+ * keeps turning page after page for as long as you swipe. Where the pages end,
+ * a stop sign shows instead.
  * Anything inside marked `data-no-pull` keeps its own touches.
  */
 export function usePullToPage({
@@ -57,8 +67,18 @@ export function usePullToPage({
   // Height of the chevron in the scroller: level with the finger
   const [level, setLevel] = React.useState(0)
 
-  const allowed = React.useEffectEvent(canGo)
-  const begin = React.useEffectEvent((clientY: number) => {
+  // Pulled at the end, where there is no further page
+  const [blocked, setBlocked] = React.useState(false)
+  const atEnd = React.useRef(false)
+
+  // "end" means there are pages, only not that way. With a single page there
+  // is nothing to turn, and the swipe stays the browser's
+  const ask = React.useEffectEvent((way: 1 | -1) =>
+    canGo(way) ? "turn" : canGo(way > 0 ? -1 : 1) ? "end" : "nothing",
+  )
+  const begin = React.useEffectEvent((clientY: number, end: boolean) => {
+    atEnd.current = end
+    setBlocked(end)
     const area = scroller.current?.getBoundingClientRect()
     if (!area) return
     setLevel(Math.min(Math.max(clientY - area.top, 28), Math.max(28, area.height - 28)))
@@ -66,14 +86,14 @@ export function usePullToPage({
   })
   const letGo = React.useEffectEvent(() => {
     const at = pull.get()
-    if (Math.abs(at) >= FULL) onTurn(at > 0 ? 1 : -1)
+    if (Math.abs(at) >= FULL && !atEnd.current) onTurn(at > 0 ? 1 : -1)
     const done = () => {
       if (pull.get() === 0) setPulling(false)
     }
     if (reduce) {
       pull.jump(0)
       done()
-    } else animate(pull, 0, { ...SPRING, damping: 44, onComplete: done })
+    } else animate(pull, 0, { ...(atEnd.current ? SLOW : SPRING), damping: 44, onComplete: done })
   })
 
   React.useEffect(() => {
@@ -87,9 +107,22 @@ export function usePullToPage({
     // Trackpad, or a mouse wheel with Shift
     let idle: ReturnType<typeof setTimeout> | undefined
     let active = false
-    // After a turn, the rest of the same swipe (its momentum) is ignored
+    // After a turn the rest of a flick (its momentum) is ignored, while
+    // fingers that keep swiping, or swipe again, turn the next page. Momentum
+    // only ever fades; fingers speed up now and then, or keep an even pace
     let spent = false
+    let turned = 0
+    let slowest = 0
+    let faster = 0
+    let even = 0
     let before = 0
+    let heading = 0
+    const fingers = (size: number, way: number) => {
+      even = size === before && size >= 10 ? even + 1 : 0
+      if (size > slowest * 1.25 + 2) faster++
+      slowest = Math.min(slowest, size)
+      return way !== heading || faster >= 2 || even >= 8
+    }
     // A swipe is never quite level. Once it turns pages, the page around must
     // not move up or down with it. A browser that already began scrolling may
     // not let that be cancelled; then the scroller itself is held
@@ -122,16 +155,16 @@ export function usePullToPage({
       const dx = event.deltaX * (event.deltaMode === 1 ? 16 : 1)
       const level = Math.abs(dx) > Math.abs(event.deltaY)
       const size = Math.max(Math.abs(dx), Math.abs(event.deltaY))
-      // Momentum only fades, so a clear speed-up is a new swipe
-      if (spent && size > before * 1.5 + 8) spent = false
+      if (spent && fingers(size, Math.sign(dx)) && performance.now() - turned > PAUSE) spent = false
       before = size
       if (!spent && !active) {
         unlock()
         if (!level) return
         const way = dx > 0 ? 1 : -1
-        if (hasRoom(way) || !allowed(way)) return
+        const found = hasRoom(way) ? "nothing" : ask(way)
+        if (found === "nothing") return
         active = true
-        begin(event.clientY)
+        begin(event.clientY, found === "end")
         pull.stop()
       }
       lock(event)
@@ -141,11 +174,16 @@ export function usePullToPage({
       const next = pull.get() + dx
       // Pulling back past the start ends at the start, not on the other side
       const way = pull.get() > 0 || (pull.get() === 0 && dx > 0) ? 1 : -1
-      pull.set(way > 0 ? Math.min(Math.max(next, 0), FULL) : Math.max(Math.min(next, 0), -FULL))
-      if (Math.abs(pull.get()) >= FULL) {
+      const most = atEnd.current ? STOP : FULL
+      pull.set(way > 0 ? Math.min(Math.max(next, 0), most) : Math.max(Math.min(next, 0), -most))
+      if (Math.abs(pull.get()) >= most) {
         letGo()
         active = false
         spent = true
+        turned = performance.now()
+        slowest = size
+        faster = even = 0
+        heading = way
       }
     }
 
@@ -167,19 +205,21 @@ export function usePullToPage({
         if (Math.abs(dx) < 6 && dy < 6) return
         const way = dx > 0 ? 1 : -1
         // Up or down, or room left to scroll: the browser's own business
-        if (dy >= Math.abs(dx) || !event.cancelable || hasRoom(way) || !allowed(way)) {
+        const found = dy >= Math.abs(dx) || !event.cancelable || hasRoom(way) ? "nothing" : ask(way)
+        if (found === "nothing") {
           start = null
           return
         }
         start.way = way
         start.x = clientX
-        begin(clientY)
+        begin(clientY, found === "end")
         pull.stop()
         event.preventDefault()
         return
       }
       event.preventDefault()
-      pull.set(start.way > 0 ? Math.max(dx, 0) : Math.min(dx, 0))
+      const far = atEnd.current ? Math.min(Math.abs(dx), STOP) : Math.abs(dx)
+      pull.set(dx * start.way > 0 ? far * start.way : 0)
     }
     const touchEnd = () => {
       if (start?.way) letGo()
@@ -212,7 +252,7 @@ export function usePullToPage({
 
   /** For the CSS `translate` of what follows the pull */
   const translate = useTransform(pull, (p) => `${-rubber(p)}px`)
-  return { pull, pulling, level, translate }
+  return { pull, pulling, blocked, level, translate }
 }
 
 // Blur (px) and where it starts and is whole, in % from the inside to the
@@ -229,13 +269,24 @@ const EDGE = [
  * letting go turns the page. Its parent must be positioned and hide what
  * sticks out.
  */
-export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; level: number; way: 1 | -1 }) {
+export function PullEdge({
+  pull,
+  level,
+  way,
+  blocked,
+}: {
+  pull: MotionValue<number>
+  level: number
+  way: 1 | -1
+  /** No page that way: a stop sign in place of the chevron */
+  blocked?: boolean
+}) {
   const reduce = useReducedMotion()
-  const filled = useTransform(pull, (p) => Math.min(Math.max((p * way) / FULL, 0), 1))
+  const filled = useTransform(pull, (p) => Math.min(Math.max((p * way) / (blocked ? STOP : FULL), 0), 1))
   const shown = useTransform(filled, [0, 0.5], [0, 1])
   const x = useTransform(filled, (f) => `${(1 - f) * 45 * way}%`)
   const ready = useSpring(
-    useTransform(filled, (f): number => (f >= 1 ? 1 : 0)),
+    useTransform(filled, (f): number => (f >= 1 && !blocked ? 1 : 0)),
     reduce ? { duration: 0 } : { stiffness: 520, damping: 24 },
   )
   const colour = useTransform([filled, ready], ([f, r]: number[]) => f * 0.5 + r * 0.35)
@@ -246,7 +297,7 @@ export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; leve
     return { maskImage, WebkitMaskImage: maskImage }
   }
   const glow = `radial-gradient(farthest-side at ${way > 0 ? "right" : "left"}, #000 10%, rgb(0 0 0 / 0.55) 45%, rgb(0 0 0 / 0.15) 75%, transparent)`
-  const Icon = way > 0 ? ChevronRight : ChevronLeft
+  const Icon = blocked ? Ban : way > 0 ? ChevronRight : ChevronLeft
   return (
     <motion.div
       aria-hidden
@@ -268,18 +319,21 @@ export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; leve
           }}
         />
       ))}
-      {/* The colour stays around the chevron: half an oval, level with it */}
-      <motion.div
-        className="absolute inset-x-0 h-48 -translate-y-1/2"
-        style={{ top: level, opacity: colour, maskImage: glow, WebkitMaskImage: glow }}
-      >
-        <MeshCanvas />
-      </motion.div>
+      {/* The colour stays around the chevron: half an oval, level with it. The
+          stop sign sits on the blur alone */}
+      {!blocked && (
+        <motion.div
+          className="absolute inset-x-0 h-48 -translate-y-1/2"
+          style={{ top: level, opacity: colour, maskImage: glow, WebkitMaskImage: glow }}
+        >
+          <MeshCanvas />
+        </motion.div>
+      )}
       <motion.div
         className={cn("absolute -mt-4", way > 0 ? "right-3" : "left-3")}
         style={{ top: level, opacity: shown, scale }}
       >
-        <Icon strokeWidth={2.5} className="size-8 text-white drop-shadow-[0_1px_6px_rgb(0_0_0/0.45)]" />
+        <Icon strokeWidth={2.5} className={cn("size-8 drop-shadow-[0_1px_6px_rgb(0_0_0/0.45)]", blocked ? "text-red-400" : "text-white")} />
       </motion.div>
     </motion.div>
   )

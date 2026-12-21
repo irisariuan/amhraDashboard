@@ -183,7 +183,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 				</div>
 			)}
 
-			<SearchResults search={search} disabled={busy} onPick={hit => add(hit.url, hit.title)} />
+			<SearchResults anchor={containerRef} search={search} disabled={busy} onPick={hit => add(hit.url, hit.title)} />
 		</div>
 	)
 }

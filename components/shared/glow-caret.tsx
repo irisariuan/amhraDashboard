@@ -31,6 +31,8 @@ const COPIED = [
 	"tabSize",
 ] as const
 const GLIDE = { type: "spring", stiffness: 2600, damping: 85, mass: 0.7 } as const
+// It swings a little past its height and back
+const APPEAR = { type: "spring", stiffness: 620, damping: 19, mass: 0.7 } as const
 // How long (ms) the caret stays lit after it moved, before it starts to blink
 const LIT = 450
 // Frames its place must stay the same before the caret shows up
@@ -76,6 +78,7 @@ export function GlowCaret() {
 	const copy = useRef<HTMLDivElement>(null)
 	const x = useMotionValue(0)
 	const y = useMotionValue(0)
+	const grow = useMotionValue(0)
 
 	useEffect(() => {
 		if (!window.matchMedia("(pointer: fine)").matches || window.matchMedia("(forced-colors: active)").matches) return
@@ -93,6 +96,7 @@ export function GlowCaret() {
 			holder.style.visibility = "hidden"
 			before = ""
 			shown = false
+			grow.jump(reduce ? 1 : 0)
 		}
 		const look = (now: number) => {
 			loop = requestAnimationFrame(look)
@@ -129,8 +133,15 @@ export function GlowCaret() {
 			if (now - moved > LIT) delete bar.current.dataset.lit
 			// After a click the browser may first put the caret somewhere else, so
 			// it stays hidden until its place has settled
-			shown ||= still >= SETTLED
-			if (!shown) return
+			if (!shown) {
+				if (still < SETTLED) return
+				shown = true
+				// Then it shoots up from its middle, with a flash of its glow
+				moved = now
+				bar.current.dataset.lit = ""
+				if (reduce) grow.jump(1)
+				else animate(grow, 1, APPEAR)
+			}
 			holder.style.transform = `translate(${box.left}px, ${box.top}px) scale(${scale})`
 			// Hidden with its spot: scrolled out of the field, or under something
 			const px = box.left + x.get() * scale
@@ -176,13 +187,13 @@ export function GlowCaret() {
 			document.removeEventListener("compositionstart", compose)
 			document.removeEventListener("compositionend", compose)
 		}
-	}, [reduce, x, y])
+	}, [reduce, x, y, grow])
 
 	return (
 		<div aria-hidden className="pointer-events-none">
 			<div ref={copy} className="invisible fixed left-0 top-0 -z-50" />
 			<div ref={frame} className="invisible fixed left-0 top-0 z-[2147483647] origin-top-left">
-				<motion.div ref={bar} style={{ x, y }} className="amhra-caret absolute left-0 top-0 -ml-px w-0.5" />
+				<motion.div ref={bar} style={{ x, y, scaleY: grow }} className="amhra-caret absolute left-0 top-0 -ml-px w-0.5" />
 			</div>
 		</div>
 	)

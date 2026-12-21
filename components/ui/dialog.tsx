@@ -64,7 +64,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+>(({ className, children, onEscapeKeyDown, ...props }, ref) => {
   const open = React.useContext(OpenContext)
   const reduce = useReducedMotion()
   const spring = reduce ? { duration: 0 } : SPRING
@@ -81,7 +81,18 @@ const DialogContent = React.forwardRef<
               transition={reduce ? { duration: 0 } : { duration: 0.18 }}
             />
           </DialogPrimitive.Overlay>
-          <DialogPrimitive.Content forceMount asChild ref={ref} {...props}>
+          <DialogPrimitive.Content
+            forceMount
+            asChild
+            ref={ref}
+            onEscapeKeyDown={(event) => {
+              // Escape first closes a menu or date picker inside
+              const from = event.target as Element
+              if (from.closest?.('[popover], [aria-expanded="true"]')) event.preventDefault()
+              onEscapeKeyDown?.(event)
+            }}
+            {...props}
+          >
             <Moving
               className={cn(
                 "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",

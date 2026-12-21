@@ -1,8 +1,9 @@
 "use client"
-import { useEffect, useState, type RefObject } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import type { SearchHit } from "@/lib/api/types"
 import { searchYoutubeMany } from "@/lib/api/videos"
 import { formatDuration } from "@/lib/format"
+import { useOnScreen } from "@/hooks/use-on-screen"
 import { SlideHighlight } from "@/components/shared/slide-highlight"
 
 /** Quiet period after the last keystroke before a search is sent */
@@ -88,21 +89,27 @@ export function useYoutubeSearch(
 	}
 }
 
-/** The live search dropdown under an input; place it inside `containerRef`. */
+/** The live search dropdown under `anchor`; place it inside `containerRef`. */
 export function SearchResults({
+	anchor,
 	search: { open, hits, highlighted, setHighlighted },
 	disabled,
 	onPick,
 }: {
+	anchor: RefObject<HTMLElement | null>
 	search: ReturnType<typeof useYoutubeSearch>
 	disabled?: boolean
 	onPick: (hit: SearchHit) => void
 }) {
+	const list = useRef<HTMLUListElement>(null)
+	useOnScreen({ open, anchor, popup: list, clear: true, wide: "same" })
 	if (!open) return null
 	return (
 		<ul
+			ref={list}
 			role="listbox"
-			className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900/95 shadow-xl backdrop-blur"
+			popover="manual"
+			className="fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-lg border border-white/10 bg-zinc-900/95 p-0 text-zinc-100 shadow-xl backdrop-blur"
 		>
 			<SlideHighlight as="li" selector='[aria-selected="true"]' className="rounded-none" />
 			{hits.map((hit, index) => (

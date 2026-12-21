@@ -194,7 +194,7 @@ export function DataTable<Row>({
   }
 
   const scroller = React.useRef<HTMLDivElement>(null)
-  const { pull, pulling, level, translate } = usePullToPage({
+  const { pull, pulling, blocked, level, translate } = usePullToPage({
     scroller,
     canGo: (way) => (way > 0 ? start + pageSize < total : start > 0),
     onTurn: (way) => goTo(start + way * pageSize),
@@ -287,8 +287,8 @@ export function DataTable<Row>({
         <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
           {pulling && (
             <>
-              <PullEdge pull={pull} level={level} way={1} />
-              <PullEdge pull={pull} level={level} way={-1} />
+              <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
+              <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
             </>
           )}
           <table className="relative w-full caption-bottom text-sm">
