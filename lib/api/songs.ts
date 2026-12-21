@@ -1,5 +1,32 @@
 import { apiFetch } from "./client"
 import { type QueueItem, SongEditType, type SongReply } from "./types"
+import type { MessageKey, T } from "@/lib/i18n/translate"
+
+/** Why the server's moderation turned a player action down, as newer bots say */
+export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member"
+const REFUSALS: Record<Refusal, MessageKey> = {
+	blocked: "player.refused.blocked",
+	"dj-only": "player.refused.dj-only",
+	"queue-limit": "player.refused.queue-limit",
+	cooldown: "player.refused.cooldown",
+	"unknown-member": "player.refused.unknown-member",
+}
+let lastRefusal: Refusal | null = null
+
+/** Keeps why the last player action was refused, when the bot said */
+async function noteRefusal(res: Response) {
+	lastRefusal = null
+	if (res.ok || (res.status !== 403 && res.status !== 429)) return
+	const body: { error?: string } | null = await res.json().catch(() => null)
+	if (body?.error && body.error in REFUSALS) lastRefusal = body.error as Refusal
+}
+
+/** What to say about the player action that just failed: the server's reason if it gave one, else `fallback` */
+export function failureText(t: T, fallback: MessageKey): string {
+	const why = lastRefusal
+	lastRefusal = null
+	return why ? t(REFUSALS[why]) : t(fallback)
+}
 
 type EditDetailMap = {
 	[SongEditType.AddSong]: { url: string; force?: boolean; seek?: number }
@@ -55,6 +82,7 @@ export async function editSong(
 		method: "POST",
 		body: { action, guildId, ...(detail ? { detail } : {}) },
 	})
+	await noteRefusal(res)
 	return res.ok
 }
 
@@ -70,6 +98,7 @@ export async function addSong(
 		method: "POST",
 		body: { action: SongEditType.AddSong, guildId, detail: { url } },
 	})
+	await noteRefusal(res)
 	if (res.status === 202) return "scheduled"
 	return res.ok ? "queued" : "failed"
 }

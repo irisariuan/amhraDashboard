@@ -45,7 +45,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
 const CARD = "rounded-xl border border-white/10 bg-white/[0.03] p-5"
 const HOUR = 60 * 60 * 1000
 
-type Duration = "1h" | "1d" | "7d" | "30d" | "forever" | "date" | "keep"
+export type Duration = "1h" | "1d" | "7d" | "30d" | "forever" | "date" | "keep"
 
 const DURATIONS: Record<Exclude<Duration, "date" | "keep" | "forever">, number> = {
 	"1h": HOUR,
@@ -65,7 +65,7 @@ const DURATION_LABELS: Record<Duration, MessageKey> = {
 }
 
 /** The `until` a duration choice means; undefined to leave it as it is, NaN for a bad date */
-function untilOf(duration: Duration, date: string): number | null | undefined {
+export function untilOf(duration: Duration, date: string): number | null | undefined {
 	if (duration === "keep") return undefined
 	if (duration === "forever") return null
 	if (duration === "date") return date ? new Date(date).getTime() : Number.NaN
@@ -113,7 +113,7 @@ function endIsPast(t: T, until: number | null | undefined) {
 	return true
 }
 
-function DurationPicker({
+export function DurationPicker({
 	value,
 	date,
 	onChange,
