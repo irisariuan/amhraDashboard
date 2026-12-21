@@ -26,6 +26,23 @@ const IDLE = 110
 
 const mod = (n: number, count: number) => ((n % count) + count) % count
 
+// A first digit waits this long (ms) for a second one
+const TYPING = 1200
+
+/** The digit a key types, also through a Chinese or Japanese input method */
+export function typedDigit(event: React.KeyboardEvent): number | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null
+  if (/^[0-9]$/.test(event.key)) return Number(event.key)
+  const code = event.key === "Process" ? /^(?:Digit|Numpad)([0-9])$/.exec(event.code) : null
+  return code ? Number(code[1]) : null
+}
+
+export interface TimeWheelHandle {
+  focus: () => void
+  /** Types a digit as if the wheel had the focus */
+  type: (digit: number) => void
+}
+
 /** The place nearest to `from` where the wheel shows `value` */
 function nearest(from: number, value: number, count: number) {
   return Math.round((from - value) / count) * count + value
@@ -33,7 +50,7 @@ function nearest(from: number, value: number, count: number) {
 
 /**
  * A number wheel as on iOS: drag, flick, scroll or tap, or use the arrow
- * keys. It rolls on with the speed you gave it, lands on a number with a
+ * keys or type the number. It rolls on with the speed you gave it, lands on a number with a
  * spring, and blurs along the way it turns. The numbers go round without end.
  */
 export function TimeWheel({
@@ -42,6 +59,8 @@ export function TimeWheel({
   count,
   empty,
   onChange,
+  onTyped,
+  ref,
 }: {
   label: string
   value: number
@@ -50,6 +69,9 @@ export function TimeWheel({
   /** Nothing picked yet: the numbers are only a suggestion */
   empty?: boolean
   onChange: (value: number) => void
+  /** A whole number was typed, so the focus can move on */
+  onTyped?: () => void
+  ref?: React.Ref<TimeWheelHandle>
 }) {
   const reduce = useReducedMotion()
   const root = React.useRef<HTMLDivElement>(null)
@@ -113,13 +135,48 @@ export function TimeWheel({
     [position, reduce],
   )
 
-  const pick = React.useEffectEvent((to: number, velocity?: number) => {
+  function pickNow(to: number, velocity?: number) {
     busy.current = false
     rollTo(to, velocity)
     const next = mod(to, count)
     if (next !== value || empty) onChange(next)
     setPicks((n) => n + 1)
-  })
+  }
+  const pick = React.useEffectEvent(pickNow)
+
+  // The first digit rolls the wheel at once but only counts when the number is
+  // whole, so "2" on the way to "23" is not taken for two o'clock
+  const typing = React.useRef<{ digit: number; timer: ReturnType<typeof setTimeout> } | null>(null)
+  function finishTyping() {
+    if (!typing.current) return
+    clearTimeout(typing.current.timer)
+    typing.current = null
+    pickNow(Math.round(target.current))
+  }
+  function type(digit: number) {
+    const first = typing.current
+    if (first) clearTimeout(first.timer)
+    typing.current = null
+    const both = first ? first.digit * 10 + digit : digit
+    const whole = first && both < count ? both : digit
+    const to = nearest(Math.round(target.current), whole, count)
+    if ((first && both < count) || digit * 10 >= count) {
+      pickNow(to)
+      onTyped?.()
+      return
+    }
+    busy.current = true
+    rollTo(to)
+    typing.current = { digit, timer: setTimeout(settleTyping, TYPING) }
+  }
+  const settleTyping = React.useEffectEvent(finishTyping)
+  React.useEffect(
+    () => () => {
+      if (typing.current) clearTimeout(typing.current.timer)
+    },
+    [],
+  )
+  React.useImperativeHandle(ref, () => ({ focus: () => root.current?.focus(), type }))
 
   // Follows the value when it changes elsewhere, such as a quick button or a
   // time pulled back inside the allowed range
@@ -224,7 +281,19 @@ export function TimeWheel({
       aria-valuemax={count - 1}
       aria-valuenow={empty ? undefined : value}
       aria-valuetext={empty ? "--" : pad(value)}
+      onBlur={finishTyping}
       onKeyDown={(event) => {
+        const digit = typedDigit(event)
+        if (digit !== null) {
+          event.preventDefault()
+          type(digit)
+          return
+        }
+        if (event.key === ":" && onTyped) {
+          event.preventDefault()
+          onTyped()
+          return
+        }
         const from = Math.round(target.current)
         const map: Record<string, number> = {
           ArrowUp: from + 1,
@@ -236,7 +305,9 @@ export function TimeWheel({
         }
         if (!(event.key in map)) return
         event.preventDefault()
-        pick(map[event.key])
+        if (typing.current) clearTimeout(typing.current.timer)
+        typing.current = null
+        pickNow(map[event.key])
       }}
       className="relative h-36 w-16 cursor-grab touch-none select-none overflow-hidden rounded-lg [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] active:cursor-grabbing focus-visible:bg-white/[0.06] focus-visible:outline-hidden"
     >

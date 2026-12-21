@@ -7,7 +7,7 @@ import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
-import { TimeWheel } from "@/components/ui/time-wheel"
+import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/time-wheel"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
@@ -106,6 +106,8 @@ export function DateTimePicker({
   const rootRef = React.useRef<HTMLDivElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const gridRef = React.useRef<HTMLDivElement>(null)
+  const hourRef = React.useRef<TimeWheelHandle>(null)
+  const minuteRef = React.useRef<TimeWheelHandle>(null)
   // Set when the roving day should take focus after the next render
   const wantFocus = React.useRef(false)
 
@@ -243,6 +245,20 @@ export function DateTimePicker({
       event.preventDefault()
       event.stopPropagation()
       close(true)
+      return
+    }
+    const onWheel = (event.target as HTMLElement).getAttribute("role") === "spinbutton"
+    if (onWheel && event.key === "Enter") {
+      event.preventDefault()
+      close(true)
+      return
+    }
+    // Typing a time works from anywhere in the panel, starting at the hour
+    const digit = onWheel ? null : typedDigit(event)
+    if (digit !== null) {
+      event.preventDefault()
+      hourRef.current?.focus()
+      hourRef.current?.type(digit)
     }
   }
 
@@ -446,6 +462,8 @@ export function DateTimePicker({
                 className="pointer-events-none absolute inset-x-8 top-[calc(50%+0.25rem)] h-8 -translate-y-1/2 rounded-lg bg-white/[0.08]"
               />
               <TimeWheel
+                ref={hourRef}
+                onTyped={() => minuteRef.current?.focus()}
                 label={t("dateTime.hour")}
                 value={hours}
                 count={24}
@@ -456,6 +474,7 @@ export function DateTimePicker({
                 :
               </span>
               <TimeWheel
+                ref={minuteRef}
                 label={t("dateTime.minute")}
                 value={minutes}
                 count={60}
