@@ -47,6 +47,18 @@
   /* The light sweeping across "slide to agree" */
   --animate-slide-shimmer: slide-shimmer 2.4s linear infinite;
 
+  /* The icon's rainbow sliding along the slider's knob and its glow */
+  --animate-rainbow-slide: rainbow-slide 4s linear infinite;
+
+  @keyframes rainbow-slide {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 200% 50%;
+    }
+  }
+
   /* Sparks thrown off the end of the slider's reading-progress border */
   --animate-spark-fly: spark-fly 0.5s ease-out infinite;
 

@@ -64,32 +64,95 @@ function useMoving(value: number, settleMs = 350) {
 	return moving
 }
 
+/** The icon's colours, in the order the spinner's rainbow uses them */
+const RAINBOW = ["#ffe66d", "#5ce1ff", "#3b6cff", "#a35cff", "#ff6a3d"] as const
+/** The same, as a gradient that repeats seamlessly when slid along */
+const RAINBOW_LOOP = `linear-gradient(90deg, ${[...RAINBOW, RAINBOW[0]].join(", ")})`
+
+/** Stroke width of the outline, in px */
+const STROKE = 2
+
 /**
- * A spark at the end of the reading-progress border, on its top and bottom
- * edge: a glowing head throwing off a few sparks, while the fill moves.
+ * The pill outline as one path, starting at the bottom middle and going
+ * round (left side, top, right side) back to it, and the point a given
+ * fraction of the way along it, for the spark.
  */
-function Spark({ percent, edge }: { percent: number; edge: "top" | "bottom" }) {
-	const flip = edge === "bottom" ? -1 : 1
+function outline(width: number, height: number) {
+	const inset = STROKE / 2
+	const r = (height - STROKE) / 2
+	const left = inset + r
+	const right = width - inset - r
+	const top = inset
+	const bottom = height - inset
+	const middle = width / 2
+	const d = `M ${middle} ${bottom} H ${left} A ${r} ${r} 0 0 1 ${left} ${top} H ${right} A ${r} ${r} 0 0 1 ${right} ${bottom} Z`
+	const lengths = [middle - left, Math.PI * r, right - left, Math.PI * r, right - middle]
+	const total = lengths.reduce((sum, length) => sum + length, 0)
+	const at = (fraction: number) => {
+		let rest = Math.max(0, Math.min(1, fraction)) * total
+		if (rest <= lengths[0]) return { x: middle - rest, y: bottom, outX: 0, outY: 1 }
+		rest -= lengths[0]
+		if (rest <= lengths[1]) {
+			// Round the left end: from straight down to straight up
+			const angle = Math.PI / 2 + rest / r
+			const outX = Math.cos(angle)
+			const outY = Math.sin(angle)
+			return { x: left + r * outX, y: inset + r + r * outY, outX, outY }
+		}
+		rest -= lengths[1]
+		if (rest <= lengths[2]) return { x: left + rest, y: top, outX: 0, outY: -1 }
+		rest -= lengths[2]
+		if (rest <= lengths[3]) {
+			const angle = -Math.PI / 2 + rest / r
+			const outX = Math.cos(angle)
+			const outY = Math.sin(angle)
+			return { x: right + r * outX, y: inset + r + r * outY, outX, outY }
+		}
+		rest -= lengths[3]
+		return { x: right - rest, y: bottom, outX: 0, outY: 1 }
+	}
+	return { d, at }
+}
+
+/** The size of an element, kept up to date */
+function useSize(element: React.RefObject<HTMLElement | null>) {
+	const [size, setSize] = useState({ width: 0, height: 0 })
+	useEffect(() => {
+		const node = element.current
+		if (!node) return
+		// The whole box, padding included: the outline runs round its edge
+		const observer = new ResizeObserver(() => {
+			setSize({ width: node.offsetWidth, height: node.offsetHeight })
+		})
+		observer.observe(node)
+		return () => observer.disconnect()
+	}, [element])
+	return size
+}
+
+/** A glowing head at (x, y) throwing off sparks outward */
+function Spark({ x, y, outX, outY }: { x: number; y: number; outX: number; outY: number }) {
 	return (
-		<span
-			aria-hidden
-			className="pointer-events-none absolute z-20"
-			style={{ left: `${percent}%`, [edge]: 1 }}
-		>
+		<span aria-hidden className="pointer-events-none absolute z-20" style={{ left: x, top: y }}>
 			<span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_8px_3px_rgba(165,180,252,0.9),0_0_16px_6px_rgba(129,140,248,0.6)]" />
-			{SPARKS.map((spark, index) => (
-				<span
-					key={index}
-					className="absolute size-1 animate-spark-fly rounded-full bg-indigo-100 shadow-[0_0_4px_1px_rgba(199,210,254,0.9)]"
-					style={
-						{
-							"--spark-x": `${spark.x}px`,
-							"--spark-y": `${spark.y * flip}px`,
-							animationDelay: `${spark.delay}s`,
-						} as React.CSSProperties
-					}
-				/>
-			))}
+			{SPARKS.map((spark, index) => {
+				// Each spark's own spread, turned to point out of the outline
+				const away = 8 + spark.x / 2
+				const side = spark.y / 2
+				return (
+					<span
+						key={index}
+						className="absolute size-1 animate-spark-fly rounded-full bg-indigo-100 shadow-[0_0_4px_1px_rgba(199,210,254,0.9)]"
+						style={
+							{
+								"--spark-x": `${outX * away - outY * side}px`,
+								"--spark-y": `${outY * away + outX * side}px`,
+								animationDelay: `${spark.delay}s`,
+							} as React.CSSProperties
+						}
+					/>
+				)
+			})}
 		</span>
 	)
 }
@@ -124,6 +187,10 @@ export function SlideToAgree({
 	const unlocked = read >= 1
 	const percent = Math.round(read * 100)
 	const filling = useMoving(percent)
+	const frame = useRef<HTMLDivElement>(null)
+	const size = useSize(frame)
+	const path = size.width > 0 ? outline(size.width, size.height) : null
+	const head = path?.at(read)
 
 	const room = () => {
 		const width = track.current?.clientWidth ?? 0
@@ -142,21 +209,58 @@ export function SlideToAgree({
 	const progress = Math.min(1, offset / room())
 
 	return (
-		// The border is the reading progress: it fills left to right
+		// The border is the reading progress: it draws round the outline from
+		// the bottom middle, and meets itself again when the page is read
 		<div
-			className="relative rounded-full p-[2px] transition-[background] duration-300"
-			style={{
-				background: `linear-gradient(90deg, rgb(129 140 248) ${percent}%, rgb(255 255 255 / 0.1) ${percent}%)`,
-			}}
+			ref={frame}
+			className="relative rounded-full p-[2px]"
 			role="group"
 			aria-label={unlocked ? label : `${lockedLabel} (${percentLabel.replace("{percent}", String(percent))})`}
 		>
-			{filling && percent > 0 && percent < 100 && (
-				<>
-					<Spark percent={percent} edge="top" />
-					<Spark percent={percent} edge="bottom" />
-				</>
+			{path && (
+				<svg
+					aria-hidden
+					className="pointer-events-none absolute inset-0 overflow-visible"
+					width={size.width}
+					height={size.height}
+				>
+					<defs>
+						{/* The icon's rainbow, turning slowly so the colours travel round */}
+						<linearGradient
+							id="slide-rainbow"
+							gradientUnits="userSpaceOnUse"
+							x1={0}
+							y1={0}
+							x2={size.width}
+							y2={0}
+						>
+							{RAINBOW.map((color, index) => (
+								<stop key={color} offset={index / (RAINBOW.length - 1)} stopColor={color} />
+							))}
+							<animateTransform
+								attributeName="gradientTransform"
+								type="rotate"
+								from={`0 ${size.width / 2} ${size.height / 2}`}
+								to={`360 ${size.width / 2} ${size.height / 2}`}
+								dur="6s"
+								repeatCount="indefinite"
+							/>
+						</linearGradient>
+					</defs>
+					<path d={path.d} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth={STROKE} />
+					<path
+						d={path.d}
+						fill="none"
+						stroke="url(#slide-rainbow)"
+						strokeWidth={STROKE}
+						strokeLinecap="round"
+						pathLength={100}
+						strokeDasharray={`${read * 100} 100`}
+						style={{ opacity: read > 0 ? 1 : 0 }}
+					/>
+				</svg>
 			)}
+			{filling && head && read > 0 && read < 1 && <Spark {...head} />}
 			<div
 				ref={track}
 				className="relative h-14 w-full touch-none select-none overflow-hidden rounded-full bg-zinc-900 p-1"
@@ -189,11 +293,11 @@ export function SlideToAgree({
 					className={cn(
 						"relative z-10 flex size-12 items-center justify-center rounded-full text-white outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-300",
 						unlocked
-							? "cursor-grab bg-indigo-500 shadow-lg shadow-indigo-500/30 active:cursor-grabbing"
+							? "animate-rainbow-slide cursor-grab bg-[length:200%_100%] active:cursor-grabbing"
 							: "cursor-not-allowed bg-zinc-700 text-zinc-400",
-						done && "bg-emerald-500",
 					)}
 					style={{
+						backgroundImage: unlocked ? RAINBOW_LOOP : undefined,
 						transform: `translateX(${offset}px)`,
 						transition: dragging
 							? "none"
@@ -232,7 +336,19 @@ export function SlideToAgree({
 						if (event.detail === 0) finish()
 					}}
 				>
-					{unlocked ? <IoIosArrowForward className="text-2xl" /> : <IoIosLock className="text-xl" />}
+					{unlocked && (
+						// The glow under the knob: the same rainbow, blurred, sliding with it
+						<span
+							aria-hidden
+							className="animate-rainbow-slide absolute inset-0 -z-10 rounded-full bg-[length:200%_100%] opacity-70 blur-md"
+							style={{ backgroundImage: RAINBOW_LOOP }}
+						/>
+					)}
+					{unlocked ? (
+						<IoIosArrowForward className="text-2xl drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
+					) : (
+						<IoIosLock className="text-xl" />
+					)}
 				</button>
 			</div>
 		</div>
