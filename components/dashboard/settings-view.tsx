@@ -24,6 +24,7 @@ import {
 	type VoiceLanguage,
 } from "@/lib/api/settings"
 import { cn } from "@/lib/utils"
+import { MeshFill } from "@/components/shared/mesh-seed"
 import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { translate } from "@/lib/i18n/translate"
@@ -391,9 +392,9 @@ function SpokenLanguages({
 							)}
 						>
 							{on && (
-								<span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[image:var(--amhra-rainbow)] text-[10px] font-semibold text-zinc-950 tabular-nums">
+								<MeshFill className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold text-zinc-950 tabular-nums">
 									{position + 1}
-								</span>
+								</MeshFill>
 							)}
 							{VOICE_LANGUAGES[code]}
 						</button>

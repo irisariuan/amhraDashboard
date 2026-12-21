@@ -40,7 +40,7 @@ const ScrollBar = React.forwardRef<
     )}
     {...props}
   >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="amhra-thumb relative flex-1 rounded-full transition-opacity" />
+    <ScrollAreaPrimitive.ScrollAreaThumb className="amhra-thumb amhra-mesh relative flex-1 rounded-full transition-opacity" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName

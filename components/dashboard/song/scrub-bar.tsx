@@ -1,6 +1,7 @@
 "use client"
 import { DeviceType, useDevice } from "@/hooks/use-device"
 import { useEffect, useRef, useState } from "react"
+import { useMeshSeed } from "@/components/shared/mesh-seed"
 
 /**
  * Draggable progress bar with a value tooltip and, on desktop, a hover
@@ -23,6 +24,8 @@ export function ScrubBar({
 	formatter: (value: number) => string
 }) {
 	const barRef = useRef<HTMLDivElement>(null)
+	// The fill is the moving mesh of the icon's colours, seeded per bar
+	const mesh = useMeshSeed<HTMLDivElement>()
 	const previewRef = useRef<HTMLDivElement>(null)
 	const device = useDevice()
 	const [dragValue, setValue] = useState(now / totalValue)
@@ -133,15 +136,14 @@ export function ScrubBar({
 			onMouseUp={release}
 			onMouseLeave={() => setDragging(false)}
 		>
-			{/* The rainbow spans the whole track and is cut at the value, so
+			{/* The colours span the whole track and is cut at the value, so
 			    its colours stay put instead of squashing into the fill. The
 			    negative insets leave room for the glow above and below */}
 			<div
 				aria-hidden
-				className={`pointer-events-none absolute inset-0 rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)] ${glide}`}
+				ref={mesh}
+				className={`amhra-mesh pointer-events-none absolute inset-0 rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)] ${glide}`}
 				style={{
-					background: "var(--amhra-rainbow)",
-					backgroundSize: "100% 100%",
 					clipPath: `inset(-10px ${100 - percent}% -10px -10px round 9999px)`,
 				}}
 			/>

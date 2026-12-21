@@ -2,6 +2,7 @@
 import { useId, useState } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { cn } from "@/lib/utils"
+import { MeshFill } from "@/components/shared/mesh-seed"
 import { DefaultTick, ResetButton } from "@/components/shared/default-tick"
 import { SPRING } from "@/components/shared/slide-highlight"
 
@@ -75,10 +76,10 @@ export function Toggle({
 				)}
 			>
 				{/* Fills fade in over the track, as a gradient cannot be transitioned itself */}
-				<span
+				<MeshFill
 					aria-hidden="true"
 					className={cn(
-						"absolute inset-0 -z-10 bg-[image:var(--amhra-rainbow)] transition-opacity duration-200",
+						"absolute inset-0 -z-10 transition-opacity duration-200",
 						checked && !isDefault ? "opacity-100" : "opacity-0",
 					)}
 				/>

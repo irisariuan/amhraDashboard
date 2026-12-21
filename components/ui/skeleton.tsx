@@ -1,5 +1,8 @@
+"use client"
+
 import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/shared/spinner"
+import { useMeshSeed } from "@/components/shared/mesh-seed"
 
 /**
  * A box held for content that is still loading: the icon's colours drift
@@ -11,8 +14,10 @@ function Skeleton({
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
+  const mesh = useMeshSeed<HTMLDivElement>()
   return (
     <div
+      ref={mesh}
       className={cn(
         "amhra-mesh-soft grid place-items-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.02]",
         className

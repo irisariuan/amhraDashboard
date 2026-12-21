@@ -1,11 +1,12 @@
 "use client"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
+import { useMeshSeed } from "@/components/shared/mesh-seed"
 import { useT } from "@/components/i18n/i18n-provider"
 
-// Amhra's own loading animations: the logo morphs into other shapes and back.
 // Each SVG is one animated black shape, used as a mask over the brand's
-// rainbow gradient, so it takes the gradient's colours instead of black.
+// moving colour mesh, so it takes those colours instead of black.
+// moving mesh of the brand colours, so it takes those instead of black.
 export const LOADERS = {
 	fluid: "/loaders/loader-1-fluid.svg",
 	infinity: "/loaders/loader-2-infinity.svg",
@@ -64,13 +65,15 @@ export function Spinner({
 		}
 	}, [src])
 	const shown = loaded === src ? src : STILL
+	const mesh = useMeshSeed<HTMLSpanElement>()
 	return (
 		<span
+			ref={mesh}
 			role={decorative ? undefined : "status"}
 			aria-hidden={decorative || undefined}
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
-				"bg-[linear-gradient(135deg,#ffe66d_0%,#5ce1ff_25%,#3b6cff_45%,#ff6a3d_70%,#a35cff_100%)]",
+				"amhra-mesh",
 				"[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
 				"[mask-image:var(--loader)] motion-reduce:[mask-image:var(--loader-still)]",
 				className,
