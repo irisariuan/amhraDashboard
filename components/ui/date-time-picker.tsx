@@ -2,17 +2,12 @@
 
 import * as React from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import {
-  CalendarIcon,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-} from "lucide-react"
+import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
+import { TimeWheel } from "@/components/ui/time-wheel"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
@@ -74,8 +69,8 @@ export interface DateTimePickerProps {
 }
 
 /**
- * Amhra's date and time field: a dark trigger that opens a calendar with a
- * time row under it. Drop-in for <input type="datetime-local">.
+ * Amhra's date and time field: a dark trigger that opens a calendar with
+ * time wheels under it. Drop-in for <input type="datetime-local">.
  */
 export function DateTimePicker({
   value,
@@ -104,6 +99,8 @@ export function DateTimePicker({
   const [focusDay, setFocusDay] = React.useState(() => startOfDay(selected ?? new Date(2000, 0, 1)))
   const [today, setToday] = React.useState<Date | null>(null)
   const [dir, setDir] = React.useState(1)
+  // Where the wheels stand before a time is picked
+  const [suggested, setSuggested] = React.useState<[number, number]>([0, 0])
   const [above, setAbove] = React.useState(false)
 
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -154,12 +151,13 @@ export function DateTimePicker({
     if (disabled) return
     const now = new Date()
     setToday(startOfDay(now))
+    setSuggested(defaultTime())
     const start = selected ?? clamp(now)
     setView(monthStart(start))
     setFocusDay(startOfDay(start))
     // Opens upwards when there's no room below
     const r = triggerRef.current?.getBoundingClientRect()
-    if (r) setAbove(window.innerHeight - r.bottom < 440 && r.top > window.innerHeight - r.bottom)
+    if (r) setAbove(window.innerHeight - r.bottom < 500 && r.top > window.innerHeight - r.bottom)
     wantFocus.current = true
     setOpen(true)
   }
@@ -197,7 +195,7 @@ export function DateTimePicker({
 
   function pickDay(d: Date) {
     if (dayDisabled(d)) return
-    const [h, m] = selected ? [selected.getHours(), selected.getMinutes()] : defaultTime()
+    const [h, m] = selected ? [selected.getHours(), selected.getMinutes()] : suggested
     apply(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m))
   }
 
@@ -255,8 +253,8 @@ export function DateTimePicker({
   )
   const weekdays = weeks[0].map((d) => ({ short: fmt.weekday.format(d), long: fmt.weekdayLong.format(d) }))
 
-  const hours = selected?.getHours() ?? 0
-  const minutes = selected?.getMinutes() ?? 0
+  const hours = selected?.getHours() ?? suggested[0]
+  const minutes = selected?.getMinutes() ?? suggested[1]
 
   const slide = {
     enter: (d: number) => (reduce ? { opacity: 0 } : { x: d * 48, opacity: 0 }),
@@ -441,23 +439,26 @@ export function DateTimePicker({
             </div>
 
             {/* Time */}
-            <div className="mt-3 flex items-center justify-center gap-1 border-t border-white/10 pt-3">
-              <TimeSpin
+            <div className="relative mt-3 flex items-center justify-center gap-2 border-t border-white/10 pt-2">
+              {/* The band the picked time sits in */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-8 top-[calc(50%+0.25rem)] h-8 -translate-y-1/2 rounded-lg bg-white/[0.08]"
+              />
+              <TimeWheel
                 label={t("dateTime.hour")}
                 value={hours}
-                max={23}
-                step={1}
+                count={24}
                 empty={!selected}
                 onChange={(h) => setTime(h, minutes)}
               />
-              <span className="pb-px text-lg font-medium text-zinc-500" aria-hidden>
+              <span className="relative text-xl font-medium text-zinc-400" aria-hidden>
                 :
               </span>
-              <TimeSpin
+              <TimeWheel
                 label={t("dateTime.minute")}
                 value={minutes}
-                max={59}
-                step={5}
+                count={60}
                 empty={!selected}
                 onChange={(m) => setTime(hours, m)}
               />
@@ -505,69 +506,6 @@ export function DateTimePicker({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  )
-}
-
-/** One time column: a spin button with up and down arrows. */
-function TimeSpin({
-  label,
-  value,
-  max,
-  step,
-  empty,
-  onChange,
-}: {
-  label: string
-  value: number
-  max: number
-  /** How far the arrow buttons jump; the keyboard moves by one */
-  step: number
-  empty: boolean
-  onChange: (value: number) => void
-}) {
-  const wrap = (n: number) => ((n % (max + 1)) + max + 1) % (max + 1)
-  // Buttons snap to the step: 07 → 10 → 15, 07 → 05 → 00
-  const up = () => onChange(wrap(Math.floor(value / step) * step + step))
-  const down = () => onChange(wrap(Math.ceil(value / step) * step - step))
-  const arrow =
-    "flex h-6 w-12 items-center justify-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
-  return (
-    <div className="flex flex-col items-center">
-      <button type="button" tabIndex={-1} aria-hidden className={arrow} onMouseDown={(e) => e.preventDefault()} onClick={up}>
-        <ChevronUp className="size-4" />
-      </button>
-      <div
-        role="spinbutton"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={empty ? undefined : value}
-        aria-valuetext={empty ? "--" : pad(value)}
-        onKeyDown={(event) => {
-          const map: Record<string, number> = {
-            ArrowUp: value + 1,
-            ArrowDown: value - 1,
-            PageUp: value + 10,
-            PageDown: value - 10,
-            Home: 0,
-            End: max,
-          }
-          if (!(event.key in map)) return
-          event.preventDefault()
-          onChange(wrap(map[event.key]))
-        }}
-        onWheel={(event) => {
-          if (event.deltaY !== 0) onChange(wrap(value + (event.deltaY < 0 ? 1 : -1)))
-        }}
-        className="amhra-edge-focus flex h-10 w-12 cursor-ns-resize select-none items-center justify-center rounded-lg border border-white/10 bg-[#111115] text-lg font-medium tabular-nums text-zinc-100 [--amhra-fill:#111115] focus-visible:border-transparent focus-visible:outline-hidden"
-      >
-        {empty ? "--" : pad(value)}
-      </div>
-      <button type="button" tabIndex={-1} aria-hidden className={arrow} onMouseDown={(e) => e.preventDefault()} onClick={down}>
-        <ChevronDown className="size-4" />
-      </button>
     </div>
   )
 }

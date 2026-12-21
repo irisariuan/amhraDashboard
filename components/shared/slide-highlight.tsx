@@ -1,6 +1,6 @@
 "use client"
 import { useLayoutEffect, useRef, useState } from "react"
-import { motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { cn } from "@/lib/utils"
 
 /**
@@ -97,32 +97,29 @@ export function SlideHighlight({
 	const self = useRef<HTMLElement>(null)
 	const box = useTarget(self, selector)
 	const reduce = useReducedMotion()
-	// Appears where it is, without flying in from a corner
-	const [seen, setSeen] = useState(false)
-	if (box && !seen) setSeen(true)
-	if (!box && seen) setSeen(false)
 	const Tag = as === "li" ? motion.li : motion.span
+	const Anchor = as
 	return (
-		<Tag
-			// One ref for either tag
-			ref={self as never}
-			role={as === "li" ? "presentation" : undefined}
-			aria-hidden
-			initial={false}
-			animate={
-				box
-					? { ...box, opacity: 1 }
-					: { opacity: 0 }
-			}
-			transition={
-				reduce || !seen
-					? { duration: 0 }
-					: { default: SPRING, opacity: { duration: 0.12 } }
-			}
-			className={cn(
-				"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-white/10",
-				className,
-			)}
-		/>
+		<>
+			{/* Finds the element around it; the highlight itself comes and goes */}
+			<Anchor ref={self as never} hidden aria-hidden role={as === "li" ? "presentation" : undefined} />
+			<AnimatePresence>
+				{box && (
+					<Tag
+						role={as === "li" ? "presentation" : undefined}
+						aria-hidden
+						// Shows up right where it belongs; only later moves glide
+						initial={{ ...box, opacity: 0 }}
+						animate={{ ...box, opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={reduce ? { duration: 0 } : { default: SPRING, opacity: { duration: 0.12 } }}
+						className={cn(
+							"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-white/10",
+							className,
+						)}
+					/>
+				)}
+			</AnimatePresence>
+		</>
 	)
 }

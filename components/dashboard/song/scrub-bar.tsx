@@ -10,13 +10,17 @@ const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
 // Pressing this close to the thumb (px) picks it up instead of moving it
 const GRAB = 9
 
+// A drag that comes back this close to where it began (px) snaps onto it
+const SNAP = 8
+
 const BUBBLE =
 	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
 
 /**
  * The player's slider, for seeking, volume, speed and fades. Click or tap
  * anywhere to jump there, drag to fine-tune, or use the keyboard; Escape
- * drops a drag. The value is sent once, on release, and the bar holds it
+ * drops a drag. While dragging, a mark shows the current value; the thumb
+ * snaps back onto it, and letting go there changes nothing. The value is sent once, on release, and the bar holds it
  * until `onRelease` settles, so it never flicks back to the old value.
  */
 export function ScrubBar({
@@ -40,13 +44,25 @@ export function ScrubBar({
 	// All positions below are fractions of the track, 0 to 1
 	const live = totalValue > 0 ? clamp(now / totalValue) : 0
 	const [held, setHeld] = useState<number | null>(null)
+	// Back on the mark; it then follows the mark, as a song keeps playing
+	const [snapped, setSnapped] = useState(false)
 	const [sent, setSent] = useState<number | null>(null)
 	const [hover, setHover] = useState<number | null>(null)
-	const press = useRef<{ pointer: number; offset: number; at: number; moved: boolean } | null>(null)
+	const press = useRef<{
+		pointer: number
+		offset: number
+		at: number
+		moved: boolean
+		/** Has been away from the mark, so coming near it snaps */
+		away: boolean
+		snapped: boolean
+	} | null>(null)
 	const sends = useRef(0)
 
 	const dragging = held !== null && enabled
-	const shown = (enabled ? held : null) ?? sent ?? live
+	// The value a drag can go back to
+	const mark = sent ?? live
+	const shown = dragging && !snapped ? held : mark
 
 	// The thumb and fill chase `shown` on a spring that can turn mid-way
 	const position = useMotionValue(shown)
@@ -88,9 +104,10 @@ export function ScrubBar({
 		const track = event.currentTarget
 		const { left, width } = track.getBoundingClientRect()
 		const fromThumb = event.clientX - (left + shown * width)
-		const offset = Math.abs(fromThumb) <= GRAB ? fromThumb : 0
+		const grabbed = Math.abs(fromThumb) <= GRAB
+		const offset = grabbed ? fromThumb : 0
 		const at = fractionAt(track, event.clientX - offset)
-		press.current = { pointer: event.pointerId, offset, at, moved: offset === 0 }
+		press.current = { pointer: event.pointerId, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
 		// Keeps the drag going when the pointer leaves the bar
 		track.setPointerCapture(event.pointerId)
 		setHover(null)
@@ -108,6 +125,12 @@ export function ScrubBar({
 		if (at === current.at) return
 		current.at = at
 		current.moved = true
+		// Small changes next to the mark stay possible: it only pulls once the
+		// drag has been away from it
+		const near = Math.abs(at - mark) * event.currentTarget.getBoundingClientRect().width <= SNAP
+		if (!near) current.away = true
+		current.snapped = near && current.away
+		setSnapped(current.snapped)
 		setHeld(at)
 	}
 
@@ -116,11 +139,12 @@ export function ScrubBar({
 		if (!current || event.pointerId !== current.pointer) return
 		cancel()
 		// Picking the thumb up and putting it down again changes nothing
-		if (enabled && current.moved) send(current.at)
+		if (enabled && current.moved && !current.snapped) send(current.at)
 	}
 
 	function cancel() {
 		press.current = null
+		setSnapped(false)
 		setHeld(null)
 	}
 
@@ -200,6 +224,16 @@ export function ScrubBar({
 						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" />
 						<span className={cn(BUBBLE, "text-zinc-400")}>{formatter((hover ?? shown) * totalValue)}</span>
 					</div>
+					{/* The mark at the current value; it swells when the thumb snaps on */}
+					<div
+						aria-hidden
+						className={cn(
+							"pointer-events-none absolute top-1/2 z-10 h-4.5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_1.5px_rgba(9,9,11,0.75)] transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+							dragging ? "opacity-100" : "opacity-0",
+							snapped ? "scale-y-150" : dragging ? "scale-100" : "scale-y-50",
+						)}
+						style={{ left: `${mark * 100}%` }}
+					/>
 					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
 						<div className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-data-[dragging]:scale-125 motion-reduce:transition-none" />
 						<span
