@@ -39,8 +39,11 @@ export type ServerSettingValue = boolean | number | string | string[]
 export interface ServerSettingEntry {
 	key: string
 	chunk: string
-	/** "textChannel" is one text channel's id, "textChannels" a list of them (newer bots) */
-	type: "boolean" | "integer" | "number" | "enum" | "textChannel" | "textChannels"
+	/**
+	 * "textChannel" is one text channel's id, "textChannels" a list of them (moderation);
+	 * "channel" is one of the server's voice channels, by id (24/7 mode). Newer bots only.
+	 */
+	type: "boolean" | "integer" | "number" | "enum" | "textChannel" | "textChannels" | "channel"
 	label: string
 	description: string
 	min: number | null
@@ -77,6 +80,8 @@ export interface ServerSettingsView {
 	guildRoles: { id: string; name: string; color: string }[]
 	/** The server's text channels that this person may pick, for channel settings (newer bots) */
 	guildChannels?: { id: string; name: string }[]
+	/** The server's voice channels, for settings that pick one (missing on older bots) */
+	voiceChannels?: { id: string; name: string }[]
 }
 
 export async function getServerSettings(id: ServerId): Promise<ServerSettingsView> {
