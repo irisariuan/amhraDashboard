@@ -70,6 +70,8 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 			"CROSSFADE_IN_MS",
 			"SKIP_FADE_IN_MS",
 			"MAX_CACHE_IN_GB",
+	"DIRECT_STREAM_OVER_MB",
+			"DIRECT_STREAM_OVER_MB",
 			"MAX_REPLAY_BUFFER_IN_SEC",
 			"MAX_STREAM_BUFFER_IN_MB",
 			"BANNED_IDS",

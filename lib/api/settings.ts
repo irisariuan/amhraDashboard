@@ -90,6 +90,7 @@ export interface GlobalSettings {
 	USE_COOKIES?: boolean
 	BANNED_IDS?: string[]
 	MAX_CACHE_IN_GB?: number
+	DIRECT_STREAM_OVER_MB?: number
 	MAX_REPLAY_BUFFER_IN_SEC?: number
 	MAX_STREAM_BUFFER_IN_MB?: number
 	MESSAGE_LOGGING?: boolean
