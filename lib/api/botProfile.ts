@@ -24,6 +24,8 @@ export interface BotProfileHelper {
 	userId: string | null
 	username: string | null
 	avatarUrl: string | null
+	/** Missing from bots older than helper banners */
+	bannerUrl?: string | null
 	/** Its own status; null means it shows the one for every helper */
 	presence: Presence | null
 }

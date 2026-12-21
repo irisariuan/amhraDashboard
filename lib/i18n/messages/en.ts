@@ -856,6 +856,7 @@ export const en = {
 	"botProfile.nameHint": "2 to 32 characters. Discord allows two changes an hour.",
 	"botProfile.avatarLabel": "Avatar",
 	"botProfile.bannerLabel": "Banner",
+	"botProfile.bannerHint": "A wide picture, about 680 × 240. Discord shows it at the top of the profile card.",
 	"botProfile.upload": "Upload picture",
 	"botProfile.presets": "Ready-made avatars",
 	"botProfile.avatar.midnight": "Midnight",

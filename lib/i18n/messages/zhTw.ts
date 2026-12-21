@@ -832,6 +832,7 @@ export const zhTw: Messages = {
 	"botProfile.nameHint": "2 到 32 個字元。Discord 每小時只允許變更兩次。",
 	"botProfile.avatarLabel": "頭像",
 	"botProfile.bannerLabel": "橫幅",
+	"botProfile.bannerHint": "橫向圖片（約 680 × 240），會顯示在 Discord 個人資料卡頂端。",
 	"botProfile.upload": "上傳圖片",
 	"botProfile.presets": "現成的頭像",
 	"botProfile.avatar.midnight": "午夜藍",
