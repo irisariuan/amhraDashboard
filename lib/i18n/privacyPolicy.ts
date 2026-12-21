@@ -1,0 +1,418 @@
+import type { Lang } from "./config"
+import type { LegalDoc } from "./legal"
+
+/**
+ * The Privacy Policy in each language; English is the original. Written to
+ * Japan's Act on the Protection of Personal Information (APPI), where the
+ * bot's server is, with the extra rights other regions give in section 10.
+ *
+ * Keep it true to the bot: the list in section 2 follows amhra's
+ * lib/privacyPlan.ts (choices, defaults, keep times) and lib/log/prune.ts
+ * (30-day logs). Change both together, and LEGAL_UPDATED in ./legal.ts.
+ */
+export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
+	en: {
+		title: "Amhra Privacy Policy",
+		intro: "This policy explains what Amhra, the Discord music bot and its dashboard, keeps about you, why, for how long, and how you can see, download or delete it.",
+		sections: [
+			["1. Who we are", [
+				"Amhra is run by {operator} (\"we\"). The bot's server and all the data below are in Japan, and we handle personal information under Japan's Act on the Protection of Personal Information (APPI). Our name and address are available on request.",
+				"For questions, requests or complaints about your data: {contact}.",
+			]],
+			["2. What we keep, and for how long", [
+				"Most of this is on until you turn it off with `/privacy` in Discord or on the dashboard's Privacy tab. Turning something off also deletes what it kept, unless it says otherwise below.",
+				{ list: [
+					"**Songs you listened to**: songs played while you were in the voice channel, kept under your Discord ID and used for radio mode. On by default. Kept until you turn it off or delete it.",
+					"**Commands you used**: which command, when and in which server. Never what you typed or said. Shown back to you as your own stats. On by default. Kept 90 days, at most 1,000 entries.",
+					"**Wake clips**: about one second of audio from when the bot heard (or nearly heard) its name, used to teach it to hear its name better. On by default. Kept 90 days.",
+					"**Your words in the bot's log**: what you said after the bot's name, used to tune how it understands commands. Off by default. Kept 30 days like the rest of the log. Turning it off stops new lines but does not remove lines already written.",
+					"**Recent requests**: what you asked by voice, or typed when tagging the bot, in the last minute, so a follow-up like \"a bit louder\" makes sense. On by default. Kept in memory only, for one minute.",
+					"**Chat context**: when someone tags the bot, your last few messages in that channel are read so the bot can follow the conversation. On by default. Read at that moment and never stored.",
+					"**Server song history**: songs played in each server, with no names attached, used for radio mode. Always kept.",
+					"**Your settings**: your language and the other choices you made. Kept until you delete them.",
+					"**Dashboard account**: your display name if you gave one, your passkey's public key (we never have a password), and, if you linked Discord, your Discord ID, username and the sign-in tokens Discord gave us. Kept while you have the account.",
+					"**Sign-in sessions**: a sign-in cookie and the name of the browser that created it. Kept 30 days from last use; guest links last 6 hours.",
+					"**Help tickets**: what you write in a help or bug report ticket, and our replies. Deleted 1 year after the ticket is closed.",
+					"**Bot log files**: a record of commands, errors and events, used to find and fix problems. Deleted automatically after 30 days.",
+				] },
+				"We do not keep recordings of your voice commands. Speech is turned into text on our own server, used for the command, and then dropped. Only wake clips, described above, are saved.",
+			]],
+			["3. Why we use it", [
+				{ list: [
+					"To run the bot's commands, voice features and dashboard.",
+					"To suggest songs in radio mode.",
+					"To show you your own stats.",
+					"To help the bot hear its name and understand requests better.",
+					"To keep the service safe, and to find and fix problems.",
+					"To answer your requests and meet legal duties.",
+				] },
+				"We do not use your data for advertising, and we do not sell it.",
+			]],
+			["4. Who else sees it", [
+				"We do not give your personal information to anyone else, except when you agree, when the law requires it, or when it is needed to protect someone's life, body or property and we cannot ask you first.",
+				"Amhra works with these services. Each has its own privacy policy:",
+				{ list: [
+					"**Discord**: the bot runs in Discord, so what you say and do there goes through Discord.",
+					"**YouTube**: to find and play songs. We send the search words, not who you are.",
+					"**LRCLIB**: to find lyrics. We send the song name, not who you are.",
+				] },
+				"The language model that reads your requests runs on our own server. If we ever use an outside AI service, we will add it here before we start.",
+			]],
+			["5. Where it is stored", [
+				"On our server in Japan. Discord and YouTube run from the United States and other countries; when you use the bot inside Discord, your messages pass through Discord under its own policy.",
+			]],
+			["6. How we protect it", [
+				{ list: [
+					"Only the owner can reach the server and the data on it.",
+					"Dashboard sign-in uses passkeys, not passwords.",
+					"Sign-in tokens are stored only as hashes.",
+					"Sign-in cookies can't be read by scripts on the page.",
+					"The dashboard is served over HTTPS.",
+					"Data is deleted on the schedule in section 2.",
+				] },
+			]],
+			["7. Your choices and rights", [
+				"At any time, free of charge, you can:",
+				{ list: [
+					"See what we keep: `/privacy show`, or the dashboard's Privacy tab.",
+					"Download it: `/privacy export`, or \"Download\" on the Privacy tab.",
+					"Turn any part on or off: `/privacy set`, or the switches on the Privacy tab.",
+					"Delete it: `/privacy forget`, or the delete buttons on the Privacy tab.",
+					"Delete your dashboard account, or ask for anything else: {contact}.",
+				] },
+				"Under the APPI you can ask us to disclose, correct, add to or delete the personal information we hold about you, or to stop using it or giving it to others. We answer without undue delay, usually within 30 days. If you are not satisfied, you can also contact Japan's [Personal Information Protection Commission](https://www.ppc.go.jp/en/).",
+			]],
+			["8. Cookies", [
+				"The dashboard uses only the cookies it needs to work, and no tracking or advertising cookies:",
+				{ list: [
+					"`amhra_session`: keeps you signed in, 30 days.",
+					"`amhra_anon`: a guest link's access, 6 hours.",
+					"`amhra_oauth_state`: protects signing in with Discord, 10 minutes.",
+					"`amhra-lang`: remembers your language.",
+				] },
+			]],
+			["9. Children", [
+				"You must be at least 13, or older if the law where you live requires it. If you believe a child under that age has given us data, tell us and we will delete it.",
+			]],
+			["10. Extra rights where you live", [
+				"Wherever you are, you have all the rights above. Some places give you more, and we honour them:",
+				{ list: [
+					"**European Economic Area and United Kingdom (GDPR, UK GDPR)**: we use your data to provide the bot you asked for, and for the features that are on by default (listen history, command stats, wake clips, chat context) on our legitimate interest in making the bot work well. You can object at any time by turning them off. You also have the right to restrict use and to data portability (`/privacy export` gives you a machine-readable file), and to complain to your local data protection authority. Your data is kept in Japan, which the EU and the UK recognise as protecting personal data adequately.",
+					"**California and other US states with privacy laws**: we do not sell or share your personal information, or use it for targeted advertising. You can ask to know, correct or delete it, and we will not treat you differently for asking.",
+					"**South Korea (PIPA), Taiwan (PDPA), Hong Kong (PDPO) and elsewhere**: you can see, correct, stop and delete your data as described in section 7, and complain to your local privacy regulator.",
+				] },
+				"If the law where you live gives you a right that is not listed here, contact us and we will honour it.",
+			]],
+			["11. Changes to this policy", [
+				"When this policy changes, we update the date at the top. For important changes, such as keeping a new kind of data, we tell people on the dashboard or in Discord before the change takes effect.",
+			]],
+		],
+		fallback: {
+			operator: "the owner of this Amhra bot",
+			contact: "open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
+		},
+	},
+	ja: {
+		title: "Amhra プライバシーポリシー",
+		intro: "このポリシーでは、Discord 音楽ボット Amhra とそのダッシュボードが、あなたについて何を、なぜ、どのくらいの期間保存するか、そしてそれを確認、ダウンロード、削除する方法を説明します。",
+		sections: [
+			["1. 運営者", [
+				"Amhra は {operator}（以下「当方」）が運営しています。ボットのサーバーと以下のデータはすべて日本にあり、当方は個人情報の保護に関する法律（個人情報保護法）に従って個人情報を取り扱います。当方の氏名と住所は、ご請求があればお知らせします。",
+				"データに関するご質問、ご請求、苦情の窓口：{contact}。",
+			]],
+			["2. 保存するデータと期間", [
+				"ほとんどの項目は、Discord の `/privacy` またはダッシュボードの「プライバシー」タブでオフにするまでオンです。オフにすると、下に別の記載がない限り、保存していたデータも削除されます。",
+				{ list: [
+					"**聴いた曲**：あなたがボイスチャンネルにいる間に再生された曲。Discord ID に紐づけて保存し、ラジオモードに使います。初期設定はオン。オフにするか削除するまで保存します。",
+					"**使ったコマンド**：どのコマンドを、いつ、どのサーバーで使ったか。入力した内容や話した内容は含みません。あなた自身の統計として表示します。初期設定はオン。90 日間、最大 1,000 件まで保存します。",
+					"**呼びかけクリップ**：ボットが名前を聞き取った（または聞き取りかけた）ときの約 1 秒の音声。名前をよりよく聞き取れるよう学習に使います。初期設定はオン。90 日間保存します。",
+					"**ボットのログ内のあなたの言葉**：ボットの名前の後にあなたが話した内容。コマンドの理解を調整するために使います。初期設定はオフ。ログ全体と同じく 30 日間保存します。オフにすると新しい記録は止まりますが、すでに書かれた行は消えません。",
+					"**直前のリクエスト**：直近 1 分間に音声で頼んだこと、またはボットをメンションして入力したこと。「もう少し大きく」のような続きの依頼を理解するためです。初期設定はオン。メモリ内に 1 分間だけ保持します。",
+					"**チャットの文脈**：誰かがボットをメンションしたとき、そのチャンネルでのあなたの直近数件のメッセージを読み、会話の流れを理解します。初期設定はオン。その場で読むだけで、保存しません。",
+					"**サーバーの再生履歴**：各サーバーで再生された曲。名前は紐づけず、ラジオモードに使います。常に保存します。",
+					"**あなたの設定**：言語やその他の選択。削除するまで保存します。",
+					"**ダッシュボードのアカウント**：表示名（設定した場合）、パスキーの公開鍵（パスワードは一切持ちません）、Discord を連携した場合は Discord ID、ユーザー名、Discord から受け取ったログイン用トークン。アカウントがある間保存します。",
+					"**ログインセッション**：ログイン用 Cookie と、それを作成したブラウザーの名前。最後の利用から 30 日間保存します。ゲストリンクは 6 時間です。",
+					"**ヘルプチケット**：ヘルプやバグ報告のチケットに書いた内容と当方の返信。チケットのクローズから 1 年後に削除します。",
+					"**ボットのログファイル**：コマンド、エラー、イベントの記録。問題の発見と修正に使います。30 日後に自動で削除します。",
+				] },
+				"音声コマンドの録音は保存しません。音声は当方のサーバー上で文字に変換され、コマンドに使われた後に破棄されます。保存されるのは上記の呼びかけクリップだけです。",
+			]],
+			["3. 利用目的", [
+				{ list: [
+					"ボットのコマンド、音声機能、ダッシュボードを動かすため。",
+					"ラジオモードで曲を提案するため。",
+					"あなた自身の統計を表示するため。",
+					"ボットが名前を聞き取り、依頼を理解する精度を上げるため。",
+					"サービスの安全を保ち、問題を見つけて修正するため。",
+					"ご請求に対応し、法令上の義務を果たすため。",
+				] },
+				"データを広告に使うことはなく、販売もしません。",
+			]],
+			["4. 第三者への提供", [
+				"ご本人の同意がある場合、法令に基づく場合、人の生命・身体・財産の保護のために必要でご本人の同意を得ることが難しい場合を除き、個人情報を第三者に提供しません。",
+				"Amhra は次のサービスと連携しています。それぞれに独自のプライバシーポリシーがあります。",
+				{ list: [
+					"**Discord**：ボットは Discord 上で動くため、そこでの発言や操作は Discord を通ります。",
+					"**YouTube**：曲の検索と再生のため。検索語を送りますが、あなたが誰かは送りません。",
+					"**LRCLIB**：歌詞の検索のため。曲名を送りますが、あなたが誰かは送りません。",
+				] },
+				"依頼を読み取る言語モデルは当方のサーバー上で動いています。外部の AI サービスを使う場合は、使い始める前にここに追記します。",
+			]],
+			["5. 保存場所", [
+				"日本にある当方のサーバーです。Discord と YouTube は米国その他の国から運営されており、Discord 内でボットを使うとき、あなたのメッセージは Discord のポリシーのもとで Discord を通ります。",
+			]],
+			["6. 安全管理措置", [
+				{ list: [
+					"サーバーとそのデータにアクセスできるのは運営者だけです。",
+					"ダッシュボードのログインにはパスワードではなくパスキーを使います。",
+					"ログイン用トークンはハッシュ値でのみ保存します。",
+					"ログイン用 Cookie はページ上のスクリプトから読めません。",
+					"ダッシュボードは HTTPS で提供します。",
+					"データは第 2 項の期間に従って削除します。",
+				] },
+			]],
+			["7. あなたの選択と権利", [
+				"いつでも無料で、次のことができます。",
+				{ list: [
+					"保存内容の確認：`/privacy show`、またはダッシュボードの「プライバシー」タブ。",
+					"ダウンロード：`/privacy export`、または「プライバシー」タブのダウンロード。",
+					"項目ごとのオン・オフ：`/privacy set`、または「プライバシー」タブのスイッチ。",
+					"削除：`/privacy forget`、または「プライバシー」タブの削除ボタン。",
+					"ダッシュボードのアカウント削除、その他のご請求：{contact}。",
+				] },
+				"個人情報保護法に基づき、当方が保有するあなたの個人データの開示、訂正・追加・削除、利用停止・消去、第三者提供の停止を請求できます。不当な遅滞なく、通常 30 日以内に回答します。ご満足いただけない場合は、[個人情報保護委員会](https://www.ppc.go.jp/)にご相談いただくこともできます。",
+			]],
+			["8. Cookie", [
+				"ダッシュボードは動作に必要な Cookie だけを使い、追跡や広告の Cookie は使いません。",
+				{ list: [
+					"`amhra_session`：ログイン状態の維持、30 日。",
+					"`amhra_anon`：ゲストリンクのアクセス、6 時間。",
+					"`amhra_oauth_state`：Discord ログインの保護、10 分。",
+					"`amhra-lang`：表示言語の記憶。",
+				] },
+			]],
+			["9. お子さま", [
+				"13 歳以上（お住まいの地域の法律がそれ以上を定める場合はその年齢以上）である必要があります。その年齢未満のお子さまがデータを提供したと思われる場合はご連絡ください。削除します。",
+			]],
+			["10. お住まいの地域による追加の権利", [
+				"どこにお住まいでも、上記の権利はすべてあります。さらに多くの権利を定める地域もあり、当方はそれを尊重します。",
+				{ list: [
+					"**欧州経済領域と英国（GDPR、UK GDPR）**：あなたが求めたボットを提供するためにデータを使い、初期設定でオンの機能（再生履歴、コマンド統計、呼びかけクリップ、チャットの文脈）は、ボットをよく動かすという当方の正当な利益に基づいて使います。オフにすることでいつでも異議を唱えられます。処理の制限やデータポータビリティ（`/privacy export` で機械で読める形式のファイルを入手できます）の権利、お住まいの地域のデータ保護機関へ苦情を申し立てる権利もあります。データは日本で保存され、日本は EU と英国から十分な保護水準があると認められています。",
+					"**カリフォルニア州その他プライバシー法のある米国の州**：個人情報を販売・共有せず、ターゲティング広告にも使いません。開示、訂正、削除を求めることができ、求めたことで不利に扱うことはありません。",
+					"**韓国（PIPA）、台湾（個人資料保護法）、香港（PDPO）その他の地域**：第 7 項のとおりデータの確認、訂正、利用停止、削除ができ、お住まいの地域の監督機関へ苦情を申し立てることができます。",
+				] },
+				"お住まいの地域の法律がここにない権利を定めている場合は、ご連絡ください。その権利を尊重します。",
+			]],
+			["11. ポリシーの変更", [
+				"このポリシーを変更したときは、上部の日付を更新します。新しい種類のデータを保存するなどの重要な変更は、効力発生前にダッシュボードまたは Discord でお知らせします。",
+			]],
+		],
+		fallback: {
+			operator: "この Amhra ボットの運営者",
+			contact: "[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
+		},
+	},
+	ko: {
+		title: "Amhra 개인정보 처리방침",
+		intro: "이 방침은 Discord 음악 봇 Amhra와 대시보드가 이용자에 대해 무엇을, 왜, 얼마나 오래 보관하는지, 그리고 이를 확인, 다운로드, 삭제하는 방법을 설명합니다.",
+		sections: [
+			["1. 운영자", [
+				"Amhra는 {operator}(이하 \"당사\")가 운영합니다. 봇의 서버와 아래의 모든 데이터는 일본에 있으며, 당사는 일본 개인정보보호법(APPI)에 따라 개인정보를 처리합니다. 당사의 이름과 주소는 요청 시 알려 드립니다.",
+				"데이터에 관한 질문, 요청, 불만 접수: {contact}.",
+			]],
+			["2. 보관하는 데이터와 기간", [
+				"대부분의 항목은 Discord의 `/privacy` 또는 대시보드의 개인정보 탭에서 끌 때까지 켜져 있습니다. 끄면 아래에 달리 적지 않은 한 보관하던 데이터도 삭제됩니다.",
+				{ list: [
+					"**들은 곡**: 음성 채널에 있는 동안 재생된 곡. Discord ID에 연결해 보관하며 라디오 모드에 사용합니다. 기본값 켜짐. 끄거나 삭제할 때까지 보관합니다.",
+					"**사용한 명령어**: 어떤 명령어를 언제, 어느 서버에서 썼는지. 입력하거나 말한 내용은 포함하지 않습니다. 본인의 통계로 보여 줍니다. 기본값 켜짐. 90일, 최대 1,000건 보관합니다.",
+					"**호출 클립**: 봇이 이름을 들었을(또는 거의 들었을) 때의 약 1초 음성. 이름을 더 잘 알아듣도록 학습에 사용합니다. 기본값 켜짐. 90일 보관합니다.",
+					"**봇 로그 속 내 말**: 봇 이름 뒤에 말한 내용. 명령어 이해를 조정하는 데 사용합니다. 기본값 꺼짐. 다른 로그와 같이 30일 보관합니다. 끄면 새 기록은 멈추지만 이미 기록된 줄은 지워지지 않습니다.",
+					"**최근 요청**: 지난 1분 동안 음성으로 요청하거나 봇을 태그해 입력한 내용. \"조금 더 크게\" 같은 후속 요청을 이해하기 위해서입니다. 기본값 켜짐. 메모리에만 1분간 보관합니다.",
+					"**채팅 맥락**: 누군가 봇을 태그하면 그 채널에서 내가 보낸 최근 몇 개의 메시지를 읽어 대화 흐름을 파악합니다. 기본값 켜짐. 그 순간에만 읽고 저장하지 않습니다.",
+					"**서버 재생 기록**: 각 서버에서 재생된 곡. 이름은 연결하지 않으며 라디오 모드에 사용합니다. 항상 보관합니다.",
+					"**내 설정**: 언어와 기타 선택 사항. 삭제할 때까지 보관합니다.",
+					"**대시보드 계정**: 표시 이름(입력한 경우), 패스키의 공개 키(비밀번호는 보관하지 않습니다), Discord를 연결한 경우 Discord ID, 사용자 이름, Discord가 준 로그인 토큰. 계정이 있는 동안 보관합니다.",
+					"**로그인 세션**: 로그인 쿠키와 이를 만든 브라우저 이름. 마지막 사용 후 30일 보관하며, 게스트 링크는 6시간입니다.",
+					"**도움 요청 티켓**: 도움 요청이나 버그 신고 티켓에 쓴 내용과 당사의 답변. 티켓이 닫힌 뒤 1년 후 삭제합니다.",
+					"**봇 로그 파일**: 명령어, 오류, 이벤트 기록. 문제를 찾고 고치는 데 사용합니다. 30일 후 자동으로 삭제합니다.",
+				] },
+				"음성 명령의 녹음은 보관하지 않습니다. 음성은 당사 서버에서 텍스트로 바뀌어 명령에 쓰인 뒤 버려집니다. 저장되는 것은 위의 호출 클립뿐입니다.",
+			]],
+			["3. 이용 목적", [
+				{ list: [
+					"봇의 명령어, 음성 기능, 대시보드를 운영하기 위해.",
+					"라디오 모드에서 곡을 추천하기 위해.",
+					"본인의 통계를 보여 주기 위해.",
+					"봇이 이름을 알아듣고 요청을 이해하는 능력을 높이기 위해.",
+					"서비스를 안전하게 유지하고 문제를 찾아 고치기 위해.",
+					"요청에 답하고 법적 의무를 지키기 위해.",
+				] },
+				"데이터를 광고에 쓰지 않으며 판매하지도 않습니다.",
+			]],
+			["4. 제3자 제공", [
+				"이용자의 동의가 있거나, 법이 요구하거나, 사람의 생명·신체·재산을 보호하는 데 필요하고 미리 동의를 받기 어려운 경우를 제외하고 개인정보를 다른 사람에게 제공하지 않습니다.",
+				"Amhra는 다음 서비스와 함께 작동합니다. 각 서비스에는 자체 개인정보 처리방침이 있습니다.",
+				{ list: [
+					"**Discord**: 봇이 Discord에서 작동하므로 그곳에서의 대화와 행동은 Discord를 거칩니다.",
+					"**YouTube**: 곡을 찾고 재생하기 위해. 검색어를 보내며 이용자가 누구인지는 보내지 않습니다.",
+					"**LRCLIB**: 가사를 찾기 위해. 곡 이름을 보내며 이용자가 누구인지는 보내지 않습니다.",
+				] },
+				"요청을 읽는 언어 모델은 당사 서버에서 작동합니다. 외부 AI 서비스를 쓰게 되면 시작하기 전에 여기에 추가합니다.",
+			]],
+			["5. 보관 장소", [
+				"일본에 있는 당사 서버입니다. Discord와 YouTube는 미국 및 기타 국가에서 운영되며, Discord에서 봇을 사용할 때 메시지는 Discord의 방침에 따라 Discord를 거칩니다.",
+			]],
+			["6. 안전 조치", [
+				{ list: [
+					"서버와 그 안의 데이터에는 운영자만 접근할 수 있습니다.",
+					"대시보드 로그인은 비밀번호가 아닌 패스키를 사용합니다.",
+					"로그인 토큰은 해시로만 저장합니다.",
+					"로그인 쿠키는 페이지의 스크립트가 읽을 수 없습니다.",
+					"대시보드는 HTTPS로 제공됩니다.",
+					"데이터는 2항의 기간에 따라 삭제합니다.",
+				] },
+			]],
+			["7. 나의 선택과 권리", [
+				"언제든 무료로 다음을 할 수 있습니다.",
+				{ list: [
+					"보관 내용 확인: `/privacy show` 또는 대시보드의 개인정보 탭.",
+					"다운로드: `/privacy export` 또는 개인정보 탭의 다운로드.",
+					"항목별 켜기·끄기: `/privacy set` 또는 개인정보 탭의 스위치.",
+					"삭제: `/privacy forget` 또는 개인정보 탭의 삭제 버튼.",
+					"대시보드 계정 삭제 및 기타 요청: {contact}.",
+				] },
+				"일본 개인정보보호법에 따라 당사가 보유한 개인정보의 공개, 정정·추가·삭제, 이용 정지, 제3자 제공 정지를 요청할 수 있습니다. 부당한 지체 없이, 보통 30일 이내에 답합니다. 만족스럽지 않다면 일본 [개인정보보호위원회](https://www.ppc.go.jp/en/)에 문의할 수도 있습니다.",
+			]],
+			["8. 쿠키", [
+				"대시보드는 작동에 필요한 쿠키만 사용하며 추적이나 광고용 쿠키는 쓰지 않습니다.",
+				{ list: [
+					"`amhra_session`: 로그인 유지, 30일.",
+					"`amhra_anon`: 게스트 링크 접근, 6시간.",
+					"`amhra_oauth_state`: Discord 로그인 보호, 10분.",
+					"`amhra-lang`: 언어 기억.",
+				] },
+			]],
+			["9. 아동", [
+				"만 13세 이상(거주 지역의 법이 더 높은 나이를 정하면 그 나이 이상)이어야 합니다. 그보다 어린 아동이 데이터를 제공했다고 생각되면 알려 주세요. 삭제하겠습니다.",
+			]],
+			["10. 지역별 추가 권리", [
+				"어디에 있든 위의 권리는 모두 보장됩니다. 일부 지역은 더 많은 권리를 주며, 당사는 이를 존중합니다.",
+				{ list: [
+					"**유럽경제지역 및 영국(GDPR, UK GDPR)**: 요청한 봇을 제공하기 위해 데이터를 사용하며, 기본값이 켜진 기능(재생 기록, 명령어 통계, 호출 클립, 채팅 맥락)은 봇을 잘 작동시키려는 당사의 정당한 이익에 근거해 사용합니다. 끄는 방법으로 언제든 반대할 수 있습니다. 처리 제한권과 데이터 이동권(`/privacy export`로 기계가 읽을 수 있는 파일을 받을 수 있습니다), 거주 지역 데이터 보호 기관에 불만을 제기할 권리도 있습니다. 데이터는 일본에 보관되며, 일본은 EU와 영국으로부터 적정한 보호 수준을 인정받았습니다.",
+					"**캘리포니아 및 개인정보 보호법이 있는 미국의 기타 주**: 개인정보를 판매하거나 공유하지 않으며 맞춤형 광고에 쓰지 않습니다. 열람, 정정, 삭제를 요청할 수 있으며 요청했다는 이유로 불이익을 주지 않습니다.",
+					"**대한민국(개인정보 보호법), 대만(개인자료보호법), 홍콩(PDPO) 및 기타 지역**: 7항에 따라 데이터를 열람, 정정, 처리 정지, 삭제할 수 있으며 거주 지역 감독 기관에 불만을 제기할 수 있습니다.",
+				] },
+				"거주 지역의 법이 여기에 없는 권리를 준다면 알려 주세요. 그 권리를 존중하겠습니다.",
+			]],
+			["11. 방침 변경", [
+				"이 방침이 바뀌면 상단의 날짜를 갱신합니다. 새로운 종류의 데이터를 보관하는 등 중요한 변경은 효력 발생 전에 대시보드나 Discord에서 알립니다.",
+			]],
+		],
+		fallback: {
+			operator: "이 Amhra 봇의 운영자",
+			contact: "[도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
+		},
+	},
+	zhTw: {
+		title: "Amhra 隱私權政策",
+		intro: "本政策說明 Discord 音樂機器人 Amhra 及其控制台會保存哪些關於你的資料、為何保存、保存多久，以及你如何查看、下載或刪除這些資料。",
+		sections: [
+			["1. 營運者", [
+				"Amhra 由{operator}（下稱「我們」）營運。機器人的伺服器及以下所有資料都位於日本，我們依照日本《個人資訊保護法》（APPI）處理個人資料。如有需要，可向我們索取營運者的姓名及地址。",
+				"有關你資料的查詢、請求或投訴：{contact}。",
+			]],
+			["2. 我們保存什麼、保存多久", [
+				"大部分項目預設開啟，直到你在 Discord 用 `/privacy` 或在控制台的「隱私」分頁關閉。關閉後，除非下方另有說明，已保存的資料也會一併刪除。",
+				{ list: [
+					"**你聽過的歌曲**：你在語音頻道時播放的歌曲，以你的 Discord ID 保存，用於電台模式。預設開啟。保存至你關閉或刪除為止。",
+					"**你用過的指令**：用了哪個指令、何時、在哪個伺服器。不包括你輸入或說出的內容。會作為你自己的統計顯示給你。預設開啟。保存 90 天，最多 1,000 筆。",
+					"**喚醒片段**：機器人聽到（或差點聽到）它名字時約一秒的錄音，用來讓它更準確地聽到自己的名字。預設開啟。保存 90 天。",
+					"**機器人日誌中你說的話**：你在機器人名字之後說的內容，用來調整它理解指令的方式。預設關閉。與其他日誌一樣保存 30 天。關閉後不再記錄新內容，但已寫入的內容不會刪除。",
+					"**最近的請求**：你在過去一分鐘內用語音提出、或標記機器人時輸入的請求，讓「大聲一點」這類後續請求能被理解。預設開啟。只存在記憶體中一分鐘。",
+					"**聊天上下文**：有人標記機器人時，會讀取你在該頻道最近的幾則訊息，讓機器人能跟上對話。預設開啟。只在當下讀取，從不保存。",
+					"**伺服器播放紀錄**：各伺服器播放過的歌曲，不附任何人的名字，用於電台模式。一律保存。",
+					"**你的設定**：你的語言及其他選擇。保存至你刪除為止。",
+					"**控制台帳戶**：你的顯示名稱（如有填寫）、通行密鑰的公鑰（我們從不保存密碼），以及如你連結了 Discord，你的 Discord ID、使用者名稱和 Discord 給我們的登入權杖。帳戶存在期間保存。",
+					"**登入工作階段**：登入 Cookie 及建立它的瀏覽器名稱。自最後一次使用起保存 30 天；訪客連結為 6 小時。",
+					"**求助單**：你在求助或錯誤回報單中寫的內容及我們的回覆。求助單關閉 1 年後刪除。",
+					"**機器人日誌檔**：指令、錯誤及事件的紀錄，用來找出並修正問題。30 天後自動刪除。",
+				] },
+				"我們不保存語音指令的錄音。語音會在我們自己的伺服器上轉為文字，用於執行指令後即捨棄。只有上述的喚醒片段會被保存。",
+			]],
+			["3. 使用目的", [
+				{ list: [
+					"運作機器人的指令、語音功能及控制台。",
+					"在電台模式中推薦歌曲。",
+					"向你顯示你自己的統計。",
+					"讓機器人更準確地聽到名字及理解請求。",
+					"維護服務安全，找出並修正問題。",
+					"回應你的請求及履行法律義務。",
+				] },
+				"我們不會把你的資料用於廣告，也不會出售。",
+			]],
+			["4. 誰還會看到", [
+				"除非得到你的同意、法律要求，或為保護他人的生命、身體或財產而必要且無法事先徵求你的同意，否則我們不會把你的個人資料提供給任何其他人。",
+				"Amhra 會與以下服務配合運作，各服務有自己的隱私權政策：",
+				{ list: [
+					"**Discord**：機器人在 Discord 上運作，所以你在那裡的言行會經過 Discord。",
+					"**YouTube**：用來搜尋及播放歌曲。我們只傳送搜尋字詞，不傳送你的身分。",
+					"**LRCLIB**：用來搜尋歌詞。我們只傳送歌曲名稱，不傳送你的身分。",
+				] },
+				"讀取你請求的語言模型在我們自己的伺服器上運作。如我們將來使用外部 AI 服務，會在開始前先列於此處。",
+			]],
+			["5. 儲存地點", [
+				"在我們位於日本的伺服器。Discord 和 YouTube 由美國及其他國家營運；你在 Discord 內使用機器人時，你的訊息會依 Discord 的政策經過 Discord。",
+			]],
+			["6. 我們如何保護資料", [
+				{ list: [
+					"只有營運者能存取伺服器及其中的資料。",
+					"控制台使用通行密鑰登入，而非密碼。",
+					"登入權杖只以雜湊值保存。",
+					"登入 Cookie 無法被頁面上的指令碼讀取。",
+					"控制台透過 HTTPS 提供。",
+					"資料按第 2 節的期限刪除。",
+				] },
+			]],
+			["7. 你的選擇與權利", [
+				"你可以隨時免費：",
+				{ list: [
+					"查看我們保存的內容：`/privacy show`，或控制台的「隱私」分頁。",
+					"下載：`/privacy export`，或「隱私」分頁的下載按鈕。",
+					"開啟或關閉任何一項：`/privacy set`，或「隱私」分頁的開關。",
+					"刪除：`/privacy forget`，或「隱私」分頁的刪除按鈕。",
+					"刪除你的控制台帳戶，或提出其他請求：{contact}。",
+				] },
+				"依日本《個人資訊保護法》，你可要求我們公開、更正、補充或刪除我們持有的你的個人資料，或停止使用或停止提供給他人。我們會在無不當延誤下回覆，通常在 30 天內。如你不滿意，亦可聯絡日本[個人資訊保護委員會](https://www.ppc.go.jp/en/)。",
+			]],
+			["8. Cookie", [
+				"控制台只使用運作所需的 Cookie，不使用追蹤或廣告 Cookie：",
+				{ list: [
+					"`amhra_session`：保持登入，30 天。",
+					"`amhra_anon`：訪客連結的存取權，6 小時。",
+					"`amhra_oauth_state`：保護 Discord 登入，10 分鐘。",
+					"`amhra-lang`：記住你的語言。",
+				] },
+			]],
+			["9. 兒童", [
+				"你必須年滿 13 歲；如你所在地的法律要求更高年齡，則須達到該年齡。如你認為未達該年齡的兒童向我們提供了資料，請告訴我們，我們會刪除。",
+			]],
+			["10. 你所在地區的額外權利", [
+				"無論你身在何處，你都享有以上所有權利。有些地區給你更多權利，我們亦會尊重：",
+				{ list: [
+					"**歐洲經濟區及英國（GDPR、UK GDPR）**：我們為提供你要求的機器人服務而使用你的資料；預設開啟的功能（播放紀錄、指令統計、喚醒片段、聊天上下文）則基於我們讓機器人運作良好的正當利益。你可隨時以關閉這些功能的方式提出反對。你亦有權限制處理、要求資料可攜（`/privacy export` 會給你機器可讀的檔案），以及向當地資料保護機關投訴。你的資料保存在日本，而歐盟及英國均認可日本對個人資料有充分保護。",
+					"**加州及其他有隱私法的美國州份**：我們不會出售或分享你的個人資料，也不會用於目標式廣告。你可要求知悉、更正或刪除你的資料，我們不會因你提出要求而差別對待你。",
+					"**南韓（PIPA）、台灣（個人資料保護法）、香港（PDPO）及其他地區**：你可按第 7 節查看、更正、停止使用及刪除你的資料，並向當地的隱私監管機關投訴。",
+				] },
+				"如你所在地的法律給予你此處未列出的權利，請聯絡我們，我們會尊重該權利。",
+			]],
+			["11. 政策變更", [
+				"本政策變更時，我們會更新頂部的日期。如屬重要變更（例如開始保存新類型的資料），我們會在生效前於控制台或 Discord 通知。",
+			]],
+		],
+		fallback: {
+			operator: "此 Amhra 機器人的營運者",
+			contact: "請在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",
+		},
+	},
+}

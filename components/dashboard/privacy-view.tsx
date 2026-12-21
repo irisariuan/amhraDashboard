@@ -1,4 +1,5 @@
 "use client"
+import Link from "next/link"
 import { useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
@@ -124,7 +125,10 @@ export function PrivacyView() {
 		<div className="max-w-lg">
 			<h2 className="text-2xl font-bold mb-2">{t("nav.privacy")}</h2>
 			<p className="text-sm text-zinc-500 mb-4">
-				{t("privacy.intro")}
+				{t("privacy.intro")}{" "}
+				<Link href="/privacy" className="text-indigo-400 underline">
+					{t("privacy.policyLink")}
+				</Link>
 			</p>
 			<div className="flex flex-col divide-y divide-white/5">
 				{OPTIONS.map(id => {

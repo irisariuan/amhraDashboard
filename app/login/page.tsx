@@ -88,6 +88,10 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						<Link href="/terms" className="text-indigo-400 underline">
 							{t("auth.terms")}
 						</Link>
+						{t("auth.agreeMiddle")}
+						<Link href="/privacy" className="text-indigo-400 underline">
+							{t("auth.privacy")}
+						</Link>
 						{t("auth.agreeAfter")}
 					</span>
 				</label>
