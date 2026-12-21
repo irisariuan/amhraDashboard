@@ -15,7 +15,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"By using the Amhra Discord bot or its dashboard (\"Amhra\"), you agree to these terms and to our [Privacy Policy](/privacy). If you don't agree, please don't use Amhra.",
 			]],
 			["2. Who can use Amhra", [
-				"You must be at least 13 years old, or older if the law where you live requires it. You must also follow Discord's Terms of Service and Community Guidelines.",
+				"You must be at least 13 years old, or older if the law where you live requires it. If you are under 18, or under the age of adulthood where you live, you need a parent or guardian's permission before using Amhra, and they agree to these terms for you. You must also follow Discord's Terms of Service and Community Guidelines.",
 			]],
 			["3. What you can play", [
 				"Only play content you have the right to play, and follow copyright law and YouTube's terms. Don't use Amhra to play anything illegal or hateful, or anything that breaks other people's rights.",
@@ -66,7 +66,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"Amhra の Discord ボットまたはダッシュボード（以下「Amhra」）を利用すると、本規約と[プライバシーポリシー](/privacy)に同意したことになります。同意しない場合は Amhra を利用しないでください。",
 			]],
 			["2. 利用できる人", [
-				"13 歳以上であること（お住まいの地域の法律がそれ以上の年齢を定める場合はその年齢以上）が必要です。また、Discord の利用規約とコミュニティガイドラインを守る必要があります。",
+				"13 歳以上であること（お住まいの地域の法律がそれ以上の年齢を定める場合はその年齢以上）が必要です。18 歳未満（またはお住まいの地域の成年年齢未満）の方は、Amhra を利用する前に保護者の同意を得る必要があり、保護者があなたに代わって本規約に同意するものとします。また、Discord の利用規約とコミュニティガイドラインを守る必要があります。",
 			]],
 			["3. 再生できるもの", [
 				"再生する権利のあるコンテンツだけを再生し、著作権法と YouTube の規約を守ってください。違法なもの、差別的なもの、他人の権利を侵害するものの再生に Amhra を使わないでください。",
@@ -117,7 +117,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"Amhra Discord 봇 또는 대시보드(이하 \"Amhra\")를 이용하면 본 약관과 [개인정보 처리방침](/privacy)에 동의하는 것입니다. 동의하지 않는다면 Amhra를 이용하지 마세요.",
 			]],
 			["2. 이용 자격", [
-				"만 13세 이상이어야 하며, 거주 지역의 법이 더 높은 나이를 정하면 그 나이 이상이어야 합니다. 또한 Discord 서비스 약관과 커뮤니티 가이드라인을 지켜야 합니다.",
+				"만 13세 이상이어야 하며, 거주 지역의 법이 더 높은 나이를 정하면 그 나이 이상이어야 합니다. 만 18세 미만(또는 거주 지역의 성년 연령 미만)이라면 Amhra를 이용하기 전에 부모나 보호자의 허락을 받아야 하며, 보호자가 이용자를 대신해 본 약관에 동의합니다. 또한 Discord 서비스 약관과 커뮤니티 가이드라인을 지켜야 합니다.",
 			]],
 			["3. 재생할 수 있는 것", [
 				"재생할 권리가 있는 콘텐츠만 재생하고, 저작권법과 YouTube 약관을 지켜 주세요. 불법적이거나 혐오스러운 콘텐츠, 타인의 권리를 침해하는 콘텐츠를 재생하는 데 Amhra를 사용하지 마세요.",
@@ -168,7 +168,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"使用 Amhra 的 Discord 機器人或控制台（下稱「Amhra」），即表示你同意本條款及我們的[隱私權政策](/privacy)。如你不同意，請不要使用 Amhra。",
 			]],
 			["2. 誰可以使用 Amhra", [
-				"你必須年滿 13 歲；如你所在地的法律要求更高年齡，則須達到該年齡。你亦須遵守 Discord 的服務條款及社群守則。",
+				"你必須年滿 13 歲；如你所在地的法律要求更高年齡，則須達到該年齡。如你未滿 18 歲（或未達你所在地的成年年齡），使用 Amhra 前須取得父母或監護人的同意，並由其代你同意本條款。你亦須遵守 Discord 的服務條款及社群守則。",
 			]],
 			["3. 可以播放的內容", [
 				"只播放你有權播放的內容，並遵守版權法及 YouTube 的條款。不要用 Amhra 播放任何違法、仇恨或侵犯他人權利的內容。",

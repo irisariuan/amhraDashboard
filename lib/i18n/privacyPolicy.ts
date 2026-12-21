@@ -92,7 +92,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				] },
 			]],
 			["9. Children", [
-				"You must be at least 13, or older if the law where you live requires it. If you believe a child under that age has given us data, tell us and we will delete it.",
+				"You must be at least 13, or older if the law where you live requires it. If you are under 18, or under the age of adulthood where you live, you need a parent or guardian's permission before using Amhra, including for the features that are on by default. A parent or guardian can ask us to see, turn off or delete their child's data. If you believe a child under the minimum age has given us data, tell us and we will delete it.",
 			]],
 			["10. Extra rights where you live", [
 				"Wherever you are, you have all the rights above. Some places give you more, and we honour them:",
@@ -193,7 +193,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				] },
 			]],
 			["9. お子さま", [
-				"13 歳以上（お住まいの地域の法律がそれ以上を定める場合はその年齢以上）である必要があります。その年齢未満のお子さまがデータを提供したと思われる場合はご連絡ください。削除します。",
+				"13 歳以上（お住まいの地域の法律がそれ以上を定める場合はその年齢以上）である必要があります。18 歳未満（またはお住まいの地域の成年年齢未満）の方は、初期設定でオンの機能を含め、Amhra を利用する前に保護者の同意が必要です。保護者は、お子さまのデータの確認、オフ、削除を求めることができます。最低年齢未満のお子さまがデータを提供したと思われる場合はご連絡ください。削除します。",
 			]],
 			["10. お住まいの地域による追加の権利", [
 				"どこにお住まいでも、上記の権利はすべてあります。さらに多くの権利を定める地域もあり、当方はそれを尊重します。",
@@ -294,7 +294,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				] },
 			]],
 			["9. 아동", [
-				"만 13세 이상(거주 지역의 법이 더 높은 나이를 정하면 그 나이 이상)이어야 합니다. 그보다 어린 아동이 데이터를 제공했다고 생각되면 알려 주세요. 삭제하겠습니다.",
+				"만 13세 이상(거주 지역의 법이 더 높은 나이를 정하면 그 나이 이상)이어야 합니다. 만 18세 미만(또는 거주 지역의 성년 연령 미만)이라면 기본값이 켜진 기능을 포함해 Amhra를 이용하기 전에 부모나 보호자의 허락이 필요합니다. 보호자는 자녀의 데이터를 열람, 끄기, 삭제하도록 요청할 수 있습니다. 최소 연령보다 어린 아동이 데이터를 제공했다고 생각되면 알려 주세요. 삭제하겠습니다.",
 			]],
 			["10. 지역별 추가 권리", [
 				"어디에 있든 위의 권리는 모두 보장됩니다. 일부 지역은 더 많은 권리를 주며, 당사는 이를 존중합니다.",
@@ -395,7 +395,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				] },
 			]],
 			["9. 兒童", [
-				"你必須年滿 13 歲；如你所在地的法律要求更高年齡，則須達到該年齡。如你認為未達該年齡的兒童向我們提供了資料，請告訴我們，我們會刪除。",
+				"你必須年滿 13 歲；如你所在地的法律要求更高年齡，則須達到該年齡。如你未滿 18 歲（或未達你所在地的成年年齡），使用 Amhra（包括預設開啟的功能）前須取得父母或監護人的同意。父母或監護人可要求查看、關閉或刪除其子女的資料。如你認為未達最低年齡的兒童向我們提供了資料，請告訴我們，我們會刪除。",
 			]],
 			["10. 你所在地區的額外權利", [
 				"無論你身在何處，你都享有以上所有權利。有些地區給你更多權利，我們亦會尊重：",
