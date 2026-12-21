@@ -16,6 +16,9 @@ type Box = { x: number; y: number; width: number; height: number }
 // Attributes that mark the current choice in the parts that use this
 const WATCHED = ["data-highlighted", "data-state", "aria-current", "aria-selected", "aria-pressed"]
 
+// How long (ms) no choice may be marked before the highlight fades out
+const GRACE = 120
+
 /**
  * Finds the element in `container` that matches `selector` and follows it,
  * also when it changes or the layout moves.
@@ -25,20 +28,30 @@ function useTarget(self: React.RefObject<HTMLElement | null>, selector: string) 
 	useLayoutEffect(() => {
 		const root = self.current?.parentElement
 		if (!root) return
+		let gone: ReturnType<typeof setTimeout> | undefined
 		const measure = () => {
 			const el = root.querySelector<HTMLElement>(selector)
 			if (!el) {
-				setBox(null)
+				// Between two choices there can be none for a moment, as in a menu
+				// while the pointer crosses over; wait, so it glides, not blinks
+				gone ??= setTimeout(() => {
+					gone = undefined
+					setBox(null)
+				}, GRACE)
 				return
 			}
+			clearTimeout(gone)
+			gone = undefined
 			// Measured against the container, so it scrolls along with it
 			const r = el.getBoundingClientRect()
 			const c = root.getBoundingClientRect()
+			// A menu still growing in is drawn smaller than it is
+			const scale = c.width / root.offsetWidth || 1
 			const next = {
-				x: r.left - c.left + root.scrollLeft - root.clientLeft,
-				y: r.top - c.top + root.scrollTop - root.clientTop,
-				width: r.width,
-				height: r.height,
+				x: (r.left - c.left) / scale + root.scrollLeft - root.clientLeft,
+				y: (r.top - c.top) / scale + root.scrollTop - root.clientTop,
+				width: r.width / scale,
+				height: r.height / scale,
 			}
 			setBox((prev) =>
 				prev &&
@@ -57,6 +70,7 @@ function useTarget(self: React.RefObject<HTMLElement | null>, selector: string) 
 		sizes.observe(root)
 		for (const child of Array.from(root.children)) sizes.observe(child)
 		return () => {
+			clearTimeout(gone)
 			mutations.disconnect()
 			sizes.disconnect()
 		}

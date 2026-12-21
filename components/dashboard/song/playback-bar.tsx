@@ -51,7 +51,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
 			toast(t("player.seekFailed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 	async function setVolume(volume: number) {
 		if (
@@ -61,7 +61,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 		) {
 			toast(t("player.volumeFailed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 
 	const duration = data.song?.duration ?? 0

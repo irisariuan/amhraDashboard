@@ -34,7 +34,7 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 		if (!(await editSong(guildId, SongEditType.SetCrossfade, detail))) {
 			toast(t("fade.failed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 
 	return (

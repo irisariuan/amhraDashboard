@@ -1,17 +1,29 @@
 "use client"
-import { DeviceType, useDevice } from "@/hooks/use-device"
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { SPRING } from "@/components/shared/slide-highlight"
+import { cn } from "@/lib/utils"
+
+const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
+
+// Pressing this close to the thumb (px) picks it up instead of moving it
+const GRAB = 9
+
+const BUBBLE =
+	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
 
 /**
- * Draggable progress bar with a value tooltip and, on desktop, a hover
- * preview handle. Used for both seeking and volume.
+ * The player's slider, for seeking, volume, speed and fades. Click or tap
+ * anywhere to jump there, drag to fine-tune, or use the keyboard; Escape
+ * drops a drag. The value is sent once, on release, and the bar holds it
+ * until `onRelease` settles, so it never flicks back to the old value.
  */
 export function ScrubBar({
 	label,
 	now,
 	totalValue,
-	onRelease = () => {},
+	onRelease,
 	enabled = false,
 	formatter,
 }: {
@@ -19,170 +31,189 @@ export function ScrubBar({
 	label?: string
 	now: number
 	totalValue: number
-	onRelease?: (value: number) => void
+	/** Return a promise that settles once `now` is up to date again */
+	onRelease?: (value: number) => unknown
 	enabled?: boolean
 	formatter: (value: number) => string
 }) {
-	const barRef = useRef<HTMLDivElement>(null)
-	const previewRef = useRef<HTMLDivElement>(null)
-	const device = useDevice()
-	const [dragValue, setValue] = useState(now / totalValue)
-	const [dragging, setDragging] = useState(false)
-	const value = dragging ? dragValue : now / totalValue
-	const [previewValue, setPreviewValue] = useState(0)
-	// Last value a key sent, so quick presses add up before the server answers
-	const pending = useRef<number | null>(null)
-	// Forgets a step that never landed (failed or ignored request)
-	const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const reduce = useReducedMotion()
+	// All positions below are fractions of the track, 0 to 1
+	const live = totalValue > 0 ? clamp(now / totalValue) : 0
+	const [held, setHeld] = useState<number | null>(null)
+	const [sent, setSent] = useState<number | null>(null)
+	const [hover, setHover] = useState<number | null>(null)
+	const press = useRef<{ pointer: number; offset: number; at: number; moved: boolean } | null>(null)
+	const sends = useRef(0)
+
+	const dragging = held !== null && enabled
+	const shown = (enabled ? held : null) ?? sent ?? live
+
+	// The thumb and fill chase `shown` on a spring that can turn mid-way
+	const position = useMotionValue(shown)
+	const left = useTransform(position, p => `${clamp(p) * 100}%`)
+	// The mesh spans the whole track and is cut at the value, so its colours
+	// stay put. The negative insets leave room for the glow around it; without
+	// a thumb to cover the cut, the fill drops the glow for a round end
+	const room = enabled ? "-10px" : "0px"
+	const clipPath = useTransform(
+		position,
+		p => `inset(${room} ${100 - clamp(p) * 100}% ${room} ${room} round 9999px)`,
+	)
 	useEffect(() => {
-		pending.current = null
-	}, [now])
-	useEffect(() => () => {
-		if (pendingTimer.current) clearTimeout(pendingTimer.current)
-	}, [])
+		// The small steps of a playing song need no spring
+		const step = Math.abs(shown - position.get())
+		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
+		else animate(position, shown, SPRING)
+	}, [shown, position, reduce])
 
-	function fractionAt(element: HTMLDivElement | null, clientX: number) {
-		if (!element) return null
-		const { left, right } = element.getBoundingClientRect()
-		return (Math.min(Math.max(clientX, left), right) - left) / (right - left)
+	function fractionAt(track: HTMLElement, clientX: number) {
+		const { left, width } = track.getBoundingClientRect()
+		return width > 0 ? clamp((clientX - left) / width) : 0
 	}
 
-	function drag(clientX: number) {
-		if (!enabled) return
-		const fraction = fractionAt(barRef.current, clientX)
-		if (fraction !== null) setValue(fraction)
+	async function send(fraction: number) {
+		const turn = ++sends.current
+		setSent(fraction)
+		try {
+			await onRelease?.(fraction * totalValue)
+		} catch {
+			// Falls back to the real value below
+		}
+		// A newer value may have been sent meanwhile; that one clears itself
+		if (turn === sends.current) setSent(null)
 	}
 
-	function preview(clientX: number) {
-		if (!enabled) return
-		const fraction = fractionAt(previewRef.current, clientX)
-		if (fraction !== null) setPreviewValue(fraction)
+	function down(event: React.PointerEvent<HTMLDivElement>) {
+		if (!enabled || !event.isPrimary || event.button !== 0) return
+		const track = event.currentTarget
+		const { left, width } = track.getBoundingClientRect()
+		const fromThumb = event.clientX - (left + shown * width)
+		const offset = Math.abs(fromThumb) <= GRAB ? fromThumb : 0
+		const at = fractionAt(track, event.clientX - offset)
+		press.current = { pointer: event.pointerId, offset, at, moved: offset === 0 }
+		// Keeps the drag going when the pointer leaves the bar
+		track.setPointerCapture(event.pointerId)
+		setHover(null)
+		setHeld(at)
 	}
 
-	// Arrow keys move a twentieth of the way, Page keys a fifth
+	function move(event: React.PointerEvent<HTMLDivElement>) {
+		const current = press.current
+		if (!current) {
+			if (enabled && event.pointerType === "mouse") setHover(fractionAt(event.currentTarget, event.clientX))
+			return
+		}
+		if (event.pointerId !== current.pointer) return
+		const at = fractionAt(event.currentTarget, event.clientX - current.offset)
+		if (at === current.at) return
+		current.at = at
+		current.moved = true
+		setHeld(at)
+	}
+
+	function up(event: React.PointerEvent<HTMLDivElement>) {
+		const current = press.current
+		if (!current || event.pointerId !== current.pointer) return
+		cancel()
+		// Picking the thumb up and putting it down again changes nothing
+		if (enabled && current.moved) send(current.at)
+	}
+
+	function cancel() {
+		press.current = null
+		setHeld(null)
+	}
+
+	// Arrow keys move a twentieth of the way, Page keys a fifth. Steps start
+	// from what is shown, so quick presses add up before the server answers
 	function key(event: React.KeyboardEvent) {
 		if (!enabled) return
-		const step = totalValue / 20
-		const base = pending.current ?? now
+		if (press.current) {
+			if (event.key !== "Escape") return
+			// Only drops the drag, without also closing a dialog around it
+			event.preventDefault()
+			event.stopPropagation()
+			cancel()
+			return
+		}
 		const moves: Record<string, number> = {
-			ArrowRight: base + step,
-			ArrowUp: base + step,
-			ArrowLeft: base - step,
-			ArrowDown: base - step,
-			PageUp: base + step * 4,
-			PageDown: base - step * 4,
+			ArrowRight: shown + 0.05,
+			ArrowUp: shown + 0.05,
+			ArrowLeft: shown - 0.05,
+			ArrowDown: shown - 0.05,
+			PageUp: shown + 0.2,
+			PageDown: shown - 0.2,
 			Home: 0,
-			End: totalValue,
+			End: 1,
 		}
 		if (!(event.key in moves)) return
 		event.preventDefault()
-		pending.current = Math.min(Math.max(moves[event.key], 0), totalValue)
-		if (pendingTimer.current) clearTimeout(pendingTimer.current)
-		pendingTimer.current = setTimeout(() => {
-			pending.current = null
-		}, 1000)
-		onRelease(pending.current)
+		send(clamp(moves[event.key]))
 	}
-
-	// Picks up from where the bar is, so a press without a move seeks nowhere
-	function startDrag() {
-		setValue(now / totalValue)
-		setDragging(true)
-	}
-
-	function release() {
-		// A button let go over the bar without having been pressed on it,
-		// such as the end of a drag that started elsewhere, is not a seek
-		if (!dragging) return
-		setDragging(false)
-		if (!enabled) return
-		onRelease(value * totalValue)
-	}
-
-	const percent = Math.min(Math.max(value * 100, 0), 100)
-	const desktop = device === DeviceType.Desktop
-	// Polled values glide in; a drag follows the pointer with no lag
-	const glide = dragging
-		? "transition-none"
-		: "transition-[left,clip-path] duration-250 ease-linear motion-reduce:transition-none"
 
 	return (
 		<div
-			// touch-none: a sideways drag moves the bar, not the page. The
-			// ::before strip widens the finger target past the thin track
-			className="group relative my-3 h-1.5 w-full touch-none rounded-full bg-white/10 transition-[height] duration-200 ease-out before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:h-2.5 focus-visible:h-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 data-[dragging]:h-2.5 motion-reduce:transition-none aria-disabled:opacity-60"
+			// touch-none: a sideways drag moves the bar, not the page. The box is
+			// taller than the track, for an easy target
+			className={cn(
+				"group relative flex h-7.5 w-full touch-none select-none items-center focus-visible:outline-none",
+				enabled ? "cursor-pointer" : "opacity-60",
+			)}
 			data-dragging={dragging || undefined}
 			role="slider"
 			aria-label={label}
 			aria-valuemin={0}
 			aria-valuemax={totalValue}
-			aria-valuenow={Math.min(Math.max(value * totalValue, 0), totalValue)}
-			aria-valuetext={formatter(value * totalValue)}
+			aria-valuenow={shown * totalValue}
+			aria-valuetext={formatter(shown * totalValue)}
 			aria-disabled={!enabled || undefined}
 			tabIndex={enabled ? 0 : -1}
 			onKeyDown={key}
-			onBlur={() => {
-				pending.current = null
-			}}
-			ref={barRef}
-			onTouchStart={() => enabled && startDrag()}
-			onTouchMove={ev => enabled && dragging && drag(ev.touches[0].clientX)}
-			onTouchEnd={release}
-			onTouchCancel={() => setDragging(false)}
-			onMouseDown={() => enabled && startDrag()}
-			onMouseMove={ev => enabled && dragging && drag(ev.clientX)}
-			onMouseUp={release}
-			onMouseLeave={() => setDragging(false)}
+			onPointerDown={down}
+			onPointerMove={move}
+			onPointerUp={up}
+			onPointerCancel={cancel}
+			onLostPointerCapture={cancel}
+			onPointerLeave={() => setHover(null)}
 		>
-			{/* The mesh spans the whole track and is cut at the value, so
-			    its colours stay put instead of squashing into the fill. The
-			    negative insets leave room for the glow above and below */}
 			<div
 				aria-hidden
-				className={`pointer-events-none absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)] ${glide}`}
-				style={{
-					clipPath: `inset(-10px ${100 - percent}% -10px -10px round 9999px)`,
-				}}
+				className="pointer-events-none relative h-1.5 w-full rounded-full bg-white/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
-				<MeshCanvas className="rounded-full" />
+				<motion.div
+					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
+					style={{ clipPath }}
+				>
+					<MeshCanvas className="rounded-full" />
+				</motion.div>
 			</div>
-			{desktop && enabled && (
-				<div
-					aria-hidden
-					ref={previewRef}
-					className="absolute inset-x-0 -inset-y-3 z-10"
-					onMouseMove={ev => !dragging && preview(ev.clientX)}
-				>
-					{!dragging && (
-						<div
-							className="pointer-events-none absolute inset-y-0 flex -translate-x-1/2 justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100"
-							style={{ left: `${Math.min(previewValue * 100, 100)}%` }}
-						>
-							<div className="absolute top-1/2 h-4 w-px -translate-y-1/2 rounded-full bg-white/40" />
-							<span className="absolute bottom-full mb-1 select-none whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums text-zinc-400 shadow-lg">
-								{formatter(previewValue * totalValue)}
-							</span>
-						</div>
-					)}
-				</div>
-			)}
 			{enabled && (
-				<div
-					aria-hidden
-					className={`pointer-events-none absolute top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 ${glide}`}
-					style={{ left: `${percent}%` }}
-				>
-					<div className="size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-data-[dragging]:scale-125 motion-reduce:transition-none" />
-					<span
-						className={`absolute bottom-full left-1/2 mb-2 -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums text-zinc-100 shadow-lg transition-opacity duration-150 motion-reduce:transition-none ${
-							dragging
-								? "opacity-100"
-								: `opacity-0 group-focus-visible:opacity-100 ${desktop ? "" : "group-hover:opacity-100"}`
-						}`}
+				<>
+					<div
+						aria-hidden
+						className={cn(
+							"pointer-events-none absolute inset-y-0 z-10 transition-opacity duration-150",
+							hover === null || dragging ? "opacity-0" : "opacity-100",
+						)}
+						style={{ left: `${(hover ?? shown) * 100}%` }}
 					>
-						{formatter(value * totalValue)}
-					</span>
-				</div>
+						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" />
+						<span className={cn(BUBBLE, "text-zinc-400")}>{formatter((hover ?? shown) * totalValue)}</span>
+					</div>
+					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
+						<div className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-data-[dragging]:scale-125 motion-reduce:transition-none" />
+						<span
+							className={cn(
+								BUBBLE,
+								"text-zinc-100",
+								dragging ? "opacity-100" : "opacity-0",
+								hover === null && "group-focus-visible:opacity-100",
+							)}
+						>
+							{formatter(shown * totalValue)}
+						</span>
+					</motion.div>
+				</>
 			)}
 		</div>
 	)

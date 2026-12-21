@@ -55,7 +55,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 		if (!(await editSong(guildId, SongEditType.SetSpeed, { speed: value }))) {
 			toast(t("speed.failed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 
 	return (

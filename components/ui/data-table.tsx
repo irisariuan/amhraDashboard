@@ -1,13 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import { ChevronLeft, ChevronRight, Play, Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { SlideHighlight, SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
+import { PullCircle, usePullToPage } from "@/components/ui/pull-to-page"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -17,8 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  Table,
-  TableBody,
   TableCell,
   TableHead,
   TableHeader,
@@ -65,6 +64,31 @@ const ALL = "\u0000all"
 type View = { top: true } | { top: false; anchor: string; fallback: number }
 const TOP: View = { top: true }
 
+// Pages slide sideways: the next one comes in from the right, the last one
+// from the left. No overshoot, which would open a gap between the two
+const SLIDE = { ...SOFT_SPRING, damping: 36 }
+const pageSlide = {
+  enter: (way: number) => ({ x: `${way * 100}%` }),
+  center: { x: "0%" },
+  exit: (way: number) => ({ x: `${way * -100}%` }),
+}
+
+/**
+ * Lifts the page that is about to leave out of the table, so it can slide
+ * away over the new one. Outside the table its columns would lose their
+ * widths, so each cell is given the width it has now.
+ */
+function lift(body: HTMLElement) {
+  for (const row of Array.from(body.children)) {
+    const cells = Array.from(row.children) as HTMLElement[]
+    const widths = cells.map((cell) => cell.getBoundingClientRect().width)
+    cells.forEach((cell, i) => (cell.style.width = `${widths[i]}px`))
+  }
+  const top = body.offsetTop
+  Object.assign(body.style, { position: "absolute", top: `${top}px`, left: "0", width: "100%" })
+  body.inert = true
+}
+
 /** Amhra's table: search, drop-down filters, pages and live rows. */
 export function DataTable<Row>({
   rows,
@@ -84,6 +108,26 @@ export function DataTable<Row>({
   const [pageSize, setPageSize] = React.useState(pageSizes[0])
   const [view, setView] = React.useState<View>(TOP)
   const [frozen, setFrozen] = React.useState<Row[] | null>(null)
+  // Counts page turns; `way` is 1 for a later page and -1 for an earlier one
+  const [turn, setTurn] = React.useState({ count: 0, way: 1 })
+  const [turning, setTurning] = React.useState(false)
+  const box = React.useRef<HTMLDivElement>(null)
+
+  // The box grows and shrinks to its rows on a spring: another page size,
+  // a filter, a short last page
+  const height = useMotionValue<number | "auto">("auto")
+  React.useEffect(() => {
+    const table = box.current?.querySelector("table")
+    if (!table) return
+    const sizes = new ResizeObserver(() => {
+      // Pages sliding away are out of the table, so they do not count
+      const next = table.offsetHeight
+      if (reduce || height.get() === "auto") height.jump(next)
+      else animate(height, next, SLIDE)
+    })
+    sizes.observe(table)
+    return () => sizes.disconnect()
+  }, [height, reduce])
 
   const paused = live && frozen !== null
   const source = paused ? frozen : rows
@@ -122,11 +166,6 @@ export function DataTable<Row>({
   const shown = filtered.slice(start, start + pageSize)
   const page = Math.min(pages, Math.floor(start / pageSize) + 1)
 
-  const goTo = (first: number) => {
-    const clamped = Math.max(0, Math.min(first, Math.max(0, total - 1)))
-    setView(clamped === 0 ? TOP : { top: false, anchor: keys[clamped], fallback: clamped })
-  }
-
   // Rows that arrived since the last update glow for a moment
   // (worked out while rendering, React's way of keeping state in step)
   const [last, setLast] = React.useState(source)
@@ -136,6 +175,24 @@ export function DataTable<Row>({
     setLast(source)
     setFresh(new Set(source.map(rowKey).filter((key) => !before.has(key))))
   }
+
+  const goTo = (first: number) => {
+    const clamped = Math.max(0, Math.min(first, Math.max(0, total - 1)))
+    if (clamped === start) return
+    const body = box.current?.querySelector<HTMLElement>("tbody:not([inert])")
+    if (body && !reduce) lift(body)
+    setTurn((now) => ({ count: now.count + 1, way: clamped > start ? 1 : -1 }))
+    setTurning(!reduce)
+    setFresh(new Set())
+    setView(clamped === 0 ? TOP : { top: false, anchor: keys[clamped], fallback: clamped })
+  }
+
+  const scroller = React.useRef<HTMLDivElement>(null)
+  const { pull, pulling, level, translate } = usePullToPage({
+    scroller,
+    canGo: (way) => (way > 0 ? start + pageSize < total : start > 0),
+    onTurn: (way) => goTo(start + way * pageSize),
+  })
 
   // Up to five page numbers around this one
   const numbers = React.useMemo(() => {
@@ -219,52 +276,79 @@ export function DataTable<Row>({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {columns.map((column) => (
-                <TableHead key={column.id} className={column.className}>
-                  {column.header}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <AnimatePresence initial={false} mode="popLayout">
-              {shown.map((row) => {
-                const key = rowKey(row)
-                return (
-                  <motion.tr
-                    key={key}
-                    layout={reduce ? false : "position"}
-                    initial={reduce ? false : { opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduce ? undefined : { opacity: 0 }}
-                    transition={SOFT_SPRING}
-                    className={cn(
-                      "border-b border-white/5 transition-colors hover:bg-white/[0.03]",
-                      fresh.has(key) && "amhra-fresh",
-                    )}
-                  >
-                    {columns.map((column) => (
-                      <TableCell key={column.id} className={column.className}>
-                        {column.cell(row)}
-                      </TableCell>
-                    ))}
-                  </motion.tr>
-                )
-              })}
-            </AnimatePresence>
-            {shown.length === 0 && (
+      <div ref={scroller} className="overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02]">
+        {/* As wide as the table, to cut off pages sliding in and out */}
+        <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
+          {pulling && (
+            <>
+              <PullCircle pull={pull} level={level} way={1} />
+              <PullCircle pull={pull} level={level} way={-1} />
+            </>
+          )}
+          <table className="relative w-full caption-bottom text-sm">
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-500">
-                  {emptyMessage ?? t("common.noResults")}
-                </TableCell>
+                {columns.map((column) => (
+                  <TableHead key={column.id} className={column.className}>
+                    {column.header}
+                  </TableHead>
+                ))}
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <AnimatePresence initial={false} custom={turn.way}>
+              <motion.tbody
+                key={turn.count}
+                custom={turn.way}
+                variants={pageSlide}
+                initial={reduce ? false : "enter"}
+                animate="center"
+                exit={reduce ? undefined : "exit"}
+                transition={SLIDE}
+                // Apart from the slide's own transform, so the two add up
+                style={{ translate }}
+                onAnimationComplete={(name) => {
+                  if (name === "center") setTurning(false)
+                }}
+                className="[&_tr:last-child]:border-0"
+              >
+                <AnimatePresence initial={false}>
+                  {shown.map((row) => {
+                    const key = rowKey(row)
+                    const isNew = fresh.has(key)
+                    return (
+                      <motion.tr
+                        key={key}
+                        // Mid-slide, the page's own movement would be mistaken
+                        // for the rows changing places
+                        layout={reduce || turning || pulling ? false : "position"}
+                        initial={isNew && !reduce ? { opacity: 0, y: -8 } : false}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={SOFT_SPRING}
+                        className={cn(
+                          "border-b border-white/5 transition-colors hover:bg-white/[0.03]",
+                          isNew && "amhra-fresh",
+                        )}
+                      >
+                        {columns.map((column) => (
+                          <TableCell key={column.id} className={column.className}>
+                            {column.cell(row)}
+                          </TableCell>
+                        ))}
+                      </motion.tr>
+                    )
+                  })}
+                </AnimatePresence>
+                {shown.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-500">
+                      {emptyMessage ?? t("common.noResults")}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </motion.tbody>
+            </AnimatePresence>
+          </table>
+        </motion.div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
