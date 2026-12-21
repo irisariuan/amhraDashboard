@@ -62,7 +62,7 @@ export async function getBotProfile(): Promise<BotProfileReply> {
 
 /** What went wrong saving, for the page to say */
 export interface SaveError {
-	error: "bad-request" | "rate-limited" | "discord-refused" | "not-found" | "maybe-applied" | "failed"
+	error: "bad-request" | "rate-limited" | "discord-refused" | "not-found" | "maybe-applied" | "main-picture-failed" | "failed"
 	/** Discord's own words, when it refused */
 	message?: string
 	/** Seconds to wait, when rate limited */
@@ -77,6 +77,7 @@ async function saveError(res: Response): Promise<SaveError> {
 	}
 	// Discord timed out: the change may still have gone through
 	if (body?.error === "maybe-applied" || res.status === 504) return { error: "maybe-applied" }
+	if (body?.error === "main-picture-failed") return { error: "main-picture-failed" }
 	if (res.status === 400) return { error: "bad-request" }
 	return { error: "failed" }
 }
@@ -90,6 +91,7 @@ export async function savePresence(target: PresenceTarget, presence: Presence | 
 export interface ProfileChange {
 	username?: string
 	/** A data URL, or null to go back to Discord's default */
+	/** A data URL, null for Discord's default, or "main" to copy the main bot's (helpers only) */
 	avatar?: string | null
 	banner?: string | null
 }
