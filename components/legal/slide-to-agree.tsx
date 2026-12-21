@@ -1,18 +1,60 @@
 "use client"
 import { useRouter } from "next/navigation"
-import { useRef, useState } from "react"
-import { IoIosArrowForward } from "react-icons/io"
+import { useEffect, useRef, useState } from "react"
+import { IoIosArrowForward, IoIosLock } from "react-icons/io"
 import { cn } from "@/lib/utils"
 
 /** How far along (0 to 1) the knob must be let go to count as agreeing */
 const DONE_AT = 0.9
+/** How far down the page (0 to 1) counts as having read it all */
+const READ_AT = 0.98
+
+/**
+ * How far down its scrolling page `element` has been read, 0 to 1, never
+ * going back: scrolling up again doesn't lock it. A page too short to
+ * scroll counts as read.
+ */
+function useReadProgress(element: React.RefObject<HTMLElement | null>) {
+	const [read, setRead] = useState(0)
+	useEffect(() => {
+		const page = element.current?.closest<HTMLElement>("[data-legal-scroll]")
+		const measure = () => {
+			const room = page ? page.scrollHeight - page.clientHeight : 0
+			const now = !page || room <= 0 ? 1 : page.scrollTop / room
+			setRead((before) => Math.max(before, now >= READ_AT ? 1 : now))
+		}
+		// After the first paint, when the page has its full height
+		const first = requestAnimationFrame(measure)
+		page?.addEventListener("scroll", measure, { passive: true })
+		window.addEventListener("resize", measure)
+		return () => {
+			cancelAnimationFrame(first)
+			page?.removeEventListener("scroll", measure)
+			window.removeEventListener("resize", measure)
+		}
+	}, [element])
+	return read
+}
 
 /**
  * A slide-to-unlock bar: drag the knob to the end to agree and go to `href`.
- * Let go early and it springs back. The knob is a button too, so a keyboard
- * (Enter, Space or →) or a screen reader agrees without dragging.
+ * It stays locked until the page has been read to the end; its border fills
+ * as you read. Let go early and the knob springs back. The knob is a button
+ * too, so a keyboard (Enter, Space or →) or a screen reader agrees without
+ * dragging, once unlocked.
  */
-export function SlideToAgree({ label, href }: { label: string; href: string }) {
+export function SlideToAgree({
+	label,
+	lockedLabel,
+	percentLabel,
+	href,
+}: {
+	label: string
+	lockedLabel: string
+	/** With `{percent}` in it */
+	percentLabel: string
+	href: string
+}) {
 	const router = useRouter()
 	const track = useRef<HTMLDivElement>(null)
 	const knob = useRef<HTMLButtonElement>(null)
@@ -20,6 +62,9 @@ export function SlideToAgree({ label, href }: { label: string; href: string }) {
 	const [offset, setOffset] = useState(0)
 	const [dragging, setDragging] = useState(false)
 	const [done, setDone] = useState(false)
+	const read = useReadProgress(track)
+	const unlocked = read >= 1
+	const percent = Math.round(read * 100)
 
 	const room = () => {
 		const width = track.current?.clientWidth ?? 0
@@ -29,6 +74,7 @@ export function SlideToAgree({ label, href }: { label: string; href: string }) {
 	}
 
 	const finish = () => {
+		if (!unlocked) return
 		setDone(true)
 		setOffset(room())
 		router.push(href)
@@ -37,72 +83,93 @@ export function SlideToAgree({ label, href }: { label: string; href: string }) {
 	const progress = Math.min(1, offset / room())
 
 	return (
+		// The border is the reading progress: it fills left to right
 		<div
-			ref={track}
-			className="relative h-14 w-full touch-none select-none overflow-hidden rounded-full border border-white/10 bg-zinc-900 p-1 sm:w-96"
+			className="rounded-full p-[2px] transition-[background] duration-300"
+			style={{
+				background: `linear-gradient(90deg, rgb(129 140 248) ${percent}%, rgb(255 255 255 / 0.1) ${percent}%)`,
+			}}
+			role="group"
+			aria-label={unlocked ? label : `${lockedLabel} (${percentLabel.replace("{percent}", String(percent))})`}
 		>
-			{/* The trail behind the knob */}
 			<div
-				className="absolute inset-y-1 left-1 rounded-full bg-indigo-500/25"
-				style={{ width: `calc(${offset}px + 3rem)`, transition: dragging ? "none" : "width 0.3s ease" }}
-			/>
-			<span
-				aria-hidden
-				className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-base font-semibold"
-				style={{ opacity: 1 - progress * 1.4 }}
+				ref={track}
+				className="relative h-14 w-full touch-none select-none overflow-hidden rounded-full bg-zinc-900 p-1"
 			>
-				<span className="animate-slide-shimmer bg-[linear-gradient(110deg,#71717a_35%,#fafafa_50%,#71717a_65%)] bg-[length:200%_100%] bg-clip-text text-transparent">
-					{label}
+				{/* The trail behind the knob */}
+				<div
+					className="absolute inset-y-1 left-1 rounded-full bg-indigo-500/25"
+					style={{ width: `calc(${offset}px + 3rem)`, transition: dragging ? "none" : "width 0.3s ease" }}
+				/>
+				<span
+					aria-hidden
+					className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 pr-4 text-center text-sm font-semibold sm:text-base"
+					style={{ opacity: 1 - progress * 1.4 }}
+				>
+					{unlocked ? (
+						<span className="animate-slide-shimmer bg-[linear-gradient(110deg,#71717a_35%,#fafafa_50%,#71717a_65%)] bg-[length:200%_100%] bg-clip-text text-transparent">
+							{label}
+						</span>
+					) : (
+						<span className="text-zinc-500">
+							{lockedLabel} · {percentLabel.replace("{percent}", String(percent))}
+						</span>
+					)}
 				</span>
-			</span>
-			<button
-				ref={knob}
-				type="button"
-				aria-label={label}
-				disabled={done}
-				className={cn(
-					"relative z-10 flex size-12 cursor-grab items-center justify-center rounded-full bg-indigo-500 text-white shadow-lg shadow-indigo-500/30 outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 active:cursor-grabbing",
-					done && "bg-emerald-500",
-				)}
-				style={{
-					transform: `translateX(${offset}px)`,
-					transition: dragging ? "none" : "transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), background-color 0.2s",
-				}}
-				onPointerDown={(event) => {
-					if (done) return
-					event.currentTarget.setPointerCapture(event.pointerId)
-					start.current = { x: event.clientX - offset, pointer: event.pointerId }
-					setDragging(true)
-				}}
-				onPointerMove={(event) => {
-					if (!start.current || start.current.pointer !== event.pointerId) return
-					setOffset(Math.min(room(), Math.max(0, event.clientX - start.current.x)))
-				}}
-				onPointerUp={() => {
-					if (!start.current) return
-					start.current = null
-					setDragging(false)
-					if (offset / room() >= DONE_AT) finish()
-					else setOffset(0)
-				}}
-				onPointerCancel={() => {
-					start.current = null
-					setDragging(false)
-					setOffset(0)
-				}}
-				onKeyDown={(event) => {
-					if (event.key === "ArrowRight") {
-						event.preventDefault()
-						finish()
-					}
-				}}
-				// Enter and Space click a button; a drag never makes a click
-				onClick={(event) => {
-					if (event.detail === 0) finish()
-				}}
-			>
-				<IoIosArrowForward className="text-2xl" />
-			</button>
+				<button
+					ref={knob}
+					type="button"
+					aria-label={label}
+					disabled={done || !unlocked}
+					className={cn(
+						"relative z-10 flex size-12 items-center justify-center rounded-full text-white outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-300",
+						unlocked
+							? "cursor-grab bg-indigo-500 shadow-lg shadow-indigo-500/30 active:cursor-grabbing"
+							: "cursor-not-allowed bg-zinc-700 text-zinc-400",
+						done && "bg-emerald-500",
+					)}
+					style={{
+						transform: `translateX(${offset}px)`,
+						transition: dragging
+							? "none"
+							: "transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), background-color 0.2s",
+					}}
+					onPointerDown={(event) => {
+						if (done || !unlocked) return
+						event.currentTarget.setPointerCapture(event.pointerId)
+						start.current = { x: event.clientX - offset, pointer: event.pointerId }
+						setDragging(true)
+					}}
+					onPointerMove={(event) => {
+						if (!start.current || start.current.pointer !== event.pointerId) return
+						setOffset(Math.min(room(), Math.max(0, event.clientX - start.current.x)))
+					}}
+					onPointerUp={() => {
+						if (!start.current) return
+						start.current = null
+						setDragging(false)
+						if (offset / room() >= DONE_AT) finish()
+						else setOffset(0)
+					}}
+					onPointerCancel={() => {
+						start.current = null
+						setDragging(false)
+						setOffset(0)
+					}}
+					onKeyDown={(event) => {
+						if (event.key === "ArrowRight") {
+							event.preventDefault()
+							finish()
+						}
+					}}
+					// Enter and Space click a button; a drag never makes a click
+					onClick={(event) => {
+						if (event.detail === 0) finish()
+					}}
+				>
+					{unlocked ? <IoIosArrowForward className="text-2xl" /> : <IoIosLock className="text-xl" />}
+				</button>
+			</div>
 		</div>
 	)
 }

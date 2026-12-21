@@ -800,6 +800,8 @@ export const zhTw: Messages = {
 	"legal.updated": "最後更新：{date}",
 	"legal.contents": "目錄",
 	"legal.slideToAgree": "滑動以同意",
+	"legal.readFirst": "讀到最後才能滑動",
+	"legal.readPercent": "已讀 {percent}%",
 	"legal.alsoRead": "另請參閱：",
 	"privacy.policyLink": "閱讀完整的隱私權政策",
 	"botProfile.title": "機器人個人檔案",

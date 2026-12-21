@@ -824,6 +824,8 @@ export const en = {
 	"legal.updated": "Last updated: {date}",
 	"legal.contents": "Contents",
 	"legal.slideToAgree": "slide to agree",
+	"legal.readFirst": "Read to the end to unlock",
+	"legal.readPercent": "{percent}% read",
 	"legal.alsoRead": "Also read:",
 	"privacy.policyLink": "Read the full privacy policy",
 	"botProfile.title": "Bot profile",

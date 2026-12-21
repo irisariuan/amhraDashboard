@@ -800,6 +800,8 @@ export const ko: Messages = {
 	"legal.updated": "최종 업데이트: {date}",
 	"legal.contents": "목차",
 	"legal.slideToAgree": "밀어서 동의",
+	"legal.readFirst": "끝까지 읽으면 밀 수 있습니다",
+	"legal.readPercent": "{percent}% 읽음",
 	"legal.alsoRead": "함께 읽기:",
 	"privacy.policyLink": "개인정보 처리방침 전체 보기",
 	"botProfile.title": "봇 프로필",

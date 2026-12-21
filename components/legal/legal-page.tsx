@@ -189,7 +189,7 @@ export function LegalPage({
 	)
 
 	return (
-		<div className="h-full overflow-y-auto scroll-smooth">
+		<div data-legal-scroll className="h-full overflow-y-auto scroll-smooth">
 			<header className="sticky top-0 z-20 border-b border-white/10 bg-zinc-950/80 backdrop-blur pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 				<div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
 					<Link href="/" className="flex shrink-0 items-center gap-2 font-extrabold">
@@ -260,8 +260,20 @@ export function LegalPage({
 			</div>
 
 			{footer && (
-				<div className="sticky bottom-0 z-20 border-t border-white/10 bg-zinc-950/85 backdrop-blur pb-[env(safe-area-inset-bottom)]">
-					<div className="mx-auto flex max-w-6xl justify-center px-4 py-3 sm:justify-end">{footer}</div>
+				// iOS-style scroll edge: the text blurs and fades out under the
+				// footer, with no solid bar behind it
+				<div className="pointer-events-none sticky bottom-0 z-20">
+					<div
+						aria-hidden
+						className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-zinc-950/95 via-zinc-950/60 to-transparent backdrop-blur-md"
+						style={{
+							maskImage: "linear-gradient(to top, black 45%, transparent)",
+							WebkitMaskImage: "linear-gradient(to top, black 45%, transparent)",
+						}}
+					/>
+					<div className="relative flex justify-center px-4 pt-10 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+						<div className="pointer-events-auto w-full max-w-md min-w-[min(20rem,100%)]">{footer}</div>
+					</div>
 				</div>
 			)}
 		</div>

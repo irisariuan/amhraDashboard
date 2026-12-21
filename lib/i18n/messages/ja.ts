@@ -800,6 +800,8 @@ export const ja: Messages = {
 	"legal.updated": "最終更新日：{date}",
 	"legal.contents": "目次",
 	"legal.slideToAgree": "スライドして同意",
+	"legal.readFirst": "最後まで読むとスライドできます",
+	"legal.readPercent": "{percent}% 読了",
 	"legal.alsoRead": "あわせてお読みください：",
 	"privacy.policyLink": "プライバシーポリシーを読む",
 	"botProfile.title": "ボットのプロフィール",

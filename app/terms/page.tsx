@@ -21,7 +21,14 @@ export default async function TermPage() {
 				terms: t("auth.terms"),
 				privacy: t("auth.privacy"),
 			}}
-			footer={<SlideToAgree label={t("legal.slideToAgree")} href="/login?checked=true" />}
+			footer={
+				<SlideToAgree
+					label={t("legal.slideToAgree")}
+					lockedLabel={t("legal.readFirst")}
+					percentLabel={t("legal.readPercent")}
+					href="/login?checked=true"
+				/>
+			}
 		/>
 	)
 }
