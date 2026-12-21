@@ -198,15 +198,16 @@
   custom property, so the browser can animate it smoothly.
 */
 .amhra-mesh {
-  filter: saturate(1.35);
   background-image:
-    radial-gradient(60% 80% at var(--m1x) var(--m1y), rgb(255 214 0), rgb(255 214 0 / 0) 70%),
-    radial-gradient(60% 80% at var(--m2x) var(--m2y), rgb(0 220 255), rgb(0 220 255 / 0) 70%),
-    radial-gradient(65% 85% at var(--m3x) var(--m3y), rgb(30 80 255), rgb(30 80 255 / 0) 70%),
-    radial-gradient(60% 80% at var(--m4x) var(--m4y), rgb(255 70 30), rgb(255 70 30 / 0) 70%),
-    radial-gradient(65% 85% at var(--m5x) var(--m5y), rgb(160 50 255), rgb(160 50 255 / 0) 70%),
-    /* The full rainbow underneath, so no corner is ever left uncoloured */
-    var(--amhra-rainbow);
+    radial-gradient(55% 75% at var(--m1x) var(--m1y) in oklab, rgb(204 104 62 / 0.95), rgb(204 104 62 / 0) 70%),
+    radial-gradient(50% 70% at var(--m2x) var(--m2y) in oklab, rgb(128 200 214 / 0.9), rgb(128 200 214 / 0) 70%),
+    radial-gradient(55% 75% at var(--m3x) var(--m3y) in oklab, rgb(76 120 204 / 0.95), rgb(76 120 204 / 0) 70%),
+    radial-gradient(50% 70% at var(--m4x) var(--m4y) in oklab, rgb(166 100 190 / 0.95), rgb(166 100 190 / 0) 70%),
+    radial-gradient(55% 75% at var(--m5x) var(--m5y) in oklab, rgb(92 68 164 / 0.95), rgb(92 68 164 / 0) 70%),
+    /* A deep navy-to-plum base, like the glow around the icon */
+    linear-gradient(135deg in oklab, #171e26, #1f1c2a, #261d24);
+  /* Colours of even brightness on a dark base: they glow side by side
+     like the light around the icon, and none drowns out the others */
   /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
      so no two boxes show the same picture at the same time */
   animation:
@@ -225,16 +226,17 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  opacity: 0.6;
-  filter: saturate(1.35);
+  opacity: 0.9;
   background-image:
-    radial-gradient(60% 80% at var(--m1x) var(--m1y), rgb(255 214 0), rgb(255 214 0 / 0) 70%),
-    radial-gradient(60% 80% at var(--m2x) var(--m2y), rgb(0 220 255), rgb(0 220 255 / 0) 70%),
-    radial-gradient(65% 85% at var(--m3x) var(--m3y), rgb(30 80 255), rgb(30 80 255 / 0) 70%),
-    radial-gradient(60% 80% at var(--m4x) var(--m4y), rgb(255 70 30), rgb(255 70 30 / 0) 70%),
-    radial-gradient(65% 85% at var(--m5x) var(--m5y), rgb(160 50 255), rgb(160 50 255 / 0) 70%),
-    /* The full rainbow underneath, so no corner is ever left uncoloured */
-    var(--amhra-rainbow);
+    radial-gradient(55% 75% at var(--m1x) var(--m1y) in oklab, rgb(204 104 62 / 0.95), rgb(204 104 62 / 0) 70%),
+    radial-gradient(50% 70% at var(--m2x) var(--m2y) in oklab, rgb(128 200 214 / 0.9), rgb(128 200 214 / 0) 70%),
+    radial-gradient(55% 75% at var(--m3x) var(--m3y) in oklab, rgb(76 120 204 / 0.95), rgb(76 120 204 / 0) 70%),
+    radial-gradient(50% 70% at var(--m4x) var(--m4y) in oklab, rgb(166 100 190 / 0.95), rgb(166 100 190 / 0) 70%),
+    radial-gradient(55% 75% at var(--m5x) var(--m5y) in oklab, rgb(92 68 164 / 0.95), rgb(92 68 164 / 0) 70%),
+    /* A deep navy-to-plum base, like the glow around the icon */
+    linear-gradient(135deg in oklab, #171e26, #1f1c2a, #261d24);
+  /* Colours of even brightness on a dark base: they glow side by side
+     like the light around the icon, and none drowns out the others */
   /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
      so no two boxes show the same picture at the same time */
   animation:
