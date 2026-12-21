@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
+import { AiReviewSection, SongBansSection } from "./song-rules-view"
+import { PlayLimitsSection } from "./play-limits-view"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -607,6 +609,10 @@ function ServerSettings({ id }: { id: string }) {
 			{view.scope === "server" && (
 				<RolesSection view={view} onSave={changed => void saveRoles(changed)} />
 			)}
+
+			<SongBansSection id={id} />
+			<PlayLimitsSection id={id} />
+			<AiReviewSection id={id} />
 		</div>
 	)
 }
