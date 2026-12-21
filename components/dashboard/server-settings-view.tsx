@@ -255,6 +255,9 @@ function SettingRow({
 				</span>
 			)}
 			{listensEverywhere && <span className="block text-amber-300/80">{t("serverSet.listenEverywhere")}</span>}
+			{entry.note && (
+				<span className="block text-amber-300/80">{botText(t, `serverSet.note.${entry.note.code}`, entry.note.text)}</span>
+			)}
 		</p>
 	)
 

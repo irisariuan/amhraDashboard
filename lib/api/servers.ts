@@ -44,6 +44,8 @@ export interface ServerSettingEntry {
 	min: number | null
 	max: number | null
 	options: string[] | null
+	/** Why it cannot work on this bot as things stand: a code and its English. Older bots send none */
+	note?: { code: string; text: string } | null
 	/** What this level chose; null when it chose nothing */
 	value: ServerSettingValue | null
 	/** What applies while this level chooses nothing, and where that comes from */
