@@ -243,11 +243,14 @@ function ProfileEditor({
 	target,
 	username,
 	withBanner,
+	copyMain,
 	onSaved,
 }: {
 	target: string
 	username: string | null
 	withBanner?: boolean
+	/** Offer "Same as main bot" (helpers) */
+	copyMain?: boolean
 	onSaved: () => void
 }) {
 	const t = useT()
@@ -326,6 +329,11 @@ function ProfileEditor({
 					<Button size="sm" variant="outline" disabled={busy} onClick={() => send({ avatar: null })}>
 						{t("common.remove")}
 					</Button>
+					{copyMain && (
+						<Button size="sm" variant="outline" disabled={busy} onClick={() => send({ avatar: "main" })}>
+							{t("botProfile.sameAsMain")}
+						</Button>
+					)}
 					<input
 						ref={avatarInput}
 						type="file"
@@ -366,6 +374,11 @@ function ProfileEditor({
 						<Button size="sm" variant="outline" disabled={busy} onClick={() => send({ banner: null })}>
 							{t("common.remove")}
 						</Button>
+						{copyMain && (
+							<Button size="sm" variant="outline" disabled={busy} onClick={() => send({ banner: "main" })}>
+								{t("botProfile.sameAsMain")}
+							</Button>
+						)}
 						<input
 							ref={bannerInput}
 							type="file"
@@ -420,7 +433,7 @@ function HelperRow({
 				<div className="mt-4 space-y-5 border-t border-white/10 pt-4">
 					{helper.bannerUrl && (
 						// eslint-disable-next-line @next/next/no-img-element
-						<img src={helper.bannerUrl} alt="" className="h-20 w-full rounded-lg object-cover" />
+						<img src={helper.bannerUrl} alt="" className="aspect-[17/6] w-full max-w-md rounded-lg object-cover" />
 					)}
 					<label className="flex items-center gap-2 text-sm text-zinc-300">
 						<input
@@ -459,6 +472,7 @@ function HelperRow({
 							target={helper.id}
 							username={helper.username}
 							withBanner
+							copyMain
 							onSaved={onChanged}
 						/>
 					)}
@@ -507,7 +521,7 @@ export function BotProfileView() {
 			<Card title={t("botProfile.mainBot")}>
 				{data.main.bannerUrl && (
 					// eslint-disable-next-line @next/next/no-img-element
-					<img src={data.main.bannerUrl} alt="" className="mb-4 h-24 w-full rounded-lg object-cover" />
+					<img src={data.main.bannerUrl} alt="" className="mb-4 aspect-[17/6] w-full max-w-md rounded-lg object-cover" />
 				)}
 				<div className="mb-5">
 					<PresencePreview
