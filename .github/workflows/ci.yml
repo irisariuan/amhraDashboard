@@ -30,11 +30,23 @@ jobs:
       contents: read
     outputs:
       run-id: ${{ steps.find.outputs.run-id }}
+      paused: ${{ steps.pause.outputs.paused }}
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: .github
+      # While .github/releases-paused exists, main runs its tests but builds and
+      # releases nothing. Deleting the file on main is what starts the next
+      # release, with everything merged in the meantime.
+      - name: Check whether releases are paused
+        id: pause
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [[ -e .github/releases-paused ]]; then
+            echo "paused=true" >> "$GITHUB_OUTPUT"
+            echo "### Releases are paused (.github/releases-paused)" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Find a PR run that checked this exact code
         id: find
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -67,7 +79,9 @@ jobs:
       # for the checks above only. Such a run leaves no marker (see passed), so
       # main runs the whole check, build included, before it releases.
       - name: Build
-        if: "!contains(github.event.pull_request.labels.*.name, 'skip-build')"
+        if: >-
+          needs.reuse.outputs.paused != 'true'
+          && !contains(github.event.pull_request.labels.*.name, 'skip-build')
         run: bun run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
@@ -107,7 +121,7 @@ jobs:
     if: >-
       !cancelled()
       && github.event_name == 'push' && github.ref == 'refs/heads/main'
-      && needs.reuse.result == 'success'
+      && needs.reuse.result == 'success' && needs.reuse.outputs.paused != 'true'
       && (needs.reuse.outputs.run-id != '' || needs.check.result == 'success')
     needs: [reuse, check]
     runs-on: ubuntu-latest
