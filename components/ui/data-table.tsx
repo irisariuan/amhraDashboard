@@ -3,12 +3,14 @@
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import { ChevronLeft, ChevronRight, Play, Search } from "lucide-react"
+import { flushSync } from "react-dom"
 
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
+import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
-import { PullCircle, usePullToPage } from "@/components/ui/pull-to-page"
+import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -84,7 +86,7 @@ function lift(body: HTMLElement) {
     const widths = cells.map((cell) => cell.getBoundingClientRect().width)
     cells.forEach((cell, i) => (cell.style.width = `${widths[i]}px`))
   }
-  const top = body.offsetTop
+  const top = body.getBoundingClientRect().top - body.parentElement!.getBoundingClientRect().top
   Object.assign(body.style, { position: "absolute", top: `${top}px`, left: "0", width: "100%" })
   body.inert = true
 }
@@ -181,10 +183,14 @@ export function DataTable<Row>({
     if (clamped === start) return
     const body = box.current?.querySelector<HTMLElement>("tbody:not([inert])")
     if (body && !reduce) lift(body)
-    setTurn((now) => ({ count: now.count + 1, way: clamped > start ? 1 : -1 }))
-    setTurning(!reduce)
-    setFresh(new Set())
-    setView(clamped === 0 ? TOP : { top: false, anchor: keys[clamped], fallback: clamped })
+    // The new page has to be in before the next frame. After a swipe React
+    // would take its time, and the table would fold up for a moment
+    flushSync(() => {
+      setTurn((now) => ({ count: now.count + 1, way: clamped > start ? 1 : -1 }))
+      setTurning(!reduce)
+      setFresh(new Set())
+      setView(clamped === 0 ? TOP : { top: false, anchor: keys[clamped], fallback: clamped })
+    })
   }
 
   const scroller = React.useRef<HTMLDivElement>(null)
@@ -281,8 +287,8 @@ export function DataTable<Row>({
         <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
           {pulling && (
             <>
-              <PullCircle pull={pull} level={level} way={1} />
-              <PullCircle pull={pull} level={level} way={-1} />
+              <PullEdge pull={pull} level={level} way={1} />
+              <PullEdge pull={pull} level={level} way={-1} />
             </>
           )}
           <table className="relative w-full caption-bottom text-sm">
@@ -296,7 +302,7 @@ export function DataTable<Row>({
               </TableRow>
             </TableHeader>
             <AnimatePresence initial={false} custom={turn.way}>
-              <motion.tbody
+              <Moving as="tbody"
                 key={turn.count}
                 custom={turn.way}
                 variants={pageSlide}
@@ -316,8 +322,9 @@ export function DataTable<Row>({
                     const key = rowKey(row)
                     const isNew = fresh.has(key)
                     return (
-                      <motion.tr
+                      <Moving as="tr"
                         key={key}
+                        sharp={shown.length > 25}
                         // Mid-slide, the page's own movement would be mistaken
                         // for the rows changing places
                         layout={reduce || turning || pulling ? false : "position"}
@@ -334,7 +341,7 @@ export function DataTable<Row>({
                             {column.cell(row)}
                           </TableCell>
                         ))}
-                      </motion.tr>
+                      </Moving>
                     )
                   })}
                 </AnimatePresence>
@@ -345,7 +352,7 @@ export function DataTable<Row>({
                     </TableCell>
                   </TableRow>
                 )}
-              </motion.tbody>
+              </Moving>
             </AnimatePresence>
           </table>
         </motion.div>

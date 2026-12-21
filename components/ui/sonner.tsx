@@ -1,11 +1,29 @@
 "use client"
 
+import * as React from "react"
 import { Toaster as Sonner } from "sonner"
+
+import { motionBlur } from "@/components/shared/motion-blur"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
 // Toasts in Amhra's look: dark glass with the icon's rainbow as a soft glow
 const Toaster = ({ ...props }: ToasterProps) => {
+  // Toasts slide by CSS, so watch them for a blur along the way: they start
+  // to move when they appear or one of these marks changes
+  React.useEffect(() => {
+    const look = () =>
+      document.querySelectorAll<HTMLElement>("[data-sonner-toast]").forEach(motionBlur)
+    const changes = new MutationObserver((list) => {
+      if (list.some(({ target }) => (target as Element).closest?.("[data-sonner-toaster]"))) look()
+    })
+    changes.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["data-mounted", "data-removed", "data-expanded", "data-front"],
+    })
+    return () => changes.disconnect()
+  }, [])
   return (
     <Sonner
       // The dashboard is always dark (the <html> tag carries "dark")

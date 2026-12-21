@@ -19,7 +19,7 @@ export function VideoDetails({ url }: { url: string }) {
 
 	if (isLoading || !data) {
 		return (
-			<div className="grid place-items-center py-6">
+			<div data-loading className="grid place-items-center py-6">
 				<Spinner />
 			</div>
 		)

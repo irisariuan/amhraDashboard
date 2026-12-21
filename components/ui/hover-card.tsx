@@ -4,6 +4,7 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
+import { Moving } from "@/components/shared/motion-blur"
 import { cn } from "@/lib/utils"
 import { SPRING } from "@/components/shared/slide-highlight"
 
@@ -53,7 +54,7 @@ const HoverCardContent = React.forwardRef<
             asChild
             {...props}
           >
-            <motion.div
+            <Moving
               className={cn(
                 "z-50 w-64 origin-(--radix-hover-card-content-transform-origin) rounded-xl amhra-ring bg-zinc-950/95 p-4 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(163,92,255,0.45)] backdrop-blur-md outline-hidden [--amhra-ring-opacity:0.5]",
                 className
@@ -64,7 +65,7 @@ const HoverCardContent = React.forwardRef<
               transition={reduce ? { duration: 0 } : { default: SPRING, opacity: { duration: 0.12 } }}
             >
               {children}
-            </motion.div>
+            </Moving>
           </HoverCardPrimitive.Content>
         </HoverCardPrimitive.Portal>
       )}

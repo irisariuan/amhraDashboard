@@ -24,6 +24,7 @@ function Skeleton({
         "relative isolate grid place-items-center overflow-hidden rounded-xl",
         className
       )}
+      data-loading
       role={hidden ? undefined : "status"}
       {...props}
     >

@@ -60,7 +60,7 @@ export default function VisitorPage(props: { params: Params }) {
 		)
 	}
 	return (
-		<div className="grid place-items-center h-full">
+		<div data-loading className="grid place-items-center h-full">
 			<Spinner />
 		</div>
 	)

@@ -136,7 +136,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	}
 	if (isLoading || (!error && !reply)) {
 		return (
-			<div className="grid place-items-center py-8">
+			<div data-loading className="grid place-items-center py-8">
 				<Spinner />
 			</div>
 		)

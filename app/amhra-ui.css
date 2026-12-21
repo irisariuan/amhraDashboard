@@ -78,6 +78,69 @@
 
 
 /*
+  The text caret (components/shared/glow-caret.tsx). Its glow is a second,
+  wider bar behind it, which flares up while the caret moves.
+*/
+input,
+textarea {
+  caret-color: #5ce1ff;
+}
+[data-glow-caret] {
+  caret-color: transparent;
+}
+.amhra-caret,
+.amhra-caret::after {
+  border-radius: 9999px;
+  background: linear-gradient(#5ce1ff, #7c6cff 55%, #ff6ac1);
+}
+.amhra-caret {
+  animation: amhra-caret-blink 1.15s ease-in-out infinite;
+}
+.amhra-caret::before,
+.amhra-caret::after {
+  content: "";
+  position: absolute;
+}
+.amhra-caret::before {
+  inset: -7px -10px;
+  background: radial-gradient(closest-side, rgb(124 108 255 / 0.6), rgb(92 225 255 / 0.22) 55%, transparent);
+  opacity: 0.7;
+  transition: opacity 260ms ease-out, scale 260ms ease-out;
+}
+.amhra-caret::after {
+  inset: 0;
+}
+.amhra-caret[data-lit] {
+  animation: none;
+}
+.amhra-caret[data-lit]::before {
+  opacity: 1;
+  scale: 1.35 1.1;
+}
+@keyframes amhra-caret-blink {
+  0%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+  65%,
+  80% {
+    opacity: 0.08;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amhra-caret {
+    animation: none;
+  }
+}
+
+/* Amhra's loader stands in for the pointer (components/shared/loading-cursor.tsx) */
+html[data-loading-cursor],
+html[data-loading-cursor] * {
+  cursor: none !important;
+}
+
+/*
   The rainbow edge drawn by a ::before ring, so it works over any fill a
   caller picks (the Discord buttons keep their blurple).
 */
@@ -110,9 +173,27 @@
   animation: amhra-rainbow-flow 4s linear infinite;
   opacity: 1;
 }
-.amhra-ring-flow:hover,
-.amhra-ring-flow:focus-visible {
-  box-shadow: 0 0 22px -6px rgb(92 225 255 / 0.5), 0 0 26px -8px rgb(255 106 61 / 0.4);
+/*
+  The glow starts as a point in the middle and spreads out past the edge; on
+  leaving it draws back in. A transition, so it turns around mid-way.
+*/
+.amhra-ring-flow::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--amhra-mesh-static);
+  background-size: 100% 100%;
+  filter: blur(9px);
+  opacity: 0.55;
+  scale: 0;
+  pointer-events: none;
+  transition: scale 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.amhra-ring-flow:hover:not([aria-busy])::after,
+.amhra-ring-flow:focus-visible::after {
+  scale: 1;
 }
 /* Quiet edge that lights up only on focus or when open */
 .amhra-ring-quiet::before {
@@ -252,6 +333,9 @@
   .amhra-shimmer,
   .amhra-fresh {
     animation: none;
+  }
+  .amhra-ring-flow::after {
+    transition: none;
   }
   /* Kept apart: one unknown pseudo-element would void the whole rule */
   .amhra-range::-webkit-slider-thumb {

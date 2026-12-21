@@ -10,6 +10,7 @@ import { SongEditType, type QueueItem } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { CardTag, VideoCardFromUrl } from "./video-card"
+import { useMotionBlur } from "@/components/shared/motion-blur"
 import { SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -32,6 +33,7 @@ export function QueueEntry({
 	const controls = useDragControls()
 	const [splitting, setSplitting] = useState(false)
 	const reduce = useReducedMotion()
+	const blur = useMotionBlur<HTMLLIElement>()
 
 	function drag(_event: PointerEvent, info: PanInfo) {
 		if (onSplit) setSplitting(Math.abs(info.offset.x) >= SPLIT_DISTANCE)
@@ -53,6 +55,7 @@ export function QueueEntry({
 
 	return (
 		<Reorder.Item
+			{...blur}
 			value={value}
 			dragListener={false}
 			dragControls={controls}

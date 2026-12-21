@@ -107,6 +107,7 @@ export function VideoCard({
 	)
 	return (
 		<div
+			data-loading={loading || undefined}
 			className={cn(
 				"group relative flex w-full min-w-0 items-center gap-3 rounded-xl border border-white/5 bg-white/[0.025] p-1.5 pr-2 transition-colors hover:border-white/10 hover:bg-white/[0.05]",
 				className,

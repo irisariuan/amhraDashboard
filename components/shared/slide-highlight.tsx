@@ -1,6 +1,7 @@
 "use client"
 import { useLayoutEffect, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, useReducedMotion, type Transition } from "framer-motion"
+import { Moving } from "@/components/shared/motion-blur"
 import { cn } from "@/lib/utils"
 
 /**
@@ -11,7 +12,10 @@ import { cn } from "@/lib/utils"
 export const SPRING = { type: "spring", stiffness: 520, damping: 38, mass: 0.9 } as const
 export const SOFT_SPRING = { type: "spring", stiffness: 380, damping: 32, mass: 0.8 } as const
 
-type Box = { x: number; y: number; width: number; height: number }
+/** Follows a finger closely, still smoothing out jumps */
+const HELD_SPRING = { type: "spring", stiffness: 1600, damping: 76, mass: 0.8 } as const
+
+export type Box = { x: number; y: number; width: number; height: number }
 
 // Attributes that mark the current choice in the parts that use this
 const WATCHED = ["data-highlighted", "data-state", "aria-current", "aria-selected", "aria-pressed"]
@@ -88,16 +92,21 @@ export function SlideHighlight({
 	selector,
 	className,
 	as = "span",
+	held,
+	spring = SPRING,
 }: {
 	selector: string
 	className?: string
 	/** "li" inside a list, where only list items may sit */
 	as?: "span" | "li"
+	/** Where a finger holds it; it glides back to the choice once let go */
+	held?: Box | null
+	spring?: Transition
 }) {
 	const self = useRef<HTMLElement>(null)
-	const box = useTarget(self, selector)
+	const chosen = useTarget(self, selector)
+	const box = held ?? chosen
 	const reduce = useReducedMotion()
-	const Tag = as === "li" ? motion.li : motion.span
 	const Anchor = as
 	return (
 		<>
@@ -105,14 +114,15 @@ export function SlideHighlight({
 			<Anchor ref={self as never} hidden aria-hidden role={as === "li" ? "presentation" : undefined} />
 			<AnimatePresence>
 				{box && (
-					<Tag
+					<Moving
+						as={as}
 						role={as === "li" ? "presentation" : undefined}
 						aria-hidden
 						// Shows up right where it belongs; only later moves glide
 						initial={{ ...box, opacity: 0 }}
 						animate={{ ...box, opacity: 1 }}
 						exit={{ opacity: 0 }}
-						transition={reduce ? { duration: 0 } : { default: SPRING, opacity: { duration: 0.12 } }}
+						transition={reduce ? { duration: 0 } : { default: held ? HELD_SPRING : spring, opacity: { duration: 0.12 } }}
 						className={cn(
 							"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-white/10",
 							className,

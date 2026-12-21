@@ -1,15 +1,20 @@
 "use client"
-import { useId, useState } from "react"
-import { motion, useReducedMotion } from "framer-motion"
+import { useId, useRef, useState } from "react"
+import { useReducedMotion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { MeshFill } from "@/components/shared/mesh-seed"
 import { DefaultTick, ResetButton } from "@/components/shared/default-tick"
+import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 
 // Knob size and travel in px, inside a 44 x 24 track
 const KNOB = 20
 const TRAVEL = 20
 const STRETCH = 4
+// Travel of the stretched knob
+const REACH = TRAVEL - STRETCH
+// Close behind the pointer, without jumping to it
+const FOLLOW = { type: "spring", stiffness: 1600, damping: 76, mass: 0.9 } as const
 
 /**
  * Labelled switch row used across settings. With `isDefault` it shows gray,
@@ -41,6 +46,39 @@ export function Toggle({
 	const id = useId()
 	const reduce = useReducedMotion()
 	const [pressed, setPressed] = useState(false)
+	// Where the knob is held while it is dragged, in px
+	const [held, setHeld] = useState<number | null>(null)
+	const drag = useRef<{ x: number; from: number; at: number | null } | null>(null)
+	// Swallows the click that ends a drag
+	const dragged = useRef(false)
+	const on = held === null ? checked : held > REACH / 2
+
+	function down(event: React.PointerEvent<HTMLButtonElement>) {
+		if (!event.isPrimary || event.button !== 0) return
+		event.currentTarget.setPointerCapture(event.pointerId)
+		dragged.current = false
+		drag.current = { x: event.clientX, from: checked ? REACH : 0, at: null }
+		setPressed(true)
+	}
+	function move(event: React.PointerEvent) {
+		const current = drag.current
+		if (!current) return
+		const far = event.clientX - current.x
+		if (current.at === null && Math.abs(far) < 3) return
+		dragged.current = true
+		current.at = Math.min(Math.max(current.from + far, 0), REACH)
+		setHeld(current.at)
+	}
+	function letGo() {
+		const at = drag.current?.at ?? null
+		cancel()
+		if (at !== null && at > REACH / 2 !== checked) onChange(!checked)
+	}
+	function cancel() {
+		drag.current = null
+		setPressed(false)
+		setHeld(null)
+	}
 	return (
 		<div className="flex items-center justify-between gap-4 py-4">
 			<div className="min-w-0">
@@ -54,21 +92,27 @@ export function Toggle({
 				</label>
 				{onReset && !isDefault && <ResetButton onReset={onReset} label={resetLabel} />}
 			</div>
-			<motion.button
+			<button
 				id={id}
 				type="button"
 				role="switch"
 				aria-checked={checked}
 				aria-label={label}
 				disabled={disabled}
-				onClick={() => onChange(!checked)}
-				onTapStart={() => setPressed(true)}
-				onTap={() => setPressed(false)}
-				onTapCancel={() => setPressed(false)}
+				onClick={event => {
+					// Keys have no pointer (detail 0) and always count
+					if (dragged.current && event.detail > 0) return
+					onChange(!checked)
+				}}
+				onPointerDown={down}
+				onPointerMove={move}
+				onPointerUp={letGo}
+				onPointerCancel={cancel}
+				onLostPointerCapture={cancel}
 				className={cn(
 					// The switch keeps its own focus ring
-					"relative isolate h-6 w-11 shrink-0 overflow-hidden rounded-full transition-[background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
-					checked
+					"relative isolate h-6 w-11 shrink-0 touch-pan-y overflow-hidden rounded-full transition-[background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
+					on
 						? isDefault
 							? ""
 							: "shadow-[0_0_18px_-4px_rgba(92,225,255,0.55),0_0_22px_-8px_rgba(163,92,255,0.5)]"
@@ -80,28 +124,29 @@ export function Toggle({
 					aria-hidden="true"
 					className={cn(
 						"absolute inset-0 -z-10 transition-opacity duration-200",
-						checked && !isDefault ? "opacity-100" : "opacity-0",
+						on && !isDefault ? "opacity-100" : "opacity-0",
 					)}
 				/>
 				<span
 					aria-hidden="true"
 					className={cn(
 						"absolute inset-0 -z-10 bg-zinc-500/70 transition-opacity duration-200",
-						checked && isDefault ? "opacity-100" : "opacity-0",
+						on && isDefault ? "opacity-100" : "opacity-0",
 					)}
 				/>
-				{/* The knob rides a spring, so a quick second tap turns it mid-way. Held down, it stretches toward where it will go */}
-				<motion.span
+				{/* The knob rides a spring, so a quick second tap turns it mid-way. Held down, it stretches toward where it will go, and follows the pointer */}
+				<Moving
+					as="span"
 					aria-hidden="true"
 					initial={false}
 					animate={{
-						x: checked ? (pressed ? TRAVEL - STRETCH : TRAVEL) : 0,
+						x: held ?? (checked ? (pressed ? REACH : TRAVEL) : 0),
 						width: KNOB + (pressed ? STRETCH : 0),
 					}}
-					transition={reduce ? { duration: 0 } : SPRING}
+					transition={reduce ? { duration: 0 } : held === null ? SPRING : FOLLOW}
 					className="absolute top-0.5 left-0.5 h-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
 				/>
-			</motion.button>
+			</button>
 		</div>
 	)
 }

@@ -5,8 +5,10 @@ import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, use
 import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
-import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { Moving } from "@/components/shared/motion-blur"
+import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
+import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
 import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/time-wheel"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
@@ -27,7 +29,8 @@ function parseValue(value: string | undefined): Date | null {
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 const monthStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+const addDays = (d: Date, n: number, keepTime = false) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, keepTime ? d.getHours() : 0, keepTime ? d.getMinutes() : 0)
 const sameDay = (a: Date | null, b: Date | null) =>
   !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 const monthKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}`
@@ -53,9 +56,29 @@ function weekStart(tag: string): number {
   return 0
 }
 
-export interface DateTimePickerProps {
-  value: string
-  onChange: (value: string) => void
+const monthsApart = (from: Date, to: Date) =>
+  (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth()
+const daysApart = (from: Date, to: Date) =>
+  Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000)
+
+// Lengths offered for a range, in the units Intl can write in any language
+const LENGTHS = [
+  [1, "hour"],
+  [1, "day"],
+  [7, "day"],
+  [30, "day"],
+] as const
+
+// What the calendar shows: the days of a month, the months of a year, or years
+type Mode = "days" | "months" | "years"
+const YEARS = 12
+
+export interface DateTimeRange {
+  start: string
+  end: string
+}
+
+interface FieldProps {
   min?: string
   max?: string
   disabled?: boolean
@@ -75,6 +98,32 @@ export interface DateTimePickerProps {
 export function DateTimePicker({
   value,
   onChange,
+  ...field
+}: FieldProps & { value: string; onChange: (value: string) => void }) {
+  return <Picker {...field} values={[value]} onPick={([picked]) => onChange(picked)} />
+}
+
+/**
+ * The same field for a period: a start and an end. Click one day and then
+ * another, or drag across the days; each end has its own time.
+ */
+export function DateTimeRangePicker({
+  value,
+  onChange,
+  ...field
+}: FieldProps & { value: DateTimeRange; onChange: (value: DateTimeRange) => void }) {
+  return (
+    <Picker {...field} values={[value.start, value.end]} onPick={([start, end = ""]) => onChange({ start, end })} />
+  )
+}
+
+const TITLE =
+  "rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+
+/** Both fields: one value picks a moment, two pick a start and an end */
+function Picker({
+  values,
+  onPick,
   min,
   max,
   disabled,
@@ -84,13 +133,26 @@ export function DateTimePicker({
   placeholder,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledby,
-}: DateTimePickerProps) {
+}: FieldProps & {
+  values: [string] | [string, string]
+  onPick: (values: string[]) => void
+}) {
   const t = useT()
   const tag = LANG_TAGS[t.lang]
   const reduce = useReducedMotion()
   const panelId = React.useId()
 
-  const selected = parseValue(value)
+  const range = values.length === 2
+  // The end being picked: 0 is the start (or the only moment), 1 the end
+  const [active, setActive] = React.useState(0)
+  const dates = values.map(parseValue)
+  const [from, to = null] = dates
+  const selected = dates[active]
+  // The day under the pointer, which the band reaches for until an end is picked
+  const [hover, setHover] = React.useState<Date | null>(null)
+  // The day a drag across the calendar began on
+  const dragged = React.useRef<Date | null>(null)
+  const dragging = React.useRef(false)
   const minDate = parseValue(min)
   const maxDate = parseValue(max)
 
@@ -98,7 +160,9 @@ export function DateTimePicker({
   const [view, setView] = React.useState(() => monthStart(selected ?? new Date(2000, 0, 1)))
   const [focusDay, setFocusDay] = React.useState(() => startOfDay(selected ?? new Date(2000, 0, 1)))
   const [today, setToday] = React.useState<Date | null>(null)
-  const [dir, setDir] = React.useState(1)
+  const [mode, setMode] = React.useState<Mode>("days")
+  // How the next page comes in: from a side (way), or from further out or in
+  const [move, setMove] = React.useState({ way: 1, zoom: 0 })
   // Where the wheels stand before a time is picked
   const [suggested, setSuggested] = React.useState<[number, number]>([0, 0])
   const [above, setAbove] = React.useState(false)
@@ -106,6 +170,7 @@ export function DateTimePicker({
   const rootRef = React.useRef<HTMLDivElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const gridRef = React.useRef<HTMLDivElement>(null)
+  const calendarRef = React.useRef<HTMLDivElement>(null)
   const hourRef = React.useRef<TimeWheelHandle>(null)
   const minuteRef = React.useRef<TimeWheelHandle>(null)
   // Set when the roving day should take focus after the next render
@@ -114,7 +179,10 @@ export function DateTimePicker({
   const fmt = React.useMemo(
     () => ({
       trigger: new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" }),
+      end: new Intl.DateTimeFormat(tag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
       month: new Intl.DateTimeFormat(tag, { year: "numeric", month: "long" }),
+      monthShort: new Intl.DateTimeFormat(tag, { month: "short" }),
+      year: new Intl.DateTimeFormat(tag, { year: "numeric" }),
       weekday: new Intl.DateTimeFormat(tag, { weekday: "narrow" }),
       weekdayLong: new Intl.DateTimeFormat(tag, { weekday: "long" }),
       full: new Intl.DateTimeFormat(tag, { dateStyle: "full" }),
@@ -138,15 +206,75 @@ export function DateTimePicker({
   function showMonthOf(d: Date) {
     const next = monthStart(d)
     if (next.getTime() === view.getTime()) return
-    setDir(next > view ? 1 : -1)
+    setMove({ way: next > view ? 1 : -1, zoom: 0 })
     setView(next)
   }
 
+  const firstYear = Math.floor(view.getFullYear() / YEARS) * YEARS
+  // Turns the calendar to the next or last page: a month, a year or 12 years
+  const pageMonths = { days: 1, months: 12, years: YEARS * 12 }[mode]
+  const pageStart =
+    mode === "days" ? view : new Date(mode === "months" ? view.getFullYear() : firstYear, 0, 1)
+  // Pages with no day to pick are not worth turning to
+  const canFlip = (way: 1 | -1) =>
+    way > 0
+      ? !maxDate || addMonths(pageStart, pageMonths) <= maxDate
+      : !minDate || pageStart > minDate
+  function flip(way: 1 | -1) {
+    setMove({ way, zoom: 0 })
+    // A swipe takes away the page the focus was on
+    if (calendarRef.current?.contains(document.activeElement)) wantFocus.current = true
+    setView(addMonths(view, way * pageMonths))
+    setFocusDay(addMonths(focusDay, way * pageMonths))
+  }
+
+  function show(next: Mode) {
+    const order: Mode[] = ["days", "months", "years"]
+    setMove({ way: 1, zoom: order.indexOf(next) - order.indexOf(mode) })
+    setMode(next)
+    wantFocus.current = true
+  }
+
+  // A month or year picked from the list; the day only changes on a click
+  function pickPage(d: Date) {
+    setView(monthStart(d))
+    setFocusDay(addMonths(focusDay, monthsApart(monthStart(focusDay), d)))
+    show("days")
+  }
+
+  function look(d: Date) {
+    setFocusDay(startOfDay(d))
+    showMonthOf(d)
+  }
+
+  // Changes the moment being picked. In a range the end stays after the start
   function apply(d: Date) {
-    const c = clamp(d)
-    onChange(toValue(c))
-    setFocusDay(startOfDay(c))
-    showMonthOf(c)
+    let c = clamp(d)
+    if (!range) onPick([toValue(c)])
+    else if (active === 1) {
+      if (from && c <= from) c = clamp(new Date(from.getTime() + 60_000))
+      onPick([values[0], toValue(c)])
+    } else {
+      // A start moved past the end takes the end along, so the length stays
+      const end = from && to && c >= to ? clamp(new Date(c.getTime() + to.getTime() - from.getTime())) : to
+      onPick([toValue(c), end ? toValue(end) : ""])
+    }
+    look(c)
+  }
+
+  function pickRange(start: Date, end: Date | null, next: number) {
+    const first = clamp(start)
+    const last = end && clamp(end)
+    onPick([toValue(first), last ? toValue(last) : ""])
+    setActive(next)
+    look(next === 1 && last ? last : first)
+  }
+
+  function showEnd(which: number) {
+    setActive(which)
+    const d = dates[which]
+    if (mode !== "days") show("days")
+    if (d) look(d)
   }
 
   function openPanel() {
@@ -154,12 +282,17 @@ export function DateTimePicker({
     const now = new Date()
     setToday(startOfDay(now))
     setSuggested(defaultTime())
-    const start = selected ?? clamp(now)
+    // A range with only its start picked goes on with the end
+    const which = range && from && !to ? 1 : 0
+    setActive(which)
+    setHover(null)
+    const start = dates[which] ?? from ?? clamp(now)
     setView(monthStart(start))
     setFocusDay(startOfDay(start))
     // Opens upwards when there's no room below
     const r = triggerRef.current?.getBoundingClientRect()
-    if (r) setAbove(window.innerHeight - r.bottom < 500 && r.top > window.innerHeight - r.bottom)
+    if (r) setAbove(window.innerHeight - r.bottom < (range ? 580 : 520) && r.top > window.innerHeight - r.bottom)
+    setMode("days")
     wantFocus.current = true
     setOpen(true)
   }
@@ -169,12 +302,20 @@ export function DateTimePicker({
     if (returnFocus) triggerRef.current?.focus()
   }, [])
 
+  const pageKey = mode === "days" ? monthKey(view) : mode === "months" ? `m${view.getFullYear()}` : `y${firstYear}`
+  const { pull, pulling, level, translate } = usePullToPage({
+    scroller: calendarRef,
+    ready: open,
+    canGo: canFlip,
+    onTurn: flip,
+  })
+
   // Moves focus to the roving day once it's on screen
   React.useEffect(() => {
     if (!open || !wantFocus.current) return
     wantFocus.current = false
     gridRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-month="${monthKey(view)}"] [tabindex="0"]`)
+      ?.querySelector<HTMLButtonElement>(`[data-page="${pageKey}"] [tabindex="0"]`)
       ?.focus()
   })
 
@@ -197,17 +338,55 @@ export function DateTimePicker({
 
   function pickDay(d: Date) {
     if (dayDisabled(d)) return
-    const [h, m] = selected ? [selected.getHours(), selected.getMinutes()] : suggested
-    apply(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m))
+    const at = (time: Date | null) =>
+      new Date(d.getFullYear(), d.getMonth(), d.getDate(), time?.getHours() ?? suggested[0], time?.getMinutes() ?? suggested[1])
+    if (!range) return apply(at(selected))
+    setHover(null)
+    if (active === 0 || !from) {
+      const start = at(from)
+      // An end before the new start is no longer one
+      return pickRange(start, to && to > start ? to : null, 1)
+    }
+    const end = at(to ?? from)
+    // Picked backwards: the earlier day becomes the start
+    if (daysApart(from, end) < 0) return pickRange(end, from, 1)
+    pickRange(from, end > from ? end : new Date(from.getTime() + 3_600_000), 1)
+  }
+
+  // Dragging with a mouse or pen starts over at the day it began on
+  function dragOver(d: Date, buttons: number) {
+    if (!range) return
+    const began = dragged.current
+    if (began && buttons & 1 && !sameDay(began, d)) {
+      dragged.current = null
+      const time = from ?? new Date(2000, 0, 1, ...suggested)
+      pickRange(new Date(began.getFullYear(), began.getMonth(), began.getDate(), time.getHours(), time.getMinutes()), null, 1)
+      dragging.current = true
+    }
+    setHover(d)
+  }
+
+  function pickLength(count: number, unit: "hour" | "day") {
+    const now = new Date()
+    now.setSeconds(0, 0)
+    const start = from ?? clamp(now)
+    const end = new Date(start)
+    if (unit === "hour") end.setTime(end.getTime() + count * 3_600_000)
+    else end.setDate(end.getDate() + count)
+    pickRange(start, end, 1)
   }
 
   function setTime(h: number, m: number) {
-    const base = selected ?? (today ? clamp(today) : clamp(new Date()))
-    apply(new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m))
+    const base = selected ?? from ?? (today ? clamp(today) : clamp(new Date()))
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m)
+    // An end earlier in the day than the start means the next day: 22:30 to 01:00
+    apply(range && active === 1 && from && d <= from ? addDays(d, 1, true) : d)
   }
 
   function quick(kind: "now" | "15m" | "1h" | "tomorrow") {
-    const n = new Date()
+    // The steps count from the picked time, so pressing again goes further
+    const step = kind === "15m" || kind === "1h"
+    const n = step && selected ? new Date(selected) : new Date()
     n.setSeconds(0, 0)
     if (kind === "now") n.setMinutes(n.getMinutes() + 1)
     if (kind === "15m") n.setMinutes(n.getMinutes() + 15)
@@ -244,7 +423,8 @@ export function DateTimePicker({
     if (event.key === "Escape") {
       event.preventDefault()
       event.stopPropagation()
-      close(true)
+      if (mode === "days") close(true)
+      else show("days")
       return
     }
     const onWheel = (event.target as HTMLElement).getAttribute("role") === "spinbutton"
@@ -267,17 +447,86 @@ export function DateTimePicker({
   const weeks = Array.from({ length: 6 }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => addDays(gridStart, w * 7 + d)),
   )
-  // Place of the picked day in the grid, counted day by day; -1 when not in it
-  const picked = weeks.flat().findIndex((day) => sameDay(day, selected))
+  // Places in the grid are counted day by day; the picked days that are in it
+  const picked = dates.flatMap((d, i) => {
+    const index = d ? daysApart(gridStart, d) : -1
+    return index >= 0 && index < 42 ? [{ i, index }] : []
+  })
+  // The days a range covers, up to the pointer while there is no end yet
+  const reach = to ?? (active === 1 ? hover : null) ?? from
+  const band = range && from && reach ? [daysApart(gridStart, from), daysApart(gridStart, reach)].sort((a, b) => a - b) : null
   const weekdays = weeks[0].map((d) => ({ short: fmt.weekday.format(d), long: fmt.weekdayLong.format(d) }))
 
-  const hours = selected?.getHours() ?? suggested[0]
-  const minutes = selected?.getMinutes() ?? suggested[1]
+  // An end not picked yet is suggested at the time of the start
+  const time = selected ?? from
+  const hours = time?.getHours() ?? suggested[0]
+  const minutes = time?.getMinutes() ?? suggested[1]
+
+  // Some browsers write thin spaces where others write plain ones, which
+  // would make the server's text differ from the browser's
+  const plain = (text: string) => text.replace(/[\u2009\u202f]/g, " ")
+  const written = from && to ? plain(fmt.trigger.formatRange(from, to)) : from ? plain(fmt.trigger.format(from)) + (range ? " –" : "") : null
+  const endNames = [t("dateTime.start"), t("dateTime.end")]
+
+  // For a moment, times from now; for a range, how long it lasts
+  const quickPicks = range
+    ? LENGTHS.map(([count, unit]) => ({
+        name: new Intl.NumberFormat(tag, { style: "unit", unit, unitDisplay: "long" }).format(count),
+        pick: () => pickLength(count, unit),
+      }))
+    : (
+        [
+          ["now", "dateTime.now"],
+          ["15m", "dateTime.plus15"],
+          ["1h", "dateTime.plus1h"],
+          ["tomorrow", "dateTime.tomorrow"],
+        ] as const
+      ).map(([kind, key]) => ({ name: t(key), pick: () => quick(kind) }))
 
   const slide = {
-    enter: (d: number) => (reduce ? { opacity: 0 } : { x: d * 48, opacity: 0 }),
-    center: { x: 0, opacity: 1 },
-    exit: (d: number) => (reduce ? { opacity: 0 } : { x: d * -48, opacity: 0 }),
+    enter: ({ way, zoom }: typeof move) =>
+      reduce ? { opacity: 0 } : zoom ? { scale: 1 + zoom * 0.18, opacity: 0 } : { x: way * 48, opacity: 0 },
+    center: { x: 0, scale: 1, opacity: 1 },
+    exit: ({ way, zoom }: typeof move) =>
+      reduce ? { opacity: 0 } : zoom ? { scale: 1 - zoom * 0.18, opacity: 0 } : { x: way * -48, opacity: 0 },
+  }
+
+  // The month and year in the order this language writes them, each with the
+  // words that belong to it, as in 2026年 12月
+  const title: { type: "month" | "year"; text: string }[] = []
+  for (const { type, value: text } of (mode === "days" ? fmt.month : fmt.year).formatToParts(view)) {
+    if (type === "month" || type === "year") title.push({ type, text })
+    else if (title.length) title[title.length - 1].text += text
+  }
+
+  // The months of the year, or 12 years
+  const choices =
+    mode === "days"
+      ? []
+      : Array.from({ length: 12 }, (_, i) => {
+          const d = mode === "months" ? new Date(view.getFullYear(), i, 1) : new Date(firstYear + i, view.getMonth(), 1)
+          const next = mode === "months" ? addMonths(d, 1) : new Date(firstYear + i + 1, 0, 1)
+          const first = mode === "months" ? d : new Date(firstYear + i, 0, 1)
+          return {
+            d,
+            name: (mode === "months" ? fmt.monthShort : fmt.year).format(d),
+            current: d.getTime() === view.getTime(),
+            off: (!!minDate && next <= minDate) || (!!maxDate && first > maxDate),
+          }
+        })
+
+  function onChoiceKey(event: React.KeyboardEvent<HTMLElement>) {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[event.key]
+    if (event.key === "PageUp" || event.key === "PageDown") {
+      const way = event.key === "PageUp" ? -1 : 1
+      event.preventDefault()
+      if (canFlip(way)) flip(way)
+      wantFocus.current = true
+    }
+    if (!step) return
+    event.preventDefault()
+    const buttons = Array.from(event.currentTarget.querySelectorAll("button"))
+    buttons[buttons.indexOf(event.target as HTMLButtonElement) + step]?.focus()
   }
 
   return (
@@ -295,7 +544,7 @@ export function DateTimePicker({
         type="button"
         disabled={disabled}
         // A label replaces the text inside, so the picked value joins it
-        aria-label={ariaLabel && selected ? `${ariaLabel}, ${fmt.trigger.format(selected)}` : ariaLabel}
+        aria-label={ariaLabel && written ? `${ariaLabel}, ${written}` : ariaLabel}
         aria-labelledby={ariaLabelledby}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -313,17 +562,17 @@ export function DateTimePicker({
         )}
       >
         <CalendarIcon className="size-4 shrink-0 text-zinc-400" aria-hidden />
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-zinc-400")}>
-          {selected ? fmt.trigger.format(selected) : placeholder ?? t("dateTime.placeholder")}
+        <span className={cn("min-w-0 flex-1 truncate", !written && "text-zinc-400")}>
+          {written ?? placeholder ?? t(range ? "dateTime.rangePlaceholder" : "dateTime.placeholder")}
         </span>
       </button>
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <Moving
             id={panelId}
             role="dialog"
-            aria-label={ariaLabel ?? t("dateTime.dialog")}
+            aria-label={ariaLabel ?? t(range ? "dateTime.rangeDialog" : "dateTime.dialog")}
             onKeyDown={onPanelKey}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: above ? 6 : -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -335,6 +584,36 @@ export function DateTimePicker({
               above ? "bottom-full mb-2" : "top-full mt-2",
             )}
           >
+            {/* Which end is being picked */}
+            {range && (
+              <div className="relative mb-3 grid grid-cols-2 rounded-lg bg-white/[0.05] p-0.5">
+                <SlideHighlight selector='[aria-pressed="true"]' className="rounded-md bg-white/[0.14]" />
+                {endNames.map((name, i) => {
+                  const d = dates[i]
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-pressed={active === i}
+                      onClick={() => showEnd(i)}
+                      className="group relative z-10 min-w-0 rounded-md px-2.5 py-1.5 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+                    >
+                      <span className="block text-[11px] text-zinc-400">{name}</span>
+                      <span
+                        className={cn(
+                          "block truncate text-xs font-medium tabular-nums transition-colors duration-150",
+                          active === i ? "text-white" : "text-zinc-300 group-hover:text-white",
+                          !d && "text-zinc-500",
+                        )}
+                      >
+                        {d ? fmt.end.format(d) : <><span aria-hidden>–</span><span className="sr-only">{t("dateTime.notPicked")}</span></>}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
             {/* Month header */}
             <div className="mb-2 flex items-center justify-between gap-2">
               <Button
@@ -342,29 +621,42 @@ export function DateTimePicker({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                aria-label={t("dateTime.prevMonth")}
-                onClick={() => {
-                  setDir(-1)
-                  setView(addMonths(view, -1))
-                  setFocusDay(addMonths(focusDay, -1))
-                }}
+                aria-label={mode === "days" ? t("dateTime.prevMonth") : t("dateTime.earlier")}
+                disabled={!canFlip(-1)}
+                onClick={() => flip(-1)}
               >
                 <ChevronLeft className="size-4" aria-hidden />
               </Button>
-              <div className="relative h-6 flex-1 overflow-hidden text-center text-sm font-medium" aria-live="polite">
-                <AnimatePresence initial={false} custom={dir} mode="popLayout">
-                  <motion.span
-                    key={monthKey(view)}
-                    custom={dir}
+              <div className="relative h-7 flex-1 overflow-hidden text-sm font-medium" aria-live="polite">
+                <AnimatePresence initial={false} custom={move} mode="popLayout">
+                  <Moving
+                    key={pageKey}
+                    custom={move}
                     variants={slide}
                     initial="enter"
                     animate="center"
                     exit="exit"
                     transition={reduce ? { duration: 0.1 } : { ...SOFT_SPRING, opacity: { duration: 0.12 } }}
-                    className="absolute inset-0 leading-6"
+                    className="absolute inset-0 flex items-center justify-center"
                   >
-                    {fmt.month.format(view)}
-                  </motion.span>
+                    {mode === "years" ? (
+                      <button type="button" className={TITLE} onClick={() => show("days")}>
+                        {`${firstYear} – ${firstYear + YEARS - 1}`}
+                      </button>
+                    ) : (
+                      title.map(({ type, text }) => (
+                        <button
+                          key={type}
+                          type="button"
+                          className={TITLE}
+                          aria-label={`${text.trim()}, ${t(type === "month" ? "dateTime.chooseMonth" : "dateTime.chooseYear")}`}
+                          onClick={() => show(type === "month" ? "months" : "years")}
+                        >
+                          {text.trim()}
+                        </button>
+                      ))
+                    )}
+                  </Moving>
                 </AnimatePresence>
               </div>
               <Button
@@ -372,20 +664,42 @@ export function DateTimePicker({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                aria-label={t("dateTime.nextMonth")}
-                onClick={() => {
-                  setDir(1)
-                  setView(addMonths(view, 1))
-                  setFocusDay(addMonths(focusDay, 1))
-                }}
+                aria-label={mode === "days" ? t("dateTime.nextMonth") : t("dateTime.later")}
+                disabled={!canFlip(1)}
+                onClick={() => flip(1)}
               >
                 <ChevronRight className="size-4" aria-hidden />
               </Button>
             </div>
 
             {/* Calendar */}
-            <div role="grid" aria-label={fmt.month.format(view)} onKeyDown={onGridKey}>
-              <div role="row" className="mb-1 grid grid-cols-7">
+            <div
+              ref={calendarRef}
+              role={mode === "days" ? "grid" : "group"}
+              aria-label={mode === "days" ? fmt.month.format(view) : t(mode === "months" ? "dateTime.chooseMonth" : "dateTime.chooseYear")}
+              aria-multiselectable={(mode === "days" && range) || undefined}
+              onKeyDown={mode === "days" ? onGridKey : onChoiceKey}
+              onPointerLeave={() => setHover(null)}
+              className="select-none"
+            >
+              {/* The glow at the edges sticks out; cut off here, it does not
+                  look like room to scroll */}
+              <div className="relative overflow-hidden">
+              {pulling && (
+                <>
+                  <PullEdge pull={pull} level={level} way={1} />
+                  <PullEdge pull={pull} level={level} way={-1} />
+                </>
+              )}
+              {/* Months and years need no weekdays, and take over their room */}
+              <div
+                role="row"
+                inert={mode !== "days"}
+                className={cn(
+                  "grid h-7 grid-cols-7 overflow-hidden transition-[height,opacity] duration-200 ease-out motion-reduce:transition-none",
+                  mode !== "days" && "h-0 opacity-0",
+                )}
+              >
                 {weekdays.map((w, i) => (
                   <abbr
                     key={i}
@@ -398,26 +712,62 @@ export function DateTimePicker({
                   </abbr>
                 ))}
               </div>
-              <div ref={gridRef} className="relative overflow-hidden">
-                <AnimatePresence initial={false} custom={dir} mode="popLayout">
-                  <motion.div
-                    key={monthKey(view)}
-                    data-month={monthKey(view)}
-                    custom={dir}
+              <div
+                ref={gridRef}
+                className={cn(
+                  "relative h-[14.25rem] overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none",
+                  mode !== "days" && "h-64",
+                )}
+              >
+                <AnimatePresence initial={false} custom={move} mode="popLayout">
+                  <Moving
+                    key={pageKey}
+                    data-page={pageKey}
+                    data-month={mode === "days" ? pageKey : undefined}
+                    custom={move}
                     variants={slide}
                     initial="enter"
                     animate="center"
                     exit="exit"
                     transition={reduce ? { duration: 0.1 } : { ...SOFT_SPRING, opacity: { duration: 0.14 } }}
-                    className="relative"
-                    role="rowgroup"
+                    className={cn("relative", mode !== "days" && "grid h-64 grid-cols-3 gap-1")}
+                    // Apart from the slide's own transform, so the two add up
+                    style={{ translate }}
+                    role={mode === "days" ? "rowgroup" : undefined}
                   >
-                    {picked >= 0 && <DayHighlight index={picked} />}
-                    {weeks.map((week, w) => (
+                    {mode !== "days" && (
+                      <SlideHighlight
+                        selector='[aria-pressed="true"]'
+                        className="bg-white/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]"
+                      />
+                    )}
+                    {choices.map(({ d, name, current, off }, i) => (
+                      <button
+                        key={name}
+                        type="button"
+                        aria-pressed={current}
+                        aria-disabled={off || undefined}
+                        tabIndex={current || (i === 0 && !choices.some((choice) => choice.current)) ? 0 : -1}
+                        onClick={() => !off && pickPage(d)}
+                        className={cn(
+                          "relative z-10 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
+                          current ? "font-semibold text-white" : "text-zinc-200 hover:bg-white/[0.06] hover:text-white",
+                          off && "cursor-not-allowed text-zinc-700 hover:bg-transparent hover:text-zinc-700",
+                        )}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                    {mode === "days" && band && <RangeBand from={band[0]} to={band[1]} />}
+                    {mode === "days" &&
+                      picked.map(({ i, index }) => <DayHighlight key={i} index={index} />)}
+                    {(mode === "days" ? weeks : []).map((week, w) => (
                       <div key={w} role="row" className="grid grid-cols-7">
                         {week.map((day) => {
                           const inMonth = day.getMonth() === view.getMonth()
-                          const isSelected = sameDay(day, selected)
+                          const ends = endNames.filter((_, i) => sameDay(day, dates[i] ?? null))
+                          const isSelected = ends.length > 0
+                          const within = !!from && !!to && day > from && day < to
                           const isToday = sameDay(day, today)
                           const off = dayDisabled(day)
                           return (
@@ -426,13 +776,27 @@ export function DateTimePicker({
                               type="button"
                               role="gridcell"
                               tabIndex={sameDay(day, focusDay) ? 0 : -1}
-                              aria-selected={isSelected}
+                              aria-selected={isSelected || within}
                               aria-disabled={off || undefined}
                               aria-current={isToday ? "date" : undefined}
-                              aria-label={fmt.full.format(day)}
+                              aria-label={[fmt.full.format(day), ...(range ? ends : [])].join(", ")}
                               onClick={() => {
                                 setFocusDay(day)
                                 pickDay(day)
+                              }}
+                              onPointerDown={(event) => {
+                                const mouse = event.pointerType !== "touch" && event.button === 0
+                                dragged.current = mouse && !off ? day : null
+                                dragging.current = false
+                              }}
+                              onPointerEnter={(event) => {
+                                if (event.pointerType !== "touch") dragOver(day, event.buttons)
+                              }}
+                              onPointerUp={() => {
+                                // A drag ends on another button, so there is no click
+                                if (dragging.current) pickDay(day)
+                                dragging.current = false
+                                dragged.current = null
                               }}
                               className={cn(
                                 "relative z-10 m-px h-9 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
@@ -448,9 +812,10 @@ export function DateTimePicker({
                         })}
                       </div>
                     ))}
-                  </motion.div>
+                  </Moving>
                 </AnimatePresence>
               </div>
+            </div>
             </div>
 
             {/* Time */}
@@ -482,21 +847,14 @@ export function DateTimePicker({
               />
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-              {(
-                [
-                  ["now", "dateTime.now"],
-                  ["15m", "dateTime.plus15"],
-                  ["1h", "dateTime.plus1h"],
-                  ["tomorrow", "dateTime.tomorrow"],
-                ] as const
-              ).map(([kind, key]) => (
+              {quickPicks.map(({ name, pick }) => (
                 <button
-                  key={kind}
+                  key={name}
                   type="button"
-                  onClick={() => quick(kind)}
+                  onClick={pick}
                   className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-zinc-300 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 active:scale-[0.97] motion-reduce:active:scale-100"
                 >
-                  {t(key)}
+                  {name}
                 </button>
               ))}
             </div>
@@ -508,9 +866,9 @@ export function DateTimePicker({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={!value}
+                  disabled={!values.some(Boolean)}
                   onClick={() => {
-                    onChange("")
+                    onPick(values.map(() => ""))
                     close(true)
                   }}
                 >
@@ -521,10 +879,45 @@ export function DateTimePicker({
                 {t("dateTime.done")}
               </Button>
             </div>
-          </motion.div>
+          </Moving>
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+/**
+ * The band behind the days of a range. Both ends run along the weeks like the
+ * squares do, so it grows to the end of a week and goes on in the next.
+ */
+function RangeBand({ from, to }: { from: number; to: number }) {
+  const reduce = useReducedMotion()
+  const start = useMotionValue(from)
+  const end = useMotionValue(from)
+  React.useEffect(() => {
+    // Far outside this month nothing shows, so nothing has to travel there
+    for (const [value, day] of [[start, from], [end, to]] as const) {
+      const place = Math.min(Math.max(day, -7), 48)
+      if (reduce) value.jump(place)
+      else animate(value, place, { ...SOFT_SPRING, damping: 36 })
+    }
+  }, [from, to, start, end, reduce])
+  return Array.from({ length: 6 }, (_, week) => <BandWeek key={week} week={week} start={start} end={end} />)
+}
+
+function BandWeek({ week, start, end }: { week: number; start: MotionValue<number>; end: MotionValue<number> }) {
+  const inWeek = (day: number) => Math.min(Math.max(day - week * 7, 0), 7)
+  const left = useTransform(start, (day) => `${(inWeek(day) / 7) * 100}%`)
+  const right = useTransform(end, (day) => `${(1 - inWeek(day + 1) / 7) * 100}%`)
+  const opacity = useTransform([start, end], ([a, b]: number[]) => Math.min(Math.max((inWeek(b + 1) - inWeek(a)) * 4, 0), 1))
+  return (
+    <motion.span
+      aria-hidden
+      className="pointer-events-none absolute p-px"
+      style={{ left, right, opacity, top: `${(week / 6) * 100}%`, height: `${100 / 6}%` }}
+    >
+      <span className="block h-full overflow-hidden rounded-lg bg-[image:var(--amhra-mesh-static)] bg-[length:var(--amhra-mesh-size)] opacity-30" />
+    </motion.span>
   )
 }
 
@@ -554,12 +947,12 @@ function DaySquare({ place, entering }: { place: MotionValue<number>; entering?:
   const x = useTransform(place, (at) => `${(at - week(at) * 7) * 100}%`)
   const y = useTransform(place, (at) => `${week(at) * 100}%`)
   return (
-    <motion.span
+    <Moving as="span"
       aria-hidden
       className="pointer-events-none absolute left-0 top-0 h-1/6 w-[calc(100%/7)] p-px"
       style={{ x, y }}
     >
       <span className="block h-full rounded-lg bg-white/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]" />
-    </motion.span>
+    </Moving>
   )
 }

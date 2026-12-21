@@ -101,7 +101,7 @@ export function Spinner({
 /** A loading animation centred in the space where content will appear */
 export function LoadingBlock({ className }: { className?: string }) {
 	return (
-		<div className={cn("grid place-items-center py-10", className)}>
+		<div data-loading className={cn("grid place-items-center py-10", className)}>
 			<Spinner />
 		</div>
 	)

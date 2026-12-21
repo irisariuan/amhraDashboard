@@ -8,7 +8,7 @@ import { Spinner } from "@/components/shared/spinner"
 // Amhra's button. The main one is dark glass with the icon's rainbow as its
 // edge; the edge slides and glows on hover and keyboard focus.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[background-color,color,box-shadow,opacity] duration-150 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 disabled:aria-busy:opacity-80 active:scale-[0.98] motion-reduce:active:scale-100",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[background-color,color,box-shadow,opacity] duration-150 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 disabled:aria-busy:pointer-events-auto disabled:aria-busy:opacity-80 active:scale-[0.98] motion-reduce:active:scale-100",
   {
     variants: {
       variant: {
@@ -58,6 +58,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={asChild ? disabled : disabled || loading}
         aria-busy={loading || undefined}
+        data-loading={loading || undefined}
         {...props}
       >
         {loading && !asChild ? (

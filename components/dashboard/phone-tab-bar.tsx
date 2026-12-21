@@ -9,6 +9,7 @@ import {
 	useTransform,
 } from "framer-motion";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Moving } from "@/components/shared/motion-blur";
 import { cn } from "@/lib/utils";
 
 export interface PhoneTab<Id extends string> {
@@ -321,7 +322,8 @@ export function PhoneTabBar<Id extends string>({
 								)}
 							>
 								{t.id === lit && (
-									<motion.span
+									<Moving
+										as="span"
 										layoutId="tab-highlight"
 										aria-hidden
 										style={{ translate: leanCss }}
@@ -331,7 +333,7 @@ export function PhoneTabBar<Id extends string>({
 											className="absolute inset-0 rounded-lg bg-white/10"
 											style={{ scaleX: stretch }}
 										/>
-									</motion.span>
+									</Moving>
 								)}
 								<span className="relative shrink-0">{t.icon}</span>
 								{/* Folds away when the label is hidden */}

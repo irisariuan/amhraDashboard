@@ -30,7 +30,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 
 	if (isLoading) {
 		return (
-			<div className="grid place-items-center py-8">
+			<div data-loading className="grid place-items-center py-8">
 				<Spinner />
 			</div>
 		)

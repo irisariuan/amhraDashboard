@@ -233,12 +233,13 @@ export function LaneButton({
 			aria-label={label}
 			aria-pressed={active || undefined}
 			disabled={disabled || busy}
+			data-loading={busy || undefined}
 			onClick={onClick}
 			className={cn(
 				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-35",
 				active && "bg-indigo-500/30 text-indigo-200",
 				danger && "hover:text-red-400",
-				busy && "animate-pulse",
+				busy && "animate-pulse disabled:pointer-events-auto",
 			)}
 		>
 			{children}

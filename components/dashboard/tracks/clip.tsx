@@ -89,6 +89,7 @@ export function Clip({
 			onDragEnd={() => drag?.onEnd()}
 			style={{ width }}
 			title={`${title} · ${durationMs ? formatClock(durationMs / 1000) : t("tracks.lengthUnknown")}`}
+			data-loading={loading || undefined}
 			className={cn(
 				"group/clip relative my-2 flex shrink-0 flex-col justify-between overflow-hidden rounded-md border px-2 py-1 text-xs select-none",
 				colour,

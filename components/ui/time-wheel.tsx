@@ -10,6 +10,7 @@ import {
   useVelocity,
 } from "framer-motion"
 
+import { smear } from "@/components/shared/motion-blur"
 import { cn } from "@/lib/utils"
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -76,8 +77,6 @@ export function TimeWheel({
   const reduce = useReducedMotion()
   const root = React.useRef<HTMLDivElement>(null)
   const drum = React.useRef<HTMLDivElement>(null)
-  const smear = React.useRef<SVGFEGaussianBlurElement>(null)
-  const filter = `wheel-blur-${React.useId().replace(/\W/g, "")}`
 
   // Where the wheel is, in numbers; 24 on an hour wheel is 0 one turn later
   const position = useMotionValue(value)
@@ -108,10 +107,9 @@ export function TimeWheel({
   // Motion blur: only up and down, as strong as the wheel is fast
   const speed = useSpring(useVelocity(position), { stiffness: 900, damping: 60 })
   useMotionValueEvent(speed, "change", (perSecond) => {
-    if (!drum.current || !smear.current) return
-    const blur = reduce ? 0 : Math.min(Math.abs(perSecond * ROW) / 60 / 2.6, 9)
-    smear.current.setAttribute("stdDeviation", `0 ${blur.toFixed(2)}`)
-    drum.current.parentElement!.style.filter = blur < 0.35 ? "" : `url(#${filter})`
+    if (!drum.current) return
+    const blur = reduce ? 0 : Math.abs(perSecond * ROW) / 60 / 2.6
+    drum.current.parentElement!.style.filter = smear(0, blur, false)
   })
 
   const rollTo = React.useCallback(
@@ -311,11 +309,6 @@ export function TimeWheel({
       }}
       className="relative h-36 w-16 cursor-grab touch-none select-none overflow-hidden rounded-lg [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] active:cursor-grabbing focus-visible:bg-white/[0.06] focus-visible:outline-hidden"
     >
-      <svg aria-hidden className="absolute size-0">
-        <filter id={filter} x="0" y="-10%" width="100%" height="120%">
-          <feGaussianBlur ref={smear} stdDeviation="0 0" />
-        </filter>
-      </svg>
       <div className="absolute inset-0 [perspective:480px]">
         <div
           ref={drum}

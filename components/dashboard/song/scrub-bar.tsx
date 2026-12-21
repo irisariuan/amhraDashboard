@@ -2,6 +2,7 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { cn } from "@/lib/utils"
 
@@ -234,8 +235,15 @@ export function ScrubBar({
 						)}
 						style={{ left: `${mark * 100}%` }}
 					/>
+					{/* The thumb blurs as it moves; its value beside it stays sharp */}
+					<Moving
+						aria-hidden
+						className="pointer-events-none absolute top-1/2 z-20 -mt-[7px] -ml-[7px] size-3.5"
+						style={{ left }}
+					>
+						<div className="size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-data-[dragging]:scale-125 motion-reduce:transition-none" />
+					</Moving>
 					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
-						<div className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-data-[dragging]:scale-125 motion-reduce:transition-none" />
 						<span
 							className={cn(
 								BUBBLE,

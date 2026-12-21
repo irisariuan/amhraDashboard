@@ -6,6 +6,7 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion"
@@ -13,6 +14,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { cn } from "@/lib/utils"
 
 // How far (px) to pull past the edge before the page turns
 const FULL = 110
@@ -30,16 +32,19 @@ const rubber = (pull: number) => {
 
 /**
  * Turns pages by pulling a sideways scroller past its edge, as note apps do:
- * a circle fills while you pull, and once it is full the page turns. With a
- * finger the page turns on letting go, so you can still change your mind; on
- * a trackpad it turns as soon as the circle is full.
+ * the edge melts into a soft glow while you pull, and once that is full the
+ * page turns. With a finger the page turns on letting go, so you can still
+ * change your mind; on a trackpad it turns as soon as the glow is full.
  */
 export function usePullToPage({
   scroller,
+  ready = true,
   canGo,
   onTurn,
 }: {
   scroller: React.RefObject<HTMLElement | null>
+  /** Is the scroller on the page yet? */
+  ready?: boolean
   /** Is there a page that way? 1 is the next page, -1 the previous one */
   canGo: (way: 1 | -1) => boolean
   onTurn: (way: 1 | -1) => void
@@ -48,7 +53,7 @@ export function usePullToPage({
   // Pulled distance: above 0 towards the next page, below towards the last
   const pull = useMotionValue(0)
   const [pulling, setPulling] = React.useState(false)
-  // Height of the circle in the scroller: level with the finger
+  // Height of the chevron in the scroller: level with the finger
   const [level, setLevel] = React.useState(0)
 
   const allowed = React.useEffectEvent(canGo)
@@ -72,7 +77,7 @@ export function usePullToPage({
 
   React.useEffect(() => {
     const el = scroller.current
-    if (!el) return
+    if (!el || !ready) return
 
     // Whether the scroller itself still has room to scroll that way
     const hasRoom = (way: 1 | -1) =>
@@ -84,7 +89,29 @@ export function usePullToPage({
     // After a turn, the rest of the same swipe (its momentum) is ignored
     let spent = false
     let before = 0
+    // A swipe is never quite level. Once it turns pages, the page around must
+    // not move up or down with it. A browser that already began scrolling may
+    // not let that be cancelled; then the scroller itself is held
+    let held: HTMLElement | null = null
+    const lock = (event: WheelEvent) => {
+      if (event.cancelable) return event.preventDefault()
+      if (held) return
+      let around = el.parentElement
+      while (around && (around.scrollHeight <= around.clientHeight || !/auto|scroll/.test(getComputedStyle(around).overflowY)))
+        around = around.parentElement
+      around ??= document.documentElement
+      // Hiding a scrollbar that takes up room would shift the page sideways
+      const bar = around === document.documentElement ? window.innerWidth - around.clientWidth : around.offsetWidth - around.clientWidth - 2
+      if (bar > 0) return
+      held = around
+      held.style.overflowY = "hidden"
+    }
+    const unlock = () => {
+      if (held) held.style.overflowY = ""
+      held = null
+    }
     const settle = () => {
+      unlock()
       if (active) letGo()
       active = false
       spent = false
@@ -92,19 +119,21 @@ export function usePullToPage({
     }
     const wheel = (event: WheelEvent) => {
       const dx = event.deltaX * (event.deltaMode === 1 ? 16 : 1)
-      if (Math.abs(dx) <= Math.abs(event.deltaY)) return
-      const size = Math.abs(dx)
+      const level = Math.abs(dx) > Math.abs(event.deltaY)
+      const size = Math.max(Math.abs(dx), Math.abs(event.deltaY))
       // Momentum only fades, so a clear speed-up is a new swipe
       if (spent && size > before * 1.5 + 8) spent = false
       before = size
       if (!spent && !active) {
+        unlock()
+        if (!level) return
         const way = dx > 0 ? 1 : -1
         if (hasRoom(way) || !allowed(way)) return
         active = true
         begin(event.clientY)
         pull.stop()
       }
-      event.preventDefault()
+      lock(event)
       clearTimeout(idle)
       idle = setTimeout(settle, IDLE)
       if (spent) return
@@ -155,7 +184,7 @@ export function usePullToPage({
     }
     const touchCancel = () => {
       if (start?.way) {
-        // Taken away by the system: put the page back, whatever the circle says
+        // Taken away by the system: put the page back, however far it was pulled
         pull.set(Math.sign(pull.get()) * Math.min(Math.abs(pull.get()), FULL - 1))
         letGo()
       }
@@ -169,41 +198,79 @@ export function usePullToPage({
     el.addEventListener("touchcancel", touchCancel)
     return () => {
       clearTimeout(idle)
+      unlock()
       el.removeEventListener("wheel", wheel)
       el.removeEventListener("touchstart", touchStart)
       el.removeEventListener("touchmove", touchMove)
       el.removeEventListener("touchend", touchEnd)
       el.removeEventListener("touchcancel", touchCancel)
     }
-  }, [scroller, pull])
+  }, [scroller, ready, pull])
 
   /** For the CSS `translate` of what follows the pull */
   const translate = useTransform(pull, (p) => `${-rubber(p)}px`)
   return { pull, pulling, level, translate }
 }
 
-/** The circle in the gap the pull opens. Its parent must be positioned. */
-export function PullCircle({ pull, level, way }: { pull: MotionValue<number>; level: number; way: 1 | -1 }) {
-  const gap = useTransform(pull, (p) => Math.max(rubber(p) * way, 0))
+// Blur (px) and where it starts and is whole, in % from the inside to the
+// edge: stacked, they blur more and more towards the edge, as in iOS 26
+const EDGE = [
+  [1.5, 0, 45],
+  [4, 25, 70],
+  [9, 50, 95],
+] as const
+
+/**
+ * A soft edge the page melts into while it is pulled: blur that grows towards
+ * the edge, Amhra's colours, and a chevron. It lights up once letting go turns
+ * the page. Its parent must be positioned and hide what sticks out.
+ */
+export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; level: number; way: 1 | -1 }) {
+  const reduce = useReducedMotion()
   const filled = useTransform(pull, (p) => Math.min(Math.max((p * way) / FULL, 0), 1))
-  const opacity = useTransform(filled, [0, 0.25], [0, 1])
-  // Swells a little at the moment it is full
-  const scale = useTransform(filled, [0, 0.97, 1], [0.7, 1, 1.15])
+  const shown = useTransform(filled, [0, 0.5], [0, 1])
+  const x = useTransform(filled, (f) => `${(1 - f) * 45 * way}%`)
+  const ready = useSpring(
+    useTransform(filled, (f): number => (f >= 1 ? 1 : 0)),
+    reduce ? { duration: 0 } : { stiffness: 520, damping: 24 },
+  )
+  const colour = useTransform([filled, ready], ([f, r]: number[]) => f * 0.5 + r * 0.35)
+  const scale = useTransform([filled, ready], ([f, r]: number[]) => 0.7 + f * 0.3 + r * 0.3)
+  const side = way > 0 ? "to right" : "to left"
+  const mask = (from: number, to: number) => {
+    const maskImage = `linear-gradient(${side}, transparent ${from}%, #000 ${to}%)`
+    return { maskImage, WebkitMaskImage: maskImage }
+  }
   const Icon = way > 0 ? ChevronRight : ChevronLeft
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none absolute z-10 grid place-items-center"
-      style={{ width: gap, opacity, top: level, [way > 0 ? "right" : "left"]: 0 }}
+      className={cn(
+        "pointer-events-none absolute inset-y-0 z-10 w-36 max-w-[45%]",
+        way > 0 ? "right-0" : "left-0",
+      )}
+      style={{ x }}
     >
+      {EDGE.map(([blur, from, to]) => (
+        <motion.div
+          key={blur}
+          className="absolute inset-0"
+          style={{
+            opacity: shown,
+            backdropFilter: `blur(${blur}px)`,
+            WebkitBackdropFilter: `blur(${blur}px)`,
+            ...mask(from, to),
+          }}
+        />
+      ))}
+      <motion.div className="absolute inset-0" style={{ opacity: colour, ...mask(5, 100) }}>
+        <MeshCanvas />
+      </motion.div>
       <motion.div
-        className="absolute grid size-9 place-items-center overflow-hidden rounded-full bg-zinc-900 ring-1 ring-white/25"
-        style={{ scale }}
+        className={cn("absolute -mt-4", way > 0 ? "right-3" : "left-3")}
+        style={{ top: level, opacity: shown, scale }}
       >
-        <motion.span className="absolute inset-0 overflow-hidden rounded-full" style={{ scale: filled }}>
-          <MeshCanvas />
-        </motion.span>
-        <Icon className="relative h-4 w-4 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]" />
+        <Icon strokeWidth={2.5} className="size-8 text-white drop-shadow-[0_1px_6px_rgb(0_0_0/0.45)]" />
       </motion.div>
     </motion.div>
   )

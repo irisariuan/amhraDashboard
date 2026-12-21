@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
+import { LoadingCursor } from "@/components/shared/loading-cursor"
+import { GlowCaret } from "@/components/shared/glow-caret"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 import "./amhra-ui.css"
@@ -53,9 +55,11 @@ export default async function RootLayout({
 				>
 					<I18nProvider initialLang={lang}>
 						<main className="h-full w-full">{children}</main>
+						<LoadingCursor />
 					</I18nProvider>
 				</ThemeProvider>
 				<Toaster />
+				<GlowCaret />
 			</body>
 		</html>
 	)

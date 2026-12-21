@@ -6,6 +6,7 @@ import { X } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useT } from "@/components/i18n/i18n-provider"
 
+import { Moving } from "@/components/shared/motion-blur"
 import { cn } from "@/lib/utils"
 import { SPRING } from "@/components/shared/slide-highlight"
 
@@ -81,7 +82,7 @@ const DialogContent = React.forwardRef<
             />
           </DialogPrimitive.Overlay>
           <DialogPrimitive.Content forceMount asChild ref={ref} {...props}>
-            <motion.div
+            <Moving
               className={cn(
                 "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",
                 className
@@ -96,7 +97,7 @@ const DialogContent = React.forwardRef<
                 <X className="h-4 w-4" />
                 <CloseLabel />
               </DialogPrimitive.Close>
-            </motion.div>
+            </Moving>
           </DialogPrimitive.Content>
         </DialogPortal>
       )}
