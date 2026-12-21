@@ -625,6 +625,7 @@ export const ja: Messages = {
 	"admin.label.USE_RUST_VOICE": "Rust の音声を使う",
 	"admin.label.NATIVE_VOICE_BIN": "Rust 音声のバイナリ",
 	"admin.label.MAX_CACHE_IN_GB": "最大キャッシュ（GB）",
+	"admin.label.DIRECT_STREAM_OVER_MB": "これより大きい曲はキャッシュせず直接再生（MB）",
 	"admin.label.MAX_REPLAY_BUFFER_IN_SEC": "リプレイバッファ（秒）",
 	"admin.label.MAX_STREAM_BUFFER_IN_MB": "ストリームバッファ（MB）",
 	"admin.label.BANNED_IDS": "禁止 ID",

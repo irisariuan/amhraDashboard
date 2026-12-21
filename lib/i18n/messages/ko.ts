@@ -625,6 +625,7 @@ export const ko: Messages = {
 	"admin.label.USE_RUST_VOICE": "Rust 음성 사용",
 	"admin.label.NATIVE_VOICE_BIN": "Rust 음성 바이너리",
 	"admin.label.MAX_CACHE_IN_GB": "최대 캐시(GB)",
+	"admin.label.DIRECT_STREAM_OVER_MB": "이보다 큰 곡은 캐시 없이 바로 재생(MB)",
 	"admin.label.MAX_REPLAY_BUFFER_IN_SEC": "다시 재생 버퍼(초)",
 	"admin.label.MAX_STREAM_BUFFER_IN_MB": "스트림 버퍼(MB)",
 	"admin.label.BANNED_IDS": "차단된 ID",

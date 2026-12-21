@@ -646,6 +646,7 @@ export const en = {
 	"admin.label.USE_RUST_VOICE": "Use Rust voice",
 	"admin.label.NATIVE_VOICE_BIN": "Rust voice binary",
 	"admin.label.MAX_CACHE_IN_GB": "Maximum cache (GB)",
+	"admin.label.DIRECT_STREAM_OVER_MB": "Stream without caching over (MB)",
 	"admin.label.MAX_REPLAY_BUFFER_IN_SEC": "Replay buffer (seconds)",
 	"admin.label.MAX_STREAM_BUFFER_IN_MB": "Stream buffer (MB)",
 	"admin.label.BANNED_IDS": "Banned IDs",

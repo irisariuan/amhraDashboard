@@ -625,6 +625,7 @@ export const zhTw: Messages = {
 	"admin.label.USE_RUST_VOICE": "使用 Rust 語音",
 	"admin.label.NATIVE_VOICE_BIN": "Rust 語音執行檔",
 	"admin.label.MAX_CACHE_IN_GB": "快取上限（GB）",
+	"admin.label.DIRECT_STREAM_OVER_MB": "超過此大小直接串流、不快取（MB）",
 	"admin.label.MAX_REPLAY_BUFFER_IN_SEC": "重播緩衝（秒）",
 	"admin.label.MAX_STREAM_BUFFER_IN_MB": "串流緩衝（MB）",
 	"admin.label.BANNED_IDS": "封鎖的 ID",
