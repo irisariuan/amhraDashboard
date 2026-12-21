@@ -38,7 +38,8 @@ export type ServerSettingValue = boolean | number | string
 export interface ServerSettingEntry {
 	key: string
 	chunk: string
-	type: "boolean" | "integer" | "number" | "enum"
+	/** "channel" is one of the server's voice channels, by id (24/7 mode) */
+	type: "boolean" | "integer" | "number" | "enum" | "channel"
 	label: string
 	description: string
 	min: number | null
@@ -73,6 +74,8 @@ export interface ServerSettingsView {
 	roles: Record<string, string[]>
 	roleFlags: string[]
 	guildRoles: { id: string; name: string; color: string }[]
+	/** The server's voice channels, for settings that pick one (missing on older bots) */
+	voiceChannels?: { id: string; name: string }[]
 }
 
 export async function getServerSettings(id: ServerId): Promise<ServerSettingsView> {
@@ -105,7 +108,7 @@ export async function saveServerSettings(
 }
 
 /** The pieces of web admin, as the bot names them */
-export type AdminFlag = "globalSettings" | "servers" | "logs" | "operate" | "manageAdmins" | "botProfile" | "tickets"
+export type AdminFlag = "globalSettings" | "servers" | "logs" | "operate" | "manageAdmins" | "botProfile" | "aiReview" | "tickets"
 
 export interface WebAccount {
 	id: string
