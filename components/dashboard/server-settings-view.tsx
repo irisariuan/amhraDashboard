@@ -63,8 +63,20 @@ const settingLabel = (t: T, entry: ServerSettingEntry) =>
 const settingDescription = (t: T, entry: ServerSettingEntry) =>
 	botText(t, `serverSet.setDesc.${entry.key}`, entry.description)
 
+type VoiceChannel = { id: string; name: string }
+
 /** A value as words, for the tick's label and placeholders */
-function describe(t: T, entry: ServerSettingEntry, value: ServerSettingValue | null): string {
+function describe(
+	t: T,
+	entry: ServerSettingEntry,
+	value: ServerSettingValue | null,
+	channels: VoiceChannel[] = [],
+): string {
+	if (entry.type === "channel") {
+		if (value === null) return t("serverSet.anyChannel")
+		const channel = channels.find(c => c.id === value)
+		return channel ? `🔊 ${channel.name}` : t("serverSet.unknownChannel")
+	}
 	if (value === null) return entry.key === "language" ? t("serverSet.eachMember") : t("admin.none")
 	if (typeof value === "boolean") return value ? t("admin.on") : t("admin.off")
 	if (entry.type === "enum") return LANGUAGES[String(value)] ?? String(value)
@@ -77,8 +89,8 @@ function serverName(t: T, server: ManagedServer) {
 }
 
 /** Where an unset setting's value comes from, in a few words */
-function sourceText(t: T, entry: ServerSettingEntry, scope: View["scope"]) {
-	const value = describe(t, entry, entry.inherited)
+function sourceText(t: T, entry: ServerSettingEntry, scope: View["scope"], channels: VoiceChannel[] = []) {
+	const value = describe(t, entry, entry.inherited, channels)
 	if (scope === "server" && entry.inheritedFrom === "global") return t("serverSet.fromAll", { value })
 	return t("serverSet.fromDefault", { value })
 }
@@ -207,6 +219,7 @@ function SettingRow({
 	entry,
 	scope,
 	canLock,
+	channels = [],
 	onSet,
 	onUnset,
 	onToggleLock,
@@ -214,6 +227,8 @@ function SettingRow({
 	entry: ServerSettingEntry
 	scope: View["scope"]
 	canLock: boolean
+	/** The server's voice channels, for a setting that picks one */
+	channels?: VoiceChannel[]
 	onSet: (value: ServerSettingValue) => void
 	onUnset: () => void
 	onToggleLock: () => void
@@ -231,7 +246,7 @@ function SettingRow({
 				className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-100"
 			>
 				<span>{settingLabel(t, entry)}</span>
-				{unset && <DefaultTick label={sourceText(t, entry, scope)} />}
+				{unset && <DefaultTick label={sourceText(t, entry, scope, channels)} />}
 			</label>
 			<span className="flex items-center gap-1">
 				{!unset && entry.editable && (
@@ -253,7 +268,7 @@ function SettingRow({
 			{overridden && (
 				<span className="text-amber-300/80">
 					{" "}
-					{t("serverSet.inUseNow", { value: describe(t, entry, entry.effective) })}
+					{t("serverSet.inUseNow", { value: describe(t, entry, entry.effective, channels) })}
 				</span>
 			)}
 			{listensEverywhere && <span className="block text-amber-300/80">{t("serverSet.listenEverywhere")}</span>}
@@ -292,7 +307,28 @@ function SettingRow({
 	return (
 		<div className="space-y-1.5 rounded-lg border border-white/10 p-3">
 			{header}
-			{entry.type === "enum" ? (
+			{entry.type === "channel" ? (
+				<Select
+					// Radix keeps the last value shown when it goes back to none
+					key={String(entry.value)}
+					value={entry.value === null ? undefined : String(entry.value)}
+					onValueChange={onSet}
+					disabled={!entry.editable}
+				>
+					<SelectTrigger id={id}>
+						<SelectValue placeholder={describe(t, entry, entry.inherited, channels)}>
+							{entry.value === null ? undefined : describe(t, entry, entry.value, channels)}
+						</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						{channels.map(channel => (
+							<SelectItem key={channel.id} value={channel.id}>
+								🔊 {channel.name}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			) : entry.type === "enum" ? (
 				<Select
 					// Radix keeps the last value shown when it goes back to none
 					key={String(entry.value)}
@@ -557,7 +593,10 @@ function ServerSettings({ id }: { id: string }) {
 			)}
 
 			{view.chunks.map(chunk => {
-				const entries = view.settings.filter(entry => entry.chunk === chunk.id)
+				// A channel is one server's own: there is none to pick for every server
+				const entries = view.settings.filter(
+					entry => entry.chunk === chunk.id && !(entry.type === "channel" && view.scope === "global"),
+				)
 				if (entries.length === 0) return null
 				return (
 					<section
@@ -587,6 +626,7 @@ function ServerSettings({ id }: { id: string }) {
 									}
 									scope={view.scope}
 									canLock={view.canLock}
+									channels={view.voiceChannels}
 									onSet={value => {
 										// Listening in every server is privacy-sensitive: ask before turning it on
 										const everywhere =
