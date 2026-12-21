@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
 import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
-import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/time-wheel"
 import { LANG_TAGS } from "@/lib/i18n/config"
@@ -267,6 +267,8 @@ export function DateTimePicker({
   const weeks = Array.from({ length: 6 }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => addDays(gridStart, w * 7 + d)),
   )
+  // Place of the picked day in the grid, counted day by day; -1 when not in it
+  const picked = weeks.flat().findIndex((day) => sameDay(day, selected))
   const weekdays = weeks[0].map((d) => ({ short: fmt.weekday.format(d), long: fmt.weekdayLong.format(d) }))
 
   const hours = selected?.getHours() ?? suggested[0]
@@ -410,10 +412,7 @@ export function DateTimePicker({
                     className="relative"
                     role="rowgroup"
                   >
-                    <SlideHighlight
-                      selector='[aria-selected="true"]'
-                      className="bg-white/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]"
-                    />
+                    {picked >= 0 && <DayHighlight index={picked} />}
                     {weeks.map((week, w) => (
                       <div key={w} role="row" className="grid grid-cols-7">
                         {week.map((day) => {
@@ -526,5 +525,41 @@ export function DateTimePicker({
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+/**
+ * The lighter square behind the picked day. It travels the way days are
+ * read: along the week, off its end and in at the start of the next one,
+ * never diagonally across the month.
+ */
+function DayHighlight({ index }: { index: number }) {
+  const reduce = useReducedMotion()
+  const place = useMotionValue(index)
+  React.useEffect(() => {
+    if (reduce) place.jump(index)
+    else animate(place, index, { ...SOFT_SPRING, damping: 36 })
+  }, [index, place, reduce])
+  return (
+    <>
+      <DaySquare place={place} />
+      {/* While one square leaves a week, this one enters the next */}
+      <DaySquare place={place} entering />
+    </>
+  )
+}
+
+function DaySquare({ place, entering }: { place: MotionValue<number>; entering?: boolean }) {
+  const week = (at: number) => Math.floor(at / 7) + (entering ? 1 : 0)
+  const x = useTransform(place, (at) => `${(at - week(at) * 7) * 100}%`)
+  const y = useTransform(place, (at) => `${week(at) * 100}%`)
+  return (
+    <motion.span
+      aria-hidden
+      className="pointer-events-none absolute left-0 top-0 h-1/6 w-[calc(100%/7)] p-px"
+      style={{ x, y }}
+    >
+      <span className="block h-full rounded-lg bg-white/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]" />
+    </motion.span>
   )
 }
