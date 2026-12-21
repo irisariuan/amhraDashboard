@@ -331,6 +331,43 @@ export function isYoutubePlaylistUrl(text: string): boolean {
 	return url?.pathname === "/playlist" && !!list && !/^(RD|UL|LL|WL)/.test(list)
 }
 
+/**
+ * A Spotify or Apple Music link to a song, album or playlist. The bot finds
+ * each song on YouTube, so it is queued like a playlist. Mirrors
+ * lib/musicLinkPlan.ts in the bot.
+ */
+export function isMusicLinkUrl(text: string): boolean {
+	const value = text.trim()
+	if (/^spotify:(track|album|playlist):[A-Za-z0-9]{22}$/.test(value)) return true
+	if (!/^https?:\/\//i.test(value)) return false
+	let url: URL
+	try {
+		url = new URL(value)
+	} catch {
+		return false
+	}
+	const parts = url.pathname.split("/").filter(Boolean)
+	if (url.hostname === "spotify.link" || url.hostname === "spotify.app.link") return true
+	if (url.hostname === "open.spotify.com" || url.hostname === "play.spotify.com") {
+		while (parts[0] && (/^intl-/i.test(parts[0]) || parts[0] === "embed")) parts.shift()
+		// Old links name the owner: /user/{name}/playlist/{id}
+		if (parts[0] === "user" && parts[2] === "playlist") parts.splice(0, 2)
+		const [kind, id] = parts
+		return ["track", "album", "playlist"].includes(kind) && /^[A-Za-z0-9]{22}$/.test(id ?? "")
+	}
+	if (["music.apple.com", "geo.music.apple.com", "itunes.apple.com", "embed.music.apple.com"].includes(url.hostname)) {
+		if (parts[0] && /^[a-z]{2}$/i.test(parts[0])) parts.shift()
+		const kind = parts[0]
+		const id = parts.at(-1)
+		if (!id || parts.length < 2) return false
+		const songInAlbum = url.searchParams.get("i")
+		if (kind === "album") return (!!songInAlbum && /^\d+$/.test(songInAlbum)) || /^\d+$/.test(id.replace(/^id/, ""))
+		if (kind === "song") return /^\d+$/.test(id.replace(/^id/, ""))
+		if (kind === "playlist") return /^pl\.[A-Za-z0-9-]+$/.test(id)
+	}
+	return false
+}
+
 /** Synced lyric line; `time` is milliseconds from the start of the track */
 export interface LyricLine {
 	time: number
