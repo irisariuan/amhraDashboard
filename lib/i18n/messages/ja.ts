@@ -691,7 +691,6 @@ export const ja: Messages = {
 	"admin.savedCannotReset": "保存しましたが、このバージョンのボットでは {keys} を既定に戻せません。ボットを更新してください",
 	"admin.saved": "全体設定を保存して再読み込みしました",
 	"admin.saveFailed": "全体設定を保存できませんでした",
-	"admin.loading": "管理ページを読み込み中…",
 	"admin.schemaFailed": "ボットから設定のスキーマを読み込めませんでした。次の機能がない古いバージョンかもしれません：",
 	"admin.schemaFailedAfter": "。",
 	"admin.introBefore": "ボットの実行時の構成と運用操作を管理します。変更は ",

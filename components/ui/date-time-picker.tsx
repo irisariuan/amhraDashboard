@@ -293,11 +293,11 @@ export function DateTimePicker({
           }
         }}
         className={cn(
-          "amhra-edge-focus flex h-10 w-full items-center gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] sm:text-sm hover:border-white/20 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+          "amhra-edge-focus flex h-10 w-full items-center gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] sm:text-sm hover:border-white/20 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
         <CalendarIcon className="size-4 shrink-0 text-zinc-400" aria-hidden />
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-zinc-500")}>
+        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-zinc-400")}>
           {selected ? fmt.trigger.format(selected) : placeholder ?? t("dateTime.placeholder")}
         </span>
       </button>
@@ -561,7 +561,7 @@ function TimeSpin({
         onWheel={(event) => {
           if (event.deltaY !== 0) onChange(wrap(value + (event.deltaY < 0 ? 1 : -1)))
         }}
-        className="amhra-edge-focus flex h-10 w-12 cursor-ns-resize select-none items-center justify-center rounded-lg border border-white/10 bg-[#111115] text-lg font-medium tabular-nums text-zinc-100 [--amhra-fill:#111115] focus-visible:outline-hidden"
+        className="amhra-edge-focus flex h-10 w-12 cursor-ns-resize select-none items-center justify-center rounded-lg border border-white/10 bg-[#111115] text-lg font-medium tabular-nums text-zinc-100 [--amhra-fill:#111115] focus-visible:border-transparent focus-visible:outline-hidden"
       >
         {empty ? "--" : pad(value)}
       </div>

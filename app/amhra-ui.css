@@ -117,16 +117,8 @@
 /*
   A 1px rainbow edge drawn as a second background under the fill, so it
   follows rounded corners and works on <input> too (no pseudo-elements).
-  --amhra-fill sets the inside colour.
+  --amhra-fill sets the inside colour. Shown only while focused (fields).
 */
-.amhra-edge {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--amhra-fill, var(--amhra-surface)), var(--amhra-fill, var(--amhra-surface))) padding-box,
-    var(--amhra-rainbow) border-box;
-}
-
-/* The edge only while focused (fields) */
 .amhra-edge-focus:focus-visible,
 .amhra-edge-focus[data-state="open"] {
   border-color: transparent;
@@ -182,14 +174,6 @@
 .amhra-ring-quiet[data-state="open"]::before,
 .amhra-ring-quiet[data-state="active"]::before {
   opacity: 0.9;
-}
-
-/* Rainbow text, for links and small highlights */
-.amhra-text {
-  background: var(--amhra-rainbow);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* A soft rainbow light sweeping across a loading box */

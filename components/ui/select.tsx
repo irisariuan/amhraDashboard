@@ -20,7 +20,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "amhra-edge-focus flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] hover:border-white/20 data-[placeholder]:text-zinc-500 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&[data-state=open]>svg]:rotate-180",
+      "amhra-edge-focus flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] hover:border-white/20 data-[placeholder]:text-zinc-400 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&[data-state=open]>svg]:rotate-180",
       className
     )}
     {...props}
@@ -108,7 +108,7 @@ const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={cn("py-1.5 pl-8 pr-2 text-xs font-semibold uppercase tracking-wide text-zinc-500", className)}
+    className={cn("py-1.5 pl-8 pr-2 text-xs font-semibold uppercase tracking-wide text-zinc-400", className)}
     {...props}
   />
 ))

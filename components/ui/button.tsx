@@ -13,7 +13,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "amhra-ring amhra-ring-flow bg-zinc-950 text-zinc-50 hover:bg-zinc-900",
+          "amhra-ring amhra-ring-flow bg-zinc-950 text-zinc-50 hover:bg-zinc-900 focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950",
         destructive:
           "border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:text-red-200 focus-visible:ring-2 focus-visible:ring-red-400/60",
         outline:

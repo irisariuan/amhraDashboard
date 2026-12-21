@@ -691,7 +691,6 @@ export const zhTw: Messages = {
 	"admin.savedCannotReset": "已儲存，但這個版本的機器人無法把 {keys} 恢復預設；請更新機器人",
 	"admin.saved": "全域設定已儲存並重新載入",
 	"admin.saveFailed": "無法儲存全域設定",
-	"admin.loading": "正在載入管理頁面…",
 	"admin.schemaFailed": "無法從機器人載入設定結構。它的版本可能早於 ",
 	"admin.schemaFailedAfter": "。",
 	"admin.introBefore": "管理機器人的執行設定和操作。變更會寫入 ",

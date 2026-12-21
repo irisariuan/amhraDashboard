@@ -525,7 +525,7 @@ export function PipelineView() {
 						{t("pipeline.unreachable")}
 					</p>
 				) : (
-					[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48 rounded-xl" />)
+					[0, 1, 2, 3].map((i) => <Skeleton key={i} aria-hidden={i > 0} className="h-48 rounded-xl" />)
 				)}
 			</div>
 		)

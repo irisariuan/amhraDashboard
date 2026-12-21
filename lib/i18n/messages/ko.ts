@@ -691,7 +691,6 @@ export const ko: Messages = {
 	"admin.savedCannotReset": "저장했지만 이 버전의 봇은 {keys}을(를) 기본값으로 되돌릴 수 없습니다. 봇을 업데이트하세요",
 	"admin.saved": "전체 설정을 저장하고 다시 불러왔습니다",
 	"admin.saveFailed": "전체 설정을 저장하지 못했습니다",
-	"admin.loading": "관리 페이지를 불러오는 중…",
 	"admin.schemaFailed": "봇에서 설정 스키마를 불러오지 못했습니다. 다음 기능이 없는 버전일 수 있습니다: ",
 	"admin.schemaFailedAfter": ".",
 	"admin.introBefore": "봇의 실행 구성과 운영 기능을 관리합니다. 변경 사항은 ",

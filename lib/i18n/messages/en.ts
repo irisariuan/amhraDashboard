@@ -712,7 +712,6 @@ export const en = {
 	"admin.savedCannotReset": "Saved, but this bot version cannot reset {keys} to default; update the bot",
 	"admin.saved": "Global settings saved and reloaded",
 	"admin.saveFailed": "Failed to save global settings",
-	"admin.loading": "Loading administration…",
 	"admin.schemaFailed": "Could not load the settings schema from the bot. It may be running a version that predates ",
 	"admin.schemaFailedAfter": ".",
 	"admin.introBefore": "Manage the bot's runtime configuration and operational controls. Changes are written to ",

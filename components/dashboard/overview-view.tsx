@@ -588,10 +588,10 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 				<Skeleton className="h-20 w-full rounded-xl" />
 				<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 					{Array.from({ length: 6 }, (_, i) => (
-						<Skeleton key={i} className="h-24 rounded-xl" />
+						<Skeleton key={i} aria-hidden className="h-24 rounded-xl" />
 					))}
 				</div>
-				<Skeleton className="h-72 w-full rounded-xl" />
+				<Skeleton aria-hidden className="h-72 w-full rounded-xl" />
 			</div>
 		)
 	}
