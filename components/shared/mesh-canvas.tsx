@@ -93,6 +93,12 @@ const mix = (a: Lab, b: Lab, t: number): Lab => [lerp(a[0], b[0], t), lerp(a[1],
 const W = 36
 const H = 24
 
+// The mesh has a fixed size on screen (in CSS pixels). A smaller element
+// shows a slice of it, so a switch or a slider gets a calm patch of a few
+// colours instead of the whole mesh squeezed in; a bigger one scales it up.
+const MESH_W = 300
+const MESH_H = 200
+
 interface Mesh {
 	canvas: HTMLCanvasElement
 	ctx: CanvasRenderingContext2D
@@ -100,6 +106,18 @@ interface Mesh {
 	seed: number
 	speed: number
 	visible: boolean
+	/** The slice of the mesh this element shows, 0 to 1 */
+	view: { x: number; y: number; w: number; h: number }
+	/** Where in the mesh the slice sits, picked at random once */
+	spot: { x: number; y: number }
+}
+
+function fit(mesh: Mesh, width: number, height: number) {
+	if (!width || !height) return
+	const scale = Math.max(1, width / MESH_W, height / MESH_H)
+	const w = width / (MESH_W * scale)
+	const h = height / (MESH_H * scale)
+	mesh.view = { x: mesh.spot.x * (1 - w), y: mesh.spot.y * (1 - h), w, h }
 }
 
 function draw(mesh: Mesh, time: number) {
@@ -117,10 +135,11 @@ function draw(mesh: Mesh, time: number) {
 		})
 	})
 	const data = mesh.image.data
+	const view = mesh.view
 	for (let py = 0; py < H; py++) {
-		const v0 = py / (H - 1)
+		const v0 = view.y + (py / (H - 1)) * view.h
 		for (let px = 0; px < W; px++) {
-			const u0 = px / (W - 1)
+			const u0 = view.x + (px / (W - 1)) * view.w
 			// A gentle, smooth wobble of the whole surface so the colours drift
 			const u = Math.min(1, Math.max(0, u0 + Math.sin(v0 * 5 + t * 0.35) * 0.09 + Math.sin(v0 * 9 - t * 0.5) * 0.03))
 			const v = Math.min(1, Math.max(0, v0 + Math.sin(u0 * 5.5 + t * 0.3 + 1.3) * 0.09 + Math.sin(u0 * 8 + t * 0.45) * 0.03))
@@ -183,9 +202,18 @@ export function MeshCanvas({ className }: { className?: string }) {
 			seed: Math.random() * 1000,
 			speed: 0.8 + Math.random() * 0.5,
 			visible: true,
+			view: { x: 0, y: 0, w: 1, h: 1 },
+			spot: { x: Math.random(), y: Math.random() },
 		}
+		fit(mesh, canvas.clientWidth, canvas.clientHeight)
 		draw(mesh, performance.now() / 1000)
-		if (reduced()) return
+		const still = reduced()
+		const sized = new ResizeObserver(([entry]) => {
+			fit(mesh, entry.contentRect.width, entry.contentRect.height)
+			if (still) draw(mesh, performance.now() / 1000)
+		})
+		sized.observe(canvas)
+		if (still) return () => sized.disconnect()
 		const seen = new IntersectionObserver(([entry]) => {
 			mesh.visible = entry.isIntersecting
 		})
@@ -193,6 +221,7 @@ export function MeshCanvas({ className }: { className?: string }) {
 		meshes.add(mesh)
 		if (!frame) frame = requestAnimationFrame(loop)
 		return () => {
+			sized.disconnect()
 			seen.disconnect()
 			meshes.delete(mesh)
 			if (meshes.size === 0) {

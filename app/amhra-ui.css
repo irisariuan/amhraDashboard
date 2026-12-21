@@ -34,6 +34,12 @@
     radial-gradient(45% 45% at 62% 22%, #e16932, transparent 70%),
     radial-gradient(50% 60% at 40% 85%, #68bdea, transparent 75%),
     linear-gradient(90deg, #844ba0 0%, #4754e5 35%, #675ac2 60%, #dc524b 100%);
+  /*
+    Its four layers at a fixed size, like the moving mesh, so a thin slider
+    or scrollbar shows a calm slice instead of the whole mesh squeezed in
+  */
+  --amhra-mesh-size: max(100%, 300px) 200px, max(100%, 300px) 200px, max(100%, 300px) 200px,
+    max(100%, 300px) 200px;
 }
 
 
@@ -152,6 +158,8 @@
 /* Scrollbar thumb in the rainbow */
 .amhra-thumb {
   background: var(--amhra-mesh-static);
+  background-size: 300px 200px;
+  background-position: 30% 40%;
   opacity: 0.45;
 }
 .amhra-thumb:hover {
@@ -178,8 +186,10 @@
   height: 6px;
   border-radius: 9999px;
   background:
-    linear-gradient(to right, transparent var(--pct), rgb(255 255 255 / 0.1) var(--pct)),
+    linear-gradient(to right, transparent var(--pct), rgb(39 39 44) var(--pct)),
     var(--amhra-mesh-static);
+  background-size: 100% 100%, var(--amhra-mesh-size);
+  background-position: 0 50%;
   box-shadow: 0 0 12px -4px rgba(104, 189, 234, 0.5);
 }
 .amhra-range::-moz-range-track {
@@ -191,8 +201,9 @@
   height: 6px;
   border-radius: 9999px;
   background: var(--amhra-mesh-static);
-  /* Stretched to the track's width (set from the value), so the colours stay put */
-  background-size: var(--pct-size, 100%) 100%;
+  /* Kept track-wide (set from the value) and at the fixed size, so the colours stay put */
+  background-size: max(var(--pct-size, 100%), 300px) 200px;
+  background-position: 0 50%;
   box-shadow: 0 0 12px -4px rgba(104, 189, 234, 0.5);
 }
 .amhra-range::-webkit-slider-thumb {
