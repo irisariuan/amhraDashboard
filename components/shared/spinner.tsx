@@ -5,8 +5,7 @@ import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
 // Each SVG is one animated black shape, used as a mask over the brand's
-// moving colour mesh, so it takes those colours instead of black.
-// moving mesh of the brand colours, so it takes those instead of black.
+// moving colour mesh (or plain white), so it takes those colours instead.
 export const LOADERS = {
 	fluid: "/loaders/loader-1-fluid.svg",
 	infinity: "/loaders/loader-2-infinity.svg",
@@ -32,11 +31,14 @@ export function Spinner({
 	kind,
 	className,
 	decorative,
+	white,
 }: {
 	kind?: LoaderKind
 	className?: string
 	/** Hidden from screen readers, for when something nearby already says it is loading */
 	decorative?: boolean
+	/** Plain white with a soft shadow, for sitting on a colourful background */
+	white?: boolean
 }) {
 	const t = useT()
 	const [random] = useState(
@@ -65,7 +67,7 @@ export function Spinner({
 		}
 	}, [src])
 	const shown = loaded === src ? src : STILL
-	return (
+	const shape = (
 		<span
 			role={decorative ? undefined : "status"}
 			aria-hidden={decorative || undefined}
@@ -83,8 +85,15 @@ export function Spinner({
 				} as React.CSSProperties
 			}
 		>
-			<MeshCanvas />
+			{white ? <span className="absolute inset-0 bg-white" /> : <MeshCanvas />}
 			{!decorative && <span className="sr-only">{t("common.loading")}</span>}
+		</span>
+	)
+	if (!white) return shape
+	// The shadow sits on a wrapper: on the masked shape itself it would be cut off
+	return (
+		<span className="inline-grid shrink-0 [filter:drop-shadow(0_3px_8px_rgb(0_0_0/0.55))]">
+			{shape}
 		</span>
 	)
 }

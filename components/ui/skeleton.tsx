@@ -21,18 +21,16 @@ function Skeleton({
   return (
     <div
       className={cn(
-        "relative isolate grid place-items-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.02]",
+        "relative isolate grid place-items-center overflow-hidden rounded-xl",
         className
       )}
       role={hidden ? undefined : "status"}
       {...props}
     >
-      <MeshCanvas className="-z-10 opacity-60" />
+      <MeshCanvas className="-z-10" />
       {children ?? (
-        // A dark disc behind the loader, so it stands out from the bright mesh
-        <span className="grid place-items-center rounded-full bg-zinc-950/75 p-2.5 shadow-lg backdrop-blur-sm">
-          <Spinner decorative className="h-8 w-8 lg:h-8 lg:w-8" />
-        </span>
+        // White with a soft shadow, so it stands out on the bright mesh
+        <Spinner decorative white className="h-9 w-9 lg:h-10 lg:w-10" />
       )}
       {!hidden && <span className="sr-only">{t("common.loading")}</span>}
     </div>
