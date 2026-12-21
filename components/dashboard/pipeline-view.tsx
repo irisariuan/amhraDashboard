@@ -216,8 +216,8 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			)}
 
 			<div className="mt-4 flex flex-wrap items-center gap-2">
-				<Button size="sm" variant="outline" onClick={check} disabled={checking || !deploy.supervised}>
-					<UpdateIcon className={cn(checking && "animate-spin")} />
+				<Button size="sm" variant="outline" onClick={check} disabled={!deploy.supervised} loading={checking}>
+					{!checking && <UpdateIcon />}
 					{t("pipeline.checkNow")}
 				</Button>
 				<span className="text-xs text-zinc-500">

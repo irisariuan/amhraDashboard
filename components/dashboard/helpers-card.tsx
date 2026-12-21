@@ -99,7 +99,7 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 				<p className="text-xs text-zinc-500">
 					{t("helpers.addHint")}
 				</p>
-				<Button type="submit" size="sm" disabled={busy || !token.trim()}>
+				<Button type="submit" size="sm" disabled={!token.trim()} loading={busy}>
 					{busy ? t("common.adding") : t("helpers.add")}
 				</Button>
 			</div>

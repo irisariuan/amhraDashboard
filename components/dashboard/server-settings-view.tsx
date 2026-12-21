@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
+import { LoadingBlock } from "@/components/shared/spinner"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -492,7 +493,7 @@ function ServerSettings({ id }: { id: string }) {
 		() => getServerSettings(id),
 	)
 
-	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+	if (isLoading) return <LoadingBlock />
 	if (error || !view) {
 		return (
 			<p className="text-sm text-red-400">
@@ -621,7 +622,7 @@ export function ServerSettingsView() {
 	const [extra, setExtra] = useState<ManagedServer[]>([])
 	const [typedId, setTypedId] = useState("")
 
-	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+	if (isLoading) return <LoadingBlock />
 	if (error instanceof ServersUnsupported) {
 		return (
 			<p className="text-sm text-red-400">

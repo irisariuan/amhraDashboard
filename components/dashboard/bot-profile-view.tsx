@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { hasMessage, type T } from "@/lib/i18n/translate"
 import { Card } from "./overview-parts"
+import { LoadingBlock } from "@/components/shared/spinner"
 
 /**
  * Bot profile: how the main bot and its helpers show in Discord. The dot by
@@ -225,7 +226,7 @@ function PresenceEditor({
 				</div>
 			)}
 			<div className="flex flex-wrap gap-2">
-				<Button size="sm" disabled={busy} onClick={() => run(() => onSave(draft))}>
+				<Button size="sm" disabled={busy} loading={busy} onClick={() => run(() => onSave(draft))}>
 					{t("botProfile.save")}
 				</Button>
 				{onReset && (
@@ -493,7 +494,7 @@ export function BotProfileView() {
 		setTimeout(() => void mutate(), 2500)
 	}
 
-	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+	if (isLoading) return <LoadingBlock />
 	if (error || !data) {
 		const text =
 			error instanceof BotProfileUnsupported

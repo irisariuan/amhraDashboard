@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { getWebAccounts, saveAdminFlags, type AdminFlag } from "@/lib/api/servers"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { LoadingBlock } from "@/components/shared/spinner"
 
 /**
  * Who is a web admin, and of what. Web admin comes in pieces, so someone can
@@ -27,7 +28,7 @@ export function WebAdminsView() {
 	const t = useT()
 	const { data, error, isLoading, mutate } = useSWR("/api/admin/accounts", getWebAccounts)
 
-	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+	if (isLoading) return <LoadingBlock />
 	if (error || !data) {
 		return <p className="text-sm text-red-400">{t("admins.loadFailed")}</p>
 	}

@@ -30,9 +30,12 @@ const STILL = "/loaders/loader-still.svg"
 export function Spinner({
 	kind,
 	className,
+	decorative,
 }: {
 	kind?: LoaderKind
 	className?: string
+	/** Hidden from screen readers, for when something nearby already says it is loading */
+	decorative?: boolean
 }) {
 	const t = useT()
 	const [random] = useState(
@@ -63,7 +66,8 @@ export function Spinner({
 	const shown = loaded === src ? src : STILL
 	return (
 		<span
-			role="status"
+			role={decorative ? undefined : "status"}
+			aria-hidden={decorative || undefined}
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
 				"bg-[linear-gradient(135deg,#ffe66d_0%,#5ce1ff_25%,#3b6cff_45%,#ff6a3d_70%,#a35cff_100%)]",
@@ -78,7 +82,16 @@ export function Spinner({
 				} as React.CSSProperties
 			}
 		>
-			<span className="sr-only">{t("common.loading")}</span>
+			{!decorative && <span className="sr-only">{t("common.loading")}</span>}
 		</span>
+	)
+}
+
+/** A loading animation centred in the space where content will appear */
+export function LoadingBlock({ className }: { className?: string }) {
+	return (
+		<div className={cn("grid place-items-center py-10", className)}>
+			<Spinner />
+		</div>
 	)
 }

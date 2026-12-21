@@ -3,26 +3,31 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { Spinner } from "@/components/shared/spinner"
 
+// Amhra's button. The main one is dark glass with the icon's rainbow as its
+// edge; the edge slides and glows on hover and keyboard focus.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[background-color,color,box-shadow,opacity] duration-150 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 disabled:aria-busy:opacity-80 active:scale-[0.98] motion-reduce:active:scale-100",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "amhra-ring amhra-ring-flow bg-zinc-950 text-zinc-50 hover:bg-zinc-900",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:text-red-200 focus-visible:ring-2 focus-visible:ring-red-400/60",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+          "amhra-ring amhra-ring-quiet border border-white/10 bg-white/[0.02] text-zinc-200 hover:border-white/20 hover:bg-white/[0.06] hover:text-white focus-visible:border-transparent",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "amhra-ring amhra-ring-quiet bg-white/[0.07] text-zinc-100 hover:bg-white/[0.12]",
+        ghost:
+          "amhra-ring amhra-ring-quiet text-zinc-300 hover:bg-white/[0.06] hover:text-white",
+        link: "rounded-sm text-sky-300 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-sky-300/60",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
+        sm: "h-9 px-3",
+        lg: "h-11 px-8",
         icon: "h-10 w-10",
       },
     },
@@ -37,17 +42,33 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
+  /** Busy: shows Amhra's loading animation in front and blocks clicks */
+  loading?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  (
+    { className, variant, size, asChild = false, loading, disabled, children, ...props },
+    ref
+  ) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        disabled={asChild ? disabled : disabled || loading}
+        aria-busy={loading || undefined}
         {...props}
-      />
+      >
+        {loading && !asChild ? (
+          <>
+            <Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />
+            {size !== "icon" && children}
+          </>
+        ) : (
+          children
+        )}
+      </Comp>
     )
   }
 )

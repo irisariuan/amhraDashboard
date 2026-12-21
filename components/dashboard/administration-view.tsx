@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/settings"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { LoadingBlock } from "@/components/shared/spinner"
 
 /**
  * Which section a setting belongs to, and what to call it.
@@ -621,7 +622,7 @@ export function AdministrationView() {
 	}
 
 	if (isLoading || isSchemaLoading || !settings) {
-		return <div className="text-sm text-zinc-500">{t("admin.loading")}</div>
+		return <LoadingBlock />
 	}
 
 	if (!schema) {
@@ -653,7 +654,7 @@ export function AdministrationView() {
 					<Button variant="outline" onClick={() => data && setSettings(data)}>
 						{t("admin.discard")}
 					</Button>
-					<Button onClick={save} disabled={isSaving}>
+					<Button onClick={save} loading={isSaving}>
 						{isSaving ? t("common.saving") : t("admin.save")}
 					</Button>
 				</div>

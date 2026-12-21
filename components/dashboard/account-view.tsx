@@ -59,7 +59,7 @@ export function AccountView({ account }: { account: Account }) {
 			</div>
 
 			<div className="mt-6 flex flex-col gap-3">
-				<Button variant="secondary" onClick={handleAddPasskey} disabled={busy}>
+				<Button variant="secondary" onClick={handleAddPasskey} loading={busy}>
 					{t("account.addPasskey")}
 				</Button>
 				{DISCORD_LINK && (

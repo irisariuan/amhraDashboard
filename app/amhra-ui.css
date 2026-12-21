@@ -1,0 +1,159 @@
+/*
+  Amhra's own component look: the icon's rainbow as a thin edge, glow and
+  loading shimmer. Kept apart from globals.css so the UI parts own their
+  style in one place. Plain CSS: the classes are used by components/ui.
+*/
+
+:root {
+  /* The rainbow of amhra-icon-colored.svg and the loaders */
+  --amhra-rainbow: linear-gradient(
+    135deg,
+    #ffe66d 0%,
+    #5ce1ff 25%,
+    #3b6cff 45%,
+    #ff6a3d 70%,
+    #a35cff 100%
+  );
+  /* The same colours in a loop, so it can slide without a seam */
+  --amhra-rainbow-loop: linear-gradient(
+    90deg,
+    #ffe66d,
+    #5ce1ff,
+    #3b6cff,
+    #ff6a3d,
+    #a35cff,
+    #ffe66d
+  );
+  --amhra-surface: #0c0c10;
+}
+
+@layer components {
+@keyframes amhra-rainbow-flow {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes amhra-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/*
+  A 1px rainbow edge drawn as a second background under the fill, so it
+  follows rounded corners and works on <input> too (no pseudo-elements).
+  --amhra-fill sets the inside colour.
+*/
+.amhra-edge {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--amhra-fill, var(--amhra-surface)), var(--amhra-fill, var(--amhra-surface))) padding-box,
+    var(--amhra-rainbow) border-box;
+}
+
+/* The edge only while focused (fields) */
+.amhra-edge-focus:focus-visible,
+.amhra-edge-focus[data-state="open"] {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--amhra-fill, var(--amhra-surface)), var(--amhra-fill, var(--amhra-surface))) padding-box,
+    var(--amhra-rainbow) border-box;
+  box-shadow: 0 0 0 3px rgb(92 225 255 / 0.12), 0 0 18px -4px rgb(163 92 255 / 0.45);
+}
+
+
+/*
+  The rainbow edge drawn by a ::before ring, so it works over any fill a
+  caller picks (the Discord buttons keep their blurple).
+*/
+.amhra-ring {
+  position: relative;
+  isolation: isolate;
+}
+.amhra-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--amhra-rainbow-loop);
+  background-size: 200% 100%;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: var(--amhra-ring-opacity, 0.9);
+  transition: opacity 150ms;
+}
+.amhra-ring-flow:hover::before,
+.amhra-ring-flow:focus-visible::before {
+  animation: amhra-rainbow-flow 4s linear infinite;
+  opacity: 1;
+}
+.amhra-ring-flow:hover,
+.amhra-ring-flow:focus-visible {
+  box-shadow: 0 0 22px -6px rgb(92 225 255 / 0.5), 0 0 26px -8px rgb(255 106 61 / 0.4);
+}
+/* Quiet edge that lights up only on focus or when open */
+.amhra-ring-quiet::before {
+  opacity: 0;
+}
+.amhra-ring-quiet:focus-visible::before,
+.amhra-ring-quiet[data-state="open"]::before,
+.amhra-ring-quiet[data-state="active"]::before {
+  opacity: 0.9;
+}
+
+/* Rainbow text, for links and small highlights */
+.amhra-text {
+  background: var(--amhra-rainbow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* A soft rainbow light sweeping across a loading box */
+.amhra-shimmer {
+  background:
+    linear-gradient(
+      110deg,
+      transparent 30%,
+      rgb(92 225 255 / 0.06) 42%,
+      rgb(163 92 255 / 0.08) 50%,
+      rgb(255 106 61 / 0.06) 58%,
+      transparent 70%
+    ),
+    rgb(255 255 255 / 0.03);
+  background-size: 250% 100%, 100% 100%;
+  animation: amhra-shimmer 2.2s linear infinite;
+}
+
+/* Scrollbar thumb in the rainbow */
+.amhra-thumb {
+  background: var(--amhra-rainbow);
+  opacity: 0.45;
+}
+.amhra-thumb:hover {
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amhra-ring-flow:hover::before,
+  .amhra-ring-flow:focus-visible::before,
+  .amhra-shimmer {
+    animation: none;
+  }
+}
+}
