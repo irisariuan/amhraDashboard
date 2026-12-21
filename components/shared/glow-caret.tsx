@@ -30,7 +30,7 @@ const COPIED = [
 	"textTransform",
 	"tabSize",
 ] as const
-const GLIDE = { type: "spring", stiffness: 1100, damping: 62, mass: 0.7 } as const
+const GLIDE = { type: "spring", stiffness: 2600, damping: 85, mass: 0.7 } as const
 // How long (ms) the caret stays lit after it moved, before it starts to blink
 const LIT = 450
 
