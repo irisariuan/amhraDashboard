@@ -24,7 +24,8 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				{ table: { head: ["What we keep", "Default", "How long"], rows: [
 					["**Songs you listened to**: songs played while you were in the voice channel, kept under your Discord ID and used for radio mode.", "On", "Until you turn it off"],
 					["**Commands you used**: which command, when and in which server. Never what you typed or said. Shown to you as your own stats.", "On", "90 days, up to 1,000"],
-					["**Wake clips**: about one second of audio from when the bot heard (or nearly heard) its name, used to help it hear its name better.", "On", "90 days"],
+					["**Voice commands**: when you say the bot's name in a voice channel, it listens to what you say next and acts on it. Only for Amhra users (people who used a command or pressed \"Use voice commands\").", "On", "The audio is not kept"],
+					["**Wake clips**: about one second of audio from when the bot heard (or nearly heard) its name, used to help it hear its name better. Only for Amhra users.", "On", "90 days"],
 					["**Your words in the bot's log**: what you said after the bot's name, used to tune how it understands commands. Turning it off stops new lines but does not remove old ones.", "Off", "30 days"],
 					["**Recent requests**: what you asked by voice, or typed when tagging the bot, so a follow-up like \"a bit louder\" makes sense.", "On", "1 minute, in memory only"],
 					["**Chat context**: your last few messages in a channel, read when someone tags the bot there so it can follow the conversation.", "On", "Never stored"],
@@ -125,7 +126,8 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				{ table: { head: ["保存するデータ", "初期設定", "保存期間"], rows: [
 					["**聴いた曲**：ボイスチャンネルにいる間に再生された曲。Discord ID に紐づけて保存し、ラジオモードに使います。", "オン", "オフにするまで"],
 					["**使ったコマンド**：どのコマンドを、いつ、どのサーバーで使ったか。入力・発話の内容は含みません。あなた自身の統計として表示します。", "オン", "90 日、最大 1,000 件"],
-					["**呼びかけクリップ**：ボットが名前を聞き取った（または聞き取りかけた）ときの約 1 秒の音声。名前の聞き取りの学習に使います。", "オン", "90 日"],
+					["**音声コマンド**：ボイスチャンネルでボットの名前を呼ぶと、続けて話した内容を聞き取って実行します。Amhra の利用者（コマンドを使った人、または「音声コマンドを使う」を押した人）だけが対象です。", "オン", "音声は保存しません"],
+					["**呼びかけクリップ**：ボットが名前を聞き取った（または聞き取りかけた）ときの約 1 秒の音声。名前の聞き取りの学習に使います。Amhra の利用者のみ。", "オン", "90 日"],
 					["**ボットのログ内のあなたの言葉**：ボットの名前の後に話した内容。コマンドの理解の調整に使います。オフにすると新しい記録は止まりますが、既存の行は消えません。", "オフ", "30 日"],
 					["**直前のリクエスト**：音声で頼んだこと、またはメンションして入力したこと。「もう少し大きく」のような続きの依頼を理解するためです。", "オン", "1 分（メモリ内のみ）"],
 					["**チャットの文脈**：誰かがボットをメンションしたとき、そのチャンネルでのあなたの直近数件のメッセージを読み、会話の流れを理解します。", "オン", "保存しません"],
@@ -226,7 +228,8 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				{ table: { head: ["보관하는 데이터", "기본값", "보관 기간"], rows: [
 					["**들은 곡**: 음성 채널에 있는 동안 재생된 곡. Discord ID에 연결해 보관하며 라디오 모드에 사용합니다.", "켜짐", "끌 때까지"],
 					["**사용한 명령어**: 어떤 명령어를 언제, 어느 서버에서 썼는지. 입력하거나 말한 내용은 포함하지 않습니다. 본인의 통계로 보여 줍니다.", "켜짐", "90일, 최대 1,000건"],
-					["**호출 클립**: 봇이 이름을 들었을(또는 거의 들었을) 때의 약 1초 음성. 이름을 더 잘 알아듣도록 학습에 사용합니다.", "켜짐", "90일"],
+					["**음성 명령**: 음성 채널에서 봇의 이름을 부르면 이어서 말한 내용을 듣고 실행합니다. Amhra 이용자(명령어를 사용했거나 \"음성 명령 사용\"을 누른 사람)만 해당됩니다.", "켜짐", "음성은 보관하지 않음"],
+					["**호출 클립**: 봇이 이름을 들었을(또는 거의 들었을) 때의 약 1초 음성. 이름을 더 잘 알아듣도록 학습에 사용합니다. Amhra 이용자만 해당됩니다.", "켜짐", "90일"],
 					["**봇 로그 속 내 말**: 봇 이름 뒤에 말한 내용. 명령어 이해를 조정하는 데 사용합니다. 끄면 새 기록은 멈추지만 기존 줄은 지워지지 않습니다.", "꺼짐", "30일"],
 					["**최근 요청**: 음성으로 요청하거나 봇을 태그해 입력한 내용. \"조금 더 크게\" 같은 후속 요청을 이해하기 위해서입니다.", "켜짐", "1분, 메모리에만"],
 					["**채팅 맥락**: 누군가 봇을 태그하면 그 채널에서 내가 보낸 최근 몇 개의 메시지를 읽어 대화 흐름을 파악합니다.", "켜짐", "저장하지 않음"],
@@ -327,7 +330,8 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				{ table: { head: ["我們保存的資料", "預設", "保存多久"], rows: [
 					["**你聽過的歌曲**：你在語音頻道時播放的歌曲，以你的 Discord ID 保存，用於電台模式。", "開啟", "直到你關閉"],
 					["**你用過的指令**：用了哪個指令、何時、在哪個伺服器。不包括你輸入或說出的內容。會作為你自己的統計顯示給你。", "開啟", "90 天，最多 1,000 筆"],
-					["**喚醒片段**：機器人聽到（或差點聽到）它名字時約一秒的錄音，用來讓它更準確地聽到名字。", "開啟", "90 天"],
+					["**語音指令**：你在語音頻道叫出機器人的名字時，它會聽取你接著說的話並執行。只適用於 Amhra 用戶（用過指令或按下「使用語音指令」的人）。", "開啟", "不保存錄音"],
+					["**喚醒片段**：機器人聽到（或差點聽到）它名字時約一秒的錄音，用來讓它更準確地聽到名字。只適用於 Amhra 用戶。", "開啟", "90 天"],
 					["**機器人日誌中你說的話**：你在機器人名字之後說的內容，用來調整它理解指令的方式。關閉後不再記錄新內容，但已寫入的不會刪除。", "關閉", "30 天"],
 					["**最近的請求**：你用語音提出、或標記機器人時輸入的請求，讓「大聲一點」這類後續請求能被理解。", "開啟", "一分鐘，只在記憶體中"],
 					["**聊天上下文**：有人標記機器人時，會讀取你在該頻道最近的幾則訊息，讓機器人能跟上對話。", "開啟", "從不保存"],

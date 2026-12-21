@@ -12,7 +12,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		intro: "These are the rules for using Amhra, the Discord music bot and its dashboard. We kept them short and plain.",
 		sections: [
 			["1. Agreeing to these terms", [
-				"By using the Amhra Discord bot or its dashboard (\"Amhra\"), you agree to these terms and to our [Privacy Policy](/privacy). If you don't agree, please don't use Amhra.",
+				"By using the Amhra Discord bot or its dashboard (\"Amhra\"), you agree to these terms and to our [Privacy Policy](/privacy). Using any Amhra command, or pressing the \"Use voice commands\" button in Discord, counts as agreeing and makes you an Amhra user. If you don't agree, please don't use Amhra.",
 			]],
 			["2. Who can use Amhra", [
 				"You must be at least 13 years old, or older if the law where you live requires it. If you are under 18, or under the age of adulthood where you live, you need a parent or guardian's permission before using Amhra, and they agree to these terms for you. You must also follow Discord's Terms of Service and Community Guidelines.",
@@ -63,7 +63,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		intro: "Discord 音楽ボット Amhra とそのダッシュボードを使うためのルールです。短く、わかりやすく書きました。",
 		sections: [
 			["1. 規約への同意", [
-				"Amhra の Discord ボットまたはダッシュボード（以下「Amhra」）を利用すると、本規約と[プライバシーポリシー](/privacy)に同意したことになります。同意しない場合は Amhra を利用しないでください。",
+				"Amhra の Discord ボットまたはダッシュボード（以下「Amhra」）を利用すると、本規約と[プライバシーポリシー](/privacy)に同意したことになります。Amhra のコマンドを使うこと、または Discord で「音声コマンドを使う」ボタンを押すことは同意とみなされ、あなたは Amhra の利用者になります。同意しない場合は Amhra を利用しないでください。",
 			]],
 			["2. 利用できる人", [
 				"13 歳以上であること（お住まいの地域の法律がそれ以上の年齢を定める場合はその年齢以上）が必要です。18 歳未満（またはお住まいの地域の成年年齢未満）の方は、Amhra を利用する前に保護者の同意を得る必要があり、保護者があなたに代わって本規約に同意するものとします。また、Discord の利用規約とコミュニティガイドラインを守る必要があります。",
@@ -114,7 +114,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		intro: "Discord 음악 봇 Amhra와 대시보드를 이용하기 위한 규칙입니다. 짧고 쉽게 썼습니다.",
 		sections: [
 			["1. 약관 동의", [
-				"Amhra Discord 봇 또는 대시보드(이하 \"Amhra\")를 이용하면 본 약관과 [개인정보 처리방침](/privacy)에 동의하는 것입니다. 동의하지 않는다면 Amhra를 이용하지 마세요.",
+				"Amhra Discord 봇 또는 대시보드(이하 \"Amhra\")를 이용하면 본 약관과 [개인정보 처리방침](/privacy)에 동의하는 것입니다. Amhra 명령어를 사용하거나 Discord에서 \"음성 명령 사용\" 버튼을 누르면 동의한 것으로 보며, Amhra 이용자가 됩니다. 동의하지 않는다면 Amhra를 이용하지 마세요.",
 			]],
 			["2. 이용 자격", [
 				"만 13세 이상이어야 하며, 거주 지역의 법이 더 높은 나이를 정하면 그 나이 이상이어야 합니다. 만 18세 미만(또는 거주 지역의 성년 연령 미만)이라면 Amhra를 이용하기 전에 부모나 보호자의 허락을 받아야 하며, 보호자가 이용자를 대신해 본 약관에 동의합니다. 또한 Discord 서비스 약관과 커뮤니티 가이드라인을 지켜야 합니다.",
@@ -165,7 +165,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		intro: "這是使用 Discord 音樂機器人 Amhra 及其控制台的規則。我們盡量寫得簡短易懂。",
 		sections: [
 			["1. 同意條款", [
-				"使用 Amhra 的 Discord 機器人或控制台（下稱「Amhra」），即表示你同意本條款及我們的[隱私權政策](/privacy)。如你不同意，請不要使用 Amhra。",
+				"使用 Amhra 的 Discord 機器人或控制台（下稱「Amhra」），即表示你同意本條款及我們的[隱私權政策](/privacy)。使用任何 Amhra 指令，或在 Discord 按下「使用語音指令」按鈕，均視為同意，你亦因此成為 Amhra 用戶。如你不同意，請不要使用 Amhra。",
 			]],
 			["2. 誰可以使用 Amhra", [
 				"你必須年滿 13 歲；如你所在地的法律要求更高年齡，則須達到該年齡。如你未滿 18 歲（或未達你所在地的成年年齡），使用 Amhra 前須取得父母或監護人的同意，並由其代你同意本條款。你亦須遵守 Discord 的服務條款及社群守則。",
