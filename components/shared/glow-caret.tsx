@@ -33,6 +33,8 @@ const COPIED = [
 const GLIDE = { type: "spring", stiffness: 2600, damping: 85, mass: 0.7 } as const
 // How long (ms) the caret stays lit after it moved, before it starts to blink
 const LIT = 450
+// Frames its place must stay the same before the caret shows up
+const SETTLED = 2
 
 /** Where the caret is, from the top left of the field, found with a hidden copy */
 function measure(field: Field, copy: HTMLElement, at: number) {
@@ -83,11 +85,14 @@ export function GlowCaret() {
 		let composing = false
 		let before = ""
 		let moved = 0
+		// Frames without a change, and whether the caret may show yet
+		let still = 0
+		let shown = false
 
 		const hide = () => {
 			holder.style.visibility = "hidden"
-			field?.removeAttribute("data-glow-caret")
 			before = ""
+			shown = false
 		}
 		const look = (now: number) => {
 			loop = requestAnimationFrame(look)
@@ -96,16 +101,19 @@ export function GlowCaret() {
 			const busy = composing || field.readOnly || field.disabled || at === null || at !== field.selectionEnd
 			if (busy || !document.hasFocus()) {
 				if (before) hide()
+				field.removeAttribute("data-glow-caret")
 				return
 			}
 			const box = field.getBoundingClientRect()
 			const scale = box.width / field.offsetWidth || 1
 			const key = [at, field.scrollLeft, field.scrollTop, field.offsetWidth, field.offsetHeight, field.value].join("\n")
-			if (key !== before) {
+			field.setAttribute("data-glow-caret", "")
+			if (key === before) still++
+			else {
 				const spot = measure(field, copy.current, at)
 				bar.current.style.height = `${spot.height}px`
 				// It shows up in its place; only later moves glide
-				if (!before || reduce) {
+				if (!shown || reduce) {
 					x.jump(spot.x)
 					y.jump(spot.y)
 				} else {
@@ -115,9 +123,14 @@ export function GlowCaret() {
 				}
 				before = key
 				moved = now
-				field.setAttribute("data-glow-caret", "")
+				still = 0
 				bar.current.dataset.lit = ""
-			} else if (now - moved > LIT) delete bar.current.dataset.lit
+			}
+			if (now - moved > LIT) delete bar.current.dataset.lit
+			// After a click the browser may first put the caret somewhere else, so
+			// it stays hidden until its place has settled
+			shown ||= still >= SETTLED
+			if (!shown) return
 			holder.style.transform = `translate(${box.left}px, ${box.top}px) scale(${scale})`
 			// Hidden with its spot: scrolled out of the field, or under something
 			const px = box.left + x.get() * scale
@@ -129,6 +142,7 @@ export function GlowCaret() {
 		const leave = () => {
 			cancelAnimationFrame(loop)
 			hide()
+			field?.removeAttribute("data-glow-caret")
 			field = null
 			composing = false
 		}
@@ -138,7 +152,12 @@ export function GlowCaret() {
 			if (field) leave()
 			if (!target?.matches(FIELDS)) return
 			field = target as Field
+			field.setAttribute("data-glow-caret", "")
 			loop = requestAnimationFrame(look)
+		}
+		// A click moves the caret at once: gone from the old place, there in the new
+		const press = (event: PointerEvent) => {
+			if (event.target === field) hide()
 		}
 		const compose = (event: Event) => {
 			composing = event.type === "compositionstart"
@@ -146,12 +165,14 @@ export function GlowCaret() {
 		enter()
 		document.addEventListener("focusin", enter)
 		document.addEventListener("focusout", leave)
+		document.addEventListener("pointerdown", press, true)
 		document.addEventListener("compositionstart", compose)
 		document.addEventListener("compositionend", compose)
 		return () => {
 			leave()
 			document.removeEventListener("focusin", enter)
 			document.removeEventListener("focusout", leave)
+			document.removeEventListener("pointerdown", press, true)
 			document.removeEventListener("compositionstart", compose)
 			document.removeEventListener("compositionend", compose)
 		}
