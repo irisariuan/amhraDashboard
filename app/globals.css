@@ -44,6 +44,17 @@
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  /* The light sweeping across "slide to agree" */
+  --animate-slide-shimmer: slide-shimmer 2.4s linear infinite;
+
+  @keyframes slide-shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
 
   @keyframes accordion-down {
     from {

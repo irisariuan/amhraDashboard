@@ -823,7 +823,7 @@ export const en = {
 	"terms.translationNote": "This is a translation for your convenience. If it differs from the English version, the English version applies.",
 	"legal.updated": "Last updated: {date}",
 	"legal.contents": "Contents",
-	"legal.agreeContinue": "Agree and continue",
+	"legal.slideToAgree": "slide to agree",
 	"legal.tabTerms": "Terms",
 	"legal.tabPrivacy": "Privacy",
 	"privacy.policyLink": "Read the full privacy policy",

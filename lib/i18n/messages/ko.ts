@@ -799,7 +799,7 @@ export const ko: Messages = {
 	"terms.translationNote": "이 번역은 참고용입니다. 영어 원문과 다를 경우 영어 원문이 우선합니다.",
 	"legal.updated": "최종 업데이트: {date}",
 	"legal.contents": "목차",
-	"legal.agreeContinue": "동의하고 계속",
+	"legal.slideToAgree": "밀어서 동의",
 	"legal.tabTerms": "이용약관",
 	"legal.tabPrivacy": "개인정보",
 	"privacy.policyLink": "개인정보 처리방침 전체 보기",

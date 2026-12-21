@@ -272,7 +272,7 @@ export function LegalPage({
 
 			{footer && (
 				<div className="sticky bottom-0 z-20 border-t border-white/10 bg-zinc-950/85 backdrop-blur pb-[env(safe-area-inset-bottom)]">
-					<div className="mx-auto flex max-w-6xl justify-end px-4 py-3">{footer}</div>
+					<div className="mx-auto flex max-w-6xl justify-center px-4 py-3 sm:justify-end">{footer}</div>
 				</div>
 			)}
 		</div>

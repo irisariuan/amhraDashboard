@@ -1,6 +1,5 @@
-import Link from "next/link"
-import { IoIosArrowForward } from "react-icons/io"
 import { LegalPage } from "@/components/legal/legal-page"
+import { SlideToAgree } from "@/components/legal/slide-to-agree"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { formatUpdated } from "@/lib/i18n/legal"
 import { serverT } from "@/lib/i18n/server"
@@ -21,15 +20,7 @@ export default async function TermPage() {
 				terms: t("legal.tabTerms"),
 				privacy: t("legal.tabPrivacy"),
 			}}
-			footer={
-				<Link
-					className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-indigo-500 px-6 font-semibold text-white hover:bg-indigo-400 sm:w-auto"
-					href="/login?checked=true"
-				>
-					{t("legal.agreeContinue")}
-					<IoIosArrowForward className="text-lg" />
-				</Link>
-			}
+			footer={<SlideToAgree label={t("legal.slideToAgree")} href="/login?checked=true" />}
 		/>
 	)
 }

@@ -799,7 +799,7 @@ export const zhTw: Messages = {
 	"terms.translationNote": "此為方便閱讀的翻譯。若與英文版本有出入，以英文版本為準。",
 	"legal.updated": "最後更新：{date}",
 	"legal.contents": "目錄",
-	"legal.agreeContinue": "同意並繼續",
+	"legal.slideToAgree": "滑動以同意",
 	"legal.tabTerms": "條款",
 	"legal.tabPrivacy": "隱私",
 	"privacy.policyLink": "閱讀完整的隱私權政策",

@@ -799,7 +799,7 @@ export const ja: Messages = {
 	"terms.translationNote": "これは参考のための翻訳です。英語版と内容が異なる場合は、英語版が優先されます。",
 	"legal.updated": "最終更新日：{date}",
 	"legal.contents": "目次",
-	"legal.agreeContinue": "同意して続ける",
+	"legal.slideToAgree": "スライドして同意",
 	"legal.tabTerms": "利用規約",
 	"legal.tabPrivacy": "プライバシー",
 	"privacy.policyLink": "プライバシーポリシーを読む",
