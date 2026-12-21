@@ -85,6 +85,8 @@ export const ko: Messages = {
 	"player.addedPlaylist": "\"{title}\"에서 {count}곡을 추가했습니다",
 	"player.addedPlaylistNext": "\"{title}\"에서 {count}곡을 다음에 재생하도록 추가했습니다",
 	"player.addedPlaylistUnknown": "재생목록을 대기열에 추가했습니다",
+	"player.addingMusicLink": "\"{title}\"의 곡을 YouTube에서 찾는 대로 추가하고 있습니다",
+	"player.addingMusicLinkNext": "\"{title}\"의 곡을 YouTube에서 찾는 대로 다음에 재생하도록 추가하고 있습니다",
 	"player.addPlaylistFailed": "재생목록을 추가하지 못했습니다",
 	"player.searchFailed": "검색하지 못했습니다",
 	"player.searchPlaceholder": "검색하거나 YouTube, Spotify, Apple Music 링크를 붙여넣기…",

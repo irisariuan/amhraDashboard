@@ -96,12 +96,19 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 				mutate(songKey(guildId))
 				setQuery("")
 				toast(
-					playlist
-						? t(next ? "player.addedPlaylistNext" : "player.addedPlaylist", {
-								count: playlist.videos.length,
-								title: playlist.title,
-							})
-						: t("player.addedPlaylistUnknown"),
+					!playlist
+						? t("player.addedPlaylistUnknown")
+						: isMusicLink && playlist.videos.length === 1
+							? t("player.addedTitle", { title: playlist.title })
+							: isMusicLink
+								? // The bot is still finding the songs on YouTube, and some may not be found
+									t(next ? "player.addingMusicLinkNext" : "player.addingMusicLink", {
+										title: playlist.title,
+									})
+								: t(next ? "player.addedPlaylistNext" : "player.addedPlaylist", {
+										count: playlist.videos.length,
+										title: playlist.title,
+									}),
 				)
 			} else {
 				toast(t("player.addPlaylistFailed"))

@@ -93,6 +93,8 @@ export const en = {
 	"player.addedPlaylist": "Added {count} songs from \"{title}\"",
 	"player.addedPlaylistNext": "Added {count} songs from \"{title}\" to play next",
 	"player.addedPlaylistUnknown": "Added playlist to queue",
+	"player.addingMusicLink": "Adding the songs of \"{title}\" as they are found on YouTube",
+	"player.addingMusicLinkNext": "Adding the songs of \"{title}\" to play next as they are found on YouTube",
 	"player.addPlaylistFailed": "Failed to add playlist",
 	"player.searchFailed": "Search failed",
 	"player.searchPlaceholder": "Search, or paste a YouTube, Spotify or Apple Music link…",

@@ -85,6 +85,8 @@ export const zhTw: Messages = {
 	"player.addedPlaylist": "已從「{title}」加入 {count} 首歌",
 	"player.addedPlaylistNext": "已從「{title}」加入 {count} 首歌，接著播放",
 	"player.addedPlaylistUnknown": "已將播放清單加入",
+	"player.addingMusicLink": "正在 YouTube 上尋找「{title}」的歌曲，找到後會陸續加入",
+	"player.addingMusicLinkNext": "正在 YouTube 上尋找「{title}」的歌曲，找到後會陸續排在接下來播放",
 	"player.addPlaylistFailed": "無法加入播放清單",
 	"player.searchFailed": "搜尋失敗",
 	"player.searchPlaceholder": "搜尋，或貼上 YouTube、Spotify 或 Apple Music 連結…",

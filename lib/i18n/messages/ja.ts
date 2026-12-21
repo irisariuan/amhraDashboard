@@ -85,6 +85,8 @@ export const ja: Messages = {
 	"player.addedPlaylist": "「{title}」から {count} 曲を追加しました",
 	"player.addedPlaylistNext": "「{title}」から {count} 曲を次に再生するよう追加しました",
 	"player.addedPlaylistUnknown": "プレイリストをキューに追加しました",
+	"player.addingMusicLink": "「{title}」の曲を YouTube で探しながら追加しています",
+	"player.addingMusicLinkNext": "「{title}」の曲を YouTube で探しながら、次に再生するよう追加しています",
 	"player.addPlaylistFailed": "プレイリストを追加できませんでした",
 	"player.searchFailed": "検索できませんでした",
 	"player.searchPlaceholder": "検索、または YouTube・Spotify・Apple Music のリンクを貼り付け…",
