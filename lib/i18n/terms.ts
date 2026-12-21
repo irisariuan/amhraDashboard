@@ -55,7 +55,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		closing: "By using Amhra, you agree to these terms.",
 		fallback: {
 			operator: "the owner of this Amhra bot",
-			contact: "open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
+			contact: "sign in, open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
 		},
 	},
 	ja: {
@@ -106,7 +106,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		closing: "Amhra を利用することで、本規約に同意したものとします。",
 		fallback: {
 			operator: "この Amhra ボットの運営者",
-			contact: "[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
+			contact: "ログインして[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
 		},
 	},
 	ko: {
@@ -157,7 +157,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		closing: "Amhra를 이용함으로써 본 약관에 동의합니다.",
 		fallback: {
 			operator: "이 Amhra 봇의 운영자",
-			contact: "[도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
+			contact: "로그인한 뒤 [도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
 		},
 	},
 	zhTw: {
@@ -208,7 +208,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 		closing: "使用 Amhra 即表示你同意本條款。",
 		fallback: {
 			operator: "此 Amhra 機器人的營運者",
-			contact: "請在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",
+			contact: "請登入後在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",
 		},
 	},
 }

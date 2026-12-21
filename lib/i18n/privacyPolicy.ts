@@ -32,7 +32,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					["**Your settings**: your language and the other choices you made.", "–", "Until you delete them"],
 					["**Dashboard account**: your display name if you gave one, your passkey's public key (we never have a password), and, if you linked Discord, your Discord ID, username and the sign-in tokens Discord gave us.", "–", "While you have the account"],
 					["**Sign-in sessions**: a sign-in cookie and the name of the browser that created it.", "–", "30 days from last use; guest links 6 hours"],
-					["**Help tickets**: what you write in a help or bug report ticket, and our replies.", "–", "1 year after the ticket is closed"],
+					["**Help tickets**: what you write in a help or bug report ticket, and our replies. Only you and the admins who handle tickets can see them.", "–", "1 year after the ticket is closed"],
 					["**Bot log files**: commands, errors and events, used to find and fix problems.", "Always", "30 days, then deleted automatically"],
 				] } },
 				"We do not keep recordings of your voice commands. Speech is turned into text on our own server, used for the command, and then dropped. Only wake clips, described above, are saved.",
@@ -63,7 +63,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. How we protect it", [
 				{ list: [
-					"Only the owner can reach the server and the data on it.",
+					"Only the owner can reach the server and the data on it. Help tickets are also visible to the admins who handle them.",
 					"Dashboard sign-in uses passkeys, not passwords.",
 					"Sign-in tokens are stored only as hashes.",
 					"Sign-in cookies can't be read by scripts on the page.",
@@ -109,7 +109,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		],
 		fallback: {
 			operator: "the owner of this Amhra bot",
-			contact: "open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
+			contact: "sign in, open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
 		},
 	},
 	ja: {
@@ -133,7 +133,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					["**あなたの設定**：言語やその他の選択。", "–", "削除するまで"],
 					["**ダッシュボードのアカウント**：表示名（設定した場合）、パスキーの公開鍵（パスワードは持ちません）、Discord 連携時は Discord ID、ユーザー名、Discord から受け取ったログイン用トークン。", "–", "アカウントがある間"],
 					["**ログインセッション**：ログイン用 Cookie と、それを作成したブラウザーの名前。", "–", "最後の利用から 30 日（ゲストリンクは 6 時間）"],
-					["**ヘルプチケット**：ヘルプやバグ報告のチケットに書いた内容と当方の返信。", "–", "クローズから 1 年"],
+					["**ヘルプチケット**：ヘルプやバグ報告のチケットに書いた内容と当方の返信。見られるのはあなたとチケット担当の管理者だけです。", "–", "クローズから 1 年"],
 					["**ボットのログファイル**：コマンド、エラー、イベントの記録。問題の発見と修正に使います。", "常に", "30 日後に自動削除"],
 				] } },
 				"音声コマンドの録音は保存しません。音声は当方のサーバー上で文字に変換され、コマンドに使われた後に破棄されます。保存されるのは上記の呼びかけクリップだけです。",
@@ -164,7 +164,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. 安全管理措置", [
 				{ list: [
-					"サーバーとそのデータにアクセスできるのは運営者だけです。",
+					"サーバーとそのデータにアクセスできるのは運営者だけです。ヘルプチケットは、その対応を担当する管理者も閲覧できます。",
 					"ダッシュボードのログインにはパスワードではなくパスキーを使います。",
 					"ログイン用トークンはハッシュ値でのみ保存します。",
 					"ログイン用 Cookie はページ上のスクリプトから読めません。",
@@ -210,7 +210,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		],
 		fallback: {
 			operator: "この Amhra ボットの運営者",
-			contact: "[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
+			contact: "ログインして[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
 		},
 	},
 	ko: {
@@ -234,7 +234,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					["**내 설정**: 언어와 기타 선택 사항.", "–", "삭제할 때까지"],
 					["**대시보드 계정**: 표시 이름(입력한 경우), 패스키의 공개 키(비밀번호는 보관하지 않음), Discord 연결 시 Discord ID, 사용자 이름, Discord가 준 로그인 토큰.", "–", "계정이 있는 동안"],
 					["**로그인 세션**: 로그인 쿠키와 이를 만든 브라우저 이름.", "–", "마지막 사용 후 30일, 게스트 링크는 6시간"],
-					["**도움 요청 티켓**: 도움 요청이나 버그 신고 티켓에 쓴 내용과 당사의 답변.", "–", "티켓이 닫힌 후 1년"],
+					["**도움 요청 티켓**: 도움 요청이나 버그 신고 티켓에 쓴 내용과 당사의 답변. 본인과 티켓을 담당하는 관리자만 볼 수 있습니다.", "–", "티켓이 닫힌 후 1년"],
 					["**봇 로그 파일**: 명령어, 오류, 이벤트 기록. 문제를 찾고 고치는 데 사용합니다.", "항상", "30일 후 자동 삭제"],
 				] } },
 				"음성 명령의 녹음은 보관하지 않습니다. 음성은 당사 서버에서 텍스트로 바뀌어 명령에 쓰인 뒤 버려집니다. 저장되는 것은 위의 호출 클립뿐입니다.",
@@ -265,7 +265,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. 안전 조치", [
 				{ list: [
-					"서버와 그 안의 데이터에는 운영자만 접근할 수 있습니다.",
+					"서버와 그 안의 데이터에는 운영자만 접근할 수 있습니다. 도움 요청 티켓은 이를 담당하는 관리자도 볼 수 있습니다.",
 					"대시보드 로그인은 비밀번호가 아닌 패스키를 사용합니다.",
 					"로그인 토큰은 해시로만 저장합니다.",
 					"로그인 쿠키는 페이지의 스크립트가 읽을 수 없습니다.",
@@ -311,7 +311,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		],
 		fallback: {
 			operator: "이 Amhra 봇의 운영자",
-			contact: "[도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
+			contact: "로그인한 뒤 [도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
 		},
 	},
 	zhTw: {
@@ -335,7 +335,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					["**你的設定**：你的語言及其他選擇。", "–", "直到你刪除"],
 					["**控制台帳戶**：顯示名稱（如有填寫）、通行密鑰的公鑰（我們從不保存密碼），以及如已連結 Discord，你的 Discord ID、使用者名稱和 Discord 給我們的登入權杖。", "–", "帳戶存在期間"],
 					["**登入工作階段**：登入 Cookie 及建立它的瀏覽器名稱。", "–", "最後使用起 30 天；訪客連結 6 小時"],
-					["**求助單**：你在求助或錯誤回報單中寫的內容及我們的回覆。", "–", "關閉後 1 年"],
+					["**求助單**：你在求助或錯誤回報單中寫的內容及我們的回覆。只有你和負責處理求助單的管理員能看到。", "–", "關閉後 1 年"],
 					["**機器人日誌檔**：指令、錯誤及事件的紀錄，用來找出並修正問題。", "一律", "30 天後自動刪除"],
 				] } },
 				"我們不保存語音指令的錄音。語音會在我們自己的伺服器上轉為文字，用於執行指令後即捨棄。只有上述的喚醒片段會被保存。",
@@ -366,7 +366,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. 我們如何保護資料", [
 				{ list: [
-					"只有營運者能存取伺服器及其中的資料。",
+					"只有營運者能存取伺服器及其中的資料。求助單亦可由負責處理的管理員查看。",
 					"控制台使用通行密鑰登入，而非密碼。",
 					"登入權杖只以雜湊值保存。",
 					"登入 Cookie 無法被頁面上的指令碼讀取。",
@@ -412,7 +412,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		],
 		fallback: {
 			operator: "此 Amhra 機器人的營運者",
-			contact: "請在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",
+			contact: "請登入後在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",
 		},
 	},
 }
