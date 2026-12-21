@@ -12,6 +12,7 @@ export default async function TermPage() {
 	return (
 		<LegalPage
 			doc={TERMS[t.lang]}
+			tag={LANG_TAGS[t.lang]}
 			current="terms"
 			labels={{
 				updated: t("legal.updated", { date: formatUpdated(t.lang, LANG_TAGS[t.lang]) }),

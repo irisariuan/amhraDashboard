@@ -46,13 +46,14 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"We may change these terms. When we do, we update the date at the top, and for important changes we tell people in advance on the dashboard or in Discord. If you keep using Amhra after a change takes effect, you accept the new terms.",
 			]],
 			["11. Which law applies, and no arbitration", [
-				"These terms comply with, and follow, the law of the place where Amhra's server is located, which is currently Japan, and disputes go to the courts there. By agreeing to these terms, you waive any right to have a dispute with us settled by arbitration, as far as that law allows. We have the final say on how these terms are read and applied, as far as that law allows; this does not take away your right to go to court. You keep any rights that the consumer laws where you live give you.",
+				"These terms comply with, and follow, the law of the place where Amhra's server is located{countryNote}, and disputes go to the courts there. By agreeing to these terms, you waive any right to have a dispute with us settled by arbitration, as far as that law allows. We have the final say on how these terms are read and applied, as far as that law allows; this does not take away your right to go to court. You keep any rights that the consumer laws where you live give you.",
 			]],
 			["12. Contact", [
 				"Questions about these terms: {contact}.",
 			]],
 		],
 		closing: "By using Amhra, you agree to these terms.",
+		countryNote: " ({name})",
 		fallback: {
 			operator: "the owner of this Amhra bot",
 			contact: "sign in, open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
@@ -97,13 +98,14 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"当方は本規約を変更することがあります。変更したときは上部の日付を更新し、重要な変更はダッシュボードまたは Discord で事前にお知らせします。変更の効力発生後も Amhra を使い続けた場合、新しい規約に同意したものとみなします。",
 			]],
 			["11. 準拠法と仲裁の放棄", [
-				"本規約は、Amhra のサーバーが所在する地の法律（現在は日本法）に従い、これに準拠します。紛争はその地の裁判所で解決します。本規約に同意することで、あなたは、その法律で認められる範囲で、当方との紛争を仲裁によって解決する権利を放棄します。本規約の解釈と適用については、その法律で認められる範囲で当方が最終的に判断します。これにより、あなたが裁判所に訴える権利が失われることはありません。お住まいの地域の消費者保護法があなたに与える権利は失われません。",
+				"本規約は、Amhra のサーバーが所在する地{countryNote}の法律に従い、これに準拠します。紛争はその地の裁判所で解決します。本規約に同意することで、あなたは、その法律で認められる範囲で、当方との紛争を仲裁によって解決する権利を放棄します。本規約の解釈と適用については、その法律で認められる範囲で当方が最終的に判断します。これにより、あなたが裁判所に訴える権利が失われることはありません。お住まいの地域の消費者保護法があなたに与える権利は失われません。",
 			]],
 			["12. お問い合わせ", [
 				"本規約に関するお問い合わせ：{contact}。",
 			]],
 		],
 		closing: "Amhra を利用することで、本規約に同意したものとします。",
+		countryNote: "（{name}）",
 		fallback: {
 			operator: "この Amhra ボットの運営者",
 			contact: "ログインして[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
@@ -148,13 +150,14 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"당사는 본 약관을 변경할 수 있습니다. 변경 시 상단의 날짜를 갱신하고, 중요한 변경은 대시보드나 Discord에서 미리 알립니다. 변경이 효력을 발생한 뒤에도 Amhra를 계속 이용하면 새 약관에 동의하는 것입니다.",
 			]],
 			["11. 준거법 및 중재 포기", [
-				"본 약관은 Amhra 서버가 있는 곳의 법률(현재는 일본 법률)을 준수하고 따르며, 분쟁은 그곳의 법원에서 해결합니다. 본 약관에 동의함으로써 이용자는 그 법률이 허용하는 범위에서 당사와의 분쟁을 중재로 해결할 권리를 포기합니다. 본 약관의 해석과 적용은 그 법률이 허용하는 범위에서 당사가 최종적으로 결정합니다. 이것이 이용자가 법원에 소송을 제기할 권리를 빼앗지는 않습니다. 거주 지역의 소비자 보호법이 부여하는 권리는 그대로 유지됩니다.",
+				"본 약관은 Amhra 서버가 있는 곳{countryNote}의 법률을 준수하고 따르며, 분쟁은 그곳의 법원에서 해결합니다. 본 약관에 동의함으로써 이용자는 그 법률이 허용하는 범위에서 당사와의 분쟁을 중재로 해결할 권리를 포기합니다. 본 약관의 해석과 적용은 그 법률이 허용하는 범위에서 당사가 최종적으로 결정합니다. 이것이 이용자가 법원에 소송을 제기할 권리를 빼앗지는 않습니다. 거주 지역의 소비자 보호법이 부여하는 권리는 그대로 유지됩니다.",
 			]],
 			["12. 문의", [
 				"본 약관에 관한 문의: {contact}.",
 			]],
 		],
 		closing: "Amhra를 이용함으로써 본 약관에 동의합니다.",
+		countryNote: "({name})",
 		fallback: {
 			operator: "이 Amhra 봇의 운영자",
 			contact: "로그인한 뒤 [도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
@@ -199,13 +202,14 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"我們可能會修改本條款。修改時，我們會更新頂部的日期；如屬重要修改，會事先在控制台或 Discord 通知。修改生效後你繼續使用 Amhra，即表示你接受新條款。",
 			]],
 			["11. 適用法律及放棄仲裁", [
-				"本條款遵守並受 Amhra 伺服器所在地的法律管轄（目前為日本法律），爭議由當地法院處理。同意本條款，即表示你在該法律容許的範圍內，放棄以仲裁解決與我們之間爭議的權利。在該法律容許的範圍內，本條款的解釋及適用由我們作最終決定；這不影響你向法院提出訴訟的權利。你所在地消費者法律給予你的權利不受影響。",
+				"本條款遵守並受 Amhra 伺服器所在地{countryNote}的法律管轄，爭議由當地法院處理。同意本條款，即表示你在該法律容許的範圍內，放棄以仲裁解決與我們之間爭議的權利。在該法律容許的範圍內，本條款的解釋及適用由我們作最終決定；這不影響你向法院提出訴訟的權利。你所在地消費者法律給予你的權利不受影響。",
 			]],
 			["12. 聯絡我們", [
 				"有關本條款的查詢：{contact}。",
 			]],
 		],
 		closing: "使用 Amhra 即表示你同意本條款。",
+		countryNote: "（{name}）",
 		fallback: {
 			operator: "此 Amhra 機器人的營運者",
 			contact: "請登入後在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",

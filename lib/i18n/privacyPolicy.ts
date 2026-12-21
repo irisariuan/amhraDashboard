@@ -2,9 +2,10 @@ import type { Lang } from "./config"
 import type { LegalDoc } from "./legal"
 
 /**
- * The Privacy Policy in each language; English is the original. Written to
- * Japan's Act on the Protection of Personal Information (APPI), where the
- * bot's server is, with the extra rights other regions give in section 10.
+ * The Privacy Policy in each language; English is the original. It follows
+ * the law of wherever the bot's server is (AMHRA_LEGAL_COUNTRY names it, see
+ * ./legal.ts), with the extra rights other regions give in section 10.
+ * Nothing here names one country, because others deploy Amhra too.
  *
  * Keep it true to the bot: the list in section 2 follows amhra's
  * lib/privacyPlan.ts (choices, defaults, keep times) and lib/log/prune.ts
@@ -16,7 +17,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		intro: "This policy explains what Amhra, the Discord music bot and its dashboard, keeps about you, why, for how long, and how you can see, download or delete it.",
 		sections: [
 			["1. Who we are", [
-				"Amhra is run by {operator} (\"we\"). The bot's server and all the data below are in Japan, and we comply with the law where the server is located: today that is Japan's Act on the Protection of Personal Information (APPI). Our name and address are available on request.",
+				"Amhra is run by {operator} (\"we\"). The bot's server and all the data below are in one country{countryNote}, and we comply with that country's personal data protection law. Our name and address are available on request.",
 				"For questions, requests or complaints about your data: {contact}.",
 			]],
 			["2. What we keep, and for how long", [
@@ -60,7 +61,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"The language model that reads your requests runs on our own server. If we ever use an outside AI service, we will add it here before we start.",
 			]],
 			["5. Where it is stored", [
-				"On our server in Japan. Discord and YouTube run from the United States and other countries; when you use the bot inside Discord, your messages pass through Discord under its own policy.",
+				"On our server{countryNote}. Discord and YouTube run from the United States and other countries; when you use the bot inside Discord, your messages pass through Discord under its own policy.",
 			]],
 			["6. How we protect it", [
 				{ list: [
@@ -82,7 +83,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					"Delete your whole Amhra account, including your dashboard account: `/privacy delete-account`.",
 					"Ask for anything else: {contact}.",
 				] },
-				"Under the APPI you can ask us to disclose, correct, add to or delete the personal information we hold about you, or to stop using it or giving it to others. We answer without undue delay, usually within 30 days. If you are not satisfied, you can also contact Japan's [Personal Information Protection Commission](https://www.ppc.go.jp/en/).",
+				"Under the data protection law where our server is located, you can ask us to disclose, correct, add to or delete the personal information we hold about you, or to stop using it or giving it to others. We answer without undue delay, usually within 30 days. If you are not satisfied, you can also contact the data protection authority of that country.",
 			]],
 			["8. Cookies", [
 				"The dashboard uses only the cookies it needs to work, and no tracking or advertising cookies:",
@@ -99,7 +100,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			["10. Extra rights where you live", [
 				"Wherever you are, you have all the rights above. Some places give you more, and we honour them:",
 				{ list: [
-					"**European Economic Area and United Kingdom (GDPR, UK GDPR)**: we use your data to provide the bot you asked for, and for the features that are on by default (listen history, command stats, wake clips, chat context) on our legitimate interest in making the bot work well. You can object at any time by turning them off. You also have the right to restrict use and to data portability (`/privacy export` gives you a machine-readable file), and to complain to your local data protection authority. Your data is kept in Japan, which the EU and the UK recognise as protecting personal data adequately.",
+					"**European Economic Area and United Kingdom (GDPR, UK GDPR)**: we use your data to provide the bot you asked for, and for the features that are on by default (listen history, command stats, wake clips, chat context) on our legitimate interest in making the bot work well. You can object at any time by turning them off. You also have the right to restrict use and to data portability (`/privacy export` gives you a machine-readable file), and to complain to your local data protection authority. If our server is outside the EEA or the UK, we keep your data there only where that country is recognised as protecting personal data adequately, or with the safeguards the law requires.",
 					"**California and other US states with privacy laws**: we do not sell or share your personal information, or use it for targeted advertising. You can ask to know, correct or delete it, and we will not treat you differently for asking.",
 					"**South Korea (PIPA), Taiwan (PDPA), Hong Kong (PDPO) and elsewhere**: you can see, correct, stop and delete your data as described in section 7, and complain to your local privacy regulator.",
 				] },
@@ -109,6 +110,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"When this policy changes, we update the date at the top. For important changes, such as keeping a new kind of data, we tell people on the dashboard or in Discord before the change takes effect.",
 			]],
 		],
+		countryNote: " ({name})",
 		fallback: {
 			operator: "the owner of this Amhra bot",
 			contact: "sign in, open a ticket on the [Help page](/help) and pick \"Privacy or data request\"",
@@ -119,7 +121,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		intro: "このポリシーでは、Discord 音楽ボット Amhra とそのダッシュボードが、あなたについて何を、なぜ、どのくらいの期間保存するか、そしてそれを確認、ダウンロード、削除する方法を説明します。",
 		sections: [
 			["1. 運営者", [
-				"Amhra は {operator}（以下「当方」）が運営しています。ボットのサーバーと以下のデータはすべて日本にあり、当方はサーバーの所在地の法律に従い、現在は個人情報の保護に関する法律（個人情報保護法）に従って個人情報を取り扱います。当方の氏名と住所は、ご請求があればお知らせします。",
+				"Amhra は {operator}（以下「当方」）が運営しています。ボットのサーバーと以下のデータはすべて同じ国{countryNote}にあり、当方はその国の個人情報保護に関する法律に従って個人情報を取り扱います。当方の氏名と住所は、ご請求があればお知らせします。",
 				"データに関するご質問、ご請求、苦情の窓口：{contact}。",
 			]],
 			["2. 保存するデータと期間", [
@@ -163,7 +165,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"依頼を読み取る言語モデルは当方のサーバー上で動いています。外部の AI サービスを使う場合は、使い始める前にここに追記します。",
 			]],
 			["5. 保存場所", [
-				"日本にある当方のサーバーです。Discord と YouTube は米国その他の国から運営されており、Discord 内でボットを使うとき、あなたのメッセージは Discord のポリシーのもとで Discord を通ります。",
+				"当方のサーバー{countryNote}です。Discord と YouTube は米国その他の国から運営されており、Discord 内でボットを使うとき、あなたのメッセージは Discord のポリシーのもとで Discord を通ります。",
 			]],
 			["6. 安全管理措置", [
 				{ list: [
@@ -185,7 +187,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					"ダッシュボードを含む Amhra のアカウント全体の削除：`/privacy delete-account`。",
 					"その他のご請求：{contact}。",
 				] },
-				"個人情報保護法に基づき、当方が保有するあなたの個人データの開示、訂正・追加・削除、利用停止・消去、第三者提供の停止を請求できます。不当な遅滞なく、通常 30 日以内に回答します。ご満足いただけない場合は、[個人情報保護委員会](https://www.ppc.go.jp/)にご相談いただくこともできます。",
+				"サーバー所在地の個人情報保護に関する法律に基づき、当方が保有するあなたの個人データの開示、訂正・追加・削除、利用停止・消去、第三者提供の停止を請求できます。不当な遅滞なく、通常 30 日以内に回答します。ご満足いただけない場合は、その国の個人情報保護機関にご相談いただくこともできます。",
 			]],
 			["8. Cookie", [
 				"ダッシュボードは動作に必要な Cookie だけを使い、追跡や広告の Cookie は使いません。",
@@ -202,7 +204,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			["10. お住まいの地域による追加の権利", [
 				"どこにお住まいでも、上記の権利はすべてあります。さらに多くの権利を定める地域もあり、当方はそれを尊重します。",
 				{ list: [
-					"**欧州経済領域と英国（GDPR、UK GDPR）**：あなたが求めたボットを提供するためにデータを使い、初期設定でオンの機能（再生履歴、コマンド統計、呼びかけクリップ、チャットの文脈）は、ボットをよく動かすという当方の正当な利益に基づいて使います。オフにすることでいつでも異議を唱えられます。処理の制限やデータポータビリティ（`/privacy export` で機械で読める形式のファイルを入手できます）の権利、お住まいの地域のデータ保護機関へ苦情を申し立てる権利もあります。データは日本で保存され、日本は EU と英国から十分な保護水準があると認められています。",
+					"**欧州経済領域と英国（GDPR、UK GDPR）**：あなたが求めたボットを提供するためにデータを使い、初期設定でオンの機能（再生履歴、コマンド統計、呼びかけクリップ、チャットの文脈）は、ボットをよく動かすという当方の正当な利益に基づいて使います。オフにすることでいつでも異議を唱えられます。処理の制限やデータポータビリティ（`/privacy export` で機械で読める形式のファイルを入手できます）の権利、お住まいの地域のデータ保護機関へ苦情を申し立てる権利もあります。当方のサーバーが EEA と英国の外にある場合、その国が十分な保護水準を認められているとき、または法律が求める保護措置をとったときに限り、そこでデータを保存します。",
 					"**カリフォルニア州その他プライバシー法のある米国の州**：個人情報を販売・共有せず、ターゲティング広告にも使いません。開示、訂正、削除を求めることができ、求めたことで不利に扱うことはありません。",
 					"**韓国（PIPA）、台湾（個人資料保護法）、香港（PDPO）その他の地域**：第 7 項のとおりデータの確認、訂正、利用停止、削除ができ、お住まいの地域の監督機関へ苦情を申し立てることができます。",
 				] },
@@ -212,6 +214,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"このポリシーを変更したときは、上部の日付を更新します。新しい種類のデータを保存するなどの重要な変更は、効力発生前にダッシュボードまたは Discord でお知らせします。",
 			]],
 		],
+		countryNote: "（{name}）",
 		fallback: {
 			operator: "この Amhra ボットの運営者",
 			contact: "ログインして[ヘルプページ](/help)でチケットを作成し、「プライバシー・データに関する請求」を選んでください",
@@ -222,7 +225,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		intro: "이 방침은 Discord 음악 봇 Amhra와 대시보드가 이용자에 대해 무엇을, 왜, 얼마나 오래 보관하는지, 그리고 이를 확인, 다운로드, 삭제하는 방법을 설명합니다.",
 		sections: [
 			["1. 운영자", [
-				"Amhra는 {operator}(이하 \"당사\")가 운영합니다. 봇의 서버와 아래의 모든 데이터는 일본에 있으며, 당사는 서버가 있는 곳의 법률을 준수하며, 현재는 일본 개인정보보호법(APPI)에 따라 개인정보를 처리합니다. 당사의 이름과 주소는 요청 시 알려 드립니다.",
+				"Amhra는 {operator}(이하 \"당사\")가 운영합니다. 봇의 서버와 아래의 모든 데이터는 한 국가{countryNote}에 있으며, 당사는 그 국가의 개인정보 보호 법률에 따라 개인정보를 처리합니다. 당사의 이름과 주소는 요청 시 알려 드립니다.",
 				"데이터에 관한 질문, 요청, 불만 접수: {contact}.",
 			]],
 			["2. 보관하는 데이터와 기간", [
@@ -266,7 +269,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"요청을 읽는 언어 모델은 당사 서버에서 작동합니다. 외부 AI 서비스를 쓰게 되면 시작하기 전에 여기에 추가합니다.",
 			]],
 			["5. 보관 장소", [
-				"일본에 있는 당사 서버입니다. Discord와 YouTube는 미국 및 기타 국가에서 운영되며, Discord에서 봇을 사용할 때 메시지는 Discord의 방침에 따라 Discord를 거칩니다.",
+				"당사 서버{countryNote}입니다. Discord와 YouTube는 미국 및 기타 국가에서 운영되며, Discord에서 봇을 사용할 때 메시지는 Discord의 방침에 따라 Discord를 거칩니다.",
 			]],
 			["6. 안전 조치", [
 				{ list: [
@@ -288,7 +291,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					"대시보드 계정을 포함한 Amhra 계정 전체 삭제: `/privacy delete-account`.",
 					"기타 요청: {contact}.",
 				] },
-				"일본 개인정보보호법에 따라 당사가 보유한 개인정보의 공개, 정정·추가·삭제, 이용 정지, 제3자 제공 정지를 요청할 수 있습니다. 부당한 지체 없이, 보통 30일 이내에 답합니다. 만족스럽지 않다면 일본 [개인정보보호위원회](https://www.ppc.go.jp/en/)에 문의할 수도 있습니다.",
+				"서버가 있는 곳의 개인정보 보호 법률에 따라 당사가 보유한 개인정보의 공개, 정정·추가·삭제, 이용 정지, 제3자 제공 정지를 요청할 수 있습니다. 부당한 지체 없이, 보통 30일 이내에 답합니다. 만족스럽지 않다면 그 국가의 개인정보 보호 기관에 문의할 수도 있습니다.",
 			]],
 			["8. 쿠키", [
 				"대시보드는 작동에 필요한 쿠키만 사용하며 추적이나 광고용 쿠키는 쓰지 않습니다.",
@@ -305,7 +308,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			["10. 지역별 추가 권리", [
 				"어디에 있든 위의 권리는 모두 보장됩니다. 일부 지역은 더 많은 권리를 주며, 당사는 이를 존중합니다.",
 				{ list: [
-					"**유럽경제지역 및 영국(GDPR, UK GDPR)**: 요청한 봇을 제공하기 위해 데이터를 사용하며, 기본값이 켜진 기능(재생 기록, 명령어 통계, 호출 클립, 채팅 맥락)은 봇을 잘 작동시키려는 당사의 정당한 이익에 근거해 사용합니다. 끄는 방법으로 언제든 반대할 수 있습니다. 처리 제한권과 데이터 이동권(`/privacy export`로 기계가 읽을 수 있는 파일을 받을 수 있습니다), 거주 지역 데이터 보호 기관에 불만을 제기할 권리도 있습니다. 데이터는 일본에 보관되며, 일본은 EU와 영국으로부터 적정한 보호 수준을 인정받았습니다.",
+					"**유럽경제지역 및 영국(GDPR, UK GDPR)**: 요청한 봇을 제공하기 위해 데이터를 사용하며, 기본값이 켜진 기능(재생 기록, 명령어 통계, 호출 클립, 채팅 맥락)은 봇을 잘 작동시키려는 당사의 정당한 이익에 근거해 사용합니다. 끄는 방법으로 언제든 반대할 수 있습니다. 처리 제한권과 데이터 이동권(`/privacy export`로 기계가 읽을 수 있는 파일을 받을 수 있습니다), 거주 지역 데이터 보호 기관에 불만을 제기할 권리도 있습니다. 당사 서버가 EEA와 영국 밖에 있다면, 그 국가가 적정한 보호 수준을 인정받았거나 법이 요구하는 보호 조치를 갖춘 경우에만 그곳에 데이터를 보관합니다.",
 					"**캘리포니아 및 개인정보 보호법이 있는 미국의 기타 주**: 개인정보를 판매하거나 공유하지 않으며 맞춤형 광고에 쓰지 않습니다. 열람, 정정, 삭제를 요청할 수 있으며 요청했다는 이유로 불이익을 주지 않습니다.",
 					"**대한민국(개인정보 보호법), 대만(개인자료보호법), 홍콩(PDPO) 및 기타 지역**: 7항에 따라 데이터를 열람, 정정, 처리 정지, 삭제할 수 있으며 거주 지역 감독 기관에 불만을 제기할 수 있습니다.",
 				] },
@@ -315,6 +318,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"이 방침이 바뀌면 상단의 날짜를 갱신합니다. 새로운 종류의 데이터를 보관하는 등 중요한 변경은 효력 발생 전에 대시보드나 Discord에서 알립니다.",
 			]],
 		],
+		countryNote: "({name})",
 		fallback: {
 			operator: "이 Amhra 봇의 운영자",
 			contact: "로그인한 뒤 [도움말 페이지](/help)에서 티켓을 열고 \"개인정보 또는 데이터 요청\"을 선택해 주세요",
@@ -325,7 +329,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 		intro: "本政策說明 Discord 音樂機器人 Amhra 及其控制台會保存哪些關於你的資料、為何保存、保存多久，以及你如何查看、下載或刪除這些資料。",
 		sections: [
 			["1. 營運者", [
-				"Amhra 由{operator}（下稱「我們」）營運。機器人的伺服器及以下所有資料都位於日本，我們遵守伺服器所在地的法律，目前即依照日本《個人資訊保護法》（APPI）處理個人資料。如有需要，可向我們索取營運者的姓名及地址。",
+				"Amhra 由{operator}（下稱「我們」）營運。機器人的伺服器及以下所有資料都位於同一個國家{countryNote}，我們依照該國的個人資料保護法律處理個人資料。如有需要，可向我們索取營運者的姓名及地址。",
 				"有關你資料的查詢、請求或投訴：{contact}。",
 			]],
 			["2. 我們保存什麼、保存多久", [
@@ -369,7 +373,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"讀取你請求的語言模型在我們自己的伺服器上運作。如我們將來使用外部 AI 服務，會在開始前先列於此處。",
 			]],
 			["5. 儲存地點", [
-				"在我們位於日本的伺服器。Discord 和 YouTube 由美國及其他國家營運；你在 Discord 內使用機器人時，你的訊息會依 Discord 的政策經過 Discord。",
+				"在我們的伺服器{countryNote}。Discord 和 YouTube 由美國及其他國家營運；你在 Discord 內使用機器人時，你的訊息會依 Discord 的政策經過 Discord。",
 			]],
 			["6. 我們如何保護資料", [
 				{ list: [
@@ -391,7 +395,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 					"刪除整個 Amhra 帳戶（包括控制台帳戶）：`/privacy delete-account`。",
 					"提出其他請求：{contact}。",
 				] },
-				"依日本《個人資訊保護法》，你可要求我們公開、更正、補充或刪除我們持有的你的個人資料，或停止使用或停止提供給他人。我們會在無不當延誤下回覆，通常在 30 天內。如你不滿意，亦可聯絡日本[個人資訊保護委員會](https://www.ppc.go.jp/en/)。",
+				"依伺服器所在地的個人資料保護法律，你可要求我們公開、更正、補充或刪除我們持有的你的個人資料，或停止使用或停止提供給他人。我們會在無不當延誤下回覆，通常在 30 天內。如你不滿意，亦可聯絡該國的個人資料保護機關。",
 			]],
 			["8. Cookie", [
 				"控制台只使用運作所需的 Cookie，不使用追蹤或廣告 Cookie：",
@@ -408,7 +412,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			["10. 你所在地區的額外權利", [
 				"無論你身在何處，你都享有以上所有權利。有些地區給你更多權利，我們亦會尊重：",
 				{ list: [
-					"**歐洲經濟區及英國（GDPR、UK GDPR）**：我們為提供你要求的機器人服務而使用你的資料；預設開啟的功能（播放紀錄、指令統計、喚醒片段、聊天上下文）則基於我們讓機器人運作良好的正當利益。你可隨時以關閉這些功能的方式提出反對。你亦有權限制處理、要求資料可攜（`/privacy export` 會給你機器可讀的檔案），以及向當地資料保護機關投訴。你的資料保存在日本，而歐盟及英國均認可日本對個人資料有充分保護。",
+					"**歐洲經濟區及英國（GDPR、UK GDPR）**：我們為提供你要求的機器人服務而使用你的資料；預設開啟的功能（播放紀錄、指令統計、喚醒片段、聊天上下文）則基於我們讓機器人運作良好的正當利益。你可隨時以關閉這些功能的方式提出反對。你亦有權限制處理、要求資料可攜（`/privacy export` 會給你機器可讀的檔案），以及向當地資料保護機關投訴。如我們的伺服器位於歐洲經濟區及英國以外，只有在該國獲認可對個人資料有充分保護，或已採取法律要求的保障措施時，我們才會在當地保存你的資料。",
 					"**加州及其他有隱私法的美國州份**：我們不會出售或分享你的個人資料，也不會用於目標式廣告。你可要求知悉、更正或刪除你的資料，我們不會因你提出要求而差別對待你。",
 					"**南韓（PIPA）、台灣（個人資料保護法）、香港（PDPO）及其他地區**：你可按第 7 節查看、更正、停止使用及刪除你的資料，並向當地的隱私監管機關投訴。",
 				] },
@@ -418,6 +422,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"本政策變更時，我們會更新頂部的日期。如屬重要變更（例如開始保存新類型的資料），我們會在生效前於控制台或 Discord 通知。",
 			]],
 		],
+		countryNote: "（{name}）",
 		fallback: {
 			operator: "此 Amhra 機器人的營運者",
 			contact: "請登入後在[幫助頁面](/help)開立求助單，並選擇「隱私或資料請求」",

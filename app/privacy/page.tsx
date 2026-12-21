@@ -11,6 +11,7 @@ export default async function PrivacyPolicyPage() {
 	return (
 		<LegalPage
 			doc={PRIVACY_POLICY[t.lang]}
+			tag={LANG_TAGS[t.lang]}
 			current="privacy"
 			labels={{
 				updated: t("legal.updated", { date: formatUpdated(t.lang, LANG_TAGS[t.lang]) }),

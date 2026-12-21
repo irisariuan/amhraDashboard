@@ -165,13 +165,16 @@ export function LegalPage({
 	current,
 	labels,
 	footer,
+	tag,
 }: {
 	doc: LegalDoc
+	/** BCP 47 tag of the page's language, to name the server's country */
+	tag: string
 	current: "terms" | "privacy"
 	labels: LegalLabels
 	footer?: ReactNode
 }) {
-	const vars = legalVars(doc)
+	const vars = legalVars(doc, tag)
 	const other = current === "terms" ? { href: "/privacy", label: labels.privacy } : { href: "/terms", label: labels.terms }
 	const contents = (
 		<ol className="flex flex-col gap-0.5 text-sm">
