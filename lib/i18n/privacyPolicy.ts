@@ -64,9 +64,9 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. How we protect it", [
 				{ list: [
-					"Only the owner can reach the server and the data on it. Help tickets are also visible to the admins who handle them.",
+					"Only the owner can reach the server and the data on it. Dashboard admins the owner gives the Logs permission can also read the bot's logs, and help tickets are visible to the admins who handle them.",
 					"Dashboard sign-in uses passkeys, not passwords.",
-					"Sign-in tokens are stored only as hashes.",
+					"Our own sign-in tokens (dashboard sessions and guest links) are stored only as hashes. The sign-in tokens Discord gave us are kept as they are, so the dashboard can act for you in Discord.",
 					"Sign-in cookies can't be read by scripts on the page.",
 					"The dashboard is served over HTTPS.",
 					"Data is deleted on the schedule in section 2.",
@@ -167,9 +167,9 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. 安全管理措置", [
 				{ list: [
-					"サーバーとそのデータにアクセスできるのは運営者だけです。ヘルプチケットは、その対応を担当する管理者も閲覧できます。",
+					"サーバーとそのデータにアクセスできるのは運営者だけです。ただし、運営者が「ログ」の権限を与えたダッシュボードの管理者はボットのログも閲覧でき、ヘルプチケットはその対応を担当する管理者も閲覧できます。",
 					"ダッシュボードのログインにはパスワードではなくパスキーを使います。",
-					"ログイン用トークンはハッシュ値でのみ保存します。",
+					"当方が発行するログイン用トークン（ダッシュボードのセッションとゲストリンク）はハッシュ値でのみ保存します。Discord から受け取ったログイン用トークンは、ダッシュボードが Discord であなたの代わりに操作できるよう、そのまま保存します。",
 					"ログイン用 Cookie はページ上のスクリプトから読めません。",
 					"ダッシュボードは HTTPS で提供します。",
 					"データは第 2 項の期間に従って削除します。",
@@ -270,9 +270,9 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. 안전 조치", [
 				{ list: [
-					"서버와 그 안의 데이터에는 운영자만 접근할 수 있습니다. 도움 요청 티켓은 이를 담당하는 관리자도 볼 수 있습니다.",
+					"서버와 그 안의 데이터에는 운영자만 접근할 수 있습니다. 다만 운영자가 \"로그\" 권한을 준 대시보드 관리자는 봇의 로그도 볼 수 있고, 도움 요청 티켓은 이를 담당하는 관리자도 볼 수 있습니다.",
 					"대시보드 로그인은 비밀번호가 아닌 패스키를 사용합니다.",
-					"로그인 토큰은 해시로만 저장합니다.",
+					"당사가 발급하는 로그인 토큰(대시보드 세션과 게스트 링크)은 해시로만 저장합니다. Discord에서 받은 로그인 토큰은 대시보드가 Discord에서 당신 대신 작업할 수 있도록 그대로 보관합니다.",
 					"로그인 쿠키는 페이지의 스크립트가 읽을 수 없습니다.",
 					"대시보드는 HTTPS로 제공됩니다.",
 					"데이터는 2항의 기간에 따라 삭제합니다.",
@@ -373,9 +373,9 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["6. 我們如何保護資料", [
 				{ list: [
-					"只有營運者能存取伺服器及其中的資料。求助單亦可由負責處理的管理員查看。",
+					"只有營運者能存取伺服器及其中的資料。不過，營運者授予「日誌」權限的控制台管理員亦可查看機器人的日誌，求助單亦可由負責處理的管理員查看。",
 					"控制台使用通行密鑰登入，而非密碼。",
-					"登入權杖只以雜湊值保存。",
+					"我們自己發出的登入權杖（控制台工作階段和訪客連結）只以雜湊值保存。Discord 給我們的登入權杖則照原樣保存，讓控制台能代你在 Discord 操作。",
 					"登入 Cookie 無法被頁面上的指令碼讀取。",
 					"控制台透過 HTTPS 提供。",
 					"資料按第 2 節的期限刪除。",

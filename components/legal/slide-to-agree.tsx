@@ -1,4 +1,5 @@
 "use client"
+import { useReducedMotion } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { IoIosArrowForward, IoIosLock } from "react-icons/io"
@@ -142,7 +143,7 @@ function Spark({ x, y, outX, outY }: { x: number; y: number; outX: number; outY:
 				return (
 					<span
 						key={index}
-						className="absolute size-1 animate-spark-fly rounded-full bg-indigo-100 shadow-[0_0_4px_1px_rgba(199,210,254,0.9)]"
+						className="absolute size-1 animate-spark-fly rounded-full motion-reduce:hidden bg-indigo-100 shadow-[0_0_4px_1px_rgba(199,210,254,0.9)]"
 						style={
 							{
 								"--spark-x": `${outX * away - outY * side}px`,
@@ -191,6 +192,7 @@ export function SlideToAgree({
 	const size = useSize(frame)
 	const path = size.width > 0 ? outline(size.width, size.height) : null
 	const head = path?.at(read)
+	const still = useReducedMotion()
 
 	const room = () => {
 		const width = track.current?.clientWidth ?? 0
@@ -237,14 +239,16 @@ export function SlideToAgree({
 							{RAINBOW.map((color, index) => (
 								<stop key={color} offset={index / (RAINBOW.length - 1)} stopColor={color} />
 							))}
-							<animateTransform
-								attributeName="gradientTransform"
-								type="rotate"
-								from={`0 ${size.width / 2} ${size.height / 2}`}
-								to={`360 ${size.width / 2} ${size.height / 2}`}
-								dur="6s"
-								repeatCount="indefinite"
-							/>
+							{!still && (
+								<animateTransform
+									attributeName="gradientTransform"
+									type="rotate"
+									from={`0 ${size.width / 2} ${size.height / 2}`}
+									to={`360 ${size.width / 2} ${size.height / 2}`}
+									dur="6s"
+									repeatCount="indefinite"
+								/>
+							)}
 						</linearGradient>
 					</defs>
 					<path d={path.d} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth={STROKE} />
@@ -276,7 +280,7 @@ export function SlideToAgree({
 					style={{ opacity: 1 - progress * 1.4 }}
 				>
 					{unlocked ? (
-						<span className="animate-slide-shimmer bg-[linear-gradient(110deg,#71717a_35%,#fafafa_50%,#71717a_65%)] bg-[length:200%_100%] bg-clip-text text-transparent">
+						<span className="animate-slide-shimmer motion-reduce:animate-none bg-[linear-gradient(110deg,#71717a_35%,#fafafa_50%,#71717a_65%)] bg-[length:200%_100%] bg-clip-text text-transparent">
 							{label}
 						</span>
 					) : (
@@ -293,7 +297,7 @@ export function SlideToAgree({
 					className={cn(
 						"relative z-10 flex size-12 items-center justify-center rounded-full text-white outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-300",
 						unlocked
-							? "animate-rainbow-slide cursor-grab bg-[length:200%_100%] active:cursor-grabbing"
+							? "animate-rainbow-slide motion-reduce:animate-none cursor-grab bg-[length:200%_100%] active:cursor-grabbing"
 							: "cursor-not-allowed bg-zinc-700 text-zinc-400",
 					)}
 					style={{
@@ -340,7 +344,7 @@ export function SlideToAgree({
 						// The glow under the knob: the same rainbow, blurred, sliding with it
 						<span
 							aria-hidden
-							className="animate-rainbow-slide absolute inset-0 -z-10 rounded-full bg-[length:200%_100%] opacity-70 blur-md"
+							className="animate-rainbow-slide motion-reduce:animate-none absolute inset-0 -z-10 rounded-full bg-[length:200%_100%] opacity-70 blur-md"
 							style={{ backgroundImage: RAINBOW_LOOP }}
 						/>
 					)}
