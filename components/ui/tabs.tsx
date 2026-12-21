@@ -4,21 +4,29 @@ import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 
 import { cn } from "@/lib/utils"
+import { SlideHighlight } from "@/components/shared/slide-highlight"
 
 const Tabs = TabsPrimitive.Root
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      "inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-white/5 bg-white/[0.03] p-1 text-zinc-400",
-      className
-    )}
-    {...props}
-  />
+>(({ className, children, ...props }, ref) => (
+    <TabsPrimitive.List
+      ref={ref}
+      className={cn(
+        "relative inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-white/5 bg-white/[0.03] p-1 text-zinc-400",
+        className
+      )}
+      {...props}
+    >
+      {/* The chosen tab's background glides to the next one, rainbow edge and all */}
+      <SlideHighlight
+        selector='[role="tab"][data-state="active"]'
+        className="amhra-ring bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.6)] [--amhra-ring-opacity:0.9]"
+      />
+      {children}
+    </TabsPrimitive.List>
 ))
 TabsList.displayName = TabsPrimitive.List.displayName
 
@@ -29,7 +37,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "amhra-ring amhra-ring-quiet inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors hover:text-zinc-100 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-zinc-950 data-[state=active]:text-white data-[state=active]:shadow-[0_0_18px_-8px_rgba(92,225,255,0.6)]",
+      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-white",
       className
     )}
     {...props}

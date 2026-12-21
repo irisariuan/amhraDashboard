@@ -2,28 +2,75 @@
 
 import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { cn } from "@/lib/utils"
+import { SPRING } from "@/components/shared/slide-highlight"
 
-const HoverCard = HoverCardPrimitive.Root
+// Whether the card is open, so it can stay on screen while it animates out.
+// Pointing back at it mid-way turns the same spring around.
+const OpenContext = React.createContext(false)
+
+function HoverCard({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof HoverCardPrimitive.Root>) {
+  const [inner, setInner] = React.useState(defaultOpen ?? false)
+  const open = openProp ?? inner
+  const change = React.useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setInner(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange]
+  )
+  return (
+    <OpenContext.Provider value={open}>
+      <HoverCardPrimitive.Root open={open} onOpenChange={change} {...props} />
+    </OpenContext.Provider>
+  )
+}
 
 const HoverCardTrigger = HoverCardPrimitive.Trigger
 
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>
->(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
-  <HoverCardPrimitive.Content
-    ref={ref}
-    align={align}
-    sideOffset={sideOffset}
-    className={cn(
-      "z-50 w-64 rounded-xl amhra-ring bg-zinc-950/95 p-4 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(163,92,255,0.45)] backdrop-blur-md outline-hidden [--amhra-ring-opacity:0.5] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className
-    )}
-    {...props}
-  />
-))
+>(({ className, align = "center", sideOffset = 6, children, ...props }, ref) => {
+  const open = React.useContext(OpenContext)
+  const reduce = useReducedMotion()
+  return (
+    <AnimatePresence>
+      {open && (
+        <HoverCardPrimitive.Portal forceMount>
+          <HoverCardPrimitive.Content
+            ref={ref}
+            align={align}
+            sideOffset={sideOffset}
+            forceMount
+            asChild
+            {...props}
+          >
+            <motion.div
+              className={cn(
+                "z-50 w-64 origin-(--radix-hover-card-content-transform-origin) rounded-xl amhra-ring bg-zinc-950/95 p-4 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(163,92,255,0.45)] backdrop-blur-md outline-hidden [--amhra-ring-opacity:0.5]",
+                className
+              )}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={reduce ? { duration: 0 } : { default: SPRING, opacity: { duration: 0.12 } }}
+            >
+              {children}
+            </motion.div>
+          </HoverCardPrimitive.Content>
+        </HoverCardPrimitive.Portal>
+      )}
+    </AnimatePresence>
+  )
+})
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
 
 export { HoverCard, HoverCardTrigger, HoverCardContent }

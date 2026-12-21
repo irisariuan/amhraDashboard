@@ -46,6 +46,7 @@ import { TrackEditor } from "./tracks/track-editor";
 import Image from "next/image";
 import { useT } from "@/components/i18n/i18n-provider";
 import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-picker";
+import { SlideHighlight } from "@/components/shared/slide-highlight";
 
 type View =
 	| "overview"
@@ -194,6 +195,7 @@ export function DashboardShell({
 							Amhra
 						</span>
 					</div>
+					<SlideHighlight selector='[aria-current="page"]' className="rounded-xl" />
 					{nav
 						.filter((n) => n.show)
 						.map((n) => (
@@ -203,8 +205,8 @@ export function DashboardShell({
 								aria-current={view === n.id ? "page" : undefined}
 								onClick={() => setView(n.id)}
 								className={cn(
-									"flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40",
-									view === n.id && "bg-white/10 text-white",
+									"relative z-10 flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40",
+									view === n.id && "text-white hover:bg-transparent",
 								)}
 							>
 								<span className="grid h-10 w-10 shrink-0 place-items-center">

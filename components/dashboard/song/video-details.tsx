@@ -1,11 +1,10 @@
 "use client"
-import { ClockIcon } from "lucide-react"
 import { Spinner } from "@/components/shared/spinner"
 import { useVideoDetails } from "@/hooks/use-video-details"
-import { formatDuration } from "@/lib/format"
 import { useT } from "@/components/i18n/i18n-provider"
+import { thumbnailFor, VideoThumb } from "./video-card"
 
-/** Title, channel, and duration for a YouTube URL. */
+/** Cover, title, channel and length for a YouTube URL, as a small card. */
 export function VideoDetails({ url }: { url: string }) {
 	const t = useT()
 	const { data, isLoading, error } = useVideoDetails(url)
@@ -20,30 +19,38 @@ export function VideoDetails({ url }: { url: string }) {
 
 	if (isLoading || !data) {
 		return (
-			<div className="w-min h-min overflow-hidden">
+			<div className="grid place-items-center py-6">
 				<Spinner />
 			</div>
 		)
 	}
 
 	return (
-		<div className="flex flex-col gap-2">
-			<a href={url} rel="noreferrer" target="_blank" className="font-medium">
-				{data.title}
-			</a>
-			<a
-				href={data.channel?.url}
-				rel="noreferrer"
-				target="_blank"
-				className="text-zinc-500 underline text-sm"
-			>
-				{data.channel?.name}
-			</a>
-			<div className="flex gap-2">
-				<div className="flex bg-indigo-500/20 text-indigo-200 rounded-lg px-2 py-0.5 items-center gap-1.5 text-sm">
-					<ClockIcon className="w-3.5" />
-					{formatDuration(data.durationInSec ?? 0)}
-				</div>
+		<div className="flex flex-col gap-3">
+			<VideoThumb
+				src={thumbnailFor(url) ?? data.thumbnails?.at(-1)?.url ?? null}
+				duration={data.durationInSec}
+				className="w-full rounded-lg"
+			/>
+			<div className="min-w-0 space-y-1 px-0.5">
+				<a
+					href={url}
+					rel="noreferrer"
+					target="_blank"
+					className="line-clamp-2 font-medium leading-snug hover:underline"
+				>
+					{data.title}
+				</a>
+				{data.channel?.name && (
+					<a
+						href={data.channel.url}
+						rel="noreferrer"
+						target="_blank"
+						className="block truncate text-sm text-zinc-400 hover:text-zinc-200"
+					>
+						{data.channel.name}
+					</a>
+				)}
 			</div>
 		</div>
 	)

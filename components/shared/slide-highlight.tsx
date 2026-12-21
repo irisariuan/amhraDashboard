@@ -1,0 +1,114 @@
+"use client"
+import { useLayoutEffect, useRef, useState } from "react"
+import { motion, useReducedMotion } from "framer-motion"
+import { cn } from "@/lib/utils"
+
+/**
+ * Amhra's springs. A spring starts from wherever the thing is and however
+ * fast it is moving, so a new target mid-way turns it smoothly instead of
+ * restarting: every animation can be interrupted.
+ */
+export const SPRING = { type: "spring", stiffness: 520, damping: 38, mass: 0.9 } as const
+export const SOFT_SPRING = { type: "spring", stiffness: 380, damping: 32, mass: 0.8 } as const
+
+type Box = { x: number; y: number; width: number; height: number }
+
+// Attributes that mark the current choice in the parts that use this
+const WATCHED = ["data-highlighted", "data-state", "aria-current", "aria-selected", "aria-pressed"]
+
+/**
+ * Finds the element in `container` that matches `selector` and follows it,
+ * also when it changes or the layout moves.
+ */
+function useTarget(self: React.RefObject<HTMLElement | null>, selector: string) {
+	const [box, setBox] = useState<Box | null>(null)
+	useLayoutEffect(() => {
+		const root = self.current?.parentElement
+		if (!root) return
+		const measure = () => {
+			const el = root.querySelector<HTMLElement>(selector)
+			if (!el) {
+				setBox(null)
+				return
+			}
+			// Measured against the container, so it scrolls along with it
+			const r = el.getBoundingClientRect()
+			const c = root.getBoundingClientRect()
+			const next = {
+				x: r.left - c.left + root.scrollLeft - root.clientLeft,
+				y: r.top - c.top + root.scrollTop - root.clientTop,
+				width: r.width,
+				height: r.height,
+			}
+			setBox((prev) =>
+				prev &&
+				prev.x === next.x &&
+				prev.y === next.y &&
+				prev.width === next.width &&
+				prev.height === next.height
+					? prev
+					: next,
+			)
+		}
+		measure()
+		const mutations = new MutationObserver(measure)
+		mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: WATCHED })
+		const sizes = new ResizeObserver(measure)
+		sizes.observe(root)
+		for (const child of Array.from(root.children)) sizes.observe(child)
+		return () => {
+			mutations.disconnect()
+			sizes.disconnect()
+		}
+	}, [self, selector])
+	return box
+}
+
+/**
+ * The lighter background behind the current choice, which glides from one
+ * choice to the next on a spring. Put it straight inside the positioned
+ * (`relative` or `absolute`) element that holds the choices, give the
+ * choices `relative z-10`, and point `selector` at the chosen one.
+ */
+export function SlideHighlight({
+	selector,
+	className,
+	as = "span",
+}: {
+	selector: string
+	className?: string
+	/** "li" inside a list, where only list items may sit */
+	as?: "span" | "li"
+}) {
+	const self = useRef<HTMLElement>(null)
+	const box = useTarget(self, selector)
+	const reduce = useReducedMotion()
+	// Appears where it is, without flying in from a corner
+	const [seen, setSeen] = useState(false)
+	if (box && !seen) setSeen(true)
+	if (!box && seen) setSeen(false)
+	const Tag = as === "li" ? motion.li : motion.span
+	return (
+		<Tag
+			// One ref for either tag
+			ref={self as never}
+			role={as === "li" ? "presentation" : undefined}
+			aria-hidden
+			initial={false}
+			animate={
+				box
+					? { ...box, opacity: 1 }
+					: { opacity: 0 }
+			}
+			transition={
+				reduce || !seen
+					? { duration: 0 }
+					: { default: SPRING, opacity: { duration: 0.12 } }
+			}
+			className={cn(
+				"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-white/10",
+				className,
+			)}
+		/>
+	)
+}

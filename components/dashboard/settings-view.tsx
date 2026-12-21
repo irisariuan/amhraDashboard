@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select"
 import { Toggle } from "@/components/shared/toggle"
 import { DefaultTick, ResetButton } from "@/components/shared/default-tick"
+import { SlideHighlight } from "@/components/shared/slide-highlight"
 import {
 	type AccountSettings,
 	type BotLanguage,
@@ -256,7 +257,21 @@ function StartRow({
 	return (
 		<div className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 			<RowLabel label={label} hint={hint} isDefault={isDefault} defaultName={t("settings.serverChoice")} />
-			<div role="radiogroup" aria-label={label} className="flex shrink-0 rounded-lg border border-white/10 p-0.5">
+			<div
+				role="radiogroup"
+				aria-label={label}
+				className="relative flex shrink-0 rounded-lg border border-white/10 bg-white/[0.03] p-0.5"
+			>
+				{/* Glides to the chosen option: a rainbow edge for a real choice, gray for the server's */}
+				<SlideHighlight
+					selector='[aria-checked="true"]'
+					className={cn(
+						"rounded-md transition-[background-color,box-shadow] duration-200",
+						current === null
+							? "bg-zinc-600/50"
+							: "amhra-ring bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.5)]",
+					)}
+				/>
 				{options.map(option => {
 					const selected = current === option.value
 					return (
@@ -268,11 +283,11 @@ function StartRow({
 							disabled={disabled}
 							onClick={() => !selected && onChange(option.value)}
 							className={cn(
-								"rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50",
+								"relative z-10 rounded-md px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",
 								selected
 									? option.value === null
-										? "bg-zinc-600/60 text-zinc-100"
-										: "bg-indigo-500 text-white"
+										? "text-zinc-100"
+										: "font-medium text-white"
 									: "text-zinc-400 hover:text-zinc-200",
 							)}
 						>
@@ -369,14 +384,14 @@ function SpokenLanguages({
 							disabled={disabled}
 							onClick={() => toggle(code)}
 							className={cn(
-								"inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50",
+								"inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",
 								on
-									? "border-indigo-400 bg-indigo-500/20 text-indigo-100"
-									: "border-white/10 text-zinc-400 hover:text-zinc-200",
+									? "amhra-ring border-transparent bg-white/[0.06] text-white shadow-[0_0_16px_-8px_rgba(92,225,255,0.55)]"
+									: "border-white/10 text-zinc-400 hover:border-white/20 hover:bg-white/[0.04] hover:text-zinc-200",
 							)}
 						>
 							{on && (
-								<span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[10px] text-white">
+								<span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[image:var(--amhra-rainbow)] text-[10px] font-semibold text-zinc-950 tabular-nums">
 									{position + 1}
 								</span>
 							)}

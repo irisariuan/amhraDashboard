@@ -1,6 +1,6 @@
 "use client"
 import { DragHandleDots2Icon, MixIcon, TrashIcon } from "@radix-ui/react-icons"
-import { Reorder, useDragControls, type PanInfo } from "framer-motion"
+import { Reorder, useDragControls, useReducedMotion, type PanInfo } from "framer-motion"
 import { useState } from "react"
 import { toast } from "sonner"
 import { mutate } from "swr"
@@ -9,7 +9,8 @@ import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type QueueItem } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { VideoLink } from "./video-link"
+import { CardTag, VideoCardFromUrl } from "./video-card"
+import { SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { useT } from "@/components/i18n/i18n-provider"
 
 /** How far sideways a song has to be pulled before letting go mixes it in. */
@@ -30,6 +31,7 @@ export function QueueEntry({
 	const t = useT()
 	const controls = useDragControls()
 	const [splitting, setSplitting] = useState(false)
+	const reduce = useReducedMotion()
 
 	function drag(_event: PointerEvent, info: PanInfo) {
 		if (onSplit) setSplitting(Math.abs(info.offset.x) >= SPLIT_DISTANCE)
@@ -61,52 +63,61 @@ export function QueueEntry({
 			dragDirectionLock
 			onDrag={drag}
 			onDragEnd={dragEnd}
-			className={cn(
-				"group relative flex w-full min-w-0 flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5 active:bg-white/5",
-				splitting && "bg-indigo-500/15 ring-1 ring-indigo-400/50 hover:bg-indigo-500/15",
-			)}
+			// Lifted while held; springs, so letting go mid-way settles smoothly
+			whileDrag={reduce ? undefined : { scale: 1.02, zIndex: 20 }}
+			transition={SOFT_SPRING}
+			className="relative w-full min-w-0 rounded-xl"
 		>
-			<button
-				type="button"
-				onPointerDown={e => controls.start(e)}
-				className="-my-1 -ml-1 grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-zinc-500 hover:text-zinc-300 active:cursor-grabbing active:text-zinc-300"
-				aria-label={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
-				title={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
-			>
-				<DragHandleDots2Icon />
-			</button>
-			<span className="text-xs tabular-nums text-zinc-500 w-5 text-right">
-				{index + 1}
-			</span>
-			<div className="flex-1 min-w-0 overflow-hidden">
-				<VideoLink url={value.url} />
-			</div>
-			{value.seek ? (
-				<span className="text-[10px] uppercase tracking-wide text-amber-400">
-					{t("player.resumesAt", { time: formatClock(value.seek) })}
-				</span>
-			) : null}
-			{value.repeating && (
-				<span className="text-[10px] uppercase tracking-wide text-indigo-400">
-					{t("player.loopTag")}
-				</span>
-			)}
-			{splitting && (
-				<span className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-indigo-300">
-					<MixIcon />
-					{t("player.releaseToMix")}
-				</span>
-			)}
-			<Button
-				variant="ghost"
-				size="icon"
-				className="text-zinc-400 hover:text-red-400 active:bg-accent active:text-red-400 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
-				onClick={remove}
-				aria-label={t("player.removeFromQueue")}
-				title={t("player.removeFromQueue")}
-			>
-				<TrashIcon />
-			</Button>
+			<VideoCardFromUrl
+				url={value.url}
+				className={cn(
+										splitting && "amhra-ring border-transparent bg-sky-400/10 hover:bg-sky-400/10",
+				)}
+				leading={
+					<>
+						<button
+							type="button"
+							onPointerDown={e => controls.start(e)}
+							className="grid h-10 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-zinc-600 hover:text-zinc-300 active:cursor-grabbing active:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60"
+							aria-label={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
+							title={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
+						>
+							<DragHandleDots2Icon />
+						</button>
+						<span className="w-5 shrink-0 text-right text-xs tabular-nums text-zinc-500">
+							{index + 1}
+						</span>
+					</>
+				}
+				tags={
+					<>
+						{value.seek ? (
+							<CardTag tone="amber">{t("player.resumesAt", { time: formatClock(value.seek) })}</CardTag>
+						) : null}
+						{value.repeating && <CardTag tone="violet">{t("player.loopTag")}</CardTag>}
+						{splitting && (
+							<CardTag tone="sky">
+								<span className="inline-flex items-center gap-1">
+									<MixIcon />
+									{t("player.releaseToMix")}
+								</span>
+							</CardTag>
+						)}
+					</>
+				}
+				trailing={
+					<Button
+						variant="ghost"
+						size="icon"
+						className="h-9 w-9 shrink-0 text-zinc-400 hover:text-red-400 active:text-red-400 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
+						onClick={remove}
+						aria-label={t("player.removeFromQueue")}
+						title={t("player.removeFromQueue")}
+					>
+						<TrashIcon />
+					</Button>
+				}
+			/>
 		</Reorder.Item>
 	)
 }

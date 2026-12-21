@@ -116,7 +116,7 @@ export function Queue({
 					window.addEventListener("pointerup", commitReorder, { once: true })
 				}
 			}}
-			className="flex flex-col w-full min-w-0 gap-1"
+			className="flex flex-col w-full min-w-0 gap-1.5"
 		>
 			{queue.map((item, index) => (
 				<QueueEntry

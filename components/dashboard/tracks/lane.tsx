@@ -111,6 +111,15 @@ export function Playhead() {
 	)
 }
 
+/** CSS variables for .amhra-range: where the rainbow fill ends, and how far
+ * Firefox's progress bar must stretch the rainbow to keep it track-wide */
+function rangeFill(percent: number) {
+	return {
+		"--pct": `${percent}%`,
+		"--pct-size": `${10000 / Math.max(percent, 1)}%`,
+	} as React.CSSProperties
+}
+
 /**
  * A fader for a lane, sent to the bot when it is let go rather than on every
  * step. Reaches 200%, stretching to 500% when set higher, like the player's.
@@ -146,7 +155,8 @@ export function Fader({
 				onPointerUp={release}
 				onKeyUp={release}
 				onBlur={release}
-				className="h-1 min-w-0 flex-1 cursor-pointer accent-indigo-400"
+				className="amhra-range min-w-0 flex-1"
+				style={rangeFill((Math.round(shown * 100) / max) * 100)}
 			/>
 			<span className="w-10 shrink-0 text-right tabular-nums">{Math.round(shown * 100)}%</span>
 		</label>

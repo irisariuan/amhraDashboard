@@ -33,6 +33,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { hasMessage, type T } from "@/lib/i18n/translate"
 import { Card } from "./overview-parts"
 import { LoadingBlock } from "@/components/shared/spinner"
+import { SlideHighlight } from "@/components/shared/slide-highlight"
 
 /**
  * Bot profile: how the main bot and its helpers show in Discord. The dot by
@@ -156,7 +157,8 @@ function PresenceEditor({
 		<div className="space-y-3">
 			<fieldset>
 				<legend className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.statusLabel")}</legend>
-				<div className="flex flex-wrap gap-1.5">
+				<div className="relative flex flex-wrap gap-1.5">
+					<SlideHighlight selector='[aria-pressed="true"]' className="border border-white/30" />
 					{PRESENCE_STATUSES.map(option => (
 						<button
 							key={option}
@@ -164,9 +166,9 @@ function PresenceEditor({
 							aria-pressed={status === option}
 							onClick={() => setStatus(option)}
 							className={cn(
-								"flex h-8 items-center gap-2 rounded-lg border px-3 text-xs transition-colors",
+								"relative z-10 flex h-8 items-center gap-2 rounded-lg border px-3 text-xs transition-colors",
 								status === option
-									? "border-white/30 bg-white/10 text-white"
+									? "border-transparent text-white"
 									: "border-white/10 text-zinc-400 hover:bg-white/5 hover:text-white",
 							)}
 						>

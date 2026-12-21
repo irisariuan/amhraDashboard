@@ -127,10 +127,10 @@ function LockControl({
 			title={locked ? t("serverSet.lockedHint") : t("serverSet.lockHint")}
 			onClick={onToggle}
 			className={cn(
-				"grid h-7 w-7 shrink-0 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-violet-400",
+				"grid h-7 w-7 shrink-0 place-items-center rounded-md border outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-300/60",
 				locked
-					? "bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
-					: "text-zinc-500 hover:bg-white/10 hover:text-zinc-200",
+					? "border-amber-400/30 bg-amber-500/15 text-amber-300 shadow-[0_0_14px_-6px_rgba(251,191,36,0.6)] hover:bg-amber-500/25 hover:text-amber-200"
+					: "border-transparent text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200",
 			)}
 		>
 			{locked ? (

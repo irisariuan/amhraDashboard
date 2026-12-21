@@ -3,6 +3,7 @@ import { useEffect, useState, type RefObject } from "react"
 import type { SearchHit } from "@/lib/api/types"
 import { searchYoutubeMany } from "@/lib/api/videos"
 import { formatDuration } from "@/lib/format"
+import { SlideHighlight } from "@/components/shared/slide-highlight"
 
 /** Quiet period after the last keystroke before a search is sent */
 const DEBOUNCE_MS = 300
@@ -103,12 +104,13 @@ export function SearchResults({
 			role="listbox"
 			className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900/95 shadow-xl backdrop-blur"
 		>
+			<SlideHighlight as="li" selector='[aria-selected="true"]' className="rounded-none" />
 			{hits.map((hit, index) => (
-				<li key={hit.url} role="option" aria-selected={index === highlighted}>
+				<li key={hit.url} role="option" aria-selected={index === highlighted} className="relative z-10">
 					<button
 						type="button"
 						className={`flex w-full min-w-0 items-center gap-3 px-3 py-2 text-left transition-colors ${
-							index === highlighted ? "bg-white/10" : "hover:bg-white/5"
+							index === highlighted ? "" : "hover:bg-white/5"
 						}`}
 						onMouseEnter={() => setHighlighted(index)}
 						onClick={() => onPick(hit)}

@@ -84,7 +84,7 @@ export function Panels({
 						className="mt-0 w-full min-w-0"
 					>
 						{history.length > 0 ? (
-							<div className="flex flex-col gap-1">
+							<div className="flex flex-col gap-1.5">
 								{history.map((url) => (
 									<TrackRow
 										key={url}

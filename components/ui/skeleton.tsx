@@ -2,8 +2,9 @@ import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/shared/spinner"
 
 /**
- * A box held for content that is still loading: a soft rainbow light sweeps
- * across it and Amhra's loading animation sits in the middle.
+ * A box held for content that is still loading: the icon's colours drift
+ * and blend behind it (a mesh gradient), with Amhra's loading animation in
+ * the middle.
  */
 function Skeleton({
   className,
@@ -13,7 +14,7 @@ function Skeleton({
   return (
     <div
       className={cn(
-        "amhra-shimmer grid place-items-center overflow-hidden rounded-xl border border-white/5",
+        "amhra-mesh-soft grid place-items-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.02]",
         className
       )}
       aria-hidden

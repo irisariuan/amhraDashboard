@@ -3,11 +3,37 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useT } from "@/components/i18n/i18n-provider"
 
 import { cn } from "@/lib/utils"
+import { SPRING } from "@/components/shared/slide-highlight"
 
-const Dialog = DialogPrimitive.Root
+// Whether the dialog is open, so its content can stay on screen while it
+// animates out. Opening again mid-way turns the same spring around.
+const OpenContext = React.createContext(false)
+
+function Dialog({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  const [inner, setInner] = React.useState(defaultOpen ?? false)
+  const open = openProp ?? inner
+  const change = React.useCallback(
+    (next: boolean) => {
+      if (openProp === undefined) setInner(next)
+      onOpenChange?.(next)
+    },
+    [openProp, onOpenChange]
+  )
+  return (
+    <OpenContext.Provider value={open}>
+      <DialogPrimitive.Root open={open} onOpenChange={change} {...props} />
+    </OpenContext.Provider>
+  )
+}
 
 const DialogTrigger = DialogPrimitive.Trigger
 
@@ -26,7 +52,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/70 backdrop-blur-sm",
       className
     )}
     {...props}
@@ -37,25 +63,46 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55] duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
-        className
+>(({ className, children, ...props }, ref) => {
+  const open = React.useContext(OpenContext)
+  const reduce = useReducedMotion()
+  const spring = reduce ? { duration: 0 } : SPRING
+  return (
+    <AnimatePresence>
+      {open && (
+        <DialogPortal forceMount>
+          <DialogPrimitive.Overlay forceMount asChild>
+            <motion.div
+              className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={reduce ? { duration: 0 } : { duration: 0.18 }}
+            />
+          </DialogPrimitive.Overlay>
+          <DialogPrimitive.Content forceMount asChild ref={ref} {...props}>
+            <motion.div
+              className={cn(
+                "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",
+                className
+              )}
+              initial={{ opacity: 0, scale: 0.94, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 4 }}
+              transition={{ default: spring, opacity: reduce ? { duration: 0 } : { duration: 0.15 } }}
+            >
+              {children}
+              <DialogPrimitive.Close className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
+                <X className="h-4 w-4" />
+                <CloseLabel />
+              </DialogPrimitive.Close>
+            </motion.div>
+          </DialogPrimitive.Content>
+        </DialogPortal>
       )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
-        <X className="h-4 w-4" />
-        <CloseLabel />
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-))
+    </AnimatePresence>
+  )
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({

@@ -1,0 +1,347 @@
+"use client"
+
+import * as React from "react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { ChevronLeft, ChevronRight, Play, Search } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { useT } from "@/components/i18n/i18n-provider"
+import { SlideHighlight, SOFT_SPRING } from "@/components/shared/slide-highlight"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+export interface DataColumn<Row> {
+  id: string
+  header: React.ReactNode
+  cell: (row: Row) => React.ReactNode
+  /** The text the search box looks through for this column */
+  text?: (row: Row) => string
+  /** A drop-down that keeps only rows with the picked value */
+  choices?: {
+    label: string
+    value: (row: Row) => string
+    options: { value: string; label: string }[]
+  }
+  className?: string
+}
+
+export interface DataTableProps<Row> {
+  rows: Row[]
+  columns: DataColumn<Row>[]
+  /** A key that stays the same for a row across updates */
+  rowKey: (row: Row) => string
+  /** Words for the search box; without them there is no search box */
+  searchLabel?: string
+  searchPlaceholder?: string
+  emptyMessage?: string
+  pageSizes?: number[]
+  /**
+   * The rows change while you watch (new ones come in at the top). Page 1
+   * follows them; any other page stays pinned to the rows you are reading.
+   * Pause freezes the table and counts what came in meanwhile.
+   */
+  live?: boolean
+  className?: string
+}
+
+const ALL = "\u0000all"
+
+// Where the reader is: following the newest rows, or pinned to a row
+type View = { top: true } | { top: false; anchor: string; fallback: number }
+const TOP: View = { top: true }
+
+/** Amhra's table: search, drop-down filters, pages and live rows. */
+export function DataTable<Row>({
+  rows,
+  columns,
+  rowKey,
+  searchLabel,
+  searchPlaceholder,
+  emptyMessage,
+  pageSizes = [10, 25, 50],
+  live,
+  className,
+}: DataTableProps<Row>) {
+  const t = useT()
+  const reduce = useReducedMotion()
+  const [query, setQuery] = React.useState("")
+  const [picked, setPicked] = React.useState<Record<string, string>>({})
+  const [pageSize, setPageSize] = React.useState(pageSizes[0])
+  const [view, setView] = React.useState<View>(TOP)
+  const [frozen, setFrozen] = React.useState<Row[] | null>(null)
+
+  const paused = live && frozen !== null
+  const source = paused ? frozen : rows
+
+  // Rows that came in while paused
+  const waiting = React.useMemo(() => {
+    if (!paused) return 0
+    const seen = new Set(frozen.map(rowKey))
+    return rows.reduce((n, row) => (seen.has(rowKey(row)) ? n : n + 1), 0)
+  }, [paused, frozen, rows, rowKey])
+
+  const filtered = React.useMemo(() => {
+    const words = query.trim().toLowerCase()
+    return source.filter((row) => {
+      for (const column of columns) {
+        const choice = picked[column.id]
+        if (column.choices && choice && choice !== ALL && column.choices.value(row) !== choice) {
+          return false
+        }
+      }
+      if (!words) return true
+      return columns.some((column) => column.text?.(row).toLowerCase().includes(words))
+    })
+  }, [source, columns, query, picked])
+
+  const keys = React.useMemo(() => filtered.map(rowKey), [filtered, rowKey])
+  const total = filtered.length
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+
+  // The first row shown. Pinned pages find their row again after an update
+  let start = 0
+  if (!view.top) {
+    const found = keys.indexOf(view.anchor)
+    start = found >= 0 ? found : Math.min(view.fallback, Math.max(0, total - 1))
+  }
+  const shown = filtered.slice(start, start + pageSize)
+  const page = Math.min(pages, Math.floor(start / pageSize) + 1)
+
+  const goTo = (first: number) => {
+    const clamped = Math.max(0, Math.min(first, Math.max(0, total - 1)))
+    setView(clamped === 0 ? TOP : { top: false, anchor: keys[clamped], fallback: clamped })
+  }
+
+  // Rows that arrived since the last update glow for a moment
+  // (worked out while rendering, React's way of keeping state in step)
+  const [last, setLast] = React.useState(source)
+  const [fresh, setFresh] = React.useState<Set<string>>(() => new Set())
+  if (last !== source) {
+    const before = new Set(last.map(rowKey))
+    setLast(source)
+    setFresh(new Set(source.map(rowKey).filter((key) => !before.has(key))))
+  }
+
+  // Up to five page numbers around this one
+  const numbers = React.useMemo(() => {
+    const from = Math.max(1, Math.min(page - 2, pages - 4))
+    return Array.from({ length: Math.min(5, pages) }, (_, i) => from + i)
+  }, [page, pages])
+
+  const choiceColumns = columns.filter((column) => column.choices)
+
+  return (
+    <div className={cn("space-y-4", className)}>
+      <div className="flex flex-wrap items-center gap-2">
+        {searchLabel && (
+          <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+            />
+            <Input
+              type="search"
+              aria-label={searchLabel}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setView(TOP)
+              }}
+              className="pl-9"
+            />
+          </div>
+        )}
+        {choiceColumns.map((column) => (
+          <Select
+            key={column.id}
+            value={picked[column.id] ?? ALL}
+            onValueChange={(value) => {
+              setPicked((now) => ({ ...now, [column.id]: value }))
+              setView(TOP)
+            }}
+          >
+            <SelectTrigger aria-label={column.choices!.label} className="w-auto min-w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>
+                {t("table.allOf", { label: column.choices!.label })}
+              </SelectItem>
+              {column.choices!.options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ))}
+        {live && (
+          <div className="ml-auto flex items-center gap-2">
+            {paused && waiting > 0 && (
+              <Button size="sm" variant="secondary" onClick={() => setFrozen(null)}>
+                {t.plural("table.newRows", waiting)}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={paused ? undefined : t("table.pause")}
+              title={paused ? undefined : t("table.pause")}
+              onClick={() => setFrozen(paused ? null : rows)}
+            >
+              {paused ? (
+                <Play aria-hidden className="h-3.5 w-3.5" />
+              ) : (
+                <span aria-hidden className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+              )}
+              {paused ? t("table.resume") : t("table.live")}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {columns.map((column) => (
+                <TableHead key={column.id} className={column.className}>
+                  {column.header}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <AnimatePresence initial={false} mode="popLayout">
+              {shown.map((row) => {
+                const key = rowKey(row)
+                return (
+                  <motion.tr
+                    key={key}
+                    layout={reduce ? false : "position"}
+                    initial={reduce ? false : { opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduce ? undefined : { opacity: 0 }}
+                    transition={SOFT_SPRING}
+                    className={cn(
+                      "border-b border-white/5 transition-colors hover:bg-white/[0.03]",
+                      fresh.has(key) && "amhra-fresh",
+                    )}
+                  >
+                    {columns.map((column) => (
+                      <TableCell key={column.id} className={column.className}>
+                        {column.cell(row)}
+                      </TableCell>
+                    ))}
+                  </motion.tr>
+                )
+              })}
+            </AnimatePresence>
+            {shown.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-500">
+                  {emptyMessage ?? t("common.noResults")}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="mr-auto text-xs tabular-nums text-zinc-500" aria-live="polite">
+          {total === 0
+            ? t("table.rangeNone")
+            : t("table.range", {
+                from: start + 1,
+                to: Math.min(start + pageSize, total),
+                total,
+              })}
+        </p>
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span>{t("table.rowsPerPage")}</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              setPageSize(Number(value))
+              setView(TOP)
+            }}
+          >
+            <SelectTrigger aria-label={t("table.rowsPerPage")} className="h-8 w-[4.5rem] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {pageSizes.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <nav aria-label={t("table.pages")} className="flex items-center gap-1">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            aria-label={t("common.previous")}
+            disabled={start === 0}
+            onClick={() => goTo(start - pageSize)}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <div className="relative flex items-center gap-1">
+            <SlideHighlight
+              selector='[aria-current="page"]'
+              className="amhra-ring bg-zinc-950 [--amhra-ring-opacity:0.8]"
+            />
+            {numbers.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-label={t("table.page", { page: n })}
+                aria-current={n === page ? "page" : undefined}
+                onClick={() => goTo((n - 1) * pageSize)}
+                className={cn(
+                  "relative z-10 grid h-8 min-w-8 place-items-center rounded-lg px-2 text-xs tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
+                  n === page ? "text-white" : "text-zinc-400 hover:text-white",
+                )}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            aria-label={t("common.next")}
+            disabled={start + pageSize >= total}
+            onClick={() => goTo(start + pageSize)}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </nav>
+      </div>
+    </div>
+  )
+}

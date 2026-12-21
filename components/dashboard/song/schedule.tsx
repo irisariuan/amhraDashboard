@@ -4,6 +4,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
 import { Input } from "@/components/ui/input"
 import {
 	Select,
@@ -73,7 +74,7 @@ export function Schedules({
 	async function submit(event: React.FormEvent) {
 		event.preventDefault()
 		if (!validUrl || busy) return
-		// datetime-local has no zone; Date reads it in the viewer's, which is
+		// The picker's value has no zone; Date reads it in the viewer's, which is
 		// what they meant when they picked it
 		const at = time ? new Date(time).getTime() : undefined
 		if (at !== undefined && at <= Date.now()) {
@@ -115,12 +116,11 @@ export function Schedules({
 					autoComplete="off"
 				/>
 				<div className="flex flex-wrap items-center gap-2">
-					<Input
-						type="datetime-local"
+					<DateTimePicker
 						aria-label={t("schedule.timeLabel")}
-						className="min-w-0 flex-1 bg-white/5 border-white/10 [color-scheme:dark]"
+						className="min-w-0 flex-1"
 						value={time}
-						onChange={event => setTime(event.target.value)}
+						onChange={setTime}
 						disabled={busy}
 					/>
 					{queues.length > 1 && (
