@@ -114,3 +114,46 @@ export async function testAiReview(id: ServerId, song: { title: string; channel?
 		await apiFetch(`/api/servers/${id}/ai-review/test`, { method: "POST", body: song }),
 	)
 }
+
+export interface PlayLimit {
+	id: string
+	kind: "video" | "name" | "topic"
+	value: string
+	title?: string
+	max: number
+	periodMs: number
+	countIn: "channel" | "server" | "global"
+	reason?: string
+	by: string
+	createdAt: number
+	editedBy?: string
+	editedAt?: number
+}
+
+export interface PlayLimitsView {
+	id: ServerId
+	canEdit: boolean
+	max: number
+	/** Topic limits ask the AI, which a web admin must allow for the server */
+	topicsAllowed: boolean
+	modelReady: boolean
+	limits: PlayLimit[]
+	global: PlayLimit[]
+}
+
+export type PlayLimitInput = Pick<PlayLimit, "kind" | "value" | "max" | "periodMs" | "countIn"> & { reason?: string | null }
+
+export async function getPlayLimits(id: ServerId): Promise<PlayLimitsView> {
+	return read(await apiFetch(`/api/servers/${id}/limits`), "limits")
+}
+
+export async function savePlayLimit(id: ServerId, limitId: string | null, limit: PlayLimitInput) {
+	const path = limitId ? `/api/servers/${id}/limits/${encodeURIComponent(limitId)}` : `/api/servers/${id}/limits`
+	return result<PlayLimitsView>(await apiFetch(path, { method: "POST", body: limit }))
+}
+
+export async function removePlayLimit(id: ServerId, limitId: string) {
+	return result<PlayLimitsView>(
+		await apiFetch(`/api/servers/${id}/limits/${encodeURIComponent(limitId)}`, { method: "DELETE" }),
+	)
+}
