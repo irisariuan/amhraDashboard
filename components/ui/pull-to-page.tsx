@@ -225,8 +225,9 @@ const EDGE = [
 
 /**
  * A soft edge the page melts into while it is pulled: blur that grows towards
- * the edge, Amhra's colours, and a chevron. It lights up once letting go turns
- * the page. Its parent must be positioned and hide what sticks out.
+ * the edge, and a chevron in a glow of Amhra's colours. It lights up once
+ * letting go turns the page. Its parent must be positioned and hide what
+ * sticks out.
  */
 export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; level: number; way: 1 | -1 }) {
   const reduce = useReducedMotion()
@@ -244,6 +245,7 @@ export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; leve
     const maskImage = `linear-gradient(${side}, transparent ${from}%, #000 ${to}%)`
     return { maskImage, WebkitMaskImage: maskImage }
   }
+  const glow = `radial-gradient(farthest-side at ${way > 0 ? "right" : "left"}, #000 10%, rgb(0 0 0 / 0.55) 45%, rgb(0 0 0 / 0.15) 75%, transparent)`
   const Icon = way > 0 ? ChevronRight : ChevronLeft
   return (
     <motion.div
@@ -266,7 +268,11 @@ export function PullEdge({ pull, level, way }: { pull: MotionValue<number>; leve
           }}
         />
       ))}
-      <motion.div className="absolute inset-0" style={{ opacity: colour, ...mask(5, 100) }}>
+      {/* The colour stays around the chevron: half an oval, level with it */}
+      <motion.div
+        className="absolute inset-x-0 h-48 -translate-y-1/2"
+        style={{ top: level, opacity: colour, maskImage: glow, WebkitMaskImage: glow }}
+      >
         <MeshCanvas />
       </motion.div>
       <motion.div
