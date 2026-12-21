@@ -145,7 +145,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			<form onSubmit={submit} className="flex w-full items-center gap-2">
 				<Input
 					placeholder={t("player.searchPlaceholder")}
-					className="flex-1 bg-white/5 border-white/10"
+					className="flex-1 bg-ink/5 border-ink/10"
 					disabled={busy}
 					value={query}
 					onChange={event => setQuery(event.target.value)}
@@ -168,7 +168,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			)}
 
 			{isPlaylist && (
-				<div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm">
+				<div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg border border-ink/10 bg-ink/5 px-3 py-2 text-sm">
 					<span className="min-w-0 flex-1 truncate text-zinc-300">
 						{playlistState === "loading" && t("player.readingPlaylist")}
 						{playlistState === "failed" && t("player.playlistFailed")}

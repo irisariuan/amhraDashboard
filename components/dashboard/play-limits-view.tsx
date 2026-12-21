@@ -33,7 +33,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
  * every server together. Added, edited and removed here.
  */
 
-const CARD = "rounded-xl border border-white/10 bg-white/[0.03] p-5"
+const CARD = "rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
 
 const UNITS = { minutes: 60 * 1000, hours: 60 * 60 * 1000, days: 24 * 60 * 60 * 1000 } as const
 type Unit = keyof typeof UNITS
@@ -127,7 +127,7 @@ function LimitForm({
 
 	return (
 		<form
-			className="space-y-2 rounded-lg border border-white/10 p-3"
+			className="space-y-2 rounded-lg border border-ink/10 p-3"
 			onSubmit={event => {
 				event.preventDefault()
 				void submit()
@@ -271,8 +271,8 @@ function LimitRow({
 	}
 
 	return (
-		<li className="flex items-start gap-3 rounded-lg border border-white/10 p-3">
-			<span className="mt-0.5 shrink-0 rounded-full bg-white/5 px-2 py-0.5 text-xs text-zinc-400">
+		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
+			<span className="mt-0.5 shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs text-zinc-400">
 				{t(KIND_LABELS[limit.kind])}
 			</span>
 			<div className="min-w-0 flex-1 space-y-0.5">
@@ -287,7 +287,7 @@ function LimitRow({
 							{name}
 						</a>
 					) : limit.kind === "name" ? (
-						<code className="rounded bg-white/5 px-1">{name}</code>
+						<code className="rounded bg-ink/5 px-1">{name}</code>
 					) : (
 						<span>“{name}”</span>
 					)}
@@ -305,7 +305,7 @@ function LimitRow({
 						title={t("songRules.edit")}
 						aria-label={t("songRules.editN", { name })}
 						onClick={() => setEditing(true)}
-						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-violet-400"
+						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-violet-400"
 					>
 						<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
 					</button>
@@ -314,7 +314,7 @@ function LimitRow({
 						title={t("common.remove")}
 						aria-label={t("playLimits.removeN", { name })}
 						onClick={onRemove}
-						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
+						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
 					>
 						<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 					</button>

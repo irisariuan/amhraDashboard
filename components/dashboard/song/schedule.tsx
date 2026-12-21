@@ -106,10 +106,10 @@ export function Schedules({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/5 p-3">
+			<form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-ink/10 bg-ink/5 p-3">
 				<Input
 					placeholder={t("schedule.linkPlaceholder")}
-					className="bg-white/5 border-white/10"
+					className="bg-ink/5 border-ink/10"
 					value={url}
 					onChange={event => setUrl(event.target.value)}
 					disabled={busy}
@@ -125,7 +125,7 @@ export function Schedules({
 					/>
 					{queues.length > 1 && (
 						<Select value={queue} onValueChange={setQueue} disabled={busy}>
-							<SelectTrigger className="w-28 border-white/10 bg-white/5" aria-label={t("schedule.queueLabel")}>
+							<SelectTrigger className="w-28 border-ink/10 bg-ink/5" aria-label={t("schedule.queueLabel")}>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -157,7 +157,7 @@ export function Schedules({
 						<div
 							key={entry.id}
 							className={cn(
-								"group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white/5 active:bg-white/5",
+								"group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/5 active:bg-ink/5",
 								entry.warning && "bg-amber-500/10",
 							)}
 						>

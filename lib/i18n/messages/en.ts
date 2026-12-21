@@ -62,6 +62,10 @@ export const en = {
 	"dateTime.clear": "Clear",
 	"dateTime.done": "Done",
 	// Navigation
+	"theme.label": "Theme",
+	"theme.dark": "Dark",
+	"theme.light": "Light",
+	"theme.system": "Same as device",
 	"nav.label": "Dashboard navigation",
 	"nav.overview": "Overview",
 	"nav.pipeline": "CI/CD",

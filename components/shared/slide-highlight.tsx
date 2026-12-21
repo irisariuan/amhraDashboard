@@ -124,7 +124,7 @@ export function SlideHighlight({
 						exit={{ opacity: 0 }}
 						transition={reduce ? { duration: 0 } : { default: held ? HELD_SPRING : spring, opacity: { duration: 0.12 } }}
 						className={cn(
-							"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-white/10",
+							"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-ink/10",
 							className,
 						)}
 					/>

@@ -2,6 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { LanguagePicker } from "@/components/i18n/language-picker"
+import { ThemeSwitch } from "@/components/shared/theme-switch"
 import { fillVars, type LegalBlock, type LegalDoc, legalVars } from "@/lib/i18n/legal"
 import { cn } from "@/lib/utils"
 
@@ -25,7 +26,7 @@ function Inline({ text, vars }: { text: string; vars: Vars }) {
 			)
 		} else if (code !== undefined) {
 			parts.push(
-				<code key={at} className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-100">
+				<code key={at} className="rounded-md bg-ink/10 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-100">
 					{code}
 				</code>,
 			)
@@ -96,9 +97,9 @@ function Block({ block, vars }: { block: LegalBlock; vars: Vars }) {
 	return (
 		<>
 			{/* Wide screens: a table */}
-			<div className="my-4 hidden overflow-hidden rounded-xl border border-white/10 sm:block">
+			<div className="my-4 hidden overflow-hidden rounded-xl border border-ink/10 sm:block">
 				<table className="w-full text-left text-sm">
-					<thead className="bg-white/5 text-xs uppercase tracking-wide text-zinc-400">
+					<thead className="bg-ink/5 text-xs uppercase tracking-wide text-zinc-400">
 						<tr>
 							{head.map((cell, index) => (
 								<th key={cell} className={cn("px-4 py-3 font-semibold", index > 0 && "whitespace-nowrap")}>
@@ -107,7 +108,7 @@ function Block({ block, vars }: { block: LegalBlock; vars: Vars }) {
 							))}
 						</tr>
 					</thead>
-					<tbody className="divide-y divide-white/5">
+					<tbody className="divide-y divide-ink/5">
 						{rows.map(([what = "", byDefault = "", keep = ""]) => (
 							<tr key={what} className="align-top">
 								<td className="px-4 py-3 leading-6 text-zinc-300">
@@ -125,7 +126,7 @@ function Block({ block, vars }: { block: LegalBlock; vars: Vars }) {
 			{/* Phones: one card per row */}
 			<div className="my-4 flex flex-col gap-2 sm:hidden">
 				{rows.map(([what = "", byDefault = "", keep = ""]) => (
-					<div key={what} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+					<div key={what} className="rounded-xl border border-ink/10 bg-ink/[0.03] p-4">
 						<p className="text-sm leading-6 text-zinc-300">
 							<Inline text={what} vars={vars} />
 						</p>
@@ -182,7 +183,7 @@ export function LegalPage({
 				<li key={heading}>
 					<a
 						href={`#${sectionId(index)}`}
-						className="block rounded-md px-2 py-1.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+						className="block rounded-md px-2 py-1.5 text-zinc-400 hover:bg-ink/5 hover:text-zinc-100"
 					>
 						{heading}
 					</a>
@@ -193,13 +194,14 @@ export function LegalPage({
 
 	return (
 		<div data-legal-scroll className="h-full overflow-y-auto scroll-smooth">
-			<header className="sticky top-0 z-20 border-b border-white/10 bg-zinc-950/80 backdrop-blur pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+			<header className="sticky top-0 z-20 border-b border-ink/10 bg-zinc-950/80 backdrop-blur pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 				<div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
 					<Link href="/" className="flex shrink-0 items-center gap-2 font-extrabold">
 						<Image src="/amhra-icon-colored.svg" alt="" width={28} height={28} unoptimized />
 						<span className="hidden sm:inline">Amhra</span>
 					</Link>
-					<LanguagePicker className="ml-auto shrink-0" />
+					<ThemeSwitch className="ml-auto" />
+					<LanguagePicker className="shrink-0" />
 				</div>
 			</header>
 
@@ -224,7 +226,7 @@ export function LegalPage({
 					)}
 				</div>
 
-				<div className="flex gap-12 border-t border-white/10 pt-8 pb-24 lg:pb-32">
+				<div className="flex gap-12 border-t border-ink/10 pt-8 pb-24 lg:pb-32">
 					{/* Contents: beside the text on wide screens */}
 					<aside className="hidden w-60 shrink-0 lg:block">
 						<div className="sticky top-20">
@@ -237,7 +239,7 @@ export function LegalPage({
 
 					<article className="min-w-0 max-w-3xl flex-1">
 						{/* Contents: folded above the text on phones and tablets */}
-						<details className="mb-6 rounded-xl border border-white/10 bg-white/[0.03] lg:hidden">
+						<details className="mb-6 rounded-xl border border-ink/10 bg-ink/[0.03] lg:hidden">
 							<summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-zinc-300">
 								{labels.contents}
 							</summary>
@@ -254,7 +256,7 @@ export function LegalPage({
 						))}
 
 						{doc.closing && (
-							<p className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-zinc-300">
+							<p className="mt-8 rounded-xl border border-ink/10 bg-ink/[0.03] p-4 text-zinc-300">
 								<Inline text={doc.closing} vars={vars} />
 							</p>
 						)}

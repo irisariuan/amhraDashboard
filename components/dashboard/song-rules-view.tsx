@@ -42,7 +42,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
  *   checks each song as it plays. A test box tries the rules on a title.
  */
 
-const CARD = "rounded-xl border border-white/10 bg-white/[0.03] p-5"
+const CARD = "rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
 const HOUR = 60 * 60 * 1000
 
 export type Duration = "1h" | "1d" | "7d" | "30d" | "forever" | "date" | "keep"
@@ -214,8 +214,8 @@ function BanRow({
 	}
 
 	return (
-		<li className="flex items-start gap-3 rounded-lg border border-white/10 p-3">
-			<span className="mt-0.5 shrink-0 rounded-full bg-white/5 px-2 py-0.5 text-xs text-zinc-400">
+		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
+			<span className="mt-0.5 shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs text-zinc-400">
 				{ban.kind === "video" ? t("songRules.kindVideo") : t("songRules.kindName")}
 			</span>
 			<div className="min-w-0 flex-1 space-y-0.5">
@@ -230,7 +230,7 @@ function BanRow({
 							{name}
 						</a>
 					) : (
-						<code className="rounded bg-white/5 px-1">{name}</code>
+						<code className="rounded bg-ink/5 px-1">{name}</code>
 					)}
 				</p>
 				<p className="text-xs text-zinc-500">
@@ -245,7 +245,7 @@ function BanRow({
 						title={t("songRules.edit")}
 						aria-label={t("songRules.editN", { name })}
 						onClick={() => setEditing(true)}
-						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-violet-400"
+						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-violet-400"
 					>
 						<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
 					</button>
@@ -254,7 +254,7 @@ function BanRow({
 						title={t("songRules.lift")}
 						aria-label={t("songRules.liftN", { name })}
 						onClick={onRemove}
-						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
+						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
 					>
 						<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 					</button>
@@ -324,7 +324,7 @@ export function SongBansSection({ id }: { id: string }) {
 
 			{data.canEdit && (
 				<form
-					className="mb-5 space-y-2 rounded-lg border border-white/10 p-3"
+					className="mb-5 space-y-2 rounded-lg border border-ink/10 p-3"
 					onSubmit={event => {
 						event.preventDefault()
 						void add()
@@ -486,7 +486,7 @@ export function AiReviewSection({ id }: { id: string }) {
 
 			<div className="space-y-3">
 				{/* Step 1: a web admin allows it */}
-				<div className="rounded-lg border border-white/10 p-3">
+				<div className="rounded-lg border border-ink/10 p-3">
 					<p className="text-sm font-medium text-zinc-100">{t("songRules.step1")}</p>
 					{data.canAllow ? (
 						isServer ? (
@@ -531,7 +531,7 @@ export function AiReviewSection({ id }: { id: string }) {
 				{isServer && (
 					<label
 						className={
-							"flex items-start gap-3 rounded-lg border border-white/10 p-3 " +
+							"flex items-start gap-3 rounded-lg border border-ink/10 p-3 " +
 							(data.effectiveAllowed ? "" : "opacity-50")
 						}
 					>
@@ -550,13 +550,13 @@ export function AiReviewSection({ id }: { id: string }) {
 				)}
 
 				{/* Step 3: the rules */}
-				<div className="rounded-lg border border-white/10 p-3">
+				<div className="rounded-lg border border-ink/10 p-3">
 					<p className="text-sm font-medium text-zinc-100">
 						{isServer ? t("songRules.step3") : t("songRules.rulesAll")}
 					</p>
 					<p className="mb-2 text-xs text-zinc-500">{t("songRules.rulesHint")}</p>
 					{isServer && data.globalRules.length > 0 && (
-						<div className="mb-2 rounded-md bg-white/[0.03] p-2 text-xs text-zinc-400">
+						<div className="mb-2 rounded-md bg-ink/[0.03] p-2 text-xs text-zinc-400">
 							<p className="mb-1 font-medium text-zinc-300">{t("songRules.globalRules")}</p>
 							<ol className="list-decimal space-y-0.5 pl-5">
 								{data.globalRules.map((rule, i) => (
@@ -572,7 +572,7 @@ export function AiReviewSection({ id }: { id: string }) {
 						disabled={!editable}
 						value={rulesText}
 						onChange={event => setDraft(event.target.value)}
-						className="w-full rounded-md border border-white/10 bg-black/20 p-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-60"
+						className="w-full rounded-md border border-ink/10 bg-field p-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-60"
 					/>
 					{editable && (
 						<div className="mt-2 flex gap-2">
@@ -597,7 +597,7 @@ export function AiReviewSection({ id }: { id: string }) {
 				{/* Try the rules on a song */}
 				{editable && (
 					<form
-						className="space-y-2 rounded-lg border border-white/10 p-3"
+						className="space-y-2 rounded-lg border border-ink/10 p-3"
 						onSubmit={event => {
 							event.preventDefault()
 							void runTest()

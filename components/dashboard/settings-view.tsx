@@ -214,7 +214,7 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 		<section className="mt-6">
 			<h3 className="font-semibold">{title}</h3>
 			{intro && <p className="text-sm text-zinc-500">{intro}</p>}
-			<div className="flex flex-col divide-y divide-white/5">{children}</div>
+			<div className="flex flex-col divide-y divide-ink/5">{children}</div>
 		</section>
 	)
 }
@@ -261,7 +261,7 @@ function StartRow({
 			<div
 				role="radiogroup"
 				aria-label={label}
-				className="relative flex shrink-0 rounded-lg border border-white/10 bg-white/[0.03] p-0.5"
+				className="relative flex shrink-0 rounded-lg border border-ink/10 bg-ink/[0.03] p-0.5"
 			>
 				{/* Glides to the chosen option: a rainbow edge for a real choice, gray for the server's */}
 				<SlideHighlight
@@ -288,7 +288,7 @@ function StartRow({
 								selected
 									? option.value === null
 										? "text-zinc-100"
-										: "font-medium text-white"
+										: "font-medium text-ink"
 									: "text-zinc-400 hover:text-zinc-200",
 							)}
 						>
@@ -387,12 +387,12 @@ function SpokenLanguages({
 							className={cn(
 								"inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",
 								on
-									? "amhra-ring border-transparent bg-white/[0.06] text-white shadow-[0_0_16px_-8px_rgba(92,225,255,0.55)]"
-									: "border-white/10 text-zinc-400 hover:border-white/20 hover:bg-white/[0.04] hover:text-zinc-200",
+									? "amhra-ring border-transparent bg-ink/[0.06] text-ink shadow-[0_0_16px_-8px_rgba(92,225,255,0.55)]"
+									: "border-ink/10 text-zinc-400 hover:border-ink/20 hover:bg-ink/[0.04] hover:text-zinc-200",
 							)}
 						>
 							{on && (
-								<MeshFill className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold text-zinc-950 tabular-nums">
+								<MeshFill className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold text-black tabular-nums">
 									{position + 1}
 								</MeshFill>
 							)}

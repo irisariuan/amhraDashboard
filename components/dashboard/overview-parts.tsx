@@ -40,7 +40,7 @@ export function Card({
 	return (
 		<section
 			className={cn(
-				"min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5",
+				"min-w-0 rounded-xl border border-ink/10 bg-ink/[0.03] p-4 sm:p-5",
 				className,
 			)}
 		>
@@ -58,7 +58,7 @@ const TONE: Record<Tone, string> = {
 	good: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
 	warning: "border-amber-400/30 bg-amber-400/10 text-amber-200",
 	critical: "border-red-400/30 bg-red-400/10 text-red-200",
-	neutral: "border-white/10 bg-white/5 text-zinc-300",
+	neutral: "border-ink/10 bg-ink/5 text-zinc-300",
 }
 const TONE_ICON: Record<Tone, React.ReactNode> = {
 	good: <CheckCircledIcon />,

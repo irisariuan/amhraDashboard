@@ -57,7 +57,7 @@ export function WebAdminsView() {
 	}
 
 	return (
-		<section className="mx-auto max-w-5xl rounded-xl border border-white/10 bg-white/[0.03] p-5">
+		<section className="mx-auto max-w-5xl rounded-xl border border-ink/10 bg-ink/[0.03] p-5">
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">{t("admins.title")}</h3>
 				<p className="mt-1 text-sm text-zinc-400">
@@ -89,7 +89,7 @@ export function WebAdminsView() {
 							const name =
 								account.displayName ?? account.discordUsername ?? t("admins.accountN", { id: account.id })
 							return (
-								<tr key={account.id} className="border-t border-white/5">
+								<tr key={account.id} className="border-t border-ink/5">
 									<td className="px-2 py-2">
 										<div className="flex flex-wrap items-center gap-2">
 											<span className="break-all font-medium text-zinc-100">{name}</span>

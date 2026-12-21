@@ -70,7 +70,7 @@ export function LoadingCursor() {
 						exit={{ scale: 0.3, opacity: 0 }}
 						transition={reduce ? { duration: 0 } : { ...SPRING, opacity: { duration: 0.1 } }}
 						// On dark glass, so its colours show on any background
-						className="absolute -left-5 -top-5 grid size-10 place-items-center rounded-full bg-zinc-950/90 shadow-[0_2px_10px_rgb(0_0_0/0.5),0_0_16px_-2px_rgb(124_108_255/0.55)] ring-1 ring-white/15"
+						className="absolute -left-5 -top-5 grid size-10 place-items-center rounded-full bg-zinc-950/90 shadow-[0_2px_10px_rgb(0_0_0/0.5),0_0_16px_-2px_rgb(124_108_255/0.55)] ring-1 ring-ink/15"
 					>
 						<Spinner decorative className="h-7 w-7 lg:h-7 lg:w-7" />
 					</motion.div>

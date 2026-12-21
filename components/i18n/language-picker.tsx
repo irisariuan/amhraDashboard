@@ -93,7 +93,7 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 			<SelectTrigger
 				aria-label={t("settings.languageTitle")}
 				title={t("settings.languageTitle")}
-				className={cn("h-9 w-auto gap-1.5 border-white/10 bg-transparent px-2.5 text-sm", className)}
+				className={cn("h-9 w-auto gap-1.5 border-ink/10 bg-transparent px-2.5 text-sm", className)}
 			>
 				<GlobeIcon className="shrink-0 text-zinc-400" />
 				<SelectValue />

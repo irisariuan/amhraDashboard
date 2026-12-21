@@ -109,7 +109,7 @@ export function SearchResults({
 			ref={list}
 			role="listbox"
 			popover="manual"
-			className="fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-lg border border-white/10 bg-zinc-900/95 p-0 text-zinc-100 shadow-xl backdrop-blur"
+			className="fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-lg border border-ink/10 bg-zinc-900/95 p-0 text-zinc-100 shadow-xl backdrop-blur"
 		>
 			<SlideHighlight as="li" selector='[aria-selected="true"]' className="rounded-none" />
 			{hits.map((hit, index) => (
@@ -117,7 +117,7 @@ export function SearchResults({
 					<button
 						type="button"
 						className={`flex w-full min-w-0 items-center gap-3 px-3 py-2 text-left transition-colors ${
-							index === highlighted ? "" : "hover:bg-white/5"
+							index === highlighted ? "" : "hover:bg-ink/5"
 						}`}
 						onMouseEnter={() => setHighlighted(index)}
 						onClick={() => onPick(hit)}

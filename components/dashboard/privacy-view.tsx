@@ -131,7 +131,7 @@ export function PrivacyView() {
 					{t("privacy.policyLink")}
 				</Link>
 			</p>
-			<div className="flex flex-col divide-y divide-white/5">
+			<div className="flex flex-col divide-y divide-ink/5">
 				{/* A bot from before a choice existed does not report it */}
 				{OPTIONS.filter(id => id in report.choices).map(id => {
 					const label = t(`privacy.option.${id}` as MessageKey)

@@ -39,7 +39,7 @@ import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
  *   here in the last 30 days, newest first, with a filter by kind.
  */
 
-const CARD = "rounded-xl border border-white/10 bg-white/[0.03] p-5"
+const CARD = "rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
 const SNOWFLAKE = /^\d{5,25}$/
 
 const KIND_LABELS: Record<LogKind, MessageKey> = {
@@ -112,7 +112,7 @@ function BlockRow({ block, onRemove }: { block: MemberBlock; onRemove?: () => vo
 	const t = useT()
 	const name = block.name ?? block.userId
 	return (
-		<li className="flex items-start gap-3 rounded-lg border border-white/10 p-3">
+		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
 			<UserX className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="break-words text-sm font-medium text-zinc-100">
@@ -129,7 +129,7 @@ function BlockRow({ block, onRemove }: { block: MemberBlock; onRemove?: () => vo
 					title={t("moderation.unblock")}
 					aria-label={t("moderation.unblockN", { name })}
 					onClick={onRemove}
-					className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
+					className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
 				>
 					<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 				</button>
@@ -169,7 +169,7 @@ function MemberPicker({
 
 	if (picked) {
 		return (
-			<div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm">
+			<div className="flex items-center gap-2 rounded-lg border border-ink/10 px-3 py-2 text-sm">
 				{/* eslint-disable-next-line @next/next/no-img-element */}
 				{picked.avatar && <img src={picked.avatar} alt="" className="h-6 w-6 rounded-full" />}
 				<span className="min-w-0 flex-1 truncate text-zinc-100">
@@ -203,7 +203,7 @@ function MemberPicker({
 				}}
 			/>
 			{hits.length > 0 && (
-				<ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900 shadow-lg">
+				<ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-ink/10 bg-zinc-900 shadow-lg">
 					{hits.map(hit => (
 						<li key={hit.id}>
 							<button
@@ -213,7 +213,7 @@ function MemberPicker({
 									onPick(hit)
 									setQuery("")
 								}}
-								className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
+								className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-ink/10 focus-visible:bg-ink/10 focus-visible:outline-none"
 							>
 								{/* eslint-disable-next-line @next/next/no-img-element */}
 								<img src={hit.avatar} alt="" className="h-6 w-6 rounded-full" />
@@ -277,7 +277,7 @@ export function BlocksSection({ id }: { id: string }) {
 			</div>
 
 			{data.canEdit && (
-				<div className="mb-4 space-y-2 rounded-lg border border-white/10 p-3">
+				<div className="mb-4 space-y-2 rounded-lg border border-ink/10 p-3">
 					<MemberPicker id={id} picked={picked} onPick={setPicked} />
 					<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} />
 					<div className="flex flex-wrap gap-2">
@@ -378,7 +378,7 @@ export function ModLogSection({ id }: { id: string }) {
 			{entries.length === 0 ? (
 				<p className="text-sm text-zinc-500">{t("moderation.noLog")}</p>
 			) : (
-				<ol className="divide-y divide-white/5">
+				<ol className="divide-y divide-ink/5">
 					{entries.slice(0, shown).map(entry => {
 						const who = entry.userId ? (data.names[entry.userId] ?? entry.userId) : null
 						const details = entryDetails(t, entry)
@@ -393,7 +393,7 @@ export function ModLogSection({ id }: { id: string }) {
 								<div className="min-w-0 flex-1 space-y-0.5">
 									<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 										<span
-											className={`rounded-full px-2 py-0.5 text-xs ${KIND_TONE[entry.kind] ?? "bg-white/5 text-zinc-300"}`}
+											className={`rounded-full px-2 py-0.5 text-xs ${KIND_TONE[entry.kind] ?? "bg-ink/5 text-zinc-300"}`}
 										>
 											{kindLabel(t, entry.kind)}
 										</span>

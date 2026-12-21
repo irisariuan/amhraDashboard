@@ -69,7 +69,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
 	return (
-		<div className="border-t border-white/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3">
+		<div className="border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3">
 			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
 				{/* seek */}
 				<div className="flex items-center gap-3 text-xs tabular-nums text-zinc-400">

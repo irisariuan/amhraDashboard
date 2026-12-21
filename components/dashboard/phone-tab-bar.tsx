@@ -316,9 +316,9 @@ export function PhoneTabBar<Id extends string>({
 									minWidth: squish && !selected ? minSquished : 0,
 								}}
 								className={cn(
-									"relative flex h-12 flex-col items-center justify-center rounded-lg px-1.5 text-zinc-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/40 active:text-white",
-									t.id !== lit && "hover:text-white",
-									t.id === lit && "text-white",
+									"relative flex h-12 flex-col items-center justify-center rounded-lg px-1.5 text-zinc-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ink/40 active:text-ink",
+									t.id !== lit && "hover:text-ink",
+									t.id === lit && "text-ink",
 								)}
 							>
 								{t.id === lit && (
@@ -330,7 +330,7 @@ export function PhoneTabBar<Id extends string>({
 										className="pointer-events-none absolute inset-0 -z-0 rounded-lg"
 									>
 										<motion.span
-											className="absolute inset-0 rounded-lg bg-white/10"
+											className="absolute inset-0 rounded-lg bg-ink/10"
 											style={{ scaleX: stretch }}
 										/>
 									</Moving>

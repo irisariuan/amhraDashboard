@@ -251,7 +251,7 @@ export function SlideToAgree({
 							)}
 						</linearGradient>
 					</defs>
-					<path d={path.d} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth={STROKE} />
+					<path d={path.d} fill="none" stroke="color-mix(in srgb, var(--color-ink) 10%, transparent)" strokeWidth={STROKE} />
 					<path
 						d={path.d}
 						fill="none"
@@ -280,7 +280,7 @@ export function SlideToAgree({
 					style={{ opacity: 1 - progress * 1.4 }}
 				>
 					{unlocked ? (
-						<span className="animate-slide-shimmer motion-reduce:animate-none bg-[linear-gradient(110deg,#71717a_35%,#fafafa_50%,#71717a_65%)] bg-[length:200%_100%] bg-clip-text text-transparent">
+						<span className="animate-slide-shimmer motion-reduce:animate-none bg-[linear-gradient(110deg,var(--color-zinc-500)_35%,var(--color-zinc-50)_50%,var(--color-zinc-500)_65%)] bg-[length:200%_100%] bg-clip-text text-transparent">
 							{label}
 						</span>
 					) : (

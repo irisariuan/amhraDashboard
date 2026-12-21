@@ -14,6 +14,7 @@ import {
 import Image from "next/image";
 import { useT } from "@/components/i18n/i18n-provider";
 import { LanguagePicker } from "@/components/i18n/language-picker";
+import { ThemeSwitch } from "@/components/shared/theme-switch";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -60,8 +61,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	return (
 		<div className="min-h-full w-full flex items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
 			<div className="flex w-full max-w-sm flex-col gap-3">
-			<LanguagePicker className="self-end" />
-			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
+			<div className="flex gap-2 self-end">
+				<ThemeSwitch />
+				<LanguagePicker />
+			</div>
+			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-ink/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
 					{/* The Amhra banner (no text), edge to edge across the top of the card */}
 					<Image
@@ -79,7 +83,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					</p>
 				</div>
 
-				<label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-zinc-400 active:bg-white/5">
+				<label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-zinc-400 active:bg-ink/5">
 					<input
 						className="h-5 w-5 shrink-0 accent-indigo-500"
 						type="checkbox"
@@ -115,9 +119,9 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						</Button>
 
 						<div className="flex items-center gap-2 text-xs text-zinc-600">
-							<div className="flex-1 h-px bg-white/10" />
+							<div className="flex-1 h-px bg-ink/10" />
 							{t("auth.newHere")}
-							<div className="flex-1 h-px bg-white/10" />
+							<div className="flex-1 h-px bg-ink/10" />
 						</div>
 
 						<Input
@@ -126,7 +130,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 							autoComplete="nickname"
 							value={displayName}
 							onChange={(e) => setDisplayName(e.target.value)}
-							className="bg-white/5 border-white/10"
+							className="bg-ink/5 border-ink/10"
 						/>
 						<Button
 							variant="secondary"

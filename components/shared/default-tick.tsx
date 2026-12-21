@@ -47,7 +47,7 @@ export function ResetButton({ onReset, label }: { onReset: () => void; label?: s
 		<button
 			type="button"
 			onClick={onReset}
-			className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/[0.06] hover:text-zinc-100 active:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60"
+			className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-zinc-100 active:bg-ink/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60"
 		>
 			{label ?? t("admin.useDefault")}
 		</button>

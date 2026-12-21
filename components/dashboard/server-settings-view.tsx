@@ -153,7 +153,7 @@ function LockControl({
 				"grid h-7 w-7 shrink-0 place-items-center rounded-md border outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-300/60",
 				locked
 					? "border-amber-400/30 bg-amber-500/15 text-amber-300 shadow-[0_0_14px_-6px_rgba(251,191,36,0.6)] hover:bg-amber-500/25 hover:text-amber-200"
-					: "border-transparent text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200",
+					: "border-transparent text-zinc-500 hover:bg-ink/[0.06] hover:text-zinc-200",
 			)}
 		>
 			{locked ? (
@@ -288,7 +288,7 @@ function ChannelField({
 										if (next.length) onSet(next)
 										else onUnset()
 									}}
-									className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+									className="grid h-5 w-5 place-items-center rounded-full hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
 								>
 									<X className="h-3 w-3" aria-hidden="true" />
 								</button>
@@ -387,7 +387,7 @@ function SettingRow({
 		// The same rule as the Administration page.
 		const checked = unset ? Boolean(entry.inherited) : Boolean(entry.value)
 		return (
-			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
+			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
 				<input
 					id={id}
 					type="checkbox"
@@ -408,7 +408,7 @@ function SettingRow({
 	}
 
 	return (
-		<div className="space-y-1.5 rounded-lg border border-white/10 p-3">
+		<div className="space-y-1.5 rounded-lg border border-ink/10 p-3">
 			{header}
 			{entry.type === "textChannel" || entry.type === "textChannels" ? (
 				<ChannelField entry={entry} channels={textChannels} onSet={onSet} onUnset={onUnset} />
@@ -497,7 +497,7 @@ function RolesSection({
 	}
 
 	return (
-		<section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+		<section className="rounded-xl border border-ink/10 bg-ink/[0.03] p-5">
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">{t("serverSet.rolesTitle")}</h3>
 				<p className="mt-1 text-sm text-zinc-400">
@@ -528,7 +528,7 @@ function RolesSection({
 								const role = names.get(roleId)
 								const label = role?.name ?? t("serverSet.roleN", { id: roleId })
 								return (
-									<tr key={roleId} className="border-t border-white/5">
+									<tr key={roleId} className="border-t border-ink/5">
 										<td className="px-2 py-2">
 											<span className="inline-flex items-center gap-2">
 												<span
@@ -564,7 +564,7 @@ function RolesSection({
 														setPending(current => current.filter(id => id !== roleId))
 														if (roleId in view.roles) remove(roleId)
 													}}
-													className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
+													className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
 												>
 													<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 												</button>
@@ -692,7 +692,7 @@ function ServerSettings({ id }: { id: string }) {
 	return (
 		<div className="space-y-6">
 			{view.scope === "server" && !view.joined && (
-				<p className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-sm text-zinc-400">
+				<p className="rounded-lg border border-ink/10 bg-ink/[0.03] p-3 text-sm text-zinc-400">
 					{t("serverSet.notInServer")}
 				</p>
 			)}
@@ -711,7 +711,7 @@ function ServerSettings({ id }: { id: string }) {
 				return (
 					<section
 						key={chunk.id}
-						className="rounded-xl border border-white/10 bg-white/[0.03] p-5"
+						className="rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
 					>
 						<div className="mb-5 flex flex-wrap items-start justify-between gap-2">
 							<div>
@@ -719,7 +719,7 @@ function ServerSettings({ id }: { id: string }) {
 								<p className="mt-1 text-sm text-zinc-400">{botText(t, `serverSet.chunkDesc.${chunk.id}`, chunk.description)}</p>
 							</div>
 							{!chunk.editable && (
-								<span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-zinc-400">
+								<span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs text-zinc-400">
 									{t("serverSet.viewOnly")}
 								</span>
 							)}
@@ -815,7 +815,7 @@ export function ServerSettingsView() {
 
 	return (
 		<div className="mx-auto max-w-5xl space-y-6 pb-8">
-			<div className="border-b border-white/10 pb-6">
+			<div className="border-b border-ink/10 pb-6">
 				<p className="text-sm font-medium text-violet-300">
 					{data.webAdmin ? t("serverSet.eyebrowAdmin") : t("serverSet.eyebrowServer")}
 				</p>

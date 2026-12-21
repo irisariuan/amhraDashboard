@@ -32,7 +32,7 @@ export function NowPlaying({
 	if (!data.song) {
 		return (
 			<div className="flex max-w-full flex-col items-center justify-center gap-4 py-6 text-center lg:py-16">
-				<div className="grid h-28 w-28 place-items-center rounded-2xl bg-white/5 text-zinc-600 lg:h-48 lg:w-48">
+				<div className="grid h-28 w-28 place-items-center rounded-2xl bg-ink/5 text-zinc-600 lg:h-48 lg:w-48">
 					<MusicGlyph />
 				</div>
 				<p className="text-zinc-500 italic">
@@ -55,11 +55,11 @@ export function NowPlaying({
 						alt={t("player.coverOf", { title: data.song.title ?? t("player.currentSong") })}
 						width={256}
 						height={256}
-						className={`${coverSize} object-cover shadow-2xl shadow-black/50 ring-1 ring-white/10`}
+						className={`${coverSize} object-cover shadow-2xl shadow-shade ring-1 ring-ink/10`}
 					/>
 				) : (
 					<div
-						className={`${coverSize} grid place-items-center bg-white/5 text-zinc-600`}
+						className={`${coverSize} grid place-items-center bg-ink/5 text-zinc-600`}
 					>
 						<MusicGlyph />
 					</div>

@@ -53,7 +53,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/70 backdrop-blur-sm",
+      "fixed inset-0 z-50 bg-scrim backdrop-blur-sm",
       className
     )}
     {...props}
@@ -74,7 +74,7 @@ const DialogContent = React.forwardRef<
         <DialogPortal forceMount>
           <DialogPrimitive.Overlay forceMount asChild>
             <motion.div
-              className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -104,7 +104,7 @@ const DialogContent = React.forwardRef<
               transition={{ default: spring, opacity: reduce ? { duration: 0 } : { duration: 0.15 } }}
             >
               {children}
-              <DialogPrimitive.Close className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
+              <DialogPrimitive.Close className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
                 <X className="h-4 w-4" />
                 <CloseLabel />
               </DialogPrimitive.Close>

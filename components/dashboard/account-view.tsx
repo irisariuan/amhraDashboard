@@ -38,7 +38,7 @@ export function AccountView({ account }: { account: Account }) {
 	return (
 		<div className="mx-auto w-full max-w-lg sm:mx-0">
 			<h2 className="text-2xl font-bold mb-4 sm:mb-6">{t("nav.account")}</h2>
-			<div className="rounded-xl border border-white/10 p-5 flex flex-col gap-4">
+			<div className="rounded-xl border border-ink/10 p-5 flex flex-col gap-4">
 				<div className="flex items-center gap-3">
 					<div aria-hidden className="h-12 w-12 shrink-0 rounded-full bg-indigo-500/20 grid place-items-center text-indigo-300 font-bold">
 						{(account.displayName ?? "A").slice(0, 1).toUpperCase()}

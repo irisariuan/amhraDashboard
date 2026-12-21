@@ -282,7 +282,7 @@ export function DataTable<Row>({
         )}
       </div>
 
-      <div ref={scroller} className="overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02]">
+      <div ref={scroller} className="overflow-x-auto rounded-xl border border-ink/10 bg-ink/[0.02]">
         {/* As wide as the table, to cut off pages sliding in and out */}
         <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
           {pulling && (
@@ -332,7 +332,7 @@ export function DataTable<Row>({
                         animate={{ opacity: 1, y: 0 }}
                         transition={SOFT_SPRING}
                         className={cn(
-                          "border-b border-white/5 transition-colors hover:bg-white/[0.03]",
+                          "border-b border-ink/5 transition-colors hover:bg-ink/[0.03]",
                           isNew && "amhra-fresh",
                         )}
                       >
@@ -414,7 +414,7 @@ export function DataTable<Row>({
                 onClick={() => goTo((n - 1) * pageSize)}
                 className={cn(
                   "relative z-10 grid h-8 min-w-8 place-items-center rounded-lg px-2 text-xs tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
-                  n === page ? "text-white" : "text-zinc-400 hover:text-white",
+                  n === page ? "text-ink" : "text-zinc-400 hover:text-ink",
                 )}
               >
                 {n}

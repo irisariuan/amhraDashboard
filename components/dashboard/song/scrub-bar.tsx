@@ -15,7 +15,7 @@ const GRAB = 9
 const SNAP = 8
 
 const BUBBLE =
-	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-white/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
+	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
 
 /**
  * The player's slider, for seeking, volume, speed and fades. Click or tap
@@ -203,7 +203,7 @@ export function ScrubBar({
 		>
 			<div
 				aria-hidden
-				className="pointer-events-none relative h-1.5 w-full rounded-full bg-white/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
+				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
 				<motion.div
 					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
@@ -222,7 +222,7 @@ export function ScrubBar({
 						)}
 						style={{ left: `${(hover ?? shown) * 100}%` }}
 					>
-						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" />
+						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" />
 						<span className={cn(BUBBLE, "text-zinc-400")}>{formatter((hover ?? shown) * totalValue)}</span>
 					</div>
 					{/* The mark at the current value; it swells when the thumb snaps on */}

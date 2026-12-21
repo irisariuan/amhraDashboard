@@ -59,7 +59,7 @@ export function short(sha: string | null | undefined) {
 /** One headline number. Text stays in text colours; no colour carries meaning here. */
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
 	return (
-		<div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:p-4">
+		<div className="min-w-0 rounded-xl border border-ink/10 bg-ink/[0.03] p-3 sm:p-4">
 			<p className="truncate text-xs font-medium text-zinc-400">{label}</p>
 			<p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-100 sm:text-3xl">
 				{value}
@@ -72,7 +72,7 @@ function Stat({ label, value, sub }: { label: string; value: React.ReactNode; su
 /** A label and its value, as rows in a definition list. */
 export function Row({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
-		<div className="flex items-baseline justify-between gap-3 border-b border-white/5 py-2 last:border-0">
+		<div className="flex items-baseline justify-between gap-3 border-b border-ink/5 py-2 last:border-0">
 			<dt className="shrink-0 text-sm text-zinc-400">{label}</dt>
 			<dd className="min-w-0 truncate text-right text-sm text-zinc-100">{children}</dd>
 		</div>
@@ -92,7 +92,7 @@ function Meter({ used, max, label }: { used: number; max: number; label: string 
 				</span>
 			</div>
 			<div
-				className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"
+				className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10"
 				role="meter"
 				aria-label={label}
 				aria-valuemin={0}
@@ -357,7 +357,7 @@ function MaintenanceCard({
 				</Button>
 			)}
 
-			<form onSubmit={schedule} className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+			<form onSubmit={schedule} className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4">
 				<div className="space-y-1.5">
 					<Label htmlFor="mx-in">{t("overview.startIn")}</Label>
 					<Input
@@ -451,7 +451,7 @@ function ServerIcon({ server }: { server: ServerStatus }) {
 		// eslint-disable-next-line @next/next/no-img-element
 		<img src={server.iconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg" />
 	) : (
-		<div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-xs font-semibold text-zinc-300">
+		<div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/10 text-xs font-semibold text-zinc-300">
 			{server.name.slice(0, 2).toUpperCase()}
 		</div>
 	)
@@ -493,7 +493,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 						{shown.map(s => {
 							const state = serverState(t, s)
 							return (
-								<li key={s.id} className="rounded-lg border border-white/10 p-3">
+								<li key={s.id} className="rounded-lg border border-ink/10 p-3">
 									<div className="flex items-center gap-3">
 										<ServerIcon server={s} />
 										<div className="min-w-0 flex-1">
@@ -522,7 +522,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 					<div className="hidden overflow-x-auto md:block">
 						<table className="w-full text-left text-sm">
 							<thead className="text-xs text-zinc-500">
-								<tr className="border-b border-white/10">
+								<tr className="border-b border-ink/10">
 									<th className="py-2 pr-3 font-medium">{t("overview.colServer")}</th>
 									<th className="py-2 pr-3 font-medium">{t("overview.colVoice")}</th>
 									<th className="py-2 pr-3 text-right font-medium">{t("overview.colListeners")}</th>
@@ -535,7 +535,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 								{shown.map(s => {
 									const state = serverState(t, s)
 									return (
-										<tr key={s.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.02]">
+										<tr key={s.id} className="border-b border-ink/5 last:border-0 hover:bg-ink/[0.02]">
 											<td className="py-2 pr-3">
 												<div className="flex items-center gap-2">
 													<ServerIcon server={s} />
@@ -598,7 +598,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 
 	if (error instanceof StatusUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">
+			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-ink/[0.03] p-5 text-sm text-zinc-400">
 				{t("overview.tooOldBefore")}<code>/api/admin/status</code>{t("overview.tooOldAfter")}
 			</div>
 		)
@@ -620,7 +620,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	return (
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
 			{/* Who and how */}
-			<div className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-4 sm:pb-6">
+			<div className="flex flex-wrap items-center gap-3 border-b border-ink/10 pb-4 sm:pb-6">
 				{bot.avatarUrl && (
 					// eslint-disable-next-line @next/next/no-img-element
 					<img src={bot.avatarUrl} alt="" className="h-12 w-12 rounded-xl" />

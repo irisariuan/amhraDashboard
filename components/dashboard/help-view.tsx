@@ -58,7 +58,7 @@ function StatusBadge({ status, staff }: { status: TicketStatus; staff: boolean }
 function CategoryBadge({ category }: { category: TicketCategory }) {
 	const t = useT()
 	return (
-		<span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-xs text-zinc-400">
+		<span className="shrink-0 rounded-full border border-ink/10 px-2 py-0.5 text-xs text-zinc-400">
 			{t(`help.category.${category}` as MessageKey)}
 		</span>
 	)
@@ -117,7 +117,7 @@ export function HelpView({ accountId }: { accountId: string }) {
 			<p className="mb-5 text-sm text-zinc-500">{t("help.intro")}</p>
 
 			{staff && (
-				<div role="tablist" className="mb-4 inline-flex rounded-lg bg-white/5 p-1 text-sm">
+				<div role="tablist" className="mb-4 inline-flex rounded-lg bg-ink/5 p-1 text-sm">
 					{(["mine", "all"] as const).map((s) => (
 						<button
 							key={s}
@@ -126,8 +126,8 @@ export function HelpView({ accountId }: { accountId: string }) {
 							aria-selected={scope === s}
 							onClick={() => setScope(s)}
 							className={cn(
-								"rounded-md px-3 py-1.5 text-zinc-400 transition-colors hover:text-white",
-								scope === s && "bg-white/10 text-white",
+								"rounded-md px-3 py-1.5 text-zinc-400 transition-colors hover:text-ink",
+								scope === s && "bg-ink/10 text-ink",
 							)}
 						>
 							{s === "mine" ? t("help.scope.mine") : t("help.scope.all")}
@@ -148,8 +148,8 @@ export function HelpView({ accountId }: { accountId: string }) {
 							aria-pressed={filter === f}
 							onClick={() => setFilter(f)}
 							className={cn(
-								"rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-400 hover:text-white",
-								filter === f && "border-white/30 bg-white/10 text-white",
+								"rounded-full border border-ink/10 px-3 py-1 text-xs text-zinc-400 hover:text-ink",
+								filter === f && "border-ink/30 bg-ink/10 text-ink",
 							)}
 						>
 							{t(`help.filter.${f}` as MessageKey)}
@@ -163,7 +163,7 @@ export function HelpView({ accountId }: { accountId: string }) {
 			) : failed ? (
 				<p className="text-zinc-400">{t("help.loadFailed")}</p>
 			) : !list?.length ? (
-				<div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">
+				<div className="rounded-xl border border-dashed border-ink/10 p-8 text-center text-sm text-zinc-500">
 					{scope === "all" ? t("help.emptyAll") : t("help.empty")}
 				</div>
 			) : (
@@ -192,7 +192,7 @@ function TicketRow({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: bo
 			<button
 				type="button"
 				onClick={onOpen}
-				className="flex w-full flex-col gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left transition-colors hover:bg-white/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/40"
+				className="flex w-full flex-col gap-1.5 rounded-xl border border-ink/10 bg-ink/[0.02] p-3 text-left transition-colors hover:bg-ink/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/40"
 			>
 				<div className="flex min-w-0 items-center gap-2">
 					{fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />}
@@ -248,7 +248,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 							<label
 								key={c}
 								className={cn(
-									"flex cursor-pointer gap-3 rounded-xl border border-white/10 p-3 transition-colors hover:bg-white/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white/40",
+									"flex cursor-pointer gap-3 rounded-xl border border-ink/10 p-3 transition-colors hover:bg-ink/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/40",
 									category === c && "border-indigo-400/60 bg-indigo-500/10",
 								)}
 							>
@@ -312,7 +312,7 @@ function BackButton({ onBack }: { onBack: () => void }) {
 		<button
 			type="button"
 			onClick={onBack}
-			className="mb-3 -ml-1 flex items-center gap-1 rounded-md px-1 py-1 text-sm text-zinc-400 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/40"
+			className="mb-3 -ml-1 flex items-center gap-1 rounded-md px-1 py-1 text-sm text-zinc-400 hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/40"
 		>
 			<ArrowLeftIcon />
 			{t("help.back")}
@@ -394,7 +394,7 @@ function TicketThread({
 			</div>
 
 			{asStaff && (
-				<dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-white/10 p-3 text-sm">
+				<dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-ink/10 p-3 text-sm">
 					<dt className="text-zinc-500">{t("help.from")}</dt>
 					<dd className="min-w-0 break-words">{ticket.displayName ?? t("help.someone")}</dd>
 					<dt className="text-zinc-500">{t("help.discord")}</dt>
@@ -422,7 +422,7 @@ function TicketThread({
 							key={m.id}
 							className={cn(
 								"rounded-xl border p-3",
-								team ? "border-indigo-400/30 bg-indigo-500/10" : "border-white/10 bg-white/[0.02]",
+								team ? "border-indigo-400/30 bg-indigo-500/10" : "border-ink/10 bg-ink/[0.02]",
 							)}
 						>
 							<div className="mb-1 flex flex-wrap items-center gap-2 text-xs">

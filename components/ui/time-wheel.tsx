@@ -307,7 +307,7 @@ export function TimeWheel({
         typing.current = null
         pickNow(map[event.key])
       }}
-      className="relative h-36 w-16 cursor-grab touch-none select-none overflow-hidden rounded-lg [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] active:cursor-grabbing focus-visible:bg-white/[0.06] focus-visible:outline-hidden"
+      className="relative h-36 w-16 cursor-grab touch-none select-none overflow-hidden rounded-lg [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] active:cursor-grabbing focus-visible:bg-ink/[0.06] focus-visible:outline-hidden"
     >
       <div className="absolute inset-0 [perspective:480px]">
         <div

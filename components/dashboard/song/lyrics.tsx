@@ -108,7 +108,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 				value={draft}
 				onChange={event => setDraft(event.target.value)}
 				placeholder={t("lyrics.searchPlaceholder")}
-				className="h-8 flex-1 bg-white/5 border-white/10 text-sm"
+				className="h-8 flex-1 bg-ink/5 border-ink/10 text-sm"
 			/>
 			<Button type="submit" size="icon" variant="ghost" className="h-8 w-8" title={t("lyrics.search")}>
 				<MagnifyingGlassIcon />
@@ -334,7 +334,7 @@ const Line = memo(function Line({
 				state === "current" && "text-base font-semibold text-indigo-200",
 				state === "past" && "text-sm text-zinc-500",
 				state === "future" && "text-sm text-zinc-300",
-				seekable && "hover:bg-white/5 active:bg-white/5",
+				seekable && "hover:bg-ink/5 active:bg-ink/5",
 			),
 		[state, seekable],
 	)

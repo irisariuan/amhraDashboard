@@ -10,9 +10,9 @@ const badgeVariants = cva(
       variant: {
         // The icon's rainbow as a thin edge
         default: "amhra-ring bg-zinc-950 text-zinc-50",
-        secondary: "bg-white/10 text-zinc-200",
+        secondary: "bg-ink/10 text-zinc-200",
         destructive: "border border-red-500/40 bg-red-500/15 text-red-300",
-        outline: "border border-white/15 text-zinc-300",
+        outline: "border border-ink/15 text-zinc-300",
       },
     },
     defaultVariants: {

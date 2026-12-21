@@ -3,6 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { LanguagePicker } from "@/components/i18n/language-picker"
+import { ThemeSwitch } from "@/components/shared/theme-switch"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Spinner } from "@/components/shared/spinner"
 import { Button } from "@/components/ui/button"
@@ -30,8 +31,11 @@ export default function HelpPage() {
 	return (
 		<div className="flex min-h-full w-full items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
 			<div className="flex w-full max-w-md flex-col gap-3">
-				<LanguagePicker className="self-end" />
-				<div className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-zinc-900 p-6 shadow-2xl sm:p-8">
+				<div className="flex gap-2 self-end">
+					<ThemeSwitch />
+					<LanguagePicker />
+				</div>
+				<div className="flex flex-col gap-5 rounded-2xl border border-ink/10 bg-zinc-900 p-6 shadow-2xl sm:p-8">
 					<div className="flex items-center gap-3">
 						<Image src="/amhra-icon-colored.svg" unoptimized alt={t("common.amhraIcon")} width={40} height={40} />
 						<h1 className="text-2xl font-extrabold">{t("helpPage.title")}</h1>

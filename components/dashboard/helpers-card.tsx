@@ -69,7 +69,7 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 	}
 
 	return (
-		<form onSubmit={submit} className="mt-4 space-y-3 border-t border-white/10 pt-4">
+		<form onSubmit={submit} className="mt-4 space-y-3 border-t border-ink/10 pt-4">
 			<div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
 				<div className="space-y-1.5">
 					<Label htmlFor="helper-token">{t("helpers.token")}</Label>
@@ -124,13 +124,13 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 	}
 
 	return (
-		<li className="border-b border-white/5 py-3 last:border-0">
+		<li className="border-b border-ink/5 py-3 last:border-0">
 			<div className="flex flex-wrap items-center gap-3">
 				{helper.avatarUrl ? (
 					// eslint-disable-next-line @next/next/no-img-element
 					<img src={helper.avatarUrl} alt="" className="h-9 w-9 rounded-lg" />
 				) : (
-					<div className="h-9 w-9 rounded-lg bg-white/5" />
+					<div className="h-9 w-9 rounded-lg bg-ink/5" />
 				)}
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-sm font-medium text-zinc-100">{name}</p>

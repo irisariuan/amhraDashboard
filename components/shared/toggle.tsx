@@ -116,7 +116,7 @@ export function Toggle({
 						? isDefault
 							? ""
 							: "shadow-[0_0_18px_-4px_rgba(92,225,255,0.55),0_0_22px_-8px_rgba(163,92,255,0.5)]"
-						: "bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]",
+						: "bg-ink/10 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]",
 				)}
 			>
 				{/* Fills fade in over the track, as a gradient cannot be transitioned itself */}

@@ -49,6 +49,7 @@ import Image from "next/image";
 import { useT } from "@/components/i18n/i18n-provider";
 import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-picker";
 import { SlideHighlight } from "@/components/shared/slide-highlight";
+import { ThemeSwitch } from "@/components/shared/theme-switch";
 
 type View =
 	| "overview"
@@ -189,7 +190,7 @@ export function DashboardShell({
 			<div className="relative hidden w-16 shrink-0 sm:block">
 				<nav
 					aria-label={t("nav.label")}
-					className="group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-white/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-black/60 has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-black/60 motion-reduce:transition-none"
+					className="group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none"
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
 						<Image
@@ -217,8 +218,8 @@ export function DashboardShell({
 								aria-current={view === n.id ? "page" : undefined}
 								onClick={() => setView(n.id)}
 								className={cn(
-									"relative z-10 flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40",
-									view === n.id && "text-white hover:bg-transparent",
+									"relative z-10 flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/40",
+									view === n.id && "text-ink hover:bg-transparent",
 								)}
 							>
 								<span className="grid h-10 w-10 shrink-0 place-items-center">
@@ -234,7 +235,7 @@ export function DashboardShell({
 
 			<div className="flex-1 flex flex-col min-w-0">
 				{/* Top bar, including navigation while the sidebar is hidden. */}
-				<header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
+				<header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && !fixedGuildId && (
 						<div className="ml-auto min-w-0 max-w-64 flex-1 sm:w-64 sm:flex-none">
@@ -262,9 +263,16 @@ export function DashboardShell({
 							</Select>
 						</div>
 					)}
+					{/* Icons alone on a phone, which leaves the room to the server's name */}
+					<ThemeSwitch
+						className={cn(
+							"max-sm:[&>svg:last-child]:hidden",
+							!(onPlayer && !fixedGuildId) && "ml-auto",
+						)}
+					/>
 					<LanguagePicker
 						saveToAccount={!isVisitor}
-						className={cn(!(onPlayer && !fixedGuildId) && "ml-auto")}
+						className="max-sm:[&>span]:hidden max-sm:[&>svg:last-child]:hidden"
 					/>
 					<PhoneTabBar
 						label={t("nav.label")}

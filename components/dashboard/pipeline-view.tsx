@@ -345,7 +345,7 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 			{runs.length === 0 ? (
 				<p className="text-sm text-zinc-500">{t("pipeline.noRuns")}</p>
 			) : (
-				<ul className="divide-y divide-white/5">
+				<ul className="divide-y divide-ink/5">
 					{runs.map(({ run, repo }) => {
 						const state = runState(t, run)
 						return (
@@ -362,7 +362,7 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 									{run.title || run.workflow}
 								</a>
 								<span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500">
-									<span className="rounded bg-white/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
+									<span className="rounded bg-ink/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
 									<span className="max-w-40 truncate" title={run.branch ?? undefined}>
 										{run.branch === "main" ? "main" : run.event === "pull_request" ? t("pipeline.pullRequest") : (run.branch ?? run.event)}
 									</span>
@@ -388,7 +388,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 					href={`${repo.url}/releases`}
 					target="_blank"
 					rel="noreferrer"
-					className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
+					className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-ink"
 				>
 					{t("pipeline.all")} <ExternalLinkIcon />
 				</a>
@@ -397,7 +397,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 			{builds.length === 0 ? (
 				<p className="text-sm text-zinc-500">{repo.error ? t("pipeline.githubUnreachable") : t("pipeline.noReleases")}</p>
 			) : (
-				<ul className="divide-y divide-white/5">
+				<ul className="divide-y divide-ink/5">
 					{builds.map((release) => (
 						<li key={release.tag} className="flex items-center justify-between gap-3 py-2 text-sm">
 							<span className="min-w-0 truncate">
@@ -467,7 +467,7 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 						: t("pipeline.historyNoSupervisor")}
 				</p>
 			) : (
-				<ol className="divide-y divide-white/5">
+				<ol className="divide-y divide-ink/5">
 					{history.map((event, i) => {
 						const known = EVENT[event.kind]
 						const look = known ? { tone: known.tone, text: t(known.text) } : { tone: "neutral" as Tone, text: event.kind }
@@ -475,7 +475,7 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 						return (
 							<li key={`${event.at}-${i}`} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
 								<span className="flex w-60 shrink-0 items-center gap-2">
-									<span className="w-14 shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
+									<span className="w-14 shrink-0 rounded bg-ink/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
 										{dash ? t("pipeline.dashShort") : t("pipeline.bot")}
 									</span>
 									<Pill tone={look.tone}>{look.text}</Pill>
@@ -512,7 +512,7 @@ export function PipelineView() {
 
 	if (error instanceof PipelineUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">
+			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-ink/[0.03] p-5 text-sm text-zinc-400">
 				{t("overview.tooOldBefore")}<code>/api/admin/pipeline</code>{t("pipeline.tooOldAfter")}
 			</div>
 		)
@@ -535,7 +535,7 @@ export function PipelineView() {
 	const dashboard = data.repos.find((r) => r.key === "dashboard")
 	return (
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
-			<div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4 sm:pb-6">
+			<div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/10 pb-4 sm:pb-6">
 				<div className="min-w-0">
 					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
 					<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">CI/CD</h2>

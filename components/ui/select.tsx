@@ -188,7 +188,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
       data-state={open ? "open" : "closed"}
       data-placeholder={value === "" ? "" : undefined}
       className={cn(
-        "amhra-edge-focus flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] hover:border-white/20 data-[placeholder]:text-zinc-400 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&[data-state=open]>svg:last-child]:rotate-180",
+        "amhra-edge-focus flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-ink/10 bg-field px-3 py-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:var(--color-field)] hover:border-ink/20 data-[placeholder]:text-zinc-400 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&[data-state=open]>svg:last-child]:rotate-180",
         className
       )}
       {...props}
@@ -285,7 +285,7 @@ function SelectContent({
       onMouseDown={(event) => event.preventDefault()}
       onPointerLeave={() => setActive(null)}
       className={cn(
-        "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5]",
+        "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5]",
         // It stays drawn (display, overlay) until it has shrunk away
         "scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.2)] motion-reduce:transition-none",
         "open:flex open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0",
@@ -329,7 +329,7 @@ function SelectItem({
       }}
       onClick={() => !disabled && pick(value)}
       className={cn(
-        "relative z-10 flex w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-sm text-zinc-300 transition-colors data-highlighted:text-white aria-selected:text-white aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        "relative z-10 flex w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-sm text-zinc-300 transition-colors data-highlighted:text-ink aria-selected:text-ink aria-disabled:pointer-events-none aria-disabled:opacity-50",
         className
       )}
     >

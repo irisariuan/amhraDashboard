@@ -158,7 +158,7 @@ function PresenceEditor({
 			<fieldset>
 				<legend className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.statusLabel")}</legend>
 				<div className="relative flex flex-wrap gap-1.5">
-					<SlideHighlight selector='[aria-pressed="true"]' className="border border-white/30" />
+					<SlideHighlight selector='[aria-pressed="true"]' className="border border-ink/30" />
 					{PRESENCE_STATUSES.map(option => (
 						<button
 							key={option}
@@ -168,8 +168,8 @@ function PresenceEditor({
 							className={cn(
 								"relative z-10 flex h-8 items-center gap-2 rounded-lg border px-3 text-xs transition-colors",
 								status === option
-									? "border-transparent text-white"
-									: "border-white/10 text-zinc-400 hover:bg-white/5 hover:text-white",
+									? "border-transparent text-ink"
+									: "border-ink/10 text-zinc-400 hover:bg-ink/5 hover:text-ink",
 							)}
 						>
 							<span className={cn("h-2.5 w-2.5 rounded-full", STATUS_DOT[option])} />
@@ -359,7 +359,7 @@ function ProfileEditor({
 							title={avatarLabel(t, avatar.name)}
 							aria-label={avatarLabel(t, avatar.name)}
 							onClick={() => preset(avatar.src)}
-							className="h-10 w-10 overflow-hidden rounded-full ring-white/40 transition hover:ring-2 focus-visible:ring-2 disabled:opacity-50"
+							className="h-10 w-10 overflow-hidden rounded-full ring-ink/40 transition hover:ring-2 focus-visible:ring-2 disabled:opacity-50"
 						>
 							{/* eslint-disable-next-line @next/next/no-img-element */}
 							<img src={avatar.src} alt="" className="h-full w-full" />
@@ -419,7 +419,7 @@ function HelperRow({
 	const shown = helper.presence ?? shared
 
 	return (
-		<li className="rounded-lg border border-white/10 p-3">
+		<li className="rounded-lg border border-ink/10 p-3">
 			<div className="flex items-center justify-between gap-3">
 				<div className="min-w-0">
 					<PresencePreview name={name} avatarUrl={helper.avatarUrl} presence={shown} size="sm" />
@@ -433,7 +433,7 @@ function HelperRow({
 				</Button>
 			</div>
 			{open && (
-				<div className="mt-4 space-y-5 border-t border-white/10 pt-4">
+				<div className="mt-4 space-y-5 border-t border-ink/10 pt-4">
 					{helper.bannerUrl && (
 						// eslint-disable-next-line @next/next/no-img-element
 						<img src={helper.bannerUrl} alt="" className="aspect-[17/6] w-full max-w-md rounded-lg object-cover" />

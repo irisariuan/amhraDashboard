@@ -125,7 +125,7 @@ export function DateTimeRangePicker({
 }
 
 const TITLE =
-  "rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+  "rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
 
 /** Both fields: one value picks a moment, two pick a start and an end */
 function Picker({
@@ -617,7 +617,7 @@ function Picker({
           }
         }}
         className={cn(
-          "amhra-edge-focus flex h-10 w-full items-center gap-2 rounded-lg border border-white/10 bg-[#111115] px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:#111115] sm:text-sm hover:border-white/20 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+          "amhra-edge-focus flex h-10 w-full items-center gap-2 rounded-lg border border-ink/10 bg-field px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:var(--color-field)] sm:text-sm hover:border-ink/20 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
         <CalendarIcon className="size-4 shrink-0 text-zinc-400" aria-hidden />
@@ -639,12 +639,12 @@ function Picker({
             animate={{ opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-            className="fixed inset-auto z-50 m-0 w-[19rem] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.8),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md"
+            className="fixed inset-auto z-50 m-0 w-[19rem] overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md"
           >
             {/* Which end is being picked */}
             {range && (
-              <div className="relative mb-3 grid grid-cols-2 rounded-lg bg-white/[0.05] p-0.5">
-                <SlideHighlight selector='[aria-pressed="true"]' className="rounded-md bg-white/[0.14]" />
+              <div className="relative mb-3 grid grid-cols-2 rounded-lg bg-ink/[0.05] p-0.5">
+                <SlideHighlight selector='[aria-pressed="true"]' className="rounded-md bg-ink/[0.14]" />
                 {endNames.map((name, i) => {
                   const d = dates[i]
                   return (
@@ -659,7 +659,7 @@ function Picker({
                       <span
                         className={cn(
                           "block truncate text-xs font-medium tabular-nums transition-colors duration-150",
-                          active === i ? "text-white" : "text-zinc-300 group-hover:text-white",
+                          active === i ? "text-ink" : "text-zinc-300 group-hover:text-ink",
                           !d && "text-zinc-500",
                         )}
                       >
@@ -799,7 +799,7 @@ function Picker({
                     {mode !== "days" && (
                       <SlideHighlight
                         selector='[aria-pressed="true"]'
-                        className="bg-white/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]"
+                        className="bg-ink/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]"
                       />
                     )}
                     {choices.map(({ d, name, current, off }, i) => (
@@ -812,7 +812,7 @@ function Picker({
                         onClick={() => !off && pickPage(d)}
                         className={cn(
                           "relative z-10 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
-                          current ? "font-semibold text-white" : "text-zinc-200 hover:bg-white/[0.06] hover:text-white",
+                          current ? "font-semibold text-ink" : "text-zinc-200 hover:bg-ink/[0.06] hover:text-ink",
                           off && "cursor-not-allowed text-zinc-700 hover:bg-transparent hover:text-zinc-700",
                         )}
                       >
@@ -853,8 +853,8 @@ function Picker({
                               className={cn(
                                 "relative z-10 m-px h-9 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
                                 inMonth ? "text-zinc-200" : "text-zinc-600",
-                                isSelected ? "font-semibold text-white" : "hover:bg-white/[0.06] hover:text-white",
-                                isToday && !isSelected && "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]",
+                                isSelected ? "font-semibold text-ink" : "hover:bg-ink/[0.06] hover:text-ink",
+                                isToday && !isSelected && "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_22%,transparent)]",
                                 range && isSelected && "cursor-grab touch-none active:cursor-grabbing",
                                 off && "cursor-not-allowed text-zinc-700 line-through decoration-zinc-700 hover:bg-transparent hover:text-zinc-700",
                               )}
@@ -872,11 +872,11 @@ function Picker({
             </div>
 
             {/* Time */}
-            <div className="relative mt-3 flex items-center justify-center gap-2 border-t border-white/10 pt-2">
+            <div className="relative mt-3 flex items-center justify-center gap-2 border-t border-ink/10 pt-2">
               {/* The band the picked time sits in */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-8 top-[calc(50%+0.25rem)] h-8 -translate-y-1/2 rounded-lg bg-white/[0.08]"
+                className="pointer-events-none absolute inset-x-8 top-[calc(50%+0.25rem)] h-8 -translate-y-1/2 rounded-lg bg-ink/[0.08]"
               />
               <TimeWheel
                 ref={hourRef}
@@ -905,7 +905,7 @@ function Picker({
                   key={name}
                   type="button"
                   onClick={pick}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-zinc-300 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 active:scale-[0.97] motion-reduce:active:scale-100"
+                  className="rounded-full border border-ink/10 bg-ink/[0.04] px-2.5 py-1 text-xs text-zinc-300 transition-colors duration-150 hover:border-ink/20 hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 active:scale-[0.97] motion-reduce:active:scale-100"
                 >
                   {name}
                 </button>
@@ -913,7 +913,7 @@ function Picker({
             </div>
 
             {/* Footer */}
-            <div className="mt-3 flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+            <div className="mt-3 flex items-center justify-end gap-2 border-t border-ink/10 pt-3">
               {!required && (
                 <Button
                   type="button"
@@ -1005,7 +1005,7 @@ function DaySquare({ place, entering }: { place: MotionValue<number>; entering?:
       className="pointer-events-none absolute left-0 top-0 h-1/6 w-[calc(100%/7)] p-px"
       style={{ x, y }}
     >
-      <span className="block h-full rounded-lg bg-white/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]" />
+      <span className="block h-full rounded-lg bg-ink/[0.14] shadow-[0_0_18px_-6px_rgba(92,225,255,0.55)]" />
     </Moving>
   )
 }

@@ -241,7 +241,7 @@ function SettingSection({
 	children: React.ReactNode
 }) {
 	return (
-		<section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+		<section className="rounded-xl border border-ink/10 bg-ink/[0.03] p-5">
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">{title}</h3>
 				<p className="mt-1 text-sm text-zinc-400">{description}</p>
@@ -361,7 +361,7 @@ function SettingField({
 		// false". Not a bug, so a review should not make it flip at once.
 		const checked = unset ? Boolean(property.default) : Boolean(value)
 		return (
-			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
+			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
 				<input
 					id={settingKey}
 					type="checkbox"
@@ -434,7 +434,7 @@ function SettingField({
 					{property.items.enum.map(option => (
 						<label
 							key={option}
-							className="flex cursor-pointer items-center gap-2 rounded-md border border-white/10 px-3 py-2 text-sm capitalize hover:bg-white/[0.03]"
+							className="flex cursor-pointer items-center gap-2 rounded-md border border-ink/10 px-3 py-2 text-sm capitalize hover:bg-ink/[0.03]"
 						>
 							<input
 								type="checkbox"
@@ -637,7 +637,7 @@ export function AdministrationView() {
 
 	return (
 		<div className="mx-auto max-w-5xl space-y-6 pb-8">
-			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
+			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-6">
 				<div>
 					<p className="text-sm font-medium text-violet-300">
 						{t("overview.adminOnly")}

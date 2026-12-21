@@ -34,6 +34,17 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
+  /*
+    The dashboard is written for the dark theme with zinc and the tokens
+    below; the light theme swaps their values (.light in amhra-ui.css).
+    Use ink, not white, for text, edges and tints over the page. White stays
+    white in both themes: for knobs, and text on colours or photos.
+  */
+  --color-ink: #fff;
+  --color-field: #111115;
+  --color-scrim: rgb(0 0 0 / 0.7);
+  --color-shade: rgb(0 0 0 / 0.6);
+
   --color-discord-light: #6e7aff;
   --color-discord: #5865f2;
   --color-discord-dark: #3640b3;

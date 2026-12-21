@@ -43,10 +43,10 @@ export function LaneRow({
 	children: React.ReactNode
 }) {
 	return (
-		<div className="flex border-b border-white/5">
+		<div className="flex border-b border-ink/5">
 			<div
 				className={cn(
-					"sticky left-0 z-20 flex w-44 shrink-0 flex-col justify-center gap-1.5 border-r border-white/10 bg-zinc-950 px-2.5 sm:w-60",
+					"sticky left-0 z-20 flex w-44 shrink-0 flex-col justify-center gap-1.5 border-r border-ink/10 bg-zinc-950 px-2.5 sm:w-60",
 					LANE_CLASS,
 				)}
 			>
@@ -82,7 +82,7 @@ export function LaneRow({
 export function GhostClip({ ghost }: { ghost: Ghost }) {
 	return (
 		<div
-			className="pointer-events-none absolute inset-y-2 z-10 rounded-md border-2 border-dashed border-white/70 bg-white/10"
+			className="pointer-events-none absolute inset-y-2 z-10 rounded-md border-2 border-dashed border-ink/70 bg-ink/10"
 			style={{ left: ghost.left, width: ghost.width }}
 			aria-hidden
 		/>
@@ -201,7 +201,7 @@ export function GapInput({
 					}
 				}}
 				aria-label={t("tracks.gapLabel")}
-				className="h-6 w-14 rounded border border-white/10 bg-white/5 px-1.5 text-right tabular-nums text-zinc-100 outline-none focus:border-indigo-400"
+				className="h-6 w-14 rounded border border-ink/10 bg-ink/5 px-1.5 text-right tabular-nums text-zinc-100 outline-none focus:border-indigo-400"
 			/>
 			<span>{t("tracks.gapUnit")}</span>
 		</label>
@@ -236,7 +236,7 @@ export function LaneButton({
 			data-loading={busy || undefined}
 			onClick={onClick}
 			className={cn(
-				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-35",
+				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-ink/10 hover:text-ink disabled:pointer-events-none disabled:opacity-35",
 				active && "bg-indigo-500/30 text-indigo-200",
 				danger && "hover:text-red-400",
 				busy && "animate-pulse disabled:pointer-events-auto",

@@ -245,7 +245,7 @@ function Editor({
 				onChanged={refresh}
 			/>
 
-			<div className="min-h-0 flex-1 overflow-auto rounded-lg border border-white/10 bg-zinc-950">
+			<div className="min-h-0 flex-1 overflow-auto rounded-lg border border-ink/10 bg-zinc-950">
 				<div data-lanes className="w-max min-w-full">
 					<Ruler width={width} zoom={zoom} seconds={longest} snapPx={landing?.snapPx ?? null} />
 
@@ -459,15 +459,15 @@ function Ruler({
 	const ticks: number[] = []
 	for (let tick = first; tick <= last; tick += step) ticks.push(tick)
 	return (
-		<div className="sticky top-0 z-30 flex border-b border-white/10 bg-zinc-900">
-			<div className="sticky left-0 z-20 flex h-7 w-44 shrink-0 items-center border-r border-white/10 bg-zinc-900 px-2.5 text-[11px] text-zinc-500 sm:w-60">
+		<div className="sticky top-0 z-30 flex border-b border-ink/10 bg-zinc-900">
+			<div className="sticky left-0 z-20 flex h-7 w-44 shrink-0 items-center border-r border-ink/10 bg-zinc-900 px-2.5 text-[11px] text-zinc-500 sm:w-60">
 				{t("tracks.lanes")}
 			</div>
 			<div className="relative h-7 shrink-0 overflow-hidden" style={{ width }}>
 				{ticks.map(tick => (
 					<div
 						key={tick}
-						className="absolute inset-y-0 border-l border-white/10 pl-1 text-[10px] leading-7 text-zinc-500 tabular-nums"
+						className="absolute inset-y-0 border-l border-ink/10 pl-1 text-[10px] leading-7 text-zinc-500 tabular-nums"
 						style={{ left: PAST_PX + tick * zoom }}
 					>
 						{tick === 0 ? t("tracks.now") : rulerLabel(tick)}
@@ -509,13 +509,13 @@ function NewTrackRow({
 	const droppable = dragActive && !full
 	return (
 		<div className="flex">
-			<div className="sticky left-0 z-20 flex h-16 w-44 shrink-0 items-center border-r border-white/10 bg-zinc-950 px-2.5 sm:w-60">
+			<div className="sticky left-0 z-20 flex h-16 w-44 shrink-0 items-center border-r border-ink/10 bg-zinc-950 px-2.5 sm:w-60">
 				<Button
 					variant="ghost"
 					size="sm"
 					disabled={full || busy}
 					onClick={onAdd}
-					className="text-zinc-400 hover:text-white"
+					className="text-zinc-400 hover:text-ink"
 				>
 					<PlusIcon className="mr-1.5" />
 					{full ? t("tracks.noRoom") : t("tracks.addQueue")}
@@ -539,7 +539,7 @@ function NewTrackRow({
 				<div
 					className={cn(
 						"absolute inset-2 flex items-center rounded-md border border-dashed px-3 text-xs text-zinc-500 transition-colors",
-						droppable ? "border-indigo-400/60 text-indigo-300" : "border-white/10",
+						droppable ? "border-indigo-400/60 text-indigo-300" : "border-ink/10",
 					)}
 				>
 					<span className="sticky left-64">
@@ -627,7 +627,7 @@ function Toolbar({
 				<div ref={containerRef} className="relative min-w-48 flex-1">
 					<Input
 						placeholder={t("tracks.inputPlaceholder")}
-						className="border-white/10 bg-white/5"
+						className="border-ink/10 bg-ink/5"
 						value={input}
 						onChange={event => setInput(event.target.value)}
 						onFocus={() => search.hits.length && search.setOpen(true)}
@@ -641,7 +641,7 @@ function Toolbar({
 					<SearchResults anchor={containerRef} search={search} disabled={adding || blocked} onPick={add} />
 				</div>
 				<Select value={target} onValueChange={setTarget}>
-					<SelectTrigger className="w-36 border-white/10 bg-white/5" aria-label={t("tracks.targetLabel")}>
+					<SelectTrigger className="w-36 border-ink/10 bg-ink/5" aria-label={t("tracks.targetLabel")}>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
