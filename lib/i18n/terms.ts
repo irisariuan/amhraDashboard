@@ -10,6 +10,12 @@ export const TERMS: Record<Lang, LegalDoc> = {
 	en: {
 		title: "Amhra Terms of Service",
 		intro: "These are the rules for using Amhra, the Discord music bot and its dashboard. We kept them short and plain.",
+		highlights: [
+			["Be 13 or older", "And follow Discord's own rules."],
+			["Play fair", "Only play what you have the right to play, and don't abuse the bot."],
+			["Your data is yours", "The [Privacy Policy](/privacy) says what we keep and how to delete it."],
+			["Japanese courts", "Disputes go to court, never arbitration."],
+		],
 		sections: [
 			["1. Agreeing to these terms", [
 				"By using the Amhra Discord bot or its dashboard (\"Amhra\"), you agree to these terms and to our [Privacy Policy](/privacy). If you don't agree, please don't use Amhra.",
@@ -45,8 +51,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
 			["10. Changes to these terms", [
 				"We may change these terms. When we do, we update the date at the top, and for important changes we tell people in advance on the dashboard or in Discord. If you keep using Amhra after a change takes effect, you accept the new terms.",
 			]],
-			["11. Which law applies", [
-				"These terms follow the laws of Japan, and disputes go to the courts of Japan. You keep any rights that the consumer laws where you live give you.",
+			["11. Which law applies, and no arbitration", [
+				"These terms follow the laws of Japan, and disputes go to the courts of Japan. By agreeing to these terms, you and we both waive any right to settle a dispute by arbitration, so no dispute will be sent to arbitration. You keep any rights that the consumer laws where you live give you.",
 			]],
 			["12. Contact", [
 				"Questions about these terms: {contact}.",
@@ -61,6 +67,12 @@ export const TERMS: Record<Lang, LegalDoc> = {
 	ja: {
 		title: "Amhra 利用規約",
 		intro: "Discord 音楽ボット Amhra とそのダッシュボードを使うためのルールです。短く、わかりやすく書きました。",
+		highlights: [
+			["13 歳以上", "Discord のルールも守ってください。"],
+			["公正に使う", "権利のあるものだけを再生し、ボットを悪用しないでください。"],
+			["データはあなたのもの", "保存内容と削除方法は[プライバシーポリシー](/privacy)に。"],
+			["日本の裁判所", "紛争は仲裁ではなく裁判所で解決します。"],
+		],
 		sections: [
 			["1. 規約への同意", [
 				"Amhra の Discord ボットまたはダッシュボード（以下「Amhra」）を利用すると、本規約と[プライバシーポリシー](/privacy)に同意したことになります。同意しない場合は Amhra を利用しないでください。",
@@ -96,8 +108,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
 			["10. 規約の変更", [
 				"当方は本規約を変更することがあります。変更したときは上部の日付を更新し、重要な変更はダッシュボードまたは Discord で事前にお知らせします。変更の効力発生後も Amhra を使い続けた場合、新しい規約に同意したものとみなします。",
 			]],
-			["11. 準拠法", [
-				"本規約は日本法に準拠し、紛争は日本の裁判所で解決します。お住まいの地域の消費者保護法があなたに与える権利は失われません。",
+			["11. 準拠法と仲裁の放棄", [
+				"本規約は日本法に準拠し、紛争は日本の裁判所で解決します。本規約に同意することで、あなたと当方の双方が仲裁によって紛争を解決する権利を放棄し、紛争が仲裁に付されることはありません。お住まいの地域の消費者保護法があなたに与える権利は失われません。",
 			]],
 			["12. お問い合わせ", [
 				"本規約に関するお問い合わせ：{contact}。",
@@ -112,6 +124,12 @@ export const TERMS: Record<Lang, LegalDoc> = {
 	ko: {
 		title: "Amhra 이용약관",
 		intro: "Discord 음악 봇 Amhra와 대시보드를 이용하기 위한 규칙입니다. 짧고 쉽게 썼습니다.",
+		highlights: [
+			["만 13세 이상", "Discord 규칙도 지켜 주세요."],
+			["공정하게 사용", "권리가 있는 것만 재생하고 봇을 악용하지 마세요."],
+			["내 데이터는 내 것", "보관 내용과 삭제 방법은 [개인정보 처리방침](/privacy)에."],
+			["일본 법원", "분쟁은 중재가 아닌 법원에서 해결합니다."],
+		],
 		sections: [
 			["1. 약관 동의", [
 				"Amhra Discord 봇 또는 대시보드(이하 \"Amhra\")를 이용하면 본 약관과 [개인정보 처리방침](/privacy)에 동의하는 것입니다. 동의하지 않는다면 Amhra를 이용하지 마세요.",
@@ -147,8 +165,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
 			["10. 약관 변경", [
 				"당사는 본 약관을 변경할 수 있습니다. 변경 시 상단의 날짜를 갱신하고, 중요한 변경은 대시보드나 Discord에서 미리 알립니다. 변경이 효력을 발생한 뒤에도 Amhra를 계속 이용하면 새 약관에 동의하는 것입니다.",
 			]],
-			["11. 준거법", [
-				"본 약관은 일본 법률을 따르며, 분쟁은 일본 법원에서 해결합니다. 거주 지역의 소비자 보호법이 부여하는 권리는 그대로 유지됩니다.",
+			["11. 준거법 및 중재 포기", [
+				"본 약관은 일본 법률을 따르며, 분쟁은 일본 법원에서 해결합니다. 본 약관에 동의함으로써 이용자와 당사는 모두 중재로 분쟁을 해결할 권리를 포기하며, 어떠한 분쟁도 중재에 회부되지 않습니다. 거주 지역의 소비자 보호법이 부여하는 권리는 그대로 유지됩니다.",
 			]],
 			["12. 문의", [
 				"본 약관에 관한 문의: {contact}.",
@@ -163,6 +181,12 @@ export const TERMS: Record<Lang, LegalDoc> = {
 	zhTw: {
 		title: "Amhra 服務條款",
 		intro: "這是使用 Discord 音樂機器人 Amhra 及其控制台的規則。我們盡量寫得簡短易懂。",
+		highlights: [
+			["年滿 13 歲", "並遵守 Discord 的規則。"],
+			["公平使用", "只播放你有權播放的內容，不要濫用機器人。"],
+			["你的資料屬於你", "保存什麼、如何刪除，見[隱私權政策](/privacy)。"],
+			["日本法院", "爭議交由法院處理，不經仲裁。"],
+		],
 		sections: [
 			["1. 同意條款", [
 				"使用 Amhra 的 Discord 機器人或控制台（下稱「Amhra」），即表示你同意本條款及我們的[隱私權政策](/privacy)。如你不同意，請不要使用 Amhra。",
@@ -198,8 +222,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
 			["10. 條款修改", [
 				"我們可能會修改本條款。修改時，我們會更新頂部的日期；如屬重要修改，會事先在控制台或 Discord 通知。修改生效後你繼續使用 Amhra，即表示你接受新條款。",
 			]],
-			["11. 適用法律", [
-				"本條款受日本法律管轄，爭議由日本法院處理。你所在地消費者法律給予你的權利不受影響。",
+			["11. 適用法律及放棄仲裁", [
+				"本條款受日本法律管轄，爭議由日本法院處理。同意本條款，即表示你和我們雙方均放棄以仲裁解決爭議的權利，任何爭議都不會交付仲裁。你所在地消費者法律給予你的權利不受影響。",
 			]],
 			["12. 聯絡我們", [
 				"有關本條款的查詢：{contact}。",

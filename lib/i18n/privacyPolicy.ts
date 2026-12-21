@@ -14,6 +14,12 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	en: {
 		title: "Amhra Privacy Policy",
 		intro: "This policy explains what Amhra, the Discord music bot and its dashboard, keeps about you, why, for how long, and how you can see, download or delete it.",
+		highlights: [
+			["We never sell your data", "No ads and no tracking cookies."],
+			["You're in control", "Turn off or delete anything with `/privacy`."],
+			["Stored in Japan", "Protected under Japan's privacy law (APPI)."],
+			["Deleted on schedule", "Logs after 30 days, wake clips after 90."],
+		],
 		sections: [
 			["1. Who we are", [
 				"Amhra is run by {operator} (\"we\"). The bot's server and all the data below are in Japan, and we handle personal information under Japan's Act on the Protection of Personal Information (APPI). Our name and address are available on request.",
@@ -21,20 +27,20 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["2. What we keep, and for how long", [
 				"Most of this is on until you turn it off with `/privacy` in Discord or on the dashboard's Privacy tab. Turning something off also deletes what it kept, unless it says otherwise below.",
-				{ list: [
-					"**Songs you listened to**: songs played while you were in the voice channel, kept under your Discord ID and used for radio mode. On by default. Kept until you turn it off or delete it.",
-					"**Commands you used**: which command, when and in which server. Never what you typed or said. Shown back to you as your own stats. On by default. Kept 90 days, at most 1,000 entries.",
-					"**Wake clips**: about one second of audio from when the bot heard (or nearly heard) its name, used to teach it to hear its name better. On by default. Kept 90 days.",
-					"**Your words in the bot's log**: what you said after the bot's name, used to tune how it understands commands. Off by default. Kept 30 days like the rest of the log. Turning it off stops new lines but does not remove lines already written.",
-					"**Recent requests**: what you asked by voice, or typed when tagging the bot, in the last minute, so a follow-up like \"a bit louder\" makes sense. On by default. Kept in memory only, for one minute.",
-					"**Chat context**: when someone tags the bot, your last few messages in that channel are read so the bot can follow the conversation. On by default. Read at that moment and never stored.",
-					"**Server song history**: songs played in each server, with no names attached, used for radio mode. Always kept.",
-					"**Your settings**: your language and the other choices you made. Kept until you delete them.",
-					"**Dashboard account**: your display name if you gave one, your passkey's public key (we never have a password), and, if you linked Discord, your Discord ID, username and the sign-in tokens Discord gave us. Kept while you have the account.",
-					"**Sign-in sessions**: a sign-in cookie and the name of the browser that created it. Kept 30 days from last use; guest links last 6 hours.",
-					"**Help tickets**: what you write in a help or bug report ticket, and our replies. Deleted 1 year after the ticket is closed.",
-					"**Bot log files**: a record of commands, errors and events, used to find and fix problems. Deleted automatically after 30 days.",
-				] },
+				{ table: { head: ["What we keep", "Default", "How long"], rows: [
+					["**Songs you listened to**: songs played while you were in the voice channel, kept under your Discord ID and used for radio mode.", "On", "Until you turn it off"],
+					["**Commands you used**: which command, when and in which server. Never what you typed or said. Shown to you as your own stats.", "On", "90 days, up to 1,000"],
+					["**Wake clips**: about one second of audio from when the bot heard (or nearly heard) its name, used to help it hear its name better.", "On", "90 days"],
+					["**Your words in the bot's log**: what you said after the bot's name, used to tune how it understands commands. Turning it off stops new lines but does not remove old ones.", "Off", "30 days"],
+					["**Recent requests**: what you asked by voice, or typed when tagging the bot, so a follow-up like \"a bit louder\" makes sense.", "On", "1 minute, in memory only"],
+					["**Chat context**: your last few messages in a channel, read when someone tags the bot there so it can follow the conversation.", "On", "Never stored"],
+					["**Server song history**: songs played in each server, with no names attached, used for radio mode.", "Always", "Kept"],
+					["**Your settings**: your language and the other choices you made.", "–", "Until you delete them"],
+					["**Dashboard account**: your display name if you gave one, your passkey's public key (we never have a password), and, if you linked Discord, your Discord ID, username and the sign-in tokens Discord gave us.", "–", "While you have the account"],
+					["**Sign-in sessions**: a sign-in cookie and the name of the browser that created it.", "–", "30 days from last use; guest links 6 hours"],
+					["**Help tickets**: what you write in a help or bug report ticket, and our replies.", "–", "1 year after the ticket is closed"],
+					["**Bot log files**: commands, errors and events, used to find and fix problems.", "Always", "30 days, then deleted automatically"],
+				] } },
 				"We do not keep recordings of your voice commands. Speech is turned into text on our own server, used for the command, and then dropped. Only wake clips, described above, are saved.",
 			]],
 			["3. Why we use it", [
@@ -115,6 +121,12 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	ja: {
 		title: "Amhra プライバシーポリシー",
 		intro: "このポリシーでは、Discord 音楽ボット Amhra とそのダッシュボードが、あなたについて何を、なぜ、どのくらいの期間保存するか、そしてそれを確認、ダウンロード、削除する方法を説明します。",
+		highlights: [
+			["データを販売しません", "広告も追跡 Cookie も使いません。"],
+			["あなたが選べます", "`/privacy` で何でもオフ・削除できます。"],
+			["日本で保存", "日本の個人情報保護法で守られます。"],
+			["期限どおりに削除", "ログは 30 日、呼びかけクリップは 90 日で削除。"],
+		],
 		sections: [
 			["1. 運営者", [
 				"Amhra は {operator}（以下「当方」）が運営しています。ボットのサーバーと以下のデータはすべて日本にあり、当方は個人情報の保護に関する法律（個人情報保護法）に従って個人情報を取り扱います。当方の氏名と住所は、ご請求があればお知らせします。",
@@ -122,20 +134,20 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["2. 保存するデータと期間", [
 				"ほとんどの項目は、Discord の `/privacy` またはダッシュボードの「プライバシー」タブでオフにするまでオンです。オフにすると、下に別の記載がない限り、保存していたデータも削除されます。",
-				{ list: [
-					"**聴いた曲**：あなたがボイスチャンネルにいる間に再生された曲。Discord ID に紐づけて保存し、ラジオモードに使います。初期設定はオン。オフにするか削除するまで保存します。",
-					"**使ったコマンド**：どのコマンドを、いつ、どのサーバーで使ったか。入力した内容や話した内容は含みません。あなた自身の統計として表示します。初期設定はオン。90 日間、最大 1,000 件まで保存します。",
-					"**呼びかけクリップ**：ボットが名前を聞き取った（または聞き取りかけた）ときの約 1 秒の音声。名前をよりよく聞き取れるよう学習に使います。初期設定はオン。90 日間保存します。",
-					"**ボットのログ内のあなたの言葉**：ボットの名前の後にあなたが話した内容。コマンドの理解を調整するために使います。初期設定はオフ。ログ全体と同じく 30 日間保存します。オフにすると新しい記録は止まりますが、すでに書かれた行は消えません。",
-					"**直前のリクエスト**：直近 1 分間に音声で頼んだこと、またはボットをメンションして入力したこと。「もう少し大きく」のような続きの依頼を理解するためです。初期設定はオン。メモリ内に 1 分間だけ保持します。",
-					"**チャットの文脈**：誰かがボットをメンションしたとき、そのチャンネルでのあなたの直近数件のメッセージを読み、会話の流れを理解します。初期設定はオン。その場で読むだけで、保存しません。",
-					"**サーバーの再生履歴**：各サーバーで再生された曲。名前は紐づけず、ラジオモードに使います。常に保存します。",
-					"**あなたの設定**：言語やその他の選択。削除するまで保存します。",
-					"**ダッシュボードのアカウント**：表示名（設定した場合）、パスキーの公開鍵（パスワードは一切持ちません）、Discord を連携した場合は Discord ID、ユーザー名、Discord から受け取ったログイン用トークン。アカウントがある間保存します。",
-					"**ログインセッション**：ログイン用 Cookie と、それを作成したブラウザーの名前。最後の利用から 30 日間保存します。ゲストリンクは 6 時間です。",
-					"**ヘルプチケット**：ヘルプやバグ報告のチケットに書いた内容と当方の返信。チケットのクローズから 1 年後に削除します。",
-					"**ボットのログファイル**：コマンド、エラー、イベントの記録。問題の発見と修正に使います。30 日後に自動で削除します。",
-				] },
+				{ table: { head: ["保存するデータ", "初期設定", "保存期間"], rows: [
+					["**聴いた曲**：ボイスチャンネルにいる間に再生された曲。Discord ID に紐づけて保存し、ラジオモードに使います。", "オン", "オフにするまで"],
+					["**使ったコマンド**：どのコマンドを、いつ、どのサーバーで使ったか。入力・発話の内容は含みません。あなた自身の統計として表示します。", "オン", "90 日、最大 1,000 件"],
+					["**呼びかけクリップ**：ボットが名前を聞き取った（または聞き取りかけた）ときの約 1 秒の音声。名前の聞き取りの学習に使います。", "オン", "90 日"],
+					["**ボットのログ内のあなたの言葉**：ボットの名前の後に話した内容。コマンドの理解の調整に使います。オフにすると新しい記録は止まりますが、既存の行は消えません。", "オフ", "30 日"],
+					["**直前のリクエスト**：音声で頼んだこと、またはメンションして入力したこと。「もう少し大きく」のような続きの依頼を理解するためです。", "オン", "1 分（メモリ内のみ）"],
+					["**チャットの文脈**：誰かがボットをメンションしたとき、そのチャンネルでのあなたの直近数件のメッセージを読み、会話の流れを理解します。", "オン", "保存しません"],
+					["**サーバーの再生履歴**：各サーバーで再生された曲。名前は紐づけず、ラジオモードに使います。", "常に", "保存"],
+					["**あなたの設定**：言語やその他の選択。", "–", "削除するまで"],
+					["**ダッシュボードのアカウント**：表示名（設定した場合）、パスキーの公開鍵（パスワードは持ちません）、Discord 連携時は Discord ID、ユーザー名、Discord から受け取ったログイン用トークン。", "–", "アカウントがある間"],
+					["**ログインセッション**：ログイン用 Cookie と、それを作成したブラウザーの名前。", "–", "最後の利用から 30 日（ゲストリンクは 6 時間）"],
+					["**ヘルプチケット**：ヘルプやバグ報告のチケットに書いた内容と当方の返信。", "–", "クローズから 1 年"],
+					["**ボットのログファイル**：コマンド、エラー、イベントの記録。問題の発見と修正に使います。", "常に", "30 日後に自動削除"],
+				] } },
 				"音声コマンドの録音は保存しません。音声は当方のサーバー上で文字に変換され、コマンドに使われた後に破棄されます。保存されるのは上記の呼びかけクリップだけです。",
 			]],
 			["3. 利用目的", [
@@ -216,6 +228,12 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	ko: {
 		title: "Amhra 개인정보 처리방침",
 		intro: "이 방침은 Discord 음악 봇 Amhra와 대시보드가 이용자에 대해 무엇을, 왜, 얼마나 오래 보관하는지, 그리고 이를 확인, 다운로드, 삭제하는 방법을 설명합니다.",
+		highlights: [
+			["데이터를 판매하지 않습니다", "광고도 추적 쿠키도 없습니다."],
+			["내가 선택합니다", "`/privacy`로 무엇이든 끄거나 삭제할 수 있습니다."],
+			["일본에 보관", "일본 개인정보보호법(APPI)으로 보호됩니다."],
+			["기한에 맞춰 삭제", "로그는 30일, 호출 클립은 90일 후 삭제."],
+		],
 		sections: [
 			["1. 운영자", [
 				"Amhra는 {operator}(이하 \"당사\")가 운영합니다. 봇의 서버와 아래의 모든 데이터는 일본에 있으며, 당사는 일본 개인정보보호법(APPI)에 따라 개인정보를 처리합니다. 당사의 이름과 주소는 요청 시 알려 드립니다.",
@@ -223,20 +241,20 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["2. 보관하는 데이터와 기간", [
 				"대부분의 항목은 Discord의 `/privacy` 또는 대시보드의 개인정보 탭에서 끌 때까지 켜져 있습니다. 끄면 아래에 달리 적지 않은 한 보관하던 데이터도 삭제됩니다.",
-				{ list: [
-					"**들은 곡**: 음성 채널에 있는 동안 재생된 곡. Discord ID에 연결해 보관하며 라디오 모드에 사용합니다. 기본값 켜짐. 끄거나 삭제할 때까지 보관합니다.",
-					"**사용한 명령어**: 어떤 명령어를 언제, 어느 서버에서 썼는지. 입력하거나 말한 내용은 포함하지 않습니다. 본인의 통계로 보여 줍니다. 기본값 켜짐. 90일, 최대 1,000건 보관합니다.",
-					"**호출 클립**: 봇이 이름을 들었을(또는 거의 들었을) 때의 약 1초 음성. 이름을 더 잘 알아듣도록 학습에 사용합니다. 기본값 켜짐. 90일 보관합니다.",
-					"**봇 로그 속 내 말**: 봇 이름 뒤에 말한 내용. 명령어 이해를 조정하는 데 사용합니다. 기본값 꺼짐. 다른 로그와 같이 30일 보관합니다. 끄면 새 기록은 멈추지만 이미 기록된 줄은 지워지지 않습니다.",
-					"**최근 요청**: 지난 1분 동안 음성으로 요청하거나 봇을 태그해 입력한 내용. \"조금 더 크게\" 같은 후속 요청을 이해하기 위해서입니다. 기본값 켜짐. 메모리에만 1분간 보관합니다.",
-					"**채팅 맥락**: 누군가 봇을 태그하면 그 채널에서 내가 보낸 최근 몇 개의 메시지를 읽어 대화 흐름을 파악합니다. 기본값 켜짐. 그 순간에만 읽고 저장하지 않습니다.",
-					"**서버 재생 기록**: 각 서버에서 재생된 곡. 이름은 연결하지 않으며 라디오 모드에 사용합니다. 항상 보관합니다.",
-					"**내 설정**: 언어와 기타 선택 사항. 삭제할 때까지 보관합니다.",
-					"**대시보드 계정**: 표시 이름(입력한 경우), 패스키의 공개 키(비밀번호는 보관하지 않습니다), Discord를 연결한 경우 Discord ID, 사용자 이름, Discord가 준 로그인 토큰. 계정이 있는 동안 보관합니다.",
-					"**로그인 세션**: 로그인 쿠키와 이를 만든 브라우저 이름. 마지막 사용 후 30일 보관하며, 게스트 링크는 6시간입니다.",
-					"**도움 요청 티켓**: 도움 요청이나 버그 신고 티켓에 쓴 내용과 당사의 답변. 티켓이 닫힌 뒤 1년 후 삭제합니다.",
-					"**봇 로그 파일**: 명령어, 오류, 이벤트 기록. 문제를 찾고 고치는 데 사용합니다. 30일 후 자동으로 삭제합니다.",
-				] },
+				{ table: { head: ["보관하는 데이터", "기본값", "보관 기간"], rows: [
+					["**들은 곡**: 음성 채널에 있는 동안 재생된 곡. Discord ID에 연결해 보관하며 라디오 모드에 사용합니다.", "켜짐", "끌 때까지"],
+					["**사용한 명령어**: 어떤 명령어를 언제, 어느 서버에서 썼는지. 입력하거나 말한 내용은 포함하지 않습니다. 본인의 통계로 보여 줍니다.", "켜짐", "90일, 최대 1,000건"],
+					["**호출 클립**: 봇이 이름을 들었을(또는 거의 들었을) 때의 약 1초 음성. 이름을 더 잘 알아듣도록 학습에 사용합니다.", "켜짐", "90일"],
+					["**봇 로그 속 내 말**: 봇 이름 뒤에 말한 내용. 명령어 이해를 조정하는 데 사용합니다. 끄면 새 기록은 멈추지만 기존 줄은 지워지지 않습니다.", "꺼짐", "30일"],
+					["**최근 요청**: 음성으로 요청하거나 봇을 태그해 입력한 내용. \"조금 더 크게\" 같은 후속 요청을 이해하기 위해서입니다.", "켜짐", "1분, 메모리에만"],
+					["**채팅 맥락**: 누군가 봇을 태그하면 그 채널에서 내가 보낸 최근 몇 개의 메시지를 읽어 대화 흐름을 파악합니다.", "켜짐", "저장하지 않음"],
+					["**서버 재생 기록**: 각 서버에서 재생된 곡. 이름은 연결하지 않으며 라디오 모드에 사용합니다.", "항상", "보관"],
+					["**내 설정**: 언어와 기타 선택 사항.", "–", "삭제할 때까지"],
+					["**대시보드 계정**: 표시 이름(입력한 경우), 패스키의 공개 키(비밀번호는 보관하지 않음), Discord 연결 시 Discord ID, 사용자 이름, Discord가 준 로그인 토큰.", "–", "계정이 있는 동안"],
+					["**로그인 세션**: 로그인 쿠키와 이를 만든 브라우저 이름.", "–", "마지막 사용 후 30일, 게스트 링크는 6시간"],
+					["**도움 요청 티켓**: 도움 요청이나 버그 신고 티켓에 쓴 내용과 당사의 답변.", "–", "티켓이 닫힌 후 1년"],
+					["**봇 로그 파일**: 명령어, 오류, 이벤트 기록. 문제를 찾고 고치는 데 사용합니다.", "항상", "30일 후 자동 삭제"],
+				] } },
 				"음성 명령의 녹음은 보관하지 않습니다. 음성은 당사 서버에서 텍스트로 바뀌어 명령에 쓰인 뒤 버려집니다. 저장되는 것은 위의 호출 클립뿐입니다.",
 			]],
 			["3. 이용 목적", [
@@ -317,6 +335,12 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	zhTw: {
 		title: "Amhra 隱私權政策",
 		intro: "本政策說明 Discord 音樂機器人 Amhra 及其控制台會保存哪些關於你的資料、為何保存、保存多久，以及你如何查看、下載或刪除這些資料。",
+		highlights: [
+			["我們從不出售你的資料", "沒有廣告，也沒有追蹤 Cookie。"],
+			["由你決定", "用 `/privacy` 關閉或刪除任何項目。"],
+			["保存在日本", "受日本《個人資訊保護法》保護。"],
+			["按期刪除", "日誌 30 天、喚醒片段 90 天後刪除。"],
+		],
 		sections: [
 			["1. 營運者", [
 				"Amhra 由{operator}（下稱「我們」）營運。機器人的伺服器及以下所有資料都位於日本，我們依照日本《個人資訊保護法》（APPI）處理個人資料。如有需要，可向我們索取營運者的姓名及地址。",
@@ -324,20 +348,20 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 			]],
 			["2. 我們保存什麼、保存多久", [
 				"大部分項目預設開啟，直到你在 Discord 用 `/privacy` 或在控制台的「隱私」分頁關閉。關閉後，除非下方另有說明，已保存的資料也會一併刪除。",
-				{ list: [
-					"**你聽過的歌曲**：你在語音頻道時播放的歌曲，以你的 Discord ID 保存，用於電台模式。預設開啟。保存至你關閉或刪除為止。",
-					"**你用過的指令**：用了哪個指令、何時、在哪個伺服器。不包括你輸入或說出的內容。會作為你自己的統計顯示給你。預設開啟。保存 90 天，最多 1,000 筆。",
-					"**喚醒片段**：機器人聽到（或差點聽到）它名字時約一秒的錄音，用來讓它更準確地聽到自己的名字。預設開啟。保存 90 天。",
-					"**機器人日誌中你說的話**：你在機器人名字之後說的內容，用來調整它理解指令的方式。預設關閉。與其他日誌一樣保存 30 天。關閉後不再記錄新內容，但已寫入的內容不會刪除。",
-					"**最近的請求**：你在過去一分鐘內用語音提出、或標記機器人時輸入的請求，讓「大聲一點」這類後續請求能被理解。預設開啟。只存在記憶體中一分鐘。",
-					"**聊天上下文**：有人標記機器人時，會讀取你在該頻道最近的幾則訊息，讓機器人能跟上對話。預設開啟。只在當下讀取，從不保存。",
-					"**伺服器播放紀錄**：各伺服器播放過的歌曲，不附任何人的名字，用於電台模式。一律保存。",
-					"**你的設定**：你的語言及其他選擇。保存至你刪除為止。",
-					"**控制台帳戶**：你的顯示名稱（如有填寫）、通行密鑰的公鑰（我們從不保存密碼），以及如你連結了 Discord，你的 Discord ID、使用者名稱和 Discord 給我們的登入權杖。帳戶存在期間保存。",
-					"**登入工作階段**：登入 Cookie 及建立它的瀏覽器名稱。自最後一次使用起保存 30 天；訪客連結為 6 小時。",
-					"**求助單**：你在求助或錯誤回報單中寫的內容及我們的回覆。求助單關閉 1 年後刪除。",
-					"**機器人日誌檔**：指令、錯誤及事件的紀錄，用來找出並修正問題。30 天後自動刪除。",
-				] },
+				{ table: { head: ["我們保存的資料", "預設", "保存多久"], rows: [
+					["**你聽過的歌曲**：你在語音頻道時播放的歌曲，以你的 Discord ID 保存，用於電台模式。", "開啟", "直到你關閉"],
+					["**你用過的指令**：用了哪個指令、何時、在哪個伺服器。不包括你輸入或說出的內容。會作為你自己的統計顯示給你。", "開啟", "90 天，最多 1,000 筆"],
+					["**喚醒片段**：機器人聽到（或差點聽到）它名字時約一秒的錄音，用來讓它更準確地聽到名字。", "開啟", "90 天"],
+					["**機器人日誌中你說的話**：你在機器人名字之後說的內容，用來調整它理解指令的方式。關閉後不再記錄新內容，但已寫入的不會刪除。", "關閉", "30 天"],
+					["**最近的請求**：你用語音提出、或標記機器人時輸入的請求，讓「大聲一點」這類後續請求能被理解。", "開啟", "一分鐘，只在記憶體中"],
+					["**聊天上下文**：有人標記機器人時，會讀取你在該頻道最近的幾則訊息，讓機器人能跟上對話。", "開啟", "從不保存"],
+					["**伺服器播放紀錄**：各伺服器播放過的歌曲，不附任何人的名字，用於電台模式。", "一律", "保存"],
+					["**你的設定**：你的語言及其他選擇。", "–", "直到你刪除"],
+					["**控制台帳戶**：顯示名稱（如有填寫）、通行密鑰的公鑰（我們從不保存密碼），以及如已連結 Discord，你的 Discord ID、使用者名稱和 Discord 給我們的登入權杖。", "–", "帳戶存在期間"],
+					["**登入工作階段**：登入 Cookie 及建立它的瀏覽器名稱。", "–", "最後使用起 30 天；訪客連結 6 小時"],
+					["**求助單**：你在求助或錯誤回報單中寫的內容及我們的回覆。", "–", "關閉後 1 年"],
+					["**機器人日誌檔**：指令、錯誤及事件的紀錄，用來找出並修正問題。", "一律", "30 天後自動刪除"],
+				] } },
 				"我們不保存語音指令的錄音。語音會在我們自己的伺服器上轉為文字，用於執行指令後即捨棄。只有上述的喚醒片段會被保存。",
 			]],
 			["3. 使用目的", [

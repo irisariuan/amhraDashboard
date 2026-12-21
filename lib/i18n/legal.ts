@@ -2,14 +2,16 @@ import type { Lang } from "./config"
 
 /**
  * The shape of the Terms of Service and the Privacy Policy, in each language.
- * A block is a paragraph, or a bulleted list. Text may hold `[words](/path)`
+ * A block is a paragraph, a bulleted list, or a table (cards on a phone). Text may hold `[words](/path)`
  * links and `code`, and `{operator}` and `{contact}`, which the page fills in.
  */
-export type LegalBlock = string | { list: string[] }
+export type LegalBlock = string | { list: string[] } | { table: { head: string[]; rows: string[][] } }
 
 export interface LegalDoc {
 	title: string
 	intro?: string
+	/** The short version: a few [title, text] cards under the title */
+	highlights?: [title: string, text: string][]
 	sections: [heading: string, blocks: LegalBlock[]][]
 	closing?: string
 	/** Shown for `{operator}` and `{contact}` when the owner has not set them */
