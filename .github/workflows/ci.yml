@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # The defaults, plus label changes, for the skip-build label (see Build).
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 # Off main, a superseded run is cancelled. On main every commit gets its own
@@ -61,16 +63,23 @@ jobs:
       - name: Test
         run: |
           if find test -name '*.test.*' | grep -q .; then bun test test/; else echo "No tests yet"; fi
+      # The skip-build label on a pull request skips this step, so the PR waits
+      # for the checks above only. Such a run leaves no marker (see passed), so
+      # main runs the whole check, build included, before it releases.
       - name: Build
+        if: "!contains(github.event.pull_request.labels.*.name, 'skip-build')"
         run: bun run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
   # On a pull request that passed, leaves a small marker artifact named after
-  # the tree that was checked. The reuse job above looks for it.
+  # the tree that was checked. The reuse job above looks for it. Not when the
+  # build was skipped: such a run must not vouch for a release.
   passed:
     name: Passed
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request'
+      && !contains(github.event.pull_request.labels.*.name, 'skip-build')
     needs: [check]
     runs-on: ubuntu-latest
     steps:
