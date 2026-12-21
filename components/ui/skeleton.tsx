@@ -26,7 +26,10 @@ function Skeleton({
       {...props}
     >
       {children ?? (
-        <Spinner decorative className="h-8 w-8 lg:h-8 lg:w-8" />
+        // A dark disc behind the loader, so it stands out from the bright mesh
+        <span className="grid place-items-center rounded-full bg-zinc-950/75 p-2.5 shadow-lg backdrop-blur-sm">
+          <Spinner decorative className="h-8 w-8 lg:h-8 lg:w-8" />
+        </span>
       )}
     </div>
   )

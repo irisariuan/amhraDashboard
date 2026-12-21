@@ -55,7 +55,7 @@ export function VideoThumb({
 					className="h-full w-full object-cover"
 				/>
 			) : (
-				<span ref={mesh} className="amhra-mesh absolute inset-0 opacity-70" />
+				<span ref={mesh} className="amhra-mesh absolute inset-0" />
 			)}
 			{duration !== undefined && duration > 0 && (
 				<span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 text-[10px] font-medium leading-4 tabular-nums text-white">
