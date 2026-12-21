@@ -40,7 +40,7 @@ export function Card({
 	return (
 		<section
 			className={cn(
-				"min-w-0 rounded-xl border border-ink/10 bg-ink/[0.03] p-4 sm:p-5",
+				"min-w-0 rounded-xl border border-ink/10 bg-panel p-4 sm:p-5",
 				className,
 			)}
 		>

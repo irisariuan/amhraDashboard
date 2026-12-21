@@ -28,6 +28,8 @@ const IDLE = 140
 // After a turn, how long (ms) until the next one can begin, so the page can
 // be seen on its way through several
 const PAUSE = 200
+// Stretch of time (ms) the speed of a scroll is taken over
+const SPAN = 60
 
 // Back from the end a bit slower, so the stop sign can be seen
 const SLOW = { ...SPRING, stiffness: 200 }
@@ -42,9 +44,8 @@ const rubber = (pull: number) => {
  * Turns pages by pulling a sideways scroller past its edge, as note apps do:
  * the edge melts into a soft glow while you pull, and once that is full the
  * page turns. With a finger the page turns on letting go, so you can still
- * change your mind; on a trackpad it turns as soon as the glow is full, and
- * keeps turning page after page for as long as you swipe. Where the pages end,
- * a stop sign shows instead.
+ * change your mind; on a trackpad it turns as soon as the glow is full,
+ * one page for each scroll. Where the pages end, a stop sign shows instead.
  * Anything inside marked `data-no-pull` keeps its own touches.
  */
 export function usePullToPage({
@@ -107,21 +108,32 @@ export function usePullToPage({
     // Trackpad, or a mouse wheel with Shift
     let idle: ReturnType<typeof setTimeout> | undefined
     let active = false
-    // After a turn the rest of a flick (its momentum) is ignored, while
-    // fingers that keep swiping, or swipe again, turn the next page. Momentum
-    // only ever fades; fingers speed up now and then, or keep an even pace
+    // One scroll turns one page, however strong or long it is. Its momentum
+    // goes on after the fingers lift, so the next scroll often begins before
+    // this one is over: the speed has then sunk far below its peak, and climbs
+    // again. (No events at all for a while, or the other way, is a new one too)
     let spent = false
     let turned = 0
-    let slowest = 0
-    let faster = 0
-    let even = 0
-    let before = 0
     let heading = 0
-    const fingers = (size: number, way: number) => {
-      even = size === before && size >= 10 ? even + 1 : 0
-      if (size > slowest * 1.25 + 2) faster++
-      slowest = Math.min(slowest, size)
-      return way !== heading || faster >= 2 || even >= 8
+    // Speeds (px/ms) since the turn, taken over a few events, as single ones
+    // vary in size and slow frames merge them
+    let recent: { at: number; size: number }[] = []
+    let peak = 0
+    let lowest = 0
+    let climbing = 0
+    const isNew = (event: WheelEvent, size: number, way: number) => {
+      recent.push({ at: event.timeStamp, size })
+      while (recent.length > 2 && event.timeStamp - recent[0].at > SPAN) recent.shift()
+      if (recent.length < 2) return false
+      const speed = recent.slice(1).reduce((sum, one) => sum + one.size, 0) / Math.max(event.timeStamp - recent[0].at, 1)
+      if (speed >= peak) {
+        peak = lowest = speed
+        climbing = 0
+      } else if (speed < lowest) {
+        lowest = speed
+        climbing = 0
+      } else if (lowest < peak * 0.4 && speed > lowest * 1.8 + 0.3) climbing++
+      return climbing >= 2 || (way !== heading && size >= 4)
     }
     // A swipe is never quite level. Once it turns pages, the page around must
     // not move up or down with it. A browser that already began scrolling may
@@ -149,14 +161,12 @@ export function usePullToPage({
       if (active) letGo()
       active = false
       spent = false
-      before = 0
     }
     const wheel = (event: WheelEvent) => {
       const dx = event.deltaX * (event.deltaMode === 1 ? 16 : 1)
       const level = Math.abs(dx) > Math.abs(event.deltaY)
       const size = Math.max(Math.abs(dx), Math.abs(event.deltaY))
-      if (spent && fingers(size, Math.sign(dx)) && performance.now() - turned > PAUSE) spent = false
-      before = size
+      if (spent && isNew(event, size, Math.sign(dx)) && performance.now() - turned > PAUSE) spent = false
       if (!spent && !active) {
         unlock()
         if (!level) return
@@ -181,8 +191,8 @@ export function usePullToPage({
         active = false
         spent = true
         turned = performance.now()
-        slowest = size
-        faster = even = 0
+        recent = [{ at: event.timeStamp, size }]
+        peak = lowest = climbing = 0
         heading = way
       }
     }

@@ -2,6 +2,8 @@
 import { TimerIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { Slider } from "@/components/ui/slider"
 import { PAST_PX } from "./timeline"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -111,15 +113,6 @@ export function Playhead() {
 	)
 }
 
-/** CSS variables for .amhra-range: where the rainbow fill ends, and how far
- * Firefox's progress bar must stretch the rainbow to keep it track-wide */
-function rangeFill(percent: number) {
-	return {
-		"--pct": `${percent}%`,
-		"--pct-size": `${10000 / Math.max(percent, 1)}%`,
-	} as React.CSSProperties
-}
-
 /**
  * A fader for a lane, sent to the bot when it is let go rather than on every
  * step. Reaches 200%, stretching to 500% when set higher, like the player's.
@@ -144,9 +137,7 @@ export function Fader({
 	}
 	return (
 		<label className="flex items-center gap-2 text-xs text-zinc-400">
-			<input
-				type="range"
-				min={0}
+			<Slider
 				max={max}
 				step={1}
 				value={Math.round(shown * 100)}
@@ -155,8 +146,7 @@ export function Fader({
 				onPointerUp={release}
 				onKeyUp={release}
 				onBlur={release}
-				className="amhra-range min-w-0 flex-1"
-				style={rangeFill((Math.round(shown * 100) / max) * 100)}
+				className="flex-1"
 			/>
 			<span className="w-10 shrink-0 text-right tabular-nums">{Math.round(shown * 100)}%</span>
 		</label>
@@ -184,7 +174,7 @@ export function GapInput({
 	return (
 		<label className="flex items-center gap-1.5 text-xs text-zinc-400" title={t("tracks.gapTitle")}>
 			<TimerIcon className="shrink-0" />
-			<input
+			<Input
 				type="number"
 				min={0}
 				max={600}
@@ -201,7 +191,7 @@ export function GapInput({
 					}
 				}}
 				aria-label={t("tracks.gapLabel")}
-				className="h-6 w-14 rounded border border-ink/10 bg-ink/5 px-1.5 text-right tabular-nums text-zinc-100 outline-none focus:border-indigo-400"
+				className="h-6 w-16 rounded pl-1.5 text-right text-xs tabular-nums sm:text-xs"
 			/>
 			<span>{t("tracks.gapUnit")}</span>
 		</label>

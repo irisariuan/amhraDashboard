@@ -181,7 +181,7 @@ export function DashboardShell({
 	];
 
 	return (
-		<div className="flex h-full w-full bg-zinc-950 text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+		<div className="flex h-full w-full bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 			{/*
 			 * Sidebar. The outer box keeps a fixed icon-wide slot in the layout;
 			 * the inner panel widens over the content on hover or keyboard focus

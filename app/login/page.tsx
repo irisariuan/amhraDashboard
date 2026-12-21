@@ -130,7 +130,6 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 							autoComplete="nickname"
 							value={displayName}
 							onChange={(e) => setDisplayName(e.target.value)}
-							className="bg-ink/5 border-ink/10"
 						/>
 						<Button
 							variant="secondary"

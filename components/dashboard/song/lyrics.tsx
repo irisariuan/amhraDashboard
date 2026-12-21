@@ -108,7 +108,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 				value={draft}
 				onChange={event => setDraft(event.target.value)}
 				placeholder={t("lyrics.searchPlaceholder")}
-				className="h-8 flex-1 bg-ink/5 border-ink/10 text-sm"
+				className="h-8 flex-1 text-sm"
 			/>
 			<Button type="submit" size="icon" variant="ghost" className="h-8 w-8" title={t("lyrics.search")}>
 				<MagnifyingGlassIcon />

@@ -5,6 +5,7 @@ import useSWR from "swr"
 import { toast } from "sonner"
 import { DefaultTick, describeDefault, ResetButton } from "@/components/shared/default-tick"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
 	Dialog,
 	DialogClose,
@@ -241,7 +242,7 @@ function SettingSection({
 	children: React.ReactNode
 }) {
 	return (
-		<section className="rounded-xl border border-ink/10 bg-ink/[0.03] p-5">
+		<section className="rounded-xl border border-ink/10 bg-panel p-5">
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">{title}</h3>
 				<p className="mt-1 text-sm text-zinc-400">{description}</p>
@@ -362,12 +363,10 @@ function SettingField({
 		const checked = unset ? Boolean(property.default) : Boolean(value)
 		return (
 			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
-				<input
+				<Checkbox
 					id={settingKey}
-					type="checkbox"
-					className={`mt-0.5 h-4 w-4 shrink-0 cursor-pointer ${
-						state.showsDefault ? "accent-zinc-500 opacity-60" : "accent-violet-500"
-					}`}
+					className="mt-0.5"
+					muted={state.showsDefault}
 					checked={checked}
 					aria-describedby={hint ? `${settingKey}-hint` : undefined}
 					onChange={event =>
@@ -436,11 +435,8 @@ function SettingField({
 							key={option}
 							className="flex cursor-pointer items-center gap-2 rounded-md border border-ink/10 px-3 py-2 text-sm capitalize hover:bg-ink/[0.03]"
 						>
-							<input
-								type="checkbox"
-								className={`h-4 w-4 ${
-									state.showsDefault ? "accent-zinc-500 opacity-60" : "accent-violet-500"
-								}`}
+							<Checkbox
+								muted={state.showsDefault}
 								checked={selected.includes(option)}
 								onChange={event =>
 									onChange(

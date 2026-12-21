@@ -109,7 +109,6 @@ export function Schedules({
 			<form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-ink/10 bg-ink/5 p-3">
 				<Input
 					placeholder={t("schedule.linkPlaceholder")}
-					className="bg-ink/5 border-ink/10"
 					value={url}
 					onChange={event => setUrl(event.target.value)}
 					disabled={busy}
@@ -125,7 +124,7 @@ export function Schedules({
 					/>
 					{queues.length > 1 && (
 						<Select value={queue} onValueChange={setQueue} disabled={busy}>
-							<SelectTrigger className="w-28 border-ink/10 bg-ink/5" aria-label={t("schedule.queueLabel")}>
+							<SelectTrigger className="w-28" aria-label={t("schedule.queueLabel")}>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>

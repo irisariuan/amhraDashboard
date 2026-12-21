@@ -41,6 +41,9 @@
     white in both themes: for knobs, and text on colours or photos.
   */
   --color-ink: #fff;
+  /* The page, and the cards on it */
+  --color-page: #09090b;
+  --color-panel: rgb(255 255 255 / 0.03);
   --color-field: #111115;
   --color-scrim: rgb(0 0 0 / 0.7);
   --color-shade: rgb(0 0 0 / 0.6);

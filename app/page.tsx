@@ -17,7 +17,7 @@ export default function Home() {
 
 	return (
 		<div className="w-full h-full flex flex-col items-center justify-center">
-			<Link href="/login" className="text-white underline">
+			<Link href="/login" className="text-ink underline">
 				{t("home.continue")}
 			</Link>
 		</div>

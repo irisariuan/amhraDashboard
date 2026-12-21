@@ -11,7 +11,7 @@ export function HelpersPlaying({ helpers }: { helpers: HelperPlaying[] }) {
 	const t = useT()
 	if (!helpers.length) return null
 	return (
-		<div className="mb-4 rounded-xl border border-ink/10 bg-ink/[0.03] px-4 py-3">
+		<div className="mb-4 rounded-xl border border-ink/10 bg-panel px-4 py-3">
 			<p className="mb-2 text-xs font-medium text-zinc-400">{t("player.alsoPlaying")}</p>
 			<ul className="space-y-1.5">
 				{helpers.map((helper) => (

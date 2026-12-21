@@ -512,7 +512,7 @@ export function PipelineView() {
 
 	if (error instanceof PipelineUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-ink/[0.03] p-5 text-sm text-zinc-400">
+			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-panel p-5 text-sm text-zinc-400">
 				{t("overview.tooOldBefore")}<code>/api/admin/pipeline</code>{t("pipeline.tooOldAfter")}
 			</div>
 		)

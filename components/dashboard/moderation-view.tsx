@@ -39,7 +39,7 @@ import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
  *   here in the last 30 days, newest first, with a filter by kind.
  */
 
-const CARD = "rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
+const CARD = "rounded-xl border border-ink/10 bg-panel p-5"
 const SNOWFLAKE = /^\d{5,25}$/
 
 const KIND_LABELS: Record<LogKind, MessageKey> = {

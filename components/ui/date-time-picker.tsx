@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
-import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
+import { CalendarIcon, ChevronLeft, ChevronRight, Clock } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { Moving } from "@/components/shared/motion-blur"
@@ -34,6 +34,14 @@ const addDays = (d: Date, n: number, keepTime = false) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, keepTime ? d.getHours() : 0, keepTime ? d.getMinutes() : 0)
 const sameDay = (a: Date | null, b: Date | null) =>
   !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+const daysApart = (from: Date, to: Date) =>
+  Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000)
+// Weeks of <input type="week"> start on Monday, and belong to the year their Thursday is in
+const weekOf = (d: Date) => addDays(d, -((d.getDay() + 6) % 7))
+function weekNumber(d: Date): [number, number] {
+  const thursday = addDays(weekOf(d), 3)
+  return [thursday.getFullYear(), 1 + Math.round(daysApart(weekOf(new Date(thursday.getFullYear(), 0, 4)), weekOf(d)) / 7)]
+}
 const monthKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}`
 
 // Same day of month, pulled back to the month's last day when it has fewer
@@ -65,9 +73,6 @@ function dayUnder({ clientX, clientY }: { clientX: number; clientY: number }): D
   return day ? new Date(Number(day)) : null
 }
 
-const daysApart = (from: Date, to: Date) =>
-  Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000)
-
 // Lengths offered for a range, in the units Intl can write in any language
 const LENGTHS = [
   [1, "hour"],
@@ -79,6 +84,41 @@ const LENGTHS = [
 // What the calendar shows: the days of a month, the months of a year, or years
 type Mode = "days" | "months" | "years"
 const YEARS = 12
+
+/**
+ * What is picked. Each kind has the value of the <input> of that type; in here
+ * they are all moments: a day at midnight, a month at its first day, a week at
+ * its Monday, a time on a day of its own.
+ */
+type Kind = "datetime" | "date" | "time" | "month" | "week"
+const TIME_DAY = "2000-01-01"
+
+const FORMS: Record<Kind, { read: (value: string, last?: boolean) => string; write: (value: string) => string }> = {
+  datetime: { read: (value) => value, write: (value) => value },
+  date: { read: (value, last) => `${value}T${last ? "23:59" : "00:00"}`, write: (value) => value.slice(0, 10) },
+  time: { read: (value) => `${TIME_DAY}T${value}`, write: (value) => value.slice(11) },
+  month: {
+    read: (value, last) => {
+      const [year, month] = value.split("-").map(Number)
+      return last ? toValue(new Date(year, month, 0, 23, 59)) : `${value}-01T00:00`
+    },
+    write: (value) => value.slice(0, 7),
+  },
+  week: {
+    read: (value, last) => {
+      const [, year, week] = value.match(/^(\d{4})-W(\d{2})$/) ?? []
+      if (!year) return ""
+      const monday = addDays(weekOf(new Date(+year, 0, 4)), (+week - 1) * 7)
+      return toValue(last ? new Date(addDays(monday, 7).getTime() - 60_000) : monday)
+    },
+    write: (value) => {
+      const d = parseValue(value)
+      if (!d) return ""
+      const [year, week] = weekNumber(d)
+      return `${year}-W${pad(week)}`
+    },
+  },
+}
 
 export interface DateTimeRange {
   start: string
@@ -124,11 +164,46 @@ export function DateTimeRangePicker({
   )
 }
 
+type OneProps = FieldProps & { value: string; onChange: (value: string) => void }
+
+function OnePicker({ kind, value, onChange, min, max, ...field }: OneProps & { kind: Kind }) {
+  const { read, write } = FORMS[kind]
+  return (
+    <Picker
+      {...field}
+      kind={kind}
+      values={[value && read(value)]}
+      min={min && read(min)}
+      max={max && read(max, true)}
+      onPick={([picked]) => onChange(picked && write(picked))}
+    />
+  )
+}
+
+/** A day, for <input type="date">: "2026-12-24" */
+export const DatePicker = (props: OneProps) => <OnePicker kind="date" {...props} />
+/** A time of day, for <input type="time">: "20:30" */
+export const TimePicker = (props: OneProps) => <OnePicker kind="time" {...props} />
+/** A month, for <input type="month">: "2026-12" */
+export const MonthPicker = (props: OneProps) => <OnePicker kind="month" {...props} />
+/** A week from Monday to Sunday, for <input type="week">: "2026-W52" */
+export const WeekPicker = (props: OneProps) => <OnePicker kind="week" {...props} />
+
 const TITLE =
   "rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
 
-/** Both fields: one value picks a moment, two pick a start and an end */
+const ICON = { className: "size-4 shrink-0 text-zinc-400", "aria-hidden": true }
+const HINTS = {
+  datetime: "dateTime.placeholder",
+  date: "dateTime.datePlaceholder",
+  time: "dateTime.timePlaceholder",
+  month: "dateTime.monthPlaceholder",
+  week: "dateTime.weekPlaceholder",
+} as const
+
+/** All the fields: one value picks a moment, two pick a start and an end */
 function Picker({
+  kind = "datetime",
   values,
   onPick,
   min,
@@ -141,6 +216,7 @@ function Picker({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledby,
 }: FieldProps & {
+  kind?: Kind
   values: [string] | [string, string]
   onPick: (values: string[]) => void
 }) {
@@ -150,6 +226,10 @@ function Picker({
   const panelId = React.useId()
 
   const range = values.length === 2
+  // With a time there is more to set after the day; else one click is the pick
+  const hasTime = kind === "datetime" || kind === "time"
+  // The page the picking is done on; the others lead to it
+  const home: Mode = kind === "month" ? "months" : "days"
   // The end being picked: 0 is the start (or the only moment), 1 the end
   const [active, setActive] = React.useState(0)
   const dates = values.map(parseValue)
@@ -170,7 +250,7 @@ function Picker({
   const [view, setView] = React.useState(() => monthStart(selected ?? new Date(2000, 0, 1)))
   const [focusDay, setFocusDay] = React.useState(() => startOfDay(selected ?? new Date(2000, 0, 1)))
   const [today, setToday] = React.useState<Date | null>(null)
-  const [mode, setMode] = React.useState<Mode>("days")
+  const [mode, setMode] = React.useState<Mode>(home)
   // How the next page comes in: from a side (way), or from further out or in
   const [move, setMove] = React.useState({ way: 1, zoom: 0 })
   // Where the wheels stand before a time is picked
@@ -188,7 +268,16 @@ function Picker({
 
   const fmt = React.useMemo(
     () => ({
-      trigger: new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" }),
+      trigger: new Intl.DateTimeFormat(
+        tag,
+        kind === "datetime"
+          ? { dateStyle: "medium", timeStyle: "short" }
+          : kind === "time"
+            ? { timeStyle: "short" }
+            : kind === "month"
+              ? { year: "numeric", month: "long" }
+              : { dateStyle: "medium" },
+      ),
       end: new Intl.DateTimeFormat(tag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
       month: new Intl.DateTimeFormat(tag, { year: "numeric", month: "long" }),
       monthShort: new Intl.DateTimeFormat(tag, { month: "short" }),
@@ -197,9 +286,9 @@ function Picker({
       weekdayLong: new Intl.DateTimeFormat(tag, { weekday: "long" }),
       full: new Intl.DateTimeFormat(tag, { dateStyle: "full" }),
     }),
-    [tag],
+    [tag, kind],
   )
-  const firstWeekday = React.useMemo(() => weekStart(tag), [tag])
+  const firstWeekday = React.useMemo(() => (kind === "week" ? 1 : weekStart(tag)), [tag, kind])
 
   function clamp(d: Date): Date {
     if (minDate && d < minDate) return minDate
@@ -247,9 +336,13 @@ function Picker({
 
   // A month or year picked from the list; the day only changes on a click
   function pickPage(d: Date) {
+    if (kind === "month" && mode === "months") {
+      apply(d)
+      return close(true)
+    }
     setView(monthStart(d))
     setFocusDay(addMonths(focusDay, monthsApart(monthStart(focusDay), d)))
-    show("days")
+    show(home)
   }
 
   function look(d: Date) {
@@ -259,7 +352,8 @@ function Picker({
 
   // Changes the moment being picked. In a range the end stays after the start
   function apply(d: Date) {
-    let c = clamp(d)
+    // Times all sit on one day: past midnight they start over
+    let c = clamp(kind === "time" ? new Date(2000, 0, 1, d.getHours(), d.getMinutes()) : d)
     if (!range) onPick([toValue(c)])
     else if (active === 1) {
       if (from && c <= from) c = clamp(new Date(from.getTime() + 60_000))
@@ -291,7 +385,7 @@ function Picker({
     if (disabled) return
     const now = new Date()
     setToday(startOfDay(now))
-    setSuggested(defaultTime())
+    setSuggested(hasTime ? defaultTime() : [0, 0])
     // A range with only its start picked goes on with the end
     const which = range && from && !to ? 1 : 0
     setActive(which)
@@ -299,7 +393,7 @@ function Picker({
     const start = dates[which] ?? from ?? clamp(now)
     setView(monthStart(start))
     setFocusDay(startOfDay(start))
-    setMode("days")
+    setMode(home)
     wantFocus.current = true
     setOpen(true)
   }
@@ -321,8 +415,9 @@ function Picker({
   React.useEffect(() => {
     if (!open || !wantFocus.current) return
     wantFocus.current = false
+    if (!gridRef.current) return hourRef.current?.focus()
     gridRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-page="${pageKey}"] [tabindex="0"]`)
+      .querySelector<HTMLButtonElement>(`[data-page="${pageKey}"] [tabindex="0"]`)
       ?.focus()
   })
 
@@ -348,7 +443,11 @@ function Picker({
   function pickDay(d: Date) {
     if (dayDisabled(d)) return
     const at = (time: Date | null) => withTime(d, time)
-    if (!range) return apply(at(selected))
+    if (!range) {
+      apply(kind === "week" ? weekOf(d) : at(selected))
+      if (!hasTime) close(true)
+      return
+    }
     setHover(null)
     if (active === 0 || !from) {
       const start = at(from)
@@ -458,6 +557,13 @@ function Picker({
     apply(n)
   }
 
+  // Today and tomorrow, this week and the next, or this month
+  function near(ahead: number) {
+    const now = startOfDay(new Date())
+    apply(kind === "week" ? addDays(weekOf(now), ahead * 7) : kind === "month" ? monthStart(now) : addDays(now, ahead))
+    close(true)
+  }
+
   function onGridKey(event: React.KeyboardEvent) {
     const offset = (focusDay.getDay() - firstWeekday + 7) % 7
     let next: Date | null = null
@@ -482,8 +588,8 @@ function Picker({
     if (event.key === "Escape") {
       event.preventDefault()
       event.stopPropagation()
-      if (mode === "days") close(true)
-      else show("days")
+      if (mode === home) close(true)
+      else show(home)
       return
     }
     const onWheel = (event.target as HTMLElement).getAttribute("role") === "spinbutton"
@@ -493,7 +599,7 @@ function Picker({
       return
     }
     // Typing a time works from anywhere in the panel, starting at the hour
-    const digit = onWheel ? null : typedDigit(event)
+    const digit = onWheel || !hasTime ? null : typedDigit(event)
     if (digit !== null) {
       event.preventDefault()
       hourRef.current?.focus()
@@ -507,13 +613,19 @@ function Picker({
     Array.from({ length: 7 }, (_, d) => addDays(gridStart, w * 7 + d)),
   )
   // Places in the grid are counted day by day; the picked days that are in it
-  const picked = dates.flatMap((d, i) => {
+  const picked = (kind === "week" ? [] : dates).flatMap((d, i) => {
     const index = d ? daysApart(gridStart, d) : -1
     return index >= 0 && index < 42 ? [{ i, index }] : []
   })
   // The days a range covers, up to the pointer while there is no end yet
   const reach = to ?? (active === 1 ? hover : null) ?? from
-  const band = range && from && reach ? [daysApart(gridStart, from), daysApart(gridStart, reach)].sort((a, b) => a - b) : null
+  const lastOfWeek = kind === "week" && from ? addDays(from, 6) : null
+  const band =
+    range && from && reach
+      ? [daysApart(gridStart, from), daysApart(gridStart, reach)].sort((a, b) => a - b)
+      : from && lastOfWeek
+        ? [daysApart(gridStart, from), daysApart(gridStart, lastOfWeek)]
+        : null
   const weekdays = weeks[0].map((d) => ({ short: fmt.weekday.format(d), long: fmt.weekdayLong.format(d) }))
 
   // An end not picked yet is suggested at the time of the start
@@ -524,11 +636,21 @@ function Picker({
   // Some browsers write thin spaces where others write plain ones, which
   // would make the server's text differ from the browser's
   const plain = (text: string) => text.replace(/[\u2009\u202f]/g, " ")
-  const written = from && to ? plain(fmt.trigger.formatRange(from, to)) : from ? plain(fmt.trigger.format(from)) + (range ? " –" : "") : null
+  const written = from && lastOfWeek
+    ? `${t("dateTime.week", { week: weekNumber(from)[1] })} · ${plain(fmt.trigger.formatRange(from, lastOfWeek))}`
+    : from && to ? plain(fmt.trigger.formatRange(from, to)) : from ? plain(fmt.trigger.format(from)) + (range ? " –" : "") : null
   const endNames = [t("dateTime.start"), t("dateTime.end")]
 
   // For a moment, times from now; for a range, how long it lasts
-  const quickPicks = range
+  const quickPicks = !hasTime
+    ? (
+        {
+          date: ["dateTime.today", "dateTime.tomorrow"],
+          week: ["dateTime.thisWeek", "dateTime.nextWeek"],
+          month: ["dateTime.thisMonth"],
+        } as const
+      )[kind as "date" | "week" | "month"].map((key, i) => ({ name: t(key), pick: () => near(i) }))
+    : range
     ? LENGTHS.map(([count, unit]) => ({
         name: new Intl.NumberFormat(tag, { style: "unit", unit, unitDisplay: "long" }).format(count),
         pick: () => pickLength(count, unit),
@@ -540,7 +662,7 @@ function Picker({
           ["1h", "dateTime.plus1h"],
           ["tomorrow", "dateTime.tomorrow"],
         ] as const
-      ).map(([kind, key]) => ({ name: t(key), pick: () => quick(kind) }))
+      ).slice(0, kind === "time" ? 3 : 4).map(([kind, key]) => ({ name: t(key), pick: () => quick(kind) }))
 
   const slide = {
     enter: ({ way, zoom }: typeof move) =>
@@ -569,7 +691,8 @@ function Picker({
           return {
             d,
             name: (mode === "months" ? fmt.monthShort : fmt.year).format(d),
-            current: d.getTime() === view.getTime(),
+            // A month is the pick itself; elsewhere it is the page you came from
+            current: d.getTime() === (kind === "month" && mode === "months" ? from : view)?.getTime(),
             off: (!!minDate && next <= minDate) || (!!maxDate && first > maxDate),
           }
         })
@@ -620,9 +743,9 @@ function Picker({
           "amhra-edge-focus flex h-10 w-full items-center gap-2 rounded-lg border border-ink/10 bg-field px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:var(--color-field)] sm:text-sm hover:border-ink/20 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
-        <CalendarIcon className="size-4 shrink-0 text-zinc-400" aria-hidden />
+        {kind === "time" ? <Clock {...ICON} /> : <CalendarIcon {...ICON} />}
         <span className={cn("min-w-0 flex-1 truncate", !written && "text-zinc-400")}>
-          {written ?? placeholder ?? t(range ? "dateTime.rangePlaceholder" : "dateTime.placeholder")}
+          {written ?? placeholder ?? t(range ? "dateTime.rangePlaceholder" : HINTS[kind])}
         </span>
       </button>
 
@@ -633,13 +756,16 @@ function Picker({
             id={panelId}
             popover="manual"
             role="dialog"
-            aria-label={ariaLabel ?? t(range ? "dateTime.rangeDialog" : "dateTime.dialog")}
+            aria-label={ariaLabel ?? t(range ? "dateTime.rangeDialog" : kind === "datetime" ? "dateTime.dialog" : HINTS[kind])}
             onKeyDown={onPanelKey}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-            className="fixed inset-auto z-50 m-0 w-[19rem] overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md"
+            className={cn(
+              kind === "time" ? "w-64" : "w-[19rem]",
+              "fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md",
+            )}
           >
             {/* Which end is being picked */}
             {range && (
@@ -671,6 +797,8 @@ function Picker({
               </div>
             )}
 
+            {kind !== "time" && (
+            <>
             {/* Month header */}
             <div className="mb-2 flex items-center justify-between gap-2">
               <Button
@@ -826,9 +954,9 @@ function Picker({
                       <div key={w} role="row" className="grid grid-cols-7">
                         {week.map((day) => {
                           const inMonth = day.getMonth() === view.getMonth()
-                          const ends = endNames.filter((_, i) => sameDay(day, dates[i] ?? null))
+                          const ends = kind === "week" ? [] : endNames.filter((_, i) => sameDay(day, dates[i] ?? null))
                           const isSelected = ends.length > 0
-                          const within = !!from && !!to && day > from && day < to
+                          const within = !!from && (to ? day > from && day < to : !!lastOfWeek && day >= from && day <= lastOfWeek)
                           const isToday = sameDay(day, today)
                           const off = dayDisabled(day)
                           return (
@@ -871,12 +999,19 @@ function Picker({
             </div>
             </div>
 
+            </>
+            )}
+
             {/* Time */}
-            <div className="relative mt-3 flex items-center justify-center gap-2 border-t border-ink/10 pt-2">
+            {hasTime && (
+            <div className={cn("relative flex items-center justify-center gap-2", kind === "datetime" && "mt-3 border-t border-ink/10 pt-2")}>
               {/* The band the picked time sits in */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-x-8 top-[calc(50%+0.25rem)] h-8 -translate-y-1/2 rounded-lg bg-ink/[0.08]"
+                className={cn(
+                  "pointer-events-none absolute inset-x-8 top-1/2 h-8 -translate-y-1/2 rounded-lg bg-ink/[0.08]",
+                  kind === "datetime" && "top-[calc(50%+0.25rem)]",
+                )}
               />
               <TimeWheel
                 ref={hourRef}
@@ -899,6 +1034,7 @@ function Picker({
                 onChange={(m) => setTime(hours, m)}
               />
             </div>
+            )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {quickPicks.map(({ name, pick }) => (
                 <button
@@ -912,7 +1048,8 @@ function Picker({
               ))}
             </div>
 
-            {/* Footer */}
+            {/* Footer: nothing left to do there once the click was the pick */}
+            {(hasTime || !required) && (
             <div className="mt-3 flex items-center justify-end gap-2 border-t border-ink/10 pt-3">
               {!required && (
                 <Button
@@ -928,10 +1065,13 @@ function Picker({
                   {t("dateTime.clear")}
                 </Button>
               )}
-              <Button type="button" size="sm" onClick={() => close(true)}>
-                {t("dateTime.done")}
-              </Button>
+              {hasTime && (
+                <Button type="button" size="sm" onClick={() => close(true)}>
+                  {t("dateTime.done")}
+                </Button>
+              )}
             </div>
+            )}
           </Moving>
         )}
       </AnimatePresence>

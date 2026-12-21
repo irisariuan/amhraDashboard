@@ -17,7 +17,7 @@ const buttonVariants = cva(
         destructive:
           "border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:text-red-200 focus-visible:ring-2 focus-visible:ring-red-400/60",
         outline:
-          "amhra-ring amhra-ring-quiet border border-ink/10 bg-ink/[0.02] text-zinc-200 hover:border-ink/20 hover:bg-ink/[0.06] hover:text-ink focus-visible:border-transparent",
+          "amhra-ring amhra-ring-quiet border border-ink/10 bg-panel text-zinc-200 hover:border-ink/20 hover:bg-ink/[0.06] hover:text-ink focus-visible:border-transparent",
         secondary:
           "amhra-ring amhra-ring-quiet bg-ink/[0.07] text-zinc-100 hover:bg-ink/[0.12]",
         ghost:

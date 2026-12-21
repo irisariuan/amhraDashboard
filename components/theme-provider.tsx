@@ -20,7 +20,7 @@ function BrowserBarColour() {
 		if (!resolvedTheme) return;
 		document
 			.querySelector('meta[name="theme-color"]')
-			?.setAttribute("content", resolvedTheme === "light" ? "#fcfcfd" : "#09090b");
+			?.setAttribute("content", resolvedTheme === "light" ? "#f3f1fa" : "#09090b");
 	}, [resolvedTheme]);
 	return null;
 }

@@ -59,7 +59,7 @@ export function short(sha: string | null | undefined) {
 /** One headline number. Text stays in text colours; no colour carries meaning here. */
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
 	return (
-		<div className="min-w-0 rounded-xl border border-ink/10 bg-ink/[0.03] p-3 sm:p-4">
+		<div className="min-w-0 rounded-xl border border-ink/10 bg-panel p-3 sm:p-4">
 			<p className="truncate text-xs font-medium text-zinc-400">{label}</p>
 			<p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-100 sm:text-3xl">
 				{value}
@@ -598,7 +598,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 
 	if (error instanceof StatusUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-ink/[0.03] p-5 text-sm text-zinc-400">
+			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-panel p-5 text-sm text-zinc-400">
 				{t("overview.tooOldBefore")}<code>/api/admin/status</code>{t("overview.tooOldAfter")}
 			</div>
 		)

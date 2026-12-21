@@ -4,6 +4,8 @@ import { useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
+import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -36,9 +38,6 @@ const STATUS_STYLE: Record<TicketStatus, string> = {
 	answered: "bg-emerald-500/15 text-emerald-300",
 	closed: "bg-zinc-500/15 text-zinc-400",
 }
-
-const textareaClass =
-	"w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 
 function refusalText(t: T, refusal: TicketRefusal) {
 	return t(`help.refused.${refusal}` as MessageKey)
@@ -192,7 +191,7 @@ function TicketRow({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: bo
 			<button
 				type="button"
 				onClick={onOpen}
-				className="flex w-full flex-col gap-1.5 rounded-xl border border-ink/10 bg-ink/[0.02] p-3 text-left transition-colors hover:bg-ink/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/40"
+				className="flex w-full flex-col gap-1.5 rounded-xl border border-ink/10 bg-panel p-3 text-left transition-colors hover:bg-ink/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/40"
 			>
 				<div className="flex min-w-0 items-center gap-2">
 					{fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />}
@@ -243,30 +242,17 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 			>
 				<fieldset>
 					<legend className="mb-2 text-sm font-medium">{t("help.kindLabel")}</legend>
-					<div className="grid gap-2 sm:grid-cols-2">
+					<RadioGroup
+						value={category}
+						onValueChange={(c) => setCategory(c as TicketCategory)}
+						className="sm:grid-cols-2"
+					>
 						{TICKET_CATEGORIES.map((c) => (
-							<label
-								key={c}
-								className={cn(
-									"flex cursor-pointer gap-3 rounded-xl border border-ink/10 p-3 transition-colors hover:bg-ink/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/40",
-									category === c && "border-indigo-400/60 bg-indigo-500/10",
-								)}
-							>
-								<input
-									type="radio"
-									name="category"
-									value={c}
-									checked={category === c}
-									onChange={() => setCategory(c)}
-									className="mt-1 h-4 w-4 shrink-0 accent-indigo-500"
-								/>
-								<span>
-									<span className="block text-sm font-medium">{t(`help.category.${c}` as MessageKey)}</span>
-									<span className="block text-xs text-zinc-500">{t(`help.categoryDesc.${c}` as MessageKey)}</span>
-								</span>
-							</label>
+							<RadioItem key={c} value={c} description={t(`help.categoryDesc.${c}` as MessageKey)}>
+								{t(`help.category.${c}` as MessageKey)}
+							</RadioItem>
 						))}
-					</div>
+					</RadioGroup>
 					{category === "privacy" && (
 						<p className="mt-3 rounded-lg bg-indigo-500/10 p-3 text-sm text-indigo-200">{t("help.privacyHint")}</p>
 					)}
@@ -284,13 +270,12 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 
 				<label className="flex flex-col gap-2">
 					<span className="text-sm font-medium">{t("help.message")}</span>
-					<textarea
+					<Textarea
 						value={body}
 						maxLength={BODY_MAX}
 						rows={8}
 						onChange={(e) => setBody(e.target.value)}
 						placeholder={t(`help.messagePlaceholder.${category}` as MessageKey)}
-						className={textareaClass}
 					/>
 					<span className="self-end text-xs text-zinc-500">
 						{body.length} / {BODY_MAX}
@@ -422,7 +407,7 @@ function TicketThread({
 							key={m.id}
 							className={cn(
 								"rounded-xl border p-3",
-								team ? "border-indigo-400/30 bg-indigo-500/10" : "border-ink/10 bg-ink/[0.02]",
+								team ? "border-indigo-400/30 bg-indigo-500/10" : "border-ink/10 bg-panel",
 							)}
 						>
 							<div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
@@ -445,13 +430,12 @@ function TicketThread({
 				<label className="text-sm font-medium" htmlFor="ticket-reply">
 					{!mine ? t("help.answer") : t("help.addMessage")}
 				</label>
-				<textarea
+				<Textarea
 					id="ticket-reply"
 					value={reply}
 					maxLength={BODY_MAX}
 					rows={4}
 					onChange={(e) => setReply(e.target.value)}
-					className={textareaClass}
 				/>
 				{ticket.status === "closed" && <p className="text-xs text-zinc-500">{t("help.closedNote")}</p>}
 				<div className="flex flex-wrap gap-2">

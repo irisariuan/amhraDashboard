@@ -49,29 +49,36 @@
 
 /*
   The light theme: the same classes with other values. Greys turn round, so
-  zinc-950 is the page and zinc-100 its text; the pale colours meant for text
+  zinc-950 is what lies on the page and zinc-100 its text; the pale colours meant for text
   on dark become deep ones.
 */
 .light {
-  --color-ink: #18181b;
+  /* White cards on a page with a breath of violet, and indigo ink */
+  --color-ink: #2a1a6e;
+  --color-page: #f3f1fa;
+  --color-panel: #fff;
   --color-field: #fff;
-  --color-scrim: rgb(24 24 27 / 0.35);
-  --color-shade: rgb(24 24 27 / 0.18);
+  --color-scrim: rgb(38 28 82 / 0.32);
+  --color-shade: rgb(38 28 82 / 0.16);
   --amhra-surface: #fff;
-  --amhra-shade: rgb(24 24 27 / 0.3);
-  --amhra-track: #dedee3;
+  --amhra-shade: rgb(38 28 82 / 0.28);
+  --amhra-track: #dfdbee;
 
-  --color-zinc-50: #09090b;
-  --color-zinc-100: #18181b;
-  --color-zinc-200: #27272a;
-  --color-zinc-300: #3f3f46;
-  --color-zinc-400: #52525b;
-  --color-zinc-500: #6b6b74;
-  --color-zinc-600: #85858f;
-  --color-zinc-700: #b8b8c1;
-  --color-zinc-800: #e4e4e7;
-  --color-zinc-900: #f4f4f6;
-  --color-zinc-950: #fcfcfd;
+  /* The rainbow a step deeper: its yellow and cyan are lost on white */
+  --amhra-rainbow: linear-gradient(135deg, #ffb21a 0%, #12b5f0 25%, #3b5bff 45%, #ff5526 70%, #8f3dff 100%);
+  --amhra-rainbow-loop: linear-gradient(90deg, #ffb21a, #12b5f0, #3b5bff, #ff5526, #8f3dff, #ffb21a);
+
+  --color-zinc-50: #100c22;
+  --color-zinc-100: #1b1730;
+  --color-zinc-200: #2b2644;
+  --color-zinc-300: #423d5c;
+  --color-zinc-400: #57526f;
+  --color-zinc-500: #6b6684;
+  --color-zinc-600: #87829f;
+  --color-zinc-700: #bbb6cf;
+  --color-zinc-800: #e2deee;
+  --color-zinc-900: #f8f7fd;
+  --color-zinc-950: #fff;
 
   --color-red-100: oklch(39.6% 0.141 25.723);
   --color-red-200: oklch(44.4% 0.177 26.899);
@@ -129,6 +136,7 @@
   --amhra-fill sets the inside colour. Shown only while focused (fields).
 */
 .amhra-edge-focus:focus-visible,
+.amhra-edge-focus:has(> input:focus-visible),
 .amhra-edge-focus[data-state="open"] {
   border-color: transparent;
   background:
@@ -146,7 +154,10 @@ input,
 textarea {
   caret-color: #5ce1ff;
 }
-[data-glow-caret] {
+.light :is(input, textarea) {
+  caret-color: #3b5bff;
+}
+[data-glow-caret][data-glow-caret] {
   caret-color: transparent;
 }
 .amhra-caret,
@@ -373,6 +384,23 @@ html[data-loading-cursor] * {
   background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+/* All the hues, for picking one (components/ui/color-input.tsx) */
+.amhra-range[data-hue]::-webkit-slider-runnable-track {
+  height: 10px;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+  box-shadow: none;
+}
+.amhra-range[data-hue]::-webkit-slider-thumb {
+  margin-top: -2px;
+}
+.amhra-range[data-hue]::-moz-range-track {
+  height: 10px;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+}
+.amhra-range[data-hue]::-moz-range-progress {
+  background: none;
+  box-shadow: none;
 }
 .amhra-range:hover::-webkit-slider-thumb {
   transform: scale(1.1);

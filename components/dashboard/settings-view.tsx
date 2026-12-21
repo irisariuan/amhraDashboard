@@ -261,7 +261,7 @@ function StartRow({
 			<div
 				role="radiogroup"
 				aria-label={label}
-				className="relative flex shrink-0 rounded-lg border border-ink/10 bg-ink/[0.03] p-0.5"
+				className="relative flex shrink-0 rounded-lg border border-ink/10 bg-panel p-0.5"
 			>
 				{/* Glides to the chosen option: a rainbow edge for a real choice, gray for the server's */}
 				<SlideHighlight

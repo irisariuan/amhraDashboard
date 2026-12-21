@@ -3,6 +3,7 @@ import { useRef, useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -439,8 +440,7 @@ function HelperRow({
 						<img src={helper.bannerUrl} alt="" className="aspect-[17/6] w-full max-w-md rounded-lg object-cover" />
 					)}
 					<label className="flex items-center gap-2 text-sm text-zinc-300">
-						<input
-							type="checkbox"
+						<Checkbox
 							checked={own}
 							onChange={async e => {
 								const next = e.target.checked

@@ -3,6 +3,7 @@
 import useSWR from "swr"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { getWebAccounts, saveAdminFlags, type AdminFlag } from "@/lib/api/servers"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
@@ -57,7 +58,7 @@ export function WebAdminsView() {
 	}
 
 	return (
-		<section className="mx-auto max-w-5xl rounded-xl border border-ink/10 bg-ink/[0.03] p-5">
+		<section className="mx-auto max-w-5xl rounded-xl border border-ink/10 bg-panel p-5">
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">{t("admins.title")}</h3>
 				<p className="mt-1 text-sm text-zinc-400">
@@ -106,9 +107,7 @@ export function WebAdminsView() {
 									</td>
 									{flags.map(flag => (
 										<td key={flag} className="px-2 py-2 text-center">
-											<input
-												type="checkbox"
-												className="h-4 w-4 cursor-pointer accent-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+											<Checkbox
 												aria-label={`${name}: ${t(FLAGS[flag].label)}`}
 												disabled={
 													account.self ||

@@ -33,7 +33,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
  * every server together. Added, edited and removed here.
  */
 
-const CARD = "rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
+const CARD = "rounded-xl border border-ink/10 bg-panel p-5"
 
 const UNITS = { minutes: 60 * 1000, hours: 60 * 60 * 1000, days: 24 * 60 * 60 * 1000 } as const
 type Unit = keyof typeof UNITS

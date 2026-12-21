@@ -126,7 +126,7 @@ function Block({ block, vars }: { block: LegalBlock; vars: Vars }) {
 			{/* Phones: one card per row */}
 			<div className="my-4 flex flex-col gap-2 sm:hidden">
 				{rows.map(([what = "", byDefault = "", keep = ""]) => (
-					<div key={what} className="rounded-xl border border-ink/10 bg-ink/[0.03] p-4">
+					<div key={what} className="rounded-xl border border-ink/10 bg-panel p-4">
 						<p className="text-sm leading-6 text-zinc-300">
 							<Inline text={what} vars={vars} />
 						</p>
@@ -194,7 +194,7 @@ export function LegalPage({
 
 	return (
 		<div data-legal-scroll className="h-full overflow-y-auto scroll-smooth">
-			<header className="sticky top-0 z-20 border-b border-ink/10 bg-zinc-950/80 backdrop-blur pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+			<header className="sticky top-0 z-20 border-b border-ink/10 bg-page/80 backdrop-blur pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 				<div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
 					<Link href="/" className="flex shrink-0 items-center gap-2 font-extrabold">
 						<Image src="/amhra-icon-colored.svg" alt="" width={28} height={28} unoptimized />
@@ -239,7 +239,7 @@ export function LegalPage({
 
 					<article className="min-w-0 max-w-3xl flex-1">
 						{/* Contents: folded above the text on phones and tablets */}
-						<details className="mb-6 rounded-xl border border-ink/10 bg-ink/[0.03] lg:hidden">
+						<details className="mb-6 rounded-xl border border-ink/10 bg-panel lg:hidden">
 							<summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-zinc-300">
 								{labels.contents}
 							</summary>
@@ -256,7 +256,7 @@ export function LegalPage({
 						))}
 
 						{doc.closing && (
-							<p className="mt-8 rounded-xl border border-ink/10 bg-ink/[0.03] p-4 text-zinc-300">
+							<p className="mt-8 rounded-xl border border-ink/10 bg-panel p-4 text-zinc-300">
 								<Inline text={doc.closing} vars={vars} />
 							</p>
 						)}

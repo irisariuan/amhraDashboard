@@ -5,6 +5,7 @@ import useSWR from "swr"
 import { Check, Lock, LockOpen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
 	Select,
@@ -388,14 +389,11 @@ function SettingRow({
 		const checked = unset ? Boolean(entry.inherited) : Boolean(entry.value)
 		return (
 			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
-				<input
+				<Checkbox
 					id={id}
-					type="checkbox"
 					disabled={!entry.editable}
-					className={cn(
-						"mt-1.5 h-4 w-4 shrink-0 cursor-pointer disabled:cursor-not-allowed",
-						unset ? "accent-zinc-500 opacity-60" : "accent-violet-500",
-					)}
+					className="mt-1.5"
+					muted={unset}
 					checked={checked}
 					onChange={event => onSet(unset ? Boolean(entry.inherited) : event.target.checked)}
 				/>
@@ -497,7 +495,7 @@ function RolesSection({
 	}
 
 	return (
-		<section className="rounded-xl border border-ink/10 bg-ink/[0.03] p-5">
+		<section className="rounded-xl border border-ink/10 bg-panel p-5">
 			<div className="mb-5">
 				<h3 className="text-base font-semibold text-zinc-100">{t("serverSet.rolesTitle")}</h3>
 				<p className="mt-1 text-sm text-zinc-400">
@@ -544,9 +542,7 @@ function RolesSection({
 										</td>
 										{view.roleFlags.map(flag => (
 											<td key={flag} className="px-2 py-2 text-center">
-												<input
-													type="checkbox"
-													className="h-4 w-4 cursor-pointer accent-violet-500 disabled:cursor-not-allowed"
+												<Checkbox
 													aria-label={`${label}: ${flagLabel(t, flag)}`}
 													disabled={!editable}
 													checked={view.roles[roleId]?.includes(flag) ?? false}
@@ -692,7 +688,7 @@ function ServerSettings({ id }: { id: string }) {
 	return (
 		<div className="space-y-6">
 			{view.scope === "server" && !view.joined && (
-				<p className="rounded-lg border border-ink/10 bg-ink/[0.03] p-3 text-sm text-zinc-400">
+				<p className="rounded-lg border border-ink/10 bg-panel p-3 text-sm text-zinc-400">
 					{t("serverSet.notInServer")}
 				</p>
 			)}
@@ -711,7 +707,7 @@ function ServerSettings({ id }: { id: string }) {
 				return (
 					<section
 						key={chunk.id}
-						className="rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
+						className="rounded-xl border border-ink/10 bg-panel p-5"
 					>
 						<div className="mb-5 flex flex-wrap items-start justify-between gap-2">
 							<div>

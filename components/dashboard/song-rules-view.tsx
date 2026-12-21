@@ -5,6 +5,9 @@ import useSWR from "swr"
 import { Ban, Bot, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
+import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import {
 	Select,
@@ -42,7 +45,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
  *   checks each song as it plays. A test box tries the rules on a title.
  */
 
-const CARD = "rounded-xl border border-ink/10 bg-ink/[0.03] p-5"
+const CARD = "rounded-xl border border-ink/10 bg-panel p-5"
 const HOUR = 60 * 60 * 1000
 
 export type Duration = "1h" | "1d" | "7d" | "30d" | "forever" | "date" | "keep"
@@ -145,13 +148,7 @@ export function DurationPicker({
 				</Select>
 			</div>
 			{value === "date" && (
-				<Input
-					type="datetime-local"
-					className="w-56"
-					aria-label={t("songRules.untilDate")}
-					value={date}
-					onChange={event => onDate(event.target.value)}
-				/>
+				<DateTimePicker className="w-60" aria-label={t("songRules.untilDate")} value={date} onChange={onDate} />
 			)}
 		</div>
 	)
@@ -511,9 +508,7 @@ export function AiReviewSection({ id }: { id: string }) {
 							</div>
 						) : (
 							<label className="mt-2 flex items-center gap-2 text-sm text-zinc-300">
-								<input
-									type="checkbox"
-									className="h-4 w-4 accent-violet-500"
+								<Checkbox
 									checked={data.allowedForAll}
 									onChange={event => void save({ allowed: event.target.checked })}
 								/>
@@ -535,9 +530,8 @@ export function AiReviewSection({ id }: { id: string }) {
 							(data.effectiveAllowed ? "" : "opacity-50")
 						}
 					>
-						<input
-							type="checkbox"
-							className="mt-1 h-4 w-4 accent-violet-500 disabled:cursor-not-allowed"
+						<Checkbox
+							className="mt-1"
 							disabled={!editable || !data.effectiveAllowed}
 							checked={data.enabled === true}
 							onChange={event => void save({ enabled: event.target.checked })}
@@ -556,7 +550,7 @@ export function AiReviewSection({ id }: { id: string }) {
 					</p>
 					<p className="mb-2 text-xs text-zinc-500">{t("songRules.rulesHint")}</p>
 					{isServer && data.globalRules.length > 0 && (
-						<div className="mb-2 rounded-md bg-ink/[0.03] p-2 text-xs text-zinc-400">
+						<div className="mb-2 rounded-md bg-panel p-2 text-xs text-zinc-400">
 							<p className="mb-1 font-medium text-zinc-300">{t("songRules.globalRules")}</p>
 							<ol className="list-decimal space-y-0.5 pl-5">
 								{data.globalRules.map((rule, i) => (
@@ -565,14 +559,13 @@ export function AiReviewSection({ id }: { id: string }) {
 							</ol>
 						</div>
 					)}
-					<textarea
+					<Textarea
 						rows={5}
 						aria-label={t("songRules.step3")}
 						placeholder={t("songRules.rulesPlaceholder")}
 						disabled={!editable}
 						value={rulesText}
 						onChange={event => setDraft(event.target.value)}
-						className="w-full rounded-md border border-ink/10 bg-field p-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-60"
 					/>
 					{editable && (
 						<div className="mt-2 flex gap-2">

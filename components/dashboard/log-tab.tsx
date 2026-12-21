@@ -41,7 +41,7 @@ export function LogView() {
 				<LogStat label={t("logs.serverEvents")} value={serverCount} />
 			</div>
 
-			<section className="rounded-xl border border-ink/10 bg-ink/[0.03] p-3 sm:p-5">
+			<section className="rounded-xl border border-ink/10 bg-panel p-3 sm:p-5">
 				<LogTable logs={logs} />
 			</section>
 		</div>
@@ -50,7 +50,7 @@ export function LogView() {
 
 function LogStat({ label, value, tone }: { label: string; value: number; tone?: "warning" }) {
 	return (
-		<div className="rounded-xl border border-ink/10 bg-ink/[0.03] p-4">
+		<div className="rounded-xl border border-ink/10 bg-panel p-4">
 			<p className="text-sm text-zinc-400">{label}</p>
 			<p className={tone ? "mt-1 text-2xl font-semibold text-amber-300" : "mt-1 text-2xl font-semibold"}>{value}</p>
 		</div>

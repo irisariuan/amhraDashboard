@@ -627,7 +627,6 @@ function Toolbar({
 				<div ref={containerRef} className="relative min-w-48 flex-1">
 					<Input
 						placeholder={t("tracks.inputPlaceholder")}
-						className="border-ink/10 bg-ink/5"
 						value={input}
 						onChange={event => setInput(event.target.value)}
 						onFocus={() => search.hits.length && search.setOpen(true)}
@@ -641,7 +640,7 @@ function Toolbar({
 					<SearchResults anchor={containerRef} search={search} disabled={adding || blocked} onPick={add} />
 				</div>
 				<Select value={target} onValueChange={setTarget}>
-					<SelectTrigger className="w-36 border-ink/10 bg-ink/5" aria-label={t("tracks.targetLabel")}>
+					<SelectTrigger className="w-36" aria-label={t("tracks.targetLabel")}>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>

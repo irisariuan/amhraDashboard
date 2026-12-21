@@ -282,7 +282,7 @@ export function DataTable<Row>({
         )}
       </div>
 
-      <div ref={scroller} className="overflow-x-auto rounded-xl border border-ink/10 bg-ink/[0.02]">
+      <div ref={scroller} className="overflow-x-auto rounded-xl border border-ink/10 bg-panel">
         {/* As wide as the table, to cut off pages sliding in and out */}
         <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
           {pulling && (

@@ -145,7 +145,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			<form onSubmit={submit} className="flex w-full items-center gap-2">
 				<Input
 					placeholder={t("player.searchPlaceholder")}
-					className="flex-1 bg-ink/5 border-ink/10"
+					className="flex-1"
 					disabled={busy}
 					value={query}
 					onChange={event => setQuery(event.target.value)}
