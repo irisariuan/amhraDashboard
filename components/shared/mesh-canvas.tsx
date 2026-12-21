@@ -3,25 +3,26 @@ import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 
 /*
-  Amhra's grid mesh gradient. The colours are nine key points of the brand
-  mesh (a 3 x 3 grid, from the Amhra design file), mixed in OKLab so
+  Amhra's grid mesh gradient. The colours are sixteen key points of the
+  brand mesh (a 4 x 4 grid, from the Amhra design file), mixed in OKLab so
   neighbours meet without going grey.
 
-  To make it flow, the eight outer colours travel around the edge while the
-  centre stays, and the whole surface wobbles a little. The colours are
-  blended with soft B-spline weights, so no lines show between cells. Each mesh starts at its own
+  To make it flow, the outer ring of colours travels around the edge one way
+  and the middle four the other way, and the whole surface swirls a little.
+  Colours blend along smooth Catmull-Rom curves, so no lines show. Each mesh starts at its own
   random point and pace. It is drawn small and stretched by the browser,
   which keeps it smooth and cheap; all meshes share one animation loop,
   which skips meshes that are off screen and stops when motion is reduced.
 */
 
-// Nine key colours picked from the brand mesh, row by row from the top
+// Sixteen key colours picked from the brand mesh, row by row from the top
 const GRID = [
-	["#9a4c89", "#dd524b", "#eb7850"],
-	["#4754e5", "#675ac2", "#d03c79"],
-	["#ede863", "#68bdea", "#7747e5"],
+	["#dd524b", "#9b558a", "#e16932", "#dc524b"],
+	["#844ba0", "#4754e5", "#d03c79", "#d36f61"],
+	["#3b44e8", "#5a95e8", "#675ac2", "#a14aa2"],
+	["#ede863", "#96f1dc", "#68bdea", "#7747e5"],
 ]
-const N = 3
+const N = 4
 
 type Lab = [number, number, number]
 
@@ -72,18 +73,19 @@ function ring(k: number): [number, number][] {
 	for (let r = hi; r > lo; r--) out.push([r, lo])
 	return out
 }
-const RINGS = [ring(0)]
+const RINGS = [ring(0), ring(1)]
 // Points a second each ring travels; alternate rings flow the other way
-const RING_SPEED = [0.45]
+const RING_SPEED = [0.45, -0.6]
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-// Cubic B-spline weights: every point pulls on a wide, soft area, so
-// neighbouring cells melt into each other with no line where they meet
+// Catmull-Rom weights: the surface passes through every colour, and with
+// evenly spaced points the cells meet smoothly, with no line between them
 function weights(f: number): [number, number, number, number] {
-	const g = 1 - f
-	return [(g * g * g) / 6, (3 * f * f * f - 6 * f * f + 4) / 6, (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6, (f * f * f) / 6]
+	const f2 = f * f
+	const f3 = f2 * f
+	return [(-f3 + 2 * f2 - f) / 2, (3 * f3 - 5 * f2 + 2) / 2, (-3 * f3 + 4 * f2 + f) / 2, (f3 - f2) / 2]
 }
-const CHROMA = 1.45
+const CHROMA = 1.15
 const clampIdx = (i: number) => Math.min(Math.max(i, 0), N - 1)
 const mix = (a: Lab, b: Lab, t: number): Lab => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 
@@ -120,8 +122,8 @@ function draw(mesh: Mesh, time: number) {
 		for (let px = 0; px < W; px++) {
 			const u0 = px / (W - 1)
 			// A gentle, smooth wobble of the whole surface so the colours drift
-			const u = Math.min(1, Math.max(0, u0 + Math.sin(v0 * 4 + t * 0.35) * 0.06))
-			const v = Math.min(1, Math.max(0, v0 + Math.sin(u0 * 4.5 + t * 0.3 + 1.3) * 0.05))
+			const u = Math.min(1, Math.max(0, u0 + Math.sin(v0 * 5 + t * 0.35) * 0.09 + Math.sin(v0 * 9 - t * 0.5) * 0.03))
+			const v = Math.min(1, Math.max(0, v0 + Math.sin(u0 * 5.5 + t * 0.3 + 1.3) * 0.09 + Math.sin(u0 * 8 + t * 0.45) * 0.03))
 			const gx = u * (N - 1)
 			const gy = v * (N - 1)
 			const ix = Math.min(Math.floor(gx), N - 2)
@@ -141,7 +143,7 @@ function draw(mesh: Mesh, time: number) {
 					B += c[2] * w
 				}
 			}
-			// Soft blending dulls the colours a little, so give the colour back
+			// A touch more colour, so the blends stay lively
 			const [R, G, Bl] = labToRgb([L, A * CHROMA, B * CHROMA])
 			const o = (py * W + px) * 4
 			data[o] = R
