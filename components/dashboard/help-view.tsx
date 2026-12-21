@@ -103,7 +103,7 @@ export function HelpView({ accountId }: { accountId: string }) {
 	const waiting = all.data?.waiting ?? mine.data?.waiting ?? 0
 	const list = scope === "all" ? all.data?.tickets : mine.data?.tickets
 	const loading = scope === "all" ? all.isLoading : mine.isLoading
-	const failed = scope === "all" ? all.data === null : mine.data === null
+	const failed = scope === "all" ? all.data === null || !!all.error : mine.data === null || !!mine.error
 
 	return (
 		<div className="max-w-2xl">
@@ -360,7 +360,10 @@ function TicketThread({
 		setBusy(true)
 		const after = await replyToTicket(id, reply).catch(() => "failed" as const)
 		setBusy(false)
-		if (typeof after === "string") return toast(refusalText(t, after))
+		if (typeof after === "string") {
+			// In an existing ticket, "too many open" means writing would open this closed one again
+			return toast(after === "too-many-open" ? t("help.refused.reopen") : refusalText(t, after))
+		}
 		setReply("")
 		mutate(after, { revalidate: false })
 		onChange()
@@ -368,9 +371,11 @@ function TicketThread({
 
 	async function changeStatus(status: "open" | "closed") {
 		setBusy(true)
-		const after = await setTicketStatus(id, status).catch(() => null)
+		const after = await setTicketStatus(id, status).catch(() => "failed" as const)
 		setBusy(false)
-		if (!after) return toast(t("common.saveFailed"))
+		if (typeof after === "string") {
+			return toast(after === "too-many-open" ? t("help.refused.reopen") : t("common.saveFailed"))
+		}
 		mutate(after, { revalidate: false })
 		toast(status === "closed" ? t("help.closedToast") : t("help.reopenedToast"))
 		onChange()

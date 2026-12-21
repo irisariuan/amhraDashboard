@@ -53,12 +53,14 @@ export interface MyTickets {
 }
 
 /** Why the bot refused, for a message: a limit, or "failed" for anything else. */
-export type TicketRefusal = "too-many-open" | "too-many-today" | "too-many-messages" | "failed"
+export type TicketRefusal = "too-many-open" | "too-many-today" | "too-many-messages" | "too-many-messages-today" | "failed"
+
+const LIMITS: readonly string[] = ["too-many-open", "too-many-today", "too-many-messages", "too-many-messages-today"]
 
 async function refusal(res: Response): Promise<TicketRefusal> {
 	const body = await res.json().catch(() => null)
 	const error = body?.error
-	return error === "too-many-open" || error === "too-many-today" || error === "too-many-messages" ? error : "failed"
+	return typeof error === "string" && LIMITS.includes(error) ? (error as TicketRefusal) : "failed"
 }
 
 /** Their own tickets, or null when the bot can't say (old bot, offline). */
@@ -91,7 +93,7 @@ export async function replyToTicket(id: string, body: string): Promise<Ticket | 
 	return res.ok ? res.json() : refusal(res)
 }
 
-export async function setTicketStatus(id: string, status: "open" | "closed"): Promise<Ticket | null> {
+export async function setTicketStatus(id: string, status: "open" | "closed"): Promise<Ticket | TicketRefusal> {
 	const res = await apiFetch(`/api/tickets/${encodeURIComponent(id)}/status`, { method: "POST", body: { status } })
-	return res.ok ? res.json() : null
+	return res.ok ? res.json() : refusal(res)
 }

@@ -933,6 +933,8 @@ export const zhTw: Messages = {
 	"help.refused.too-many-open": "你有 5 張未關閉的客服單。請先關閉一張再開新的。",
 	"help.refused.too-many-today": "你今天已開了 10 張客服單。請明天再試。",
 	"help.refused.too-many-messages": "這張客服單已滿。請開一張新的。",
+	"help.refused.too-many-messages-today": "你今天已送出 50 則訊息。請明天再試。",
+	"help.refused.reopen": "你有 5 張未關閉的客服單。請先關閉一張再重新開啟這張。",
 	"help.refused.failed": "無法送出，請再試一次。",
 	"helpPage.title": "說明與支援",
 	"helpPage.intro": "使用 Amhra 需要幫忙、發現錯誤，或想詢問你的資料？開一張客服單，團隊會在這個網站回覆你。",

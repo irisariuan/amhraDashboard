@@ -933,6 +933,8 @@ export const ja: Messages = {
 	"help.refused.too-many-open": "未終了のチケットが 5 件あります。新しく作る前にどれかを終了してください。",
 	"help.refused.too-many-today": "今日はすでに 10 件のチケットを作成しました。明日もう一度お試しください。",
 	"help.refused.too-many-messages": "このチケットはいっぱいです。新しいチケットを作成してください。",
+	"help.refused.too-many-messages-today": "今日はすでに 50 件のメッセージを送信しました。明日もう一度お試しください。",
+	"help.refused.reopen": "未終了のチケットが 5 件あります。このチケットを再開する前にどれかを終了してください。",
 	"help.refused.failed": "送信できませんでした。もう一度お試しください。",
 	"helpPage.title": "ヘルプとサポート",
 	"helpPage.intro": "Amhra で困ったこと、バグ、データについての質問はありますか？ヘルプチケットを作成すると、チームがこのサイトで返信します。",

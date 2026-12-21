@@ -957,6 +957,8 @@ export const en = {
 	"help.refused.too-many-open": "You have 5 open tickets. Close one before opening another.",
 	"help.refused.too-many-today": "You've opened 10 tickets today. Please try again tomorrow.",
 	"help.refused.too-many-messages": "This ticket is full. Please open a new one.",
+	"help.refused.too-many-messages-today": "You've sent 50 messages today. Please try again tomorrow.",
+	"help.refused.reopen": "You have 5 open tickets. Close one before opening this one again.",
 	"help.refused.failed": "Could not send. Please try again.",
 	"helpPage.title": "Help & support",
 	"helpPage.intro": "Need help with Amhra, found a bug, or want to ask about your data? Open a help ticket and the team will answer you on this site.",

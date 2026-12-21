@@ -933,6 +933,8 @@ export const ko: Messages = {
 	"help.refused.too-many-open": "열린 티켓이 5개 있습니다. 새로 만들기 전에 하나를 닫아 주세요.",
 	"help.refused.too-many-today": "오늘 티켓을 10개 만들었습니다. 내일 다시 시도해 주세요.",
 	"help.refused.too-many-messages": "이 티켓은 가득 찼습니다. 새 티켓을 만들어 주세요.",
+	"help.refused.too-many-messages-today": "오늘 메시지를 50개 보냈습니다. 내일 다시 시도해 주세요.",
+	"help.refused.reopen": "열린 티켓이 5개 있습니다. 이 티켓을 다시 열기 전에 하나를 닫아 주세요.",
 	"help.refused.failed": "보내지 못했습니다. 다시 시도해 주세요.",
 	"helpPage.title": "도움말 및 지원",
 	"helpPage.intro": "Amhra 사용에 도움이 필요하거나, 버그를 찾았거나, 내 데이터에 대해 묻고 싶나요? 도움 요청 티켓을 만들면 팀이 이 사이트에서 답합니다.",
