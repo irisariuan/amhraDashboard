@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { FaDiscord } from "react-icons/fa";
+import { FaCheck, FaDiscord, FaLock } from "react-icons/fa";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import {
 	registerPasskey,
 } from "@/lib/api/auth";
 import Image from "next/image";
+import { rememberNext, useHasRead } from "@/lib/legalRead";
 import { useT } from "@/components/i18n/i18n-provider";
 import { LanguagePicker } from "@/components/i18n/language-picker";
 
@@ -21,11 +22,19 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	const searchParams = use(props.searchParams);
 	const t = useT();
 	const router = useRouter();
-	const [agreed, setAgreed] = useState(searchParams?.checked === "true");
+	const [ticked, setTicked] = useState(searchParams?.checked === "true");
+	const readTerms = useHasRead("terms");
+	const readPrivacy = useHasRead("privacy");
+	// Nobody can agree to what they haven't read, not even by ?checked=true
+	const canAgree = readTerms && readPrivacy;
+	const agreed = canAgree && ticked;
 	const [displayName, setDisplayName] = useState("");
 	const [busy, setBusy] = useState(false);
 	// Where to go once signed in: only the Help page asks, so only it is allowed
 	const next = searchParams?.next === "/help" ? "/help" : "/dashboard";
+
+	// The slider on /terms comes back here; it must not lose where we were going
+	useEffect(() => rememberNext(next), [next]);
 
 	// Sent back here by /api/register when the bot couldn't be reached.
 	// Once: t changes with the language, which must not show it again.
@@ -79,12 +88,16 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					</p>
 				</div>
 
-				<label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-zinc-400 active:bg-white/5">
+				<label
+					className={`-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm text-zinc-400 ${canAgree ? "cursor-pointer active:bg-white/5" : "cursor-not-allowed"}`}
+				>
 					<input
-						className="h-5 w-5 shrink-0 accent-indigo-500"
+						className="h-5 w-5 shrink-0 accent-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
 						type="checkbox"
 						checked={agreed}
-						onChange={(e) => setAgreed(e.target.checked)}
+						disabled={!canAgree}
+						aria-describedby={canAgree ? undefined : "read-first"}
+						onChange={(e) => setTicked(e.target.checked)}
 					/>
 					<span>
 						{t("auth.agreeBefore")}
@@ -98,6 +111,37 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						{t("auth.agreeAfter")}
 					</span>
 				</label>
+
+				{!canAgree && (
+					<div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm">
+						<p id="read-first" className="flex items-center gap-2 text-zinc-300">
+							<FaLock aria-hidden className="shrink-0 text-xs" />
+							{t("auth.readFirst")}
+						</p>
+						<ul className="mt-1">
+							{[
+								{ href: "/terms", name: t("auth.terms"), read: readTerms },
+								{ href: "/privacy", name: t("auth.privacy"), read: readPrivacy },
+							].map((doc) => (
+								<li key={doc.href}>
+									<Link
+										href={doc.href}
+										className="flex min-h-11 items-center justify-between gap-3 text-indigo-400"
+									>
+										<span className="underline">{doc.name}</span>
+										{doc.read ? (
+											<span className="flex shrink-0 items-center gap-1.5 text-emerald-400">
+												<FaCheck aria-hidden className="text-xs" /> {t("auth.readDone")}
+											</span>
+										) : (
+											<span className="shrink-0 text-zinc-400">{t("auth.readNotYet")}</span>
+										)}
+									</Link>
+								</li>
+							))}
+						</ul>
+					</div>
+				)}
 
 				{agreed && (
 					<div className="flex flex-col gap-3">

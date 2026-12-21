@@ -3,6 +3,7 @@ import { useReducedMotion } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { IoIosArrowForward, IoIosLock } from "react-icons/io"
+import { withNext } from "@/lib/legalRead"
 import { cn } from "@/lib/utils"
 
 /** How far along (0 to 1) the knob must be let go to count as agreeing */
@@ -15,7 +16,7 @@ const READ_AT = 0.98
  * going back: scrolling up again doesn't lock it. A page too short to
  * scroll counts as read.
  */
-function useReadProgress(element: React.RefObject<HTMLElement | null>) {
+export function useReadProgress(element: React.RefObject<HTMLElement | null>) {
 	const [read, setRead] = useState(0)
 	useEffect(() => {
 		const page = element.current?.closest<HTMLElement>("[data-legal-scroll]")
@@ -205,7 +206,7 @@ export function SlideToAgree({
 		if (!unlocked) return
 		setDone(true)
 		setOffset(room())
-		router.push(href)
+		router.push(withNext(href))
 	}
 
 	const progress = Math.min(1, offset / room())
