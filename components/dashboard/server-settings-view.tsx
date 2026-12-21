@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Check, Lock, LockOpen, Trash2 } from "lucide-react"
+import { Check, Lock, LockOpen, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -30,6 +30,7 @@ import { LANG_NAMES } from "@/lib/i18n/config"
 import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
+import { BlocksSection, ModLogSection } from "./moderation-view"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -54,6 +55,8 @@ const FLAG_LABELS: Record<string, MessageKey> = {
 	chat: "serverSet.chunkLabel.chat",
 	playback: "serverSet.chunkLabel.playback",
 	starting: "serverSet.chunkLabel.starting",
+	moderation: "serverSet.chunkLabel.moderation",
+	dj: "serverSet.flagDj",
 	roles: "serverSet.flagRoles",
 }
 
@@ -65,8 +68,14 @@ const settingDescription = (t: T, entry: ServerSettingEntry) =>
 
 /** A value as words, for the tick's label and placeholders */
 function describe(t: T, entry: ServerSettingEntry, value: ServerSettingValue | null): string {
-	if (value === null) return entry.key === "language" ? t("serverSet.eachMember") : t("admin.none")
+	if (value === null) {
+		if (entry.key === "language") return t("serverSet.eachMember")
+		if (entry.type === "channels") return t("serverSet.everyChannel")
+		return t("admin.none")
+	}
+	if (Array.isArray(value)) return value.length ? t("serverSet.nChannels", { n: value.length }) : t("serverSet.everyChannel")
 	if (typeof value === "boolean") return value ? t("admin.on") : t("admin.off")
+	if (entry.type === "channel") return t("serverSet.oneChannel")
 	if (entry.type === "enum") return LANGUAGES[String(value)] ?? String(value)
 	return String(value)
 }
@@ -203,10 +212,101 @@ function NumberField({
 	)
 }
 
+/** One text channel, or a set of them, picked from the server's list */
+function ChannelField({
+	entry,
+	channels,
+	onSet,
+	onUnset,
+}: {
+	entry: ServerSettingEntry
+	channels: { id: string; name: string }[]
+	onSet: (value: ServerSettingValue) => void
+	onUnset: () => void
+}) {
+	const t = useT()
+	const id = `server-${entry.key}`
+	const names = new Map(channels.map(channel => [channel.id, channel.name]))
+	const label = (channelId: string) => `#${names.get(channelId) ?? channelId}`
+	if (entry.type === "channel") {
+		const NONE = "-"
+		return (
+			<Select
+				key={String(entry.value)}
+				value={typeof entry.value === "string" ? entry.value : NONE}
+				onValueChange={value => (value === NONE ? onUnset() : onSet(value))}
+				disabled={!entry.editable}
+			>
+				<SelectTrigger id={id}>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem value={NONE}>{t("serverSet.noChannel")}</SelectItem>
+					{typeof entry.value === "string" && !names.has(entry.value) && (
+						<SelectItem value={entry.value}>{label(entry.value)}</SelectItem>
+					)}
+					{channels.map(channel => (
+						<SelectItem key={channel.id} value={channel.id}>
+							#{channel.name}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		)
+	}
+	const chosen = Array.isArray(entry.value) ? entry.value : []
+	const free = channels.filter(channel => !chosen.includes(channel.id))
+	return (
+		<div className="space-y-2">
+			{chosen.length > 0 && (
+				<ul className="flex flex-wrap gap-1.5">
+					{chosen.map(channelId => (
+						<li
+							key={channelId}
+							className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 py-0.5 pl-2 pr-1 text-xs text-violet-200"
+						>
+							{label(channelId)}
+							{entry.editable && (
+								<button
+									type="button"
+									aria-label={t("serverSet.removeChannel", { name: label(channelId) })}
+									onClick={() => {
+										const next = chosen.filter(other => other !== channelId)
+										if (next.length) onSet(next)
+										else onUnset()
+									}}
+									className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+								>
+									<X className="h-3 w-3" aria-hidden="true" />
+								</button>
+							)}
+						</li>
+					))}
+				</ul>
+			)}
+			{entry.editable && (
+				<Select key={chosen.join(",")} onValueChange={value => onSet([...chosen, value])} disabled={free.length === 0}>
+					<SelectTrigger id={id} aria-label={t("serverSet.addChannel")}>
+						<SelectValue placeholder={t("serverSet.addChannel")} />
+					</SelectTrigger>
+					<SelectContent>
+						{free.map(channel => (
+							<SelectItem key={channel.id} value={channel.id}>
+								#{channel.name}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			)}
+		</div>
+	)
+}
+
 function SettingRow({
 	entry,
 	scope,
 	canLock,
+	channels,
 	onSet,
 	onUnset,
 	onToggleLock,
@@ -214,6 +314,7 @@ function SettingRow({
 	entry: ServerSettingEntry
 	scope: View["scope"]
 	canLock: boolean
+	channels: { id: string; name: string }[]
 	onSet: (value: ServerSettingValue) => void
 	onUnset: () => void
 	onToggleLock: () => void
@@ -292,7 +393,9 @@ function SettingRow({
 	return (
 		<div className="space-y-1.5 rounded-lg border border-white/10 p-3">
 			{header}
-			{entry.type === "enum" ? (
+			{entry.type === "channel" || entry.type === "channels" ? (
+				<ChannelField entry={entry} channels={channels} onSet={onSet} onUnset={onUnset} />
+			) : entry.type === "enum" ? (
 				<Select
 					// Radix keeps the last value shown when it goes back to none
 					key={String(entry.value)}
@@ -557,7 +660,12 @@ function ServerSettings({ id }: { id: string }) {
 			)}
 
 			{view.chunks.map(chunk => {
-				const entries = view.settings.filter(entry => entry.chunk === chunk.id)
+				// Channels belong to one server: not shown for all servers
+				const entries = view.settings.filter(
+					entry =>
+						entry.chunk === chunk.id &&
+						!(view.scope === "global" && (entry.type === "channel" || entry.type === "channels")),
+				)
 				if (entries.length === 0) return null
 				return (
 					<section
@@ -587,6 +695,7 @@ function ServerSettings({ id }: { id: string }) {
 									}
 									scope={view.scope}
 									canLock={view.canLock}
+									channels={view.guildChannels ?? []}
 									onSet={value => {
 										// Listening in every server is privacy-sensitive: ask before turning it on
 										const everywhere =
@@ -613,6 +722,8 @@ function ServerSettings({ id }: { id: string }) {
 			<SongBansSection id={id} />
 			<PlayLimitsSection id={id} />
 			<AiReviewSection id={id} />
+			<BlocksSection id={id} />
+			{view.scope === "server" && <ModLogSection id={id} />}
 		</div>
 	)
 }

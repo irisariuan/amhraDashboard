@@ -33,12 +33,14 @@ export async function getManagedServers(): Promise<ManagedServers> {
 	return res.json()
 }
 
-export type ServerSettingValue = boolean | number | string
+/** A list is a "channels" setting's text channel ids */
+export type ServerSettingValue = boolean | number | string | string[]
 
 export interface ServerSettingEntry {
 	key: string
 	chunk: string
-	type: "boolean" | "integer" | "number" | "enum"
+	/** "channel" is one text channel's id, "channels" a list of them (newer bots) */
+	type: "boolean" | "integer" | "number" | "enum" | "channel" | "channels"
 	label: string
 	description: string
 	min: number | null
@@ -73,6 +75,8 @@ export interface ServerSettingsView {
 	roles: Record<string, string[]>
 	roleFlags: string[]
 	guildRoles: { id: string; name: string; color: string }[]
+	/** The server's text channels, for channel settings (newer bots) */
+	guildChannels?: { id: string; name: string }[]
 }
 
 export async function getServerSettings(id: ServerId): Promise<ServerSettingsView> {
