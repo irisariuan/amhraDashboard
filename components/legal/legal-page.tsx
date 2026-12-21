@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { LanguagePicker } from "@/components/i18n/language-picker"
 import { ThemeSwitch } from "@/components/shared/theme-switch"
+import { ReadMarker } from "./read-marker"
 import { fillVars, type LegalBlock, type LegalDoc, legalVars } from "@/lib/i18n/legal"
 import { cn } from "@/lib/utils"
 
@@ -194,6 +195,7 @@ export function LegalPage({
 
 	return (
 		<div data-legal-scroll className="h-full overflow-y-auto scroll-smooth">
+			<ReadMarker doc={current} />
 			<header className="sticky top-0 z-20 border-b border-ink/10 bg-page/80 backdrop-blur pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 				<div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
 					<Link href="/" className="flex shrink-0 items-center gap-2 font-extrabold">

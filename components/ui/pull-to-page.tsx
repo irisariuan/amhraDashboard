@@ -119,21 +119,24 @@ export function usePullToPage({
     // vary in size and slow frames merge them
     let recent: { at: number; size: number }[] = []
     let peak = 0
-    let lowest = 0
+    let lowest = Infinity
     let climbing = 0
     const isNew = (event: WheelEvent, size: number, way: number) => {
       recent.push({ at: event.timeStamp, size })
       while (recent.length > 2 && event.timeStamp - recent[0].at > SPAN) recent.shift()
-      if (recent.length < 2) return false
-      const speed = recent.slice(1).reduce((sum, one) => sum + one.size, 0) / Math.max(event.timeStamp - recent[0].at, 1)
-      if (speed >= peak) {
-        peak = lowest = speed
-        climbing = 0
-      } else if (speed < lowest) {
+      const span = event.timeStamp - recent[0].at
+      // Two events close together say little: one may bring what a slow frame held up
+      if (span < SPAN / 2) return false
+      const speed = recent.slice(1).reduce((sum, one) => sum + one.size, 0) / span
+      if (speed < lowest) {
         lowest = speed
+        peak = Math.max(peak, speed)
         climbing = 0
-      } else if (lowest < peak * 0.4 && speed > lowest * 1.8 + 0.3) climbing++
-      return climbing >= 2 || (way !== heading && size >= 4)
+      } else if (lowest < peak * 0.4) {
+        // Sunk already: from here on a climb is the next scroll, however fast
+        climbing = speed > lowest * 2.2 + 0.4 ? climbing + 1 : 0
+      } else if (speed > peak) peak = lowest = speed
+      return climbing >= 3 || (way !== heading && size >= 4)
     }
     // A swipe is never quite level. Once it turns pages, the page around must
     // not move up or down with it. A browser that already began scrolling may
@@ -192,7 +195,8 @@ export function usePullToPage({
         spent = true
         turned = performance.now()
         recent = [{ at: event.timeStamp, size }]
-        peak = lowest = climbing = 0
+        peak = climbing = 0
+        lowest = Infinity
         heading = way
       }
     }
