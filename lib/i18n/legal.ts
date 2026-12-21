@@ -10,8 +10,6 @@ export type LegalBlock = string | { list: string[] } | { table: { head: string[]
 export interface LegalDoc {
 	title: string
 	intro?: string
-	/** The short version: a few [title, text] cards under the title */
-	highlights?: [title: string, text: string][]
 	sections: [heading: string, blocks: LegalBlock[]][]
 	closing?: string
 	/** Shown for `{operator}` and `{contact}` when the owner has not set them */

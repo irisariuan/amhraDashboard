@@ -798,7 +798,6 @@ export const ko: Messages = {
 	"terms.agree": "동의",
 	"terms.translationNote": "이 번역은 참고용입니다. 영어 원문과 다를 경우 영어 원문이 우선합니다.",
 	"legal.updated": "최종 업데이트: {date}",
-	"legal.glance": "한눈에 보기",
 	"legal.contents": "목차",
 	"legal.agreeContinue": "동의하고 계속",
 	"legal.tabTerms": "이용약관",

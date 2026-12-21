@@ -798,7 +798,6 @@ export const zhTw: Messages = {
 	"terms.agree": "同意",
 	"terms.translationNote": "此為方便閱讀的翻譯。若與英文版本有出入，以英文版本為準。",
 	"legal.updated": "最後更新：{date}",
-	"legal.glance": "重點一覽",
 	"legal.contents": "目錄",
 	"legal.agreeContinue": "同意並繼續",
 	"legal.tabTerms": "條款",

@@ -149,7 +149,6 @@ const sectionId = (index: number) => `section-${index + 1}`
 export interface LegalLabels {
 	updated: string
 	translationNote?: string
-	glance: string
 	contents: string
 	terms: string
 	privacy: string
@@ -157,8 +156,7 @@ export interface LegalLabels {
 
 /**
  * The Terms of Service or the Privacy Policy as one long page: a bar with
- * the Terms/Privacy switch and language, the title and the short version,
- * then the sections with a contents list beside them (folded above them on
+ * the Terms/Privacy switch and language, the title, then the sections with a contents list beside them (folded above them on
  * a phone). `footer`, if any, stays pinned to the bottom.
  */
 export function LegalPage({
@@ -220,7 +218,7 @@ export function LegalPage({
 			</header>
 
 			<div className="mx-auto max-w-6xl px-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
-				{/* Title and the short version */}
+				{/* Title */}
 				<div className="pt-10 pb-8 sm:pt-14">
 					<h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">{doc.title}</h1>
 					<p className="mt-3 text-sm text-zinc-500">{labels.updated}</p>
@@ -231,26 +229,6 @@ export function LegalPage({
 						<p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-300">
 							<Inline text={doc.intro} vars={vars} />
 						</p>
-					)}
-					{doc.highlights && (
-						<section aria-label={labels.glance} className="mt-8">
-							<h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-indigo-400">
-								{labels.glance}
-							</h2>
-							<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-								{doc.highlights.map(([title, text]) => (
-									<div
-										key={title}
-										className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-3 sm:p-4"
-									>
-										<p className="text-sm font-semibold text-zinc-50 sm:text-base">{title}</p>
-										<p className="mt-1 text-xs leading-5 text-zinc-400 sm:text-sm sm:leading-6">
-											<Inline text={text} vars={vars} />
-										</p>
-									</div>
-								))}
-							</div>
-						</section>
 					)}
 				</div>
 

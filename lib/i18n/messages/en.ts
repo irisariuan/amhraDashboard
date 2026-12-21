@@ -822,7 +822,6 @@ export const en = {
 	"terms.agree": "Agree",
 	"terms.translationNote": "This is a translation for your convenience. If it differs from the English version, the English version applies.",
 	"legal.updated": "Last updated: {date}",
-	"legal.glance": "At a glance",
 	"legal.contents": "Contents",
 	"legal.agreeContinue": "Agree and continue",
 	"legal.tabTerms": "Terms",

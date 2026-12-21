@@ -14,12 +14,6 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	en: {
 		title: "Amhra Privacy Policy",
 		intro: "This policy explains what Amhra, the Discord music bot and its dashboard, keeps about you, why, for how long, and how you can see, download or delete it.",
-		highlights: [
-			["We never sell your data", "No ads and no tracking cookies."],
-			["You're in control", "Turn off or delete anything with `/privacy`."],
-			["Stored in Japan", "Protected under Japan's privacy law (APPI)."],
-			["Deleted on schedule", "Logs after 30 days, wake clips after 90."],
-		],
 		sections: [
 			["1. Who we are", [
 				"Amhra is run by {operator} (\"we\"). The bot's server and all the data below are in Japan, and we handle personal information under Japan's Act on the Protection of Personal Information (APPI). Our name and address are available on request.",
@@ -121,12 +115,6 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	ja: {
 		title: "Amhra プライバシーポリシー",
 		intro: "このポリシーでは、Discord 音楽ボット Amhra とそのダッシュボードが、あなたについて何を、なぜ、どのくらいの期間保存するか、そしてそれを確認、ダウンロード、削除する方法を説明します。",
-		highlights: [
-			["データを販売しません", "広告も追跡 Cookie も使いません。"],
-			["あなたが選べます", "`/privacy` で何でもオフ・削除できます。"],
-			["日本で保存", "日本の個人情報保護法で守られます。"],
-			["期限どおりに削除", "ログは 30 日、呼びかけクリップは 90 日で削除。"],
-		],
 		sections: [
 			["1. 運営者", [
 				"Amhra は {operator}（以下「当方」）が運営しています。ボットのサーバーと以下のデータはすべて日本にあり、当方は個人情報の保護に関する法律（個人情報保護法）に従って個人情報を取り扱います。当方の氏名と住所は、ご請求があればお知らせします。",
@@ -228,12 +216,6 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	ko: {
 		title: "Amhra 개인정보 처리방침",
 		intro: "이 방침은 Discord 음악 봇 Amhra와 대시보드가 이용자에 대해 무엇을, 왜, 얼마나 오래 보관하는지, 그리고 이를 확인, 다운로드, 삭제하는 방법을 설명합니다.",
-		highlights: [
-			["데이터를 판매하지 않습니다", "광고도 추적 쿠키도 없습니다."],
-			["내가 선택합니다", "`/privacy`로 무엇이든 끄거나 삭제할 수 있습니다."],
-			["일본에 보관", "일본 개인정보보호법(APPI)으로 보호됩니다."],
-			["기한에 맞춰 삭제", "로그는 30일, 호출 클립은 90일 후 삭제."],
-		],
 		sections: [
 			["1. 운영자", [
 				"Amhra는 {operator}(이하 \"당사\")가 운영합니다. 봇의 서버와 아래의 모든 데이터는 일본에 있으며, 당사는 일본 개인정보보호법(APPI)에 따라 개인정보를 처리합니다. 당사의 이름과 주소는 요청 시 알려 드립니다.",
@@ -335,12 +317,6 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 	zhTw: {
 		title: "Amhra 隱私權政策",
 		intro: "本政策說明 Discord 音樂機器人 Amhra 及其控制台會保存哪些關於你的資料、為何保存、保存多久，以及你如何查看、下載或刪除這些資料。",
-		highlights: [
-			["我們從不出售你的資料", "沒有廣告，也沒有追蹤 Cookie。"],
-			["由你決定", "用 `/privacy` 關閉或刪除任何項目。"],
-			["保存在日本", "受日本《個人資訊保護法》保護。"],
-			["按期刪除", "日誌 30 天、喚醒片段 90 天後刪除。"],
-		],
 		sections: [
 			["1. 營運者", [
 				"Amhra 由{operator}（下稱「我們」）營運。機器人的伺服器及以下所有資料都位於日本，我們依照日本《個人資訊保護法》（APPI）處理個人資料。如有需要，可向我們索取營運者的姓名及地址。",
