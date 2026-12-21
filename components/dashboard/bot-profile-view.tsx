@@ -378,6 +378,7 @@ function ProfileEditor({
 							}}
 						/>
 					</div>
+					<p className="mt-1 text-xs text-zinc-500">{t("botProfile.bannerHint")}</p>
 				</div>
 			)}
 		</div>
@@ -417,6 +418,10 @@ function HelperRow({
 			</div>
 			{open && (
 				<div className="mt-4 space-y-5 border-t border-white/10 pt-4">
+					{helper.bannerUrl && (
+						// eslint-disable-next-line @next/next/no-img-element
+						<img src={helper.bannerUrl} alt="" className="h-20 w-full rounded-lg object-cover" />
+					)}
 					<label className="flex items-center gap-2 text-sm text-zinc-300">
 						<input
 							type="checkbox"
@@ -453,6 +458,7 @@ function HelperRow({
 							key={helper.username}
 							target={helper.id}
 							username={helper.username}
+							withBanner
 							onSaved={onChanged}
 						/>
 					)}

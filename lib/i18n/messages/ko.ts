@@ -832,6 +832,7 @@ export const ko: Messages = {
 	"botProfile.nameHint": "2~32자. Discord에서는 한 시간에 두 번까지 바꿀 수 있습니다.",
 	"botProfile.avatarLabel": "아바타",
 	"botProfile.bannerLabel": "배너",
+	"botProfile.bannerHint": "가로로 긴 이미지(약 680 × 240). Discord 프로필 카드 위쪽에 표시됩니다.",
 	"botProfile.upload": "사진 올리기",
 	"botProfile.presets": "준비된 아바타",
 	"botProfile.avatar.midnight": "미드나이트",

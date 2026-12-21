@@ -832,6 +832,7 @@ export const ja: Messages = {
 	"botProfile.nameHint": "2〜32 文字。Discord では 1 時間に 2 回まで変更できます。",
 	"botProfile.avatarLabel": "アバター",
 	"botProfile.bannerLabel": "バナー",
+	"botProfile.bannerHint": "横長の画像（約 680 × 240）。Discord のプロフィールカード上部に表示されます。",
 	"botProfile.upload": "画像をアップロード",
 	"botProfile.presets": "用意されたアバター",
 	"botProfile.avatar.midnight": "ミッドナイト",
