@@ -46,7 +46,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"We may change these terms. When we do, we update the date at the top, and for important changes we tell people in advance on the dashboard or in Discord. If you keep using Amhra after a change takes effect, you accept the new terms.",
 			]],
 			["11. Which law applies, and no arbitration", [
-				"These terms follow the laws of Japan, and disputes go to the courts of Japan. By agreeing to these terms, you and we both waive any right to settle a dispute by arbitration, so no dispute will be sent to arbitration. We have the final say on how these terms are read and applied, as far as the law allows; this does not take away your right to go to court. You keep any rights that the consumer laws where you live give you.",
+				"These terms follow the laws of Japan, and disputes go to the courts of Japan. By agreeing to these terms, you waive any right to have a dispute with us settled by arbitration, as far as the law allows. We have the final say on how these terms are read and applied, as far as the law allows; this does not take away your right to go to court. You keep any rights that the consumer laws where you live give you.",
 			]],
 			["12. Contact", [
 				"Questions about these terms: {contact}.",
@@ -97,7 +97,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"当方は本規約を変更することがあります。変更したときは上部の日付を更新し、重要な変更はダッシュボードまたは Discord で事前にお知らせします。変更の効力発生後も Amhra を使い続けた場合、新しい規約に同意したものとみなします。",
 			]],
 			["11. 準拠法と仲裁の放棄", [
-				"本規約は日本法に準拠し、紛争は日本の裁判所で解決します。本規約に同意することで、あなたと当方の双方が仲裁によって紛争を解決する権利を放棄し、紛争が仲裁に付されることはありません。本規約の解釈と適用については、法律で認められる範囲で当方が最終的に判断します。これにより、あなたが裁判所に訴える権利が失われることはありません。お住まいの地域の消費者保護法があなたに与える権利は失われません。",
+				"本規約は日本法に準拠し、紛争は日本の裁判所で解決します。本規約に同意することで、あなたは、法律で認められる範囲で、当方との紛争を仲裁によって解決する権利を放棄します。本規約の解釈と適用については、法律で認められる範囲で当方が最終的に判断します。これにより、あなたが裁判所に訴える権利が失われることはありません。お住まいの地域の消費者保護法があなたに与える権利は失われません。",
 			]],
 			["12. お問い合わせ", [
 				"本規約に関するお問い合わせ：{contact}。",
@@ -148,7 +148,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"당사는 본 약관을 변경할 수 있습니다. 변경 시 상단의 날짜를 갱신하고, 중요한 변경은 대시보드나 Discord에서 미리 알립니다. 변경이 효력을 발생한 뒤에도 Amhra를 계속 이용하면 새 약관에 동의하는 것입니다.",
 			]],
 			["11. 준거법 및 중재 포기", [
-				"본 약관은 일본 법률을 따르며, 분쟁은 일본 법원에서 해결합니다. 본 약관에 동의함으로써 이용자와 당사는 모두 중재로 분쟁을 해결할 권리를 포기하며, 어떠한 분쟁도 중재에 회부되지 않습니다. 본 약관의 해석과 적용은 법이 허용하는 범위에서 당사가 최종적으로 결정합니다. 이것이 이용자가 법원에 소송을 제기할 권리를 빼앗지는 않습니다. 거주 지역의 소비자 보호법이 부여하는 권리는 그대로 유지됩니다.",
+				"본 약관은 일본 법률을 따르며, 분쟁은 일본 법원에서 해결합니다. 본 약관에 동의함으로써 이용자는 법이 허용하는 범위에서 당사와의 분쟁을 중재로 해결할 권리를 포기합니다. 본 약관의 해석과 적용은 법이 허용하는 범위에서 당사가 최종적으로 결정합니다. 이것이 이용자가 법원에 소송을 제기할 권리를 빼앗지는 않습니다. 거주 지역의 소비자 보호법이 부여하는 권리는 그대로 유지됩니다.",
 			]],
 			["12. 문의", [
 				"본 약관에 관한 문의: {contact}.",
@@ -199,7 +199,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 				"我們可能會修改本條款。修改時，我們會更新頂部的日期；如屬重要修改，會事先在控制台或 Discord 通知。修改生效後你繼續使用 Amhra，即表示你接受新條款。",
 			]],
 			["11. 適用法律及放棄仲裁", [
-				"本條款受日本法律管轄，爭議由日本法院處理。同意本條款，即表示你和我們雙方均放棄以仲裁解決爭議的權利，任何爭議都不會交付仲裁。在法律容許的範圍內，本條款的解釋及適用由我們作最終決定；這不影響你向法院提出訴訟的權利。你所在地消費者法律給予你的權利不受影響。",
+				"本條款受日本法律管轄，爭議由日本法院處理。同意本條款，即表示你在法律容許的範圍內，放棄以仲裁解決與我們之間爭議的權利。在法律容許的範圍內，本條款的解釋及適用由我們作最終決定；這不影響你向法院提出訴訟的權利。你所在地消費者法律給予你的權利不受影響。",
 			]],
 			["12. 聯絡我們", [
 				"有關本條款的查詢：{contact}。",
