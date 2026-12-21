@@ -25,75 +25,17 @@
     #ffe66d
   );
   --amhra-surface: #0c0c10;
+  /*
+    A still copy of the brand mesh (components/shared/mesh-canvas.tsx) for
+    places too small to need the moving one: scrollbar thumb, range fill.
+  */
+  --amhra-mesh-static:
+    radial-gradient(60% 70% at 8% 95%, #c8fa8c, transparent 70%),
+    radial-gradient(45% 45% at 62% 22%, #e16932, transparent 70%),
+    radial-gradient(50% 60% at 40% 85%, #68bdea, transparent 75%),
+    linear-gradient(90deg, #844ba0 0%, #4754e5 35%, #675ac2 60%, #dc524b 100%);
 }
 
-@property --m1x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 15%;
-}
-@property --m1y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 20%;
-}
-@property --m2x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 80%;
-}
-@property --m2y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 15%;
-}
-@property --m3x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 30%;
-}
-@property --m3y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 85%;
-}
-@property --m4x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 85%;
-}
-@property --m4y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 75%;
-}
-@property --m5x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 55%;
-}
-@property --m5y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 45%;
-}
-
-/* Three overlapping loops of different lengths, so the pattern rarely repeats */
-@keyframes amhra-mesh-a {
-  0% { --m1x: 15%; --m1y: 20%; --m4x: 85%; --m4y: 75%; }
-  50% { --m1x: 60%; --m1y: 70%; --m4x: 25%; --m4y: 30%; }
-  100% { --m1x: 85%; --m1y: 15%; --m4x: 40%; --m4y: 90%; }
-}
-@keyframes amhra-mesh-b {
-  0% { --m2x: 80%; --m2y: 15%; --m5x: 55%; --m5y: 45%; }
-  50% { --m2x: 20%; --m2y: 60%; --m5x: 85%; --m5y: 20%; }
-  100% { --m2x: 50%; --m2y: 90%; --m5x: 15%; --m5y: 70%; }
-}
-@keyframes amhra-mesh-c {
-  0% { --m3x: 30%; --m3y: 85%; }
-  50% { --m3x: 75%; --m3y: 40%; }
-  100% { --m3x: 10%; --m3y: 30%; }
-}
 
 @layer components {
 @keyframes amhra-rainbow-flow {
@@ -192,59 +134,6 @@
   animation: amhra-shimmer 2.2s linear infinite;
 }
 
-/*
-  A mesh gradient: the icon's colours as soft blobs drifting on their own
-  paths, blending into each other. Each blob's position is a registered
-  custom property, so the browser can animate it smoothly.
-*/
-.amhra-mesh {
-  background-image:
-    radial-gradient(55% 75% at var(--m1x) var(--m1y) in oklab, rgb(204 104 62 / 0.95), rgb(204 104 62 / 0) 70%),
-    radial-gradient(50% 70% at var(--m2x) var(--m2y) in oklab, rgb(128 200 214 / 0.9), rgb(128 200 214 / 0) 70%),
-    radial-gradient(55% 75% at var(--m3x) var(--m3y) in oklab, rgb(76 120 204 / 0.95), rgb(76 120 204 / 0) 70%),
-    radial-gradient(50% 70% at var(--m4x) var(--m4y) in oklab, rgb(166 100 190 / 0.95), rgb(166 100 190 / 0) 70%),
-    radial-gradient(55% 75% at var(--m5x) var(--m5y) in oklab, rgb(92 68 164 / 0.95), rgb(92 68 164 / 0) 70%),
-    /* A deep navy-to-plum base, like the glow around the icon */
-    linear-gradient(135deg in oklab, #171e26, #1f1c2a, #261d24);
-  /* Colours of even brightness on a dark base: they glow side by side
-     like the light around the icon, and none drowns out the others */
-  /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
-     so no two boxes show the same picture at the same time */
-  animation:
-    amhra-mesh-a calc(11s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-a, 0s) infinite alternate,
-    amhra-mesh-b calc(13s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-b, 0s) infinite alternate,
-    amhra-mesh-c calc(17s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-c, 0s) infinite alternate;
-}
-/* Quieter, for big loading boxes behind content */
-.amhra-mesh-soft {
-  position: relative;
-  isolation: isolate;
-}
-.amhra-mesh-soft::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  opacity: 0.9;
-  background-image:
-    radial-gradient(55% 75% at var(--m1x) var(--m1y) in oklab, rgb(204 104 62 / 0.95), rgb(204 104 62 / 0) 70%),
-    radial-gradient(50% 70% at var(--m2x) var(--m2y) in oklab, rgb(128 200 214 / 0.9), rgb(128 200 214 / 0) 70%),
-    radial-gradient(55% 75% at var(--m3x) var(--m3y) in oklab, rgb(76 120 204 / 0.95), rgb(76 120 204 / 0) 70%),
-    radial-gradient(50% 70% at var(--m4x) var(--m4y) in oklab, rgb(166 100 190 / 0.95), rgb(166 100 190 / 0) 70%),
-    radial-gradient(55% 75% at var(--m5x) var(--m5y) in oklab, rgb(92 68 164 / 0.95), rgb(92 68 164 / 0) 70%),
-    /* A deep navy-to-plum base, like the glow around the icon */
-    linear-gradient(135deg in oklab, #171e26, #1f1c2a, #261d24);
-  /* Colours of even brightness on a dark base: they glow side by side
-     like the light around the icon, and none drowns out the others */
-  /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
-     so no two boxes show the same picture at the same time */
-  animation:
-    amhra-mesh-a calc(11s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-a, 0s) infinite alternate,
-    amhra-mesh-b calc(13s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-b, 0s) infinite alternate,
-    amhra-mesh-c calc(17s * var(--mesh-speed, 1)) ease-in-out var(--mesh-delay-c, 0s) infinite alternate;
-}
-
 /* A row that just arrived glows in the rainbow, then settles */
 @keyframes amhra-fresh {
   from {
@@ -262,6 +151,7 @@
 
 /* Scrollbar thumb in the rainbow */
 .amhra-thumb {
+  background: var(--amhra-mesh-static);
   opacity: 0.45;
 }
 .amhra-thumb:hover {
@@ -289,12 +179,8 @@
   border-radius: 9999px;
   background:
     linear-gradient(to right, transparent var(--pct), rgb(255 255 255 / 0.1) var(--pct)),
-    radial-gradient(70% 160% at 15% 30%, rgb(255 230 109 / 0.8), transparent 75%),
-    radial-gradient(70% 160% at 45% 80%, rgb(92 225 255 / 0.8), transparent 75%),
-    radial-gradient(70% 160% at 70% 20%, rgb(255 106 61 / 0.75), transparent 75%),
-    radial-gradient(70% 160% at 90% 70%, rgb(163 92 255 / 0.8), transparent 75%),
-    var(--amhra-rainbow);
-  box-shadow: 0 0 12px -4px rgba(92, 225, 255, 0.55);
+    var(--amhra-mesh-static);
+  box-shadow: 0 0 12px -4px rgba(104, 189, 234, 0.5);
 }
 .amhra-range::-moz-range-track {
   height: 6px;
@@ -304,14 +190,10 @@
 .amhra-range::-moz-range-progress {
   height: 6px;
   border-radius: 9999px;
-  background: radial-gradient(70% 160% at 15% 30%, rgb(255 230 109 / 0.8), transparent 75%),
-    radial-gradient(70% 160% at 45% 80%, rgb(92 225 255 / 0.8), transparent 75%),
-    radial-gradient(70% 160% at 70% 20%, rgb(255 106 61 / 0.75), transparent 75%),
-    radial-gradient(70% 160% at 90% 70%, rgb(163 92 255 / 0.8), transparent 75%),
-    var(--amhra-rainbow);
+  background: var(--amhra-mesh-static);
   /* Stretched to the track's width (set from the value), so the colours stay put */
   background-size: var(--pct-size, 100%) 100%;
-  box-shadow: 0 0 12px -4px rgba(92, 225, 255, 0.55);
+  box-shadow: 0 0 12px -4px rgba(104, 189, 234, 0.5);
 }
 .amhra-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -357,9 +239,7 @@
   .amhra-ring-flow:hover::before,
   .amhra-ring-flow:focus-visible::before,
   .amhra-shimmer,
-  .amhra-fresh,
-  .amhra-mesh,
-  .amhra-mesh-soft::before {
+  .amhra-fresh {
     animation: none;
   }
   /* Kept apart: one unknown pseudo-element would void the whole rule */

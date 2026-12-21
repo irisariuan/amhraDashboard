@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/shared/spinner"
-import { useMeshSeed } from "@/components/shared/mesh-seed"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
 /**
@@ -17,18 +17,17 @@ function Skeleton({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   const t = useT()
-  const mesh = useMeshSeed<HTMLDivElement>()
   const hidden = props["aria-hidden"] === true || props["aria-hidden"] === "true"
   return (
     <div
-      ref={mesh}
       className={cn(
-        "amhra-mesh-soft grid place-items-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.02]",
+        "relative isolate grid place-items-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.02]",
         className
       )}
       role={hidden ? undefined : "status"}
       {...props}
     >
+      <MeshCanvas className="-z-10 opacity-60" />
       {children ?? (
         // A dark disc behind the loader, so it stands out from the bright mesh
         <span className="grid place-items-center rounded-full bg-zinc-950/75 p-2.5 shadow-lg backdrop-blur-sm">

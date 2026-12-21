@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
-import { useMeshSeed } from "@/components/shared/mesh-seed"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
 // Each SVG is one animated black shape, used as a mask over the brand's
@@ -65,15 +65,13 @@ export function Spinner({
 		}
 	}, [src])
 	const shown = loaded === src ? src : STILL
-	const mesh = useMeshSeed<HTMLSpanElement>()
 	return (
 		<span
-			ref={mesh}
 			role={decorative ? undefined : "status"}
 			aria-hidden={decorative || undefined}
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
-				"amhra-mesh",
+				"relative overflow-hidden",
 				"[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
 				"[mask-image:var(--loader)] motion-reduce:[mask-image:var(--loader-still)]",
 				className,
@@ -85,6 +83,7 @@ export function Spinner({
 				} as React.CSSProperties
 			}
 		>
+			<MeshCanvas />
 			{!decorative && <span className="sr-only">{t("common.loading")}</span>}
 		</span>
 	)

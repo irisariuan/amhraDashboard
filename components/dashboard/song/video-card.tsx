@@ -5,7 +5,7 @@ import { formatClock } from "@/lib/format"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { VideoDetails } from "./video-details"
-import { useMeshSeed } from "@/components/shared/mesh-seed"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 
 /** The video id in any YouTube link form, for its thumbnail */
 export function youtubeId(link: string): string | null {
@@ -36,7 +36,6 @@ export function VideoThumb({
 	className?: string
 }) {
 	const [broken, setBroken] = useState(false)
-	const mesh = useMeshSeed<HTMLSpanElement>()
 	return (
 		<span
 			className={cn(
@@ -55,7 +54,7 @@ export function VideoThumb({
 					className="h-full w-full object-cover"
 				/>
 			) : (
-				<span ref={mesh} className="amhra-mesh absolute inset-0" />
+				<MeshCanvas />
 			)}
 			{duration !== undefined && duration > 0 && (
 				<span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 text-[10px] font-medium leading-4 tabular-nums text-white">
