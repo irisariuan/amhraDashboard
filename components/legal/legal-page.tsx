@@ -150,13 +150,14 @@ export interface LegalLabels {
 	updated: string
 	translationNote?: string
 	contents: string
+	alsoRead: string
 	terms: string
 	privacy: string
 }
 
 /**
  * The Terms of Service or the Privacy Policy as one long page: a bar with
- * the Terms/Privacy switch and language, the title, then the sections with a contents list beside them (folded above them on
+ * the logo and language, the title with a link to the other document, then the sections with a contents list beside them (folded above them on
  * a phone). `footer`, if any, stays pinned to the bottom.
  */
 export function LegalPage({
@@ -171,10 +172,7 @@ export function LegalPage({
 	footer?: ReactNode
 }) {
 	const vars = legalVars(doc)
-	const tabs = [
-		{ id: "terms", href: "/terms", label: labels.terms },
-		{ id: "privacy", href: "/privacy", label: labels.privacy },
-	] as const
+	const other = current === "terms" ? { href: "/privacy", label: labels.privacy } : { href: "/terms", label: labels.terms }
 	const contents = (
 		<ol className="flex flex-col gap-0.5 text-sm">
 			{doc.sections.map(([heading], index) => (
@@ -198,22 +196,7 @@ export function LegalPage({
 						<Image src="/amhra-icon-colored.svg" alt="" width={28} height={28} unoptimized />
 						<span className="hidden sm:inline">Amhra</span>
 					</Link>
-					<nav className="mx-auto flex rounded-full border border-white/10 bg-white/5 p-1 text-sm">
-						{tabs.map((tab) => (
-							<Link
-								key={tab.id}
-								href={tab.href}
-								aria-current={tab.id === current ? "page" : undefined}
-								className={cn(
-									"rounded-full px-3 py-1.5 font-medium whitespace-nowrap transition-colors sm:px-4",
-									tab.id === current ? "bg-indigo-500 text-white" : "text-zinc-400 hover:text-zinc-100",
-								)}
-							>
-								{tab.label}
-							</Link>
-						))}
-					</nav>
-					<LanguagePicker className="shrink-0" />
+					<LanguagePicker className="ml-auto shrink-0" />
 				</div>
 			</header>
 
@@ -222,6 +205,12 @@ export function LegalPage({
 				<div className="pt-10 pb-8 sm:pt-14">
 					<h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">{doc.title}</h1>
 					<p className="mt-3 text-sm text-zinc-500">{labels.updated}</p>
+					<p className="mt-1 text-sm text-zinc-500">
+						{labels.alsoRead}{" "}
+						<Link href={other.href} className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">
+							{other.label}
+						</Link>
+					</p>
 					{labels.translationNote && (
 						<p className="mt-1 text-sm text-zinc-500">{labels.translationNote}</p>
 					)}

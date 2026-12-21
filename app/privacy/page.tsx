@@ -16,8 +16,9 @@ export default async function PrivacyPolicyPage() {
 				updated: t("legal.updated", { date: formatUpdated(t.lang, LANG_TAGS[t.lang]) }),
 				translationNote: t.lang !== "en" ? t("terms.translationNote") : undefined,
 				contents: t("legal.contents"),
-				terms: t("legal.tabTerms"),
-				privacy: t("legal.tabPrivacy"),
+				alsoRead: t("legal.alsoRead"),
+				terms: t("auth.terms"),
+				privacy: t("auth.privacy"),
 			}}
 		/>
 	)
