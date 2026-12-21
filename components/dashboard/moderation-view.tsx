@@ -20,6 +20,7 @@ import {
 	removeBlock,
 	searchMembers,
 	type BlocksView,
+	type LogEntry,
 	type LogKind,
 	type MemberBlock,
 	type MemberHit,
@@ -84,6 +85,22 @@ const BLOCK_ERRORS: Record<string, MessageKey> = {
 	past: "moderation.errPast",
 	"too-long": "moderation.errTooLong",
 	admin: "moderation.errAdmin",
+	"bad-until": "moderation.errBadUntil",
+	"bad-reason": "moderation.errBadReason",
+}
+
+/** What an entry says besides its kind, song and member, in the reader's language */
+function entryDetails(t: T, entry: LogEntry): string[] {
+	return [
+		entry.by ? t("songRules.byName", { name: entry.by }) : entry.account ? t("moderation.byAccount", { id: entry.account }) : "",
+		entry.scope ? t(entry.scope === "global" ? "moderation.scope.global" : "moderation.scope.server") : "",
+		entry.until === undefined
+			? ""
+			: entry.until === null
+				? t("songRules.permanent")
+				: t("songRules.endsAt", { time: new Date(entry.until).toLocaleString() }),
+		entry.detail ? readableDetail(entry.detail) : "",
+	].filter(Boolean)
 }
 
 function endText(t: T, block: MemberBlock) {
@@ -364,6 +381,7 @@ export function ModLogSection({ id }: { id: string }) {
 				<ol className="divide-y divide-white/5">
 					{entries.slice(0, shown).map(entry => {
 						const who = entry.userId ? (data.names[entry.userId] ?? entry.userId) : null
+						const details = entryDetails(t, entry)
 						return (
 							<li key={entry.id} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-start sm:gap-3">
 								<time
@@ -394,12 +412,8 @@ export function ModLogSection({ id }: { id: string }) {
 											))}
 										{who && <span className="text-zinc-300">{who}</span>}
 									</p>
-									{(entry.by || entry.detail) && (
-										<p className="break-words text-xs text-zinc-500">
-											{entry.by && t("songRules.byName", { name: entry.by })}
-											{entry.by && entry.detail && " · "}
-											{entry.detail && readableDetail(entry.detail)}
-										</p>
+									{details.length > 0 && (
+										<p className="break-words text-xs text-zinc-500">{details.join(" · ")}</p>
 									)}
 								</div>
 							</li>

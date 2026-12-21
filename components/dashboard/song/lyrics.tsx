@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/shared/spinner"
 import { useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { type LyricLine, SongEditType, type SongReply } from "@/lib/api/types"
 import { setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
@@ -284,7 +284,7 @@ function SyncedLyrics({
 		async (line: LyricLine) => {
 			if (!canSeek) return
 			if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
-				toast(t("player.seekFailed"))
+				toast(failureText(t, "player.seekFailed"))
 			}
 			manualUntil.current = 0
 			mutate(songKey(guildId))

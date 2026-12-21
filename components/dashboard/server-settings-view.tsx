@@ -70,12 +70,12 @@ const settingDescription = (t: T, entry: ServerSettingEntry) =>
 function describe(t: T, entry: ServerSettingEntry, value: ServerSettingValue | null): string {
 	if (value === null) {
 		if (entry.key === "language") return t("serverSet.eachMember")
-		if (entry.type === "channels") return t("serverSet.everyChannel")
+		if (entry.type === "textChannels") return t("serverSet.everyChannel")
 		return t("admin.none")
 	}
 	if (Array.isArray(value)) return value.length ? t("serverSet.nChannels", { n: value.length }) : t("serverSet.everyChannel")
 	if (typeof value === "boolean") return value ? t("admin.on") : t("admin.off")
-	if (entry.type === "channel") return t("serverSet.oneChannel")
+	if (entry.type === "textChannel") return t("serverSet.oneChannel")
 	if (entry.type === "enum") return LANGUAGES[String(value)] ?? String(value)
 	return String(value)
 }
@@ -228,7 +228,7 @@ function ChannelField({
 	const id = `server-${entry.key}`
 	const names = new Map(channels.map(channel => [channel.id, channel.name]))
 	const label = (channelId: string) => `#${names.get(channelId) ?? channelId}`
-	if (entry.type === "channel") {
+	if (entry.type === "textChannel") {
 		const NONE = "-"
 		return (
 			<Select
@@ -393,7 +393,7 @@ function SettingRow({
 	return (
 		<div className="space-y-1.5 rounded-lg border border-white/10 p-3">
 			{header}
-			{entry.type === "channel" || entry.type === "channels" ? (
+			{entry.type === "textChannel" || entry.type === "textChannels" ? (
 				<ChannelField entry={entry} channels={channels} onSet={onSet} onUnset={onUnset} />
 			) : entry.type === "enum" ? (
 				<Select
@@ -664,7 +664,7 @@ function ServerSettings({ id }: { id: string }) {
 				const entries = view.settings.filter(
 					entry =>
 						entry.chunk === chunk.id &&
-						!(view.scope === "global" && (entry.type === "channel" || entry.type === "channels")),
+						!(view.scope === "global" && (entry.type === "textChannel" || entry.type === "textChannels")),
 				)
 				if (entries.length === 0) return null
 				return (
@@ -722,8 +722,13 @@ function ServerSettings({ id }: { id: string }) {
 			<SongBansSection id={id} />
 			<PlayLimitsSection id={id} />
 			<AiReviewSection id={id} />
-			<BlocksSection id={id} />
-			{view.scope === "server" && <ModLogSection id={id} />}
+			{/* Blocks and the log are the Moderation chunk's to see */}
+			{view.chunks.some(chunk => chunk.id === "moderation" && chunk.editable) && (
+				<>
+					<BlocksSection id={id} />
+					{view.scope === "server" && <ModLogSection id={id} />}
+				</>
+			)}
 		</div>
 	)
 }

@@ -52,8 +52,15 @@ export interface LogEntry {
 	kind: LogKind
 	userId?: string
 	by?: string
+	/** A dashboard account with no name that did it, by the start of its id */
+	account?: string
+	/** For a block: when it ends, in epoch ms; null for never */
+	until?: number | null
+	/** For a banned song: whether the ban was the server's or every server's */
+	scope?: "server" | "global"
 	title?: string
 	url?: string
+	/** In no language: a reason, a pattern, a vote count */
 	detail?: string
 }
 

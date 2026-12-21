@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { addSong, editSong, songKey } from "@/lib/api/songs"
+import { addSong, editSong, failureText, songKey } from "@/lib/api/songs"
 import {
 	isYoutubePlaylistUrl,
 	isYoutubeVideoUrl,
@@ -66,7 +66,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		try {
 			const result = await addSong(guildId, url)
 			if (result === "failed") {
-				toast(t("player.addFailed"))
+				toast(failureText(t, "player.addFailed"))
 				return
 			}
 			mutate(songKey(guildId))
@@ -99,7 +99,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 						: t("player.addedPlaylistUnknown"),
 				)
 			} else {
-				toast(t("player.addPlaylistFailed"))
+				toast(failureText(t, "player.addPlaylistFailed"))
 			}
 		} finally {
 			setBusy(false)

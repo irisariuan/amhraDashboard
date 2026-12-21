@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { mutate } from "swr"
 import { usePlayer } from "@/hooks/use-player"
 import { SongEditType, type QueueItem } from "@/lib/api/types"
-import { editSong, moveMixSong, songKey, type MixError } from "@/lib/api/songs"
+import { editSong, failureText, moveMixSong, songKey, type MixError } from "@/lib/api/songs"
 import { QueueEntry } from "./queue-item"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey } from "@/lib/i18n/translate"
@@ -87,10 +87,15 @@ export function Queue({
 		if (syncedRef.current !== latest && latest.length > 0) {
 			syncedRef.current = latest
 			setSyncedQueue(latest)
-			editSong(guildId, SongEditType.SetQueue, { queue: latest }).finally(() => {
-				// A new drag that started meanwhile keeps polls held
-				if (!listening.current) setBusy(false)
-			})
+			editSong(guildId, SongEditType.SetQueue, { queue: latest })
+				.then(ok => {
+					// Why, where the server's moderation turned it down
+					if (!ok) toast(failureText(t, "player.actionFailed"))
+				})
+				.finally(() => {
+					// A new drag that started meanwhile keeps polls held
+					if (!listening.current) setBusy(false)
+				})
 		} else {
 			setBusy(false)
 		}
