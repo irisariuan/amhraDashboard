@@ -36,6 +36,64 @@ function useReadProgress(element: React.RefObject<HTMLElement | null>) {
 	return read
 }
 
+/** Where each spark flies, in px, and when it starts, in s */
+const SPARKS = [
+	{ x: 10, y: -9, delay: 0 },
+	{ x: 14, y: 3, delay: 0.12 },
+	{ x: 8, y: 10, delay: 0.25 },
+	{ x: 16, y: -2, delay: 0.37 },
+	{ x: 6, y: -12, delay: 0.18 },
+] as const
+
+/** True while `value` is changing, and for a moment after */
+function useMoving(value: number, settleMs = 350) {
+	const [moving, setMoving] = useState(false)
+	const first = useRef(true)
+	useEffect(() => {
+		if (first.current) {
+			first.current = false
+			return
+		}
+		const start = requestAnimationFrame(() => setMoving(true))
+		const stop = setTimeout(() => setMoving(false), settleMs)
+		return () => {
+			cancelAnimationFrame(start)
+			clearTimeout(stop)
+		}
+	}, [value, settleMs])
+	return moving
+}
+
+/**
+ * A spark at the end of the reading-progress border, on its top and bottom
+ * edge: a glowing head throwing off a few sparks, while the fill moves.
+ */
+function Spark({ percent, edge }: { percent: number; edge: "top" | "bottom" }) {
+	const flip = edge === "bottom" ? -1 : 1
+	return (
+		<span
+			aria-hidden
+			className="pointer-events-none absolute z-20"
+			style={{ left: `${percent}%`, [edge]: 1 }}
+		>
+			<span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_8px_3px_rgba(165,180,252,0.9),0_0_16px_6px_rgba(129,140,248,0.6)]" />
+			{SPARKS.map((spark, index) => (
+				<span
+					key={index}
+					className="absolute size-1 animate-spark-fly rounded-full bg-indigo-100 shadow-[0_0_4px_1px_rgba(199,210,254,0.9)]"
+					style={
+						{
+							"--spark-x": `${spark.x}px`,
+							"--spark-y": `${spark.y * flip}px`,
+							animationDelay: `${spark.delay}s`,
+						} as React.CSSProperties
+					}
+				/>
+			))}
+		</span>
+	)
+}
+
 /**
  * A slide-to-unlock bar: drag the knob to the end to agree and go to `href`.
  * It stays locked until the page has been read to the end; its border fills
@@ -65,6 +123,7 @@ export function SlideToAgree({
 	const read = useReadProgress(track)
 	const unlocked = read >= 1
 	const percent = Math.round(read * 100)
+	const filling = useMoving(percent)
 
 	const room = () => {
 		const width = track.current?.clientWidth ?? 0
@@ -85,13 +144,19 @@ export function SlideToAgree({
 	return (
 		// The border is the reading progress: it fills left to right
 		<div
-			className="rounded-full p-[2px] transition-[background] duration-300"
+			className="relative rounded-full p-[2px] transition-[background] duration-300"
 			style={{
 				background: `linear-gradient(90deg, rgb(129 140 248) ${percent}%, rgb(255 255 255 / 0.1) ${percent}%)`,
 			}}
 			role="group"
 			aria-label={unlocked ? label : `${lockedLabel} (${percentLabel.replace("{percent}", String(percent))})`}
 		>
+			{filling && percent > 0 && percent < 100 && (
+				<>
+					<Spark percent={percent} edge="top" />
+					<Spark percent={percent} edge="bottom" />
+				</>
+			)}
 			<div
 				ref={track}
 				className="relative h-14 w-full touch-none select-none overflow-hidden rounded-full bg-zinc-900 p-1"
