@@ -133,19 +133,26 @@ export function PrivacyView() {
 					const label = t(`privacy.option.${id}` as MessageKey)
 					const description = t(`privacy.desc.${id}` as MessageKey)
 					const stored = storedText(t, id, report)
-					const unused = report.available[id] ? "" : ` ${t("privacy.unused")}`
+					// Voice commands stay off, whatever they chose, until they agree to the terms
+					const waiting = id === "voiceCommands" && report.available[id] && report.agreed === false
+					const unused = !report.available[id]
+						? ` ${t("privacy.unused")}`
+						: waiting
+							? ` ${t("privacy.notAgreed")}`
+							: ""
+					const checked = report.choices[id] && !waiting
 					return (
 						<Toggle
 							key={id}
 							label={label}
 							description={`${description}${unused}${stored ? ` · ${stored}` : ""}`}
-							checked={report.choices[id]}
-							disabled={saving}
-							isDefault={isDefault(id)}
-							defaultLabel={t("privacy.notSet", { value: report.choices[id] ? t("admin.on") : t("admin.off") })}
+							checked={checked}
+							disabled={saving || waiting}
+							isDefault={isDefault(id) && !waiting}
+							defaultLabel={t("privacy.notSet", { value: checked ? t("admin.on") : t("admin.off") })}
 							// A gray switch's first click makes the default a choice of theirs
 							onChange={(value) => toggle(id, isDefault(id) ? report.choices[id] : value)}
-							onReset={report.chosen ? () => toggle(id, null) : undefined}
+							onReset={report.chosen && !waiting ? () => toggle(id, null) : undefined}
 						/>
 					)
 				})}

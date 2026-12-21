@@ -17,6 +17,8 @@ export interface PrivacyReport {
 	/** The choices they made; the rest follow the default. Missing on older bots. */
 	chosen?: PrivacyOption[]
 	defaults?: Record<PrivacyOption, boolean>
+	/** Whether they agreed to the bot's terms; voice commands are off until they do. Missing on older bots. */
+	agreed?: boolean
 	/** Whether the bot's owner uses each at all; off means the choice does nothing. */
 	available: Record<PrivacyOption, boolean>
 	stored: { listens: number; uses: number; clips: number }
