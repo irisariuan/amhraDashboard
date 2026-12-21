@@ -14,7 +14,7 @@ import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
-import { editSong, songKey, type PlainSongAction } from "@/lib/api/songs"
+import { editSong, failureText, songKey, type PlainSongAction } from "@/lib/api/songs"
 import { FormatSongEditType, SongEditType } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -35,7 +35,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 
 	async function run(action: PlainSongAction) {
 		if (await editSong(guildId, action)) toast(t(FormatSongEditType[action]))
-		else toast(t("player.actionFailed"))
+		else toast(failureText(t, "player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function toggle<T extends Record<string, boolean>>(
@@ -44,12 +44,12 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	) {
 		if (await editSong(guildId, action as never, detail as never)) {
 			toast(t(FormatSongEditType[action]))
-		} else toast(t("player.actionFailed"))
+		} else toast(failureText(t, "player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function seek(seconds: number) {
 		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
-			toast(t("player.seekFailed"))
+			toast(failureText(t, "player.seekFailed"))
 		}
 		await mutate(songKey(guildId))
 	}
@@ -59,7 +59,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				volume: Number.parseFloat(volume.toFixed(3)),
 			}))
 		) {
-			toast(t("player.volumeFailed"))
+			toast(failureText(t, "player.volumeFailed"))
 		}
 		await mutate(songKey(guildId))
 	}

@@ -5,7 +5,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType, type QueueItem } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -48,7 +48,7 @@ export function QueueEntry({
 		if (await editSong(guildId, SongEditType.RemoveSong, { index })) {
 			toast(t("player.removedFromQueue"))
 		} else {
-			toast(t("player.removeFromQueueFailed"))
+			toast(failureText(t, "player.removeFromQueueFailed"))
 		}
 		mutate(songKey(guildId))
 	}

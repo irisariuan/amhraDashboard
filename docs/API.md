@@ -134,6 +134,24 @@ they turn them on; turning one off deletes what it kept.
 | `POST /api/privacy/forget` | `{ what: "listenHistory" \| "usageHistory" \| "wakeClips" \| "all" }`: delete data, keep the choices |
 | `GET /api/privacy/export` | Everything kept, as JSON; the tab saves it as a file |
 
+## Help tickets
+
+`/help` is the page the privacy policy points to. Signed out (or on a visitor link), it explains
+what tickets are for and links to `/login?next=/help`; signed in, it is the dashboard opened on
+the Help tab. Anyone signed in opens tickets (question, bug report, privacy or data request,
+other) and sees only their own; web admins with the `tickets` flag also see everyone's under
+"All tickets" and answer as "Amhra team". Lists refresh every 30 s. Closed tickets are deleted a
+year after closing. Routes and limits: the bot's docs/ACCOUNTS.md, "Help tickets".
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/tickets` | `{ tickets, staff, waiting }`: own tickets, newest first |
+| `POST /api/tickets` | `{ category, subject, body }`; `429` with `too-many-open` / `too-many-today` |
+| `GET /api/tickets/:id` | The ticket with `messages` and `view` (`owner` or `staff`) |
+| `POST /api/tickets/:id/reply` | `{ body }` |
+| `POST /api/tickets/:id/status` | `{ status: "open" \| "closed" }` |
+| `GET /api/admin/tickets?status=` | Every ticket, waiting on the team first (Tickets flag) |
+
 ## Environment
 
 | Variable | Purpose |

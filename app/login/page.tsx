@@ -24,6 +24,8 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	const [agreed, setAgreed] = useState(searchParams?.checked === "true");
 	const [displayName, setDisplayName] = useState("");
 	const [busy, setBusy] = useState(false);
+	// Where to go once signed in: only the Help page asks, so only it is allowed
+	const next = searchParams?.next === "/help" ? "/help" : "/dashboard";
 
 	// Sent back here by /api/register when the bot couldn't be reached.
 	// Once: t changes with the language, which must not show it again.
@@ -38,14 +40,15 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	// If already signed in, skip straight to the dashboard.
 	useEffect(() => {
 		getCurrentAccount().then((a) => {
-			if (a) router.replace("/dashboard");
+			// A visitor link sent here from Help must be able to sign in properly
+			if (a && !(a.type === "anonymous" && next === "/help")) router.replace(next);
 		});
-	}, [router]);
+	}, [router, next]);
 
 	async function withBusy(fn: () => Promise<boolean>, cancelMsg: string) {
 		setBusy(true);
 		try {
-			if (await fn()) router.push("/dashboard");
+			if (await fn()) router.push(next);
 			else toast(t("auth.tryAgain"));
 		} catch {
 			toast(cancelMsg);
@@ -87,6 +90,10 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						{t("auth.agreeBefore")}
 						<Link href="/terms" className="text-indigo-400 underline">
 							{t("auth.terms")}
+						</Link>
+						{t("auth.agreeMiddle")}
+						<Link href="/privacy" className="text-indigo-400 underline">
+							{t("auth.privacy")}
 						</Link>
 						{t("auth.agreeAfter")}
 					</span>
@@ -158,6 +165,9 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					</div>
 				)}
 			</div>
+			<Link href="/help" className="self-center py-2 text-xs text-zinc-500 underline">
+				{t("auth.help")}
+			</Link>
 			</div>
 		</div>
 	);

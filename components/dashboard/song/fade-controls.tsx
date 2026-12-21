@@ -11,7 +11,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@/components/ui/dialog"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { ScrubBar } from "./scrub-bar"
@@ -32,7 +32,7 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 	const t = useT()
 	async function set(detail: { crossfadeMs?: number; skipFadeMs?: number }) {
 		if (!(await editSong(guildId, SongEditType.SetCrossfade, detail))) {
-			toast(t("fade.failed"))
+			toast(failureText(t, "fade.failed"))
 		}
 		await mutate(songKey(guildId))
 	}

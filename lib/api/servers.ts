@@ -33,13 +33,17 @@ export async function getManagedServers(): Promise<ManagedServers> {
 	return res.json()
 }
 
-export type ServerSettingValue = boolean | number | string
+/** A list is a "textChannels" setting's text channel ids */
+export type ServerSettingValue = boolean | number | string | string[]
 
 export interface ServerSettingEntry {
 	key: string
 	chunk: string
-	/** "channel" is one of the server's voice channels, by id (24/7 mode) */
-	type: "boolean" | "integer" | "number" | "enum" | "channel"
+	/**
+	 * "textChannel" is one text channel's id, "textChannels" a list of them (moderation);
+	 * "channel" is one of the server's voice channels, by id (24/7 mode). Newer bots only.
+	 */
+	type: "boolean" | "integer" | "number" | "enum" | "textChannel" | "textChannels" | "channel"
 	label: string
 	description: string
 	min: number | null
@@ -74,6 +78,8 @@ export interface ServerSettingsView {
 	roles: Record<string, string[]>
 	roleFlags: string[]
 	guildRoles: { id: string; name: string; color: string }[]
+	/** The server's text channels that this person may pick, for channel settings (newer bots) */
+	guildChannels?: { id: string; name: string }[]
 	/** The server's voice channels, for settings that pick one (missing on older bots) */
 	voiceChannels?: { id: string; name: string }[]
 }
@@ -108,7 +114,7 @@ export async function saveServerSettings(
 }
 
 /** The pieces of web admin, as the bot names them */
-export type AdminFlag = "globalSettings" | "servers" | "logs" | "operate" | "manageAdmins" | "botProfile" | "aiReview"
+export type AdminFlag = "globalSettings" | "servers" | "logs" | "operate" | "manageAdmins" | "botProfile" | "aiReview" | "tickets"
 
 export interface WebAccount {
 	id: string

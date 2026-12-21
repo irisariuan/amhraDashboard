@@ -3,7 +3,7 @@ import { PlusIcon } from "@radix-ui/react-icons"
 import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { VideoCardFromUrl } from "./video-card"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -15,7 +15,7 @@ export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
 		if (await editSong(guildId, SongEditType.AddSong, { url })) {
 			toast(t("player.addedToQueue"))
 		} else {
-			toast(t("player.addToQueueFailed"))
+			toast(failureText(t, "player.addToQueueFailed"))
 		}
 		mutate(songKey(guildId))
 	}

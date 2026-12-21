@@ -12,7 +12,7 @@ import {
 	DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { ScrubBar } from "./scrub-bar"
@@ -53,7 +53,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 		const value = stepSpeed(next)
 		setTyped(value.toFixed(2))
 		if (!(await editSong(guildId, SongEditType.SetSpeed, { speed: value }))) {
-			toast(t("speed.failed"))
+			toast(failureText(t, "speed.failed"))
 		}
 		await mutate(songKey(guildId))
 	}

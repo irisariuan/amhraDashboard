@@ -5,7 +5,7 @@ import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/shared/spinner"
 import { useSuggestions } from "@/hooks/use-suggestions"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { thumbnailFor, VideoCard } from "./video-card"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -23,7 +23,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 		if (await editSong(guildId, SongEditType.AddSong, { url })) {
 			toast(t("player.queuedTitle", { title }))
 		} else {
-			toast(t("player.addSongFailed"))
+			toast(failureText(t, "player.addSongFailed"))
 		}
 		mutate(songKey(guildId))
 	}

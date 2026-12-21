@@ -5,8 +5,9 @@ import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { addSong, editSong, songKey } from "@/lib/api/songs"
+import { addSong, editSong, failureText, songKey } from "@/lib/api/songs"
 import {
+	isMusicLinkUrl,
 	isYoutubePlaylistUrl,
 	isYoutubeVideoUrl,
 	SongEditType,
@@ -22,7 +23,8 @@ import { useT } from "@/components/i18n/i18n-provider"
  * Typing runs a debounced search and offers the matches directly, so the right
  * song can be picked rather than trusting whatever the top hit happens to be.
  * Submitting without choosing keeps the old behavior of taking the best match.
- * A playlist link is previewed first, then queued whole.
+ * A playlist link is previewed first, then queued whole. So is a Spotify or
+ * Apple Music link, whose songs the bot finds on YouTube.
  */
 export function AddSongForm({ guildId }: { guildId: string }) {
 	const t = useT()
@@ -36,7 +38,10 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 	} | null>(null)
 
 	const trimmed = query.trim()
-	const isPlaylist = isYoutubePlaylistUrl(query)
+	// A Spotify or Apple Music link is previewed and queued like a playlist,
+	// even for one song: the bot finds each song on YouTube
+	const isMusicLink = isMusicLinkUrl(query)
+	const isPlaylist = isYoutubePlaylistUrl(query) || isMusicLink
 	const isUrl = isPlaylist || isYoutubeVideoUrl(query)
 	const search = useYoutubeSearch(query, containerRef, !isUrl)
 	const playlist = isPlaylist && preview?.url === trimmed ? preview.playlist : null
@@ -66,7 +71,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		try {
 			const result = await addSong(guildId, url)
 			if (result === "failed") {
-				toast(t("player.addFailed"))
+				toast(failureText(t, "player.addFailed"))
 				return
 			}
 			mutate(songKey(guildId))
@@ -91,15 +96,22 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 				mutate(songKey(guildId))
 				setQuery("")
 				toast(
-					playlist
-						? t(next ? "player.addedPlaylistNext" : "player.addedPlaylist", {
-								count: playlist.videos.length,
-								title: playlist.title,
-							})
-						: t("player.addedPlaylistUnknown"),
+					!playlist
+						? t("player.addedPlaylistUnknown")
+						: isMusicLink && playlist.videos.length === 1
+							? t("player.addedTitle", { title: playlist.title })
+							: isMusicLink
+								? // The bot is still finding the songs on YouTube, and some may not be found
+									t(next ? "player.addingMusicLinkNext" : "player.addingMusicLink", {
+										title: playlist.title,
+									})
+								: t(next ? "player.addedPlaylistNext" : "player.addedPlaylist", {
+										count: playlist.videos.length,
+										title: playlist.title,
+									}),
 				)
 			} else {
-				toast(t("player.addPlaylistFailed"))
+				toast(failureText(t, "player.addPlaylistFailed"))
 			}
 		} finally {
 			setBusy(false)
@@ -162,6 +174,9 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 						{playlistState === "failed" && t("player.playlistFailed")}
 						{playlist &&
 							`${playlist.title} · ${t.plural("player.songCount", playlist.videos.length)}`}
+						{playlist && isMusicLink && (
+							<span className="block truncate text-xs text-zinc-500">{t("player.musicLinkNote")}</span>
+						)}
 					</span>
 					<Button
 						type="button"
