@@ -35,6 +35,7 @@ const rubber = (pull: number) => {
  * the edge melts into a soft glow while you pull, and once that is full the
  * page turns. With a finger the page turns on letting go, so you can still
  * change your mind; on a trackpad it turns as soon as the glow is full.
+ * Anything inside marked `data-no-pull` keeps its own touches.
  */
 export function usePullToPage({
   scroller,
@@ -153,7 +154,9 @@ export function usePullToPage({
     const touchStart = (event: TouchEvent) => {
       const touch = event.touches[0]
       if (start?.way) letGo()
-      start = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, way: 0 } : null
+      // Some things in the scroller are dragged themselves
+      const own = (event.target as Element).closest("[data-no-pull]")
+      start = event.touches.length === 1 && !own ? { x: touch.clientX, y: touch.clientY, way: 0 } : null
     }
     const touchMove = (event: TouchEvent) => {
       if (!start) return

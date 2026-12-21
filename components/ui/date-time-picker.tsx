@@ -58,6 +58,12 @@ function weekStart(tag: string): number {
 
 const monthsApart = (from: Date, to: Date) =>
   (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth()
+// The day of the calendar at a place on the screen
+function dayUnder({ clientX, clientY }: { clientX: number; clientY: number }): Date | null {
+  const day = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-day]")?.dataset.day
+  return day ? new Date(Number(day)) : null
+}
+
 const daysApart = (from: Date, to: Date) =>
   Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000)
 
@@ -150,9 +156,12 @@ function Picker({
   const selected = dates[active]
   // The day under the pointer, which the band reaches for until an end is picked
   const [hover, setHover] = React.useState<Date | null>(null)
-  // The day a drag across the calendar began on
-  const dragged = React.useRef<Date | null>(null)
-  const dragging = React.useRef(false)
+  // A drag across the days: `moving` is the end that follows the pointer (its
+  // time stays), `fixed` the other one
+  const drag = React.useRef<{ id: number; at: Date; moving: Date; fixed: Date | null; moved: boolean } | null>(null)
+  const swallowClick = React.useRef(false)
+  // Side of the calendar a drag is held at, where the months flip along
+  const [edge, setEdge] = React.useState<1 | -1 | 0>(0)
   const minDate = parseValue(min)
   const maxDate = parseValue(max)
 
@@ -338,8 +347,7 @@ function Picker({
 
   function pickDay(d: Date) {
     if (dayDisabled(d)) return
-    const at = (time: Date | null) =>
-      new Date(d.getFullYear(), d.getMonth(), d.getDate(), time?.getHours() ?? suggested[0], time?.getMinutes() ?? suggested[1])
+    const at = (time: Date | null) => withTime(d, time)
     if (!range) return apply(at(selected))
     setHover(null)
     if (active === 0 || !from) {
@@ -353,18 +361,69 @@ function Picker({
     pickRange(from, end > from ? end : new Date(from.getTime() + 3_600_000), 1)
   }
 
-  // Dragging with a mouse or pen starts over at the day it began on
-  function dragOver(d: Date, buttons: number) {
-    if (!range) return
-    const began = dragged.current
-    if (began && buttons & 1 && !sameDay(began, d)) {
-      dragged.current = null
-      const time = from ?? new Date(2000, 0, 1, ...suggested)
-      pickRange(new Date(began.getFullYear(), began.getMonth(), began.getDate(), time.getHours(), time.getMinutes()), null, 1)
-      dragging.current = true
-    }
-    setHover(d)
+  const withTime = (d: Date, time: Date | null) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate(), time?.getHours() ?? suggested[0], time?.getMinutes() ?? suggested[1])
+
+  // The start and the end can be dragged to another day. Dragging from any
+  // other day makes a new range; a finger only takes the ends
+  function onDragStart(event: React.PointerEvent) {
+    swallowClick.current = false
+    const at = dayUnder(event)
+    if (!range || mode !== "days" || !at || event.button !== 0 || drag.current || dayDisabled(at)) return
+    const id = event.pointerId
+    if (to && sameDay(at, to)) drag.current = { id, at, moving: to, fixed: from, moved: false }
+    else if (from && sameDay(at, from)) drag.current = { id, at, moving: from, fixed: to, moved: false }
+    else if (event.pointerType !== "touch")
+      drag.current = { id, at, moving: to ?? withTime(at, from), fixed: withTime(at, from), moved: false }
   }
+
+  function onDragMove(event: React.PointerEvent<HTMLElement>) {
+    if (!range || mode !== "days") return
+    const now = drag.current
+    const at = dayUnder(event)
+    if (!now) {
+      if (event.pointerType !== "touch") setHover(at)
+      return
+    }
+    if (now.id !== event.pointerId) return
+    if (now.moved) {
+      const box = event.currentTarget.getBoundingClientRect()
+      setEdge(event.clientX > box.right + 4 ? 1 : event.clientX < box.left - 4 ? -1 : 0)
+    }
+    if (!at || sameDay(at, now.at) || dayDisabled(at)) return
+    now.at = at
+    if (!now.moved) {
+      now.moved = true
+      setHover(null)
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    let moving = clamp(withTime(at, now.moving))
+    // Both at the same moment would be no range
+    if (now.fixed && moving.getTime() === now.fixed.getTime()) moving = clamp(new Date(moving.getTime() + 3_600_000))
+    // Dragged past the other end, the two change places
+    const [start, end] = now.fixed && now.fixed < moving ? [now.fixed, moving] : [moving, now.fixed]
+    onPick([toValue(start), end ? toValue(end) : ""])
+    setActive(end === moving ? 1 : 0)
+  }
+
+  function onDragEnd(event: React.PointerEvent) {
+    const now = drag.current
+    if (!now || now.id !== event.pointerId) return
+    drag.current = null
+    setEdge(0)
+    if (!now.moved) return
+    swallowClick.current = true
+    look(now.at)
+  }
+
+  const flipAtEdge = React.useEffectEvent((way: 1 | -1) => {
+    if (canFlip(way)) flip(way)
+  })
+  React.useEffect(() => {
+    if (!edge) return
+    const timer = setInterval(() => flipAtEdge(edge), 650)
+    return () => clearInterval(timer)
+  }, [edge])
 
   function pickLength(count: number, unit: "hour" | "day") {
     const now = new Date()
@@ -679,6 +738,10 @@ function Picker({
               aria-label={mode === "days" ? fmt.month.format(view) : t(mode === "months" ? "dateTime.chooseMonth" : "dateTime.chooseYear")}
               aria-multiselectable={(mode === "days" && range) || undefined}
               onKeyDown={mode === "days" ? onGridKey : onChoiceKey}
+              onPointerDown={onDragStart}
+              onPointerMove={onDragMove}
+              onPointerUp={onDragEnd}
+              onPointerCancel={onDragEnd}
               onPointerLeave={() => setHover(null)}
               className="select-none"
             >
@@ -780,29 +843,21 @@ function Picker({
                               aria-disabled={off || undefined}
                               aria-current={isToday ? "date" : undefined}
                               aria-label={[fmt.full.format(day), ...(range ? ends : [])].join(", ")}
+                              data-day={day.getTime()}
+                              // Dragging an end must not pull the page or scroll
+                              data-no-pull={(range && isSelected) || undefined}
                               onClick={() => {
+                                // The end of a drag, not a click
+                                if (swallowClick.current) return
                                 setFocusDay(day)
                                 pickDay(day)
-                              }}
-                              onPointerDown={(event) => {
-                                const mouse = event.pointerType !== "touch" && event.button === 0
-                                dragged.current = mouse && !off ? day : null
-                                dragging.current = false
-                              }}
-                              onPointerEnter={(event) => {
-                                if (event.pointerType !== "touch") dragOver(day, event.buttons)
-                              }}
-                              onPointerUp={() => {
-                                // A drag ends on another button, so there is no click
-                                if (dragging.current) pickDay(day)
-                                dragging.current = false
-                                dragged.current = null
                               }}
                               className={cn(
                                 "relative z-10 m-px h-9 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
                                 inMonth ? "text-zinc-200" : "text-zinc-600",
                                 isSelected ? "font-semibold text-white" : "hover:bg-white/[0.06] hover:text-white",
                                 isToday && !isSelected && "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]",
+                                range && isSelected && "cursor-grab touch-none active:cursor-grabbing",
                                 off && "cursor-not-allowed text-zinc-700 line-through decoration-zinc-700 hover:bg-transparent hover:text-zinc-700",
                               )}
                             >
