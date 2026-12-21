@@ -198,12 +198,13 @@
   custom property, so the browser can animate it smoothly.
 */
 .amhra-mesh {
+  filter: saturate(1.35);
   background-image:
-    radial-gradient(75% 90% at var(--m1x) var(--m1y), rgb(255 230 109 / 0.85), transparent 75%),
-    radial-gradient(80% 95% at var(--m2x) var(--m2y), rgb(92 225 255 / 0.8), transparent 75%),
-    radial-gradient(85% 95% at var(--m3x) var(--m3y), rgb(59 108 255 / 0.85), transparent 75%),
-    radial-gradient(80% 90% at var(--m4x) var(--m4y), rgb(255 106 61 / 0.8), transparent 75%),
-    radial-gradient(85% 100% at var(--m5x) var(--m5y), rgb(163 92 255 / 0.85), transparent 75%),
+    radial-gradient(60% 80% at var(--m1x) var(--m1y), rgb(255 214 0), rgb(255 214 0 / 0) 70%),
+    radial-gradient(60% 80% at var(--m2x) var(--m2y), rgb(0 220 255), rgb(0 220 255 / 0) 70%),
+    radial-gradient(65% 85% at var(--m3x) var(--m3y), rgb(30 80 255), rgb(30 80 255 / 0) 70%),
+    radial-gradient(60% 80% at var(--m4x) var(--m4y), rgb(255 70 30), rgb(255 70 30 / 0) 70%),
+    radial-gradient(65% 85% at var(--m5x) var(--m5y), rgb(160 50 255), rgb(160 50 255 / 0) 70%),
     /* The full rainbow underneath, so no corner is ever left uncoloured */
     var(--amhra-rainbow);
   /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
@@ -224,13 +225,14 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  opacity: 0.38;
+  opacity: 0.6;
+  filter: saturate(1.35);
   background-image:
-    radial-gradient(75% 90% at var(--m1x) var(--m1y), rgb(255 230 109 / 0.85), transparent 75%),
-    radial-gradient(80% 95% at var(--m2x) var(--m2y), rgb(92 225 255 / 0.8), transparent 75%),
-    radial-gradient(85% 95% at var(--m3x) var(--m3y), rgb(59 108 255 / 0.85), transparent 75%),
-    radial-gradient(80% 90% at var(--m4x) var(--m4y), rgb(255 106 61 / 0.8), transparent 75%),
-    radial-gradient(85% 100% at var(--m5x) var(--m5y), rgb(163 92 255 / 0.85), transparent 75%),
+    radial-gradient(60% 80% at var(--m1x) var(--m1y), rgb(255 214 0), rgb(255 214 0 / 0) 70%),
+    radial-gradient(60% 80% at var(--m2x) var(--m2y), rgb(0 220 255), rgb(0 220 255 / 0) 70%),
+    radial-gradient(65% 85% at var(--m3x) var(--m3y), rgb(30 80 255), rgb(30 80 255 / 0) 70%),
+    radial-gradient(60% 80% at var(--m4x) var(--m4y), rgb(255 70 30), rgb(255 70 30 / 0) 70%),
+    radial-gradient(65% 85% at var(--m5x) var(--m5y), rgb(160 50 255), rgb(160 50 255 / 0) 70%),
     /* The full rainbow underneath, so no corner is ever left uncoloured */
     var(--amhra-rainbow);
   /* Each box gets its own --mesh-delay-* and --mesh-speed (useMeshSeed),
