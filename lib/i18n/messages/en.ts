@@ -956,6 +956,14 @@ export const en = {
 	"songRules.testRule": "Rule {n}: {rule}",
 	"songRules.testNoRules": "Write and save at least one rule first.",
 	"songRules.testNoAnswer": "The AI did not answer in time. Try again.",
+	"songRules.botAdmin": "Bot admin",
+	"songRules.dateInPast": "Pick a time in the future.",
+	"songRules.errorGone": "That was already removed. The list has been refreshed.",
+	"songRules.errorForbidden": "You don't have permission to change this here.",
+	"songRules.errorNeedsFlag": "Only web admins with the AI review permission can change this.",
+	"songRules.saveFailed": "Couldn't save the change.",
+	"songRules.testFailed": "Couldn't run the check.",
+	"songRules.testTooSoon": "Wait a few seconds before checking again.",
 	"admins.flag.aiReview": "AI review",
 	"admins.flagDesc.aiReview": "Let servers use AI song review, and write the rules every server's review follows.",
 	"playLimits.title": "Play limits",
@@ -988,6 +996,8 @@ export const en = {
 	"playLimits.full": "This list is full ({max} limits). Remove some first.",
 	"playLimits.aiNotAllowed": "Topic limits use the AI, which a web admin has not allowed for this server.",
 	"playLimits.noModel": "The bot has no AI model set up, so topic limits count nothing for now.",
+	"playLimits.aiNeedsFlag": "Topic limits for all servers use the AI, so they need the AI review permission.",
+	"playLimits.periodRange": "The period must be from 1 minute to 1 year.",
 } as const
 
 export type MessageKey = keyof typeof en

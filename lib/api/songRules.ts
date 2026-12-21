@@ -16,7 +16,8 @@ export interface SongBan {
 	/** Epoch ms it ends; null for good */
 	until: number | null
 	reason?: string
-	by: string
+	/** Left out of every-server entries shown on a server's page */
+	by?: string
 	createdAt: number
 	editedBy?: string
 	editedAt?: number
@@ -124,7 +125,8 @@ export interface PlayLimit {
 	periodMs: number
 	countIn: "channel" | "server" | "global"
 	reason?: string
-	by: string
+	/** Left out of every-server entries shown on a server's page */
+	by?: string
 	createdAt: number
 	editedBy?: string
 	editedAt?: number

@@ -23,6 +23,7 @@ import {
 	type PlayLimitsView,
 } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
+import { setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /**
@@ -36,6 +37,9 @@ const CARD = "rounded-xl border border-white/10 bg-white/[0.03] p-5"
 
 const UNITS = { minutes: 60 * 1000, hours: 60 * 60 * 1000, days: 24 * 60 * 60 * 1000 } as const
 type Unit = keyof typeof UNITS
+/** The periods the bot takes (lib/playLimitPlan.ts in amhra) */
+const MIN_PERIOD_MS = UNITS.minutes
+const MAX_PERIOD_MS = 365 * UNITS.days
 
 const KIND_LABELS: Record<PlayLimit["kind"], MessageKey> = {
 	name: "songRules.kindName",
@@ -104,12 +108,14 @@ function LimitForm({
 		const count = Number(amount)
 		if (!Number.isInteger(plays) || plays < 1) return toast(t("playLimits.badMax"))
 		if (!(count > 0)) return toast(t("playLimits.badPeriod"))
+		const periodMs = Math.round(count * UNITS[unit])
+		if (periodMs < MIN_PERIOD_MS || periodMs > MAX_PERIOD_MS) return toast(t("playLimits.periodRange"))
 		if (!value.trim()) return
 		const done = await onSubmit({
 			kind,
 			value,
 			max: plays,
-			periodMs: Math.round(count * UNITS[unit]),
+			periodMs,
 			countIn,
 			reason: reason || null,
 		})
@@ -288,7 +294,7 @@ function LimitRow({
 				</p>
 				<p className="text-sm text-violet-200">{ruleText(t, limit)}</p>
 				<p className="text-xs text-zinc-500">
-					{t("songRules.byName", { name: limit.editedBy ?? limit.by })}
+					{setByText(t, limit)}
 					{limit.reason && <span className="block text-zinc-400">{limit.reason}</span>}
 				</p>
 			</div>
@@ -332,11 +338,10 @@ export function PlayLimitsSection({ id }: { id: string }) {
 	const apply = async (done: Promise<{ view: PlayLimitsView } | { error: string }>) => {
 		const result = await done
 		if ("error" in result) {
-			const known: Record<string, string> = {
+			toastError(t, result.error, "songRules.saveFailed", {
 				full: t("playLimits.full", { max: data.max }),
-				"ai-not-allowed": t("playLimits.aiNotAllowed"),
-			}
-			toast(known[result.error] ?? result.error)
+				"ai-not-allowed": t(scope === "global" ? "playLimits.aiNeedsFlag" : "playLimits.aiNotAllowed"),
+			})
 			void mutate()
 			return false
 		}

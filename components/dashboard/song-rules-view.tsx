@@ -28,6 +28,7 @@ import {
 	type SongBansView,
 } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
+import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /**
@@ -73,7 +74,43 @@ function untilOf(duration: Duration, date: string): number | null | undefined {
 
 function endText(t: T, ban: SongBan) {
 	if (ban.until === null) return t("songRules.permanent")
-	return t("songRules.endsAt", { time: new Date(ban.until).toLocaleString() })
+	return t("songRules.endsAt", { time: formatLogDate(ban.until, t.lang) })
+}
+
+/** Who set a ban or limit; every-server ones shown on a server's page don't say */
+export function setByText(t: T, entry: { by?: string; editedBy?: string }) {
+	return t("songRules.byName", { name: entry.editedBy ?? entry.by ?? t("songRules.botAdmin") })
+}
+
+/** The bot's error codes for these cards, as said in the dashboard's language */
+const ERROR_KEYS: Record<string, MessageKey> = {
+	"403": "songRules.errorForbidden",
+	"404": "songRules.errorGone",
+	"not-allowed": "songRules.errorForbidden",
+	"needs-ai-review-flag": "songRules.errorNeedsFlag",
+	"too-soon": "songRules.testTooSoon",
+}
+
+/**
+ * Toast a refused change: a known code in words, else `fallback` with the
+ * bot's own text as the detail. `known` adds codes for one card.
+ */
+export function toastError(
+	t: T,
+	error: string,
+	fallback: MessageKey = "songRules.saveFailed",
+	known: Record<string, string> = {},
+) {
+	if (error in known) return toast(known[error])
+	if (error in ERROR_KEYS) return toast(t(ERROR_KEYS[error]))
+	return toast(t(fallback), { description: error })
+}
+
+/** Toast and false when a chosen end time has already passed */
+function endIsPast(t: T, until: number | null | undefined) {
+	if (typeof until !== "number" || until > Date.now()) return false
+	toast(t("songRules.dateInPast"))
+	return true
 }
 
 function DurationPicker({
@@ -160,6 +197,7 @@ function BanRow({
 						onClick={async () => {
 							const until = untilOf(duration, date)
 							if (Number.isNaN(until)) return toast(t("songRules.pickDate"))
+							if (endIsPast(t, until)) return
 							const change: SongBanInput = { value, reason }
 							if (until !== undefined) change.until = until
 							if (await onEdit(change)) setEditing(false)
@@ -196,7 +234,7 @@ function BanRow({
 					)}
 				</p>
 				<p className="text-xs text-zinc-500">
-					{endText(t, ban)} · {t("songRules.byName", { name: ban.editedBy ?? ban.by })}
+					{endText(t, ban)} · {setByText(t, ban)}
 					{ban.reason && <span className="block text-zinc-400">{ban.reason}</span>}
 				</p>
 			</div>
@@ -245,7 +283,7 @@ export function SongBansSection({ id }: { id: string }) {
 	const apply = async (done: Promise<{ view: SongBansView } | { error: string }>) => {
 		const result = await done
 		if ("error" in result) {
-			toast(result.error === "full" ? t("songRules.full", { max: data.max }) : result.error)
+			toastError(t, result.error, "songRules.saveFailed", { full: t("songRules.full", { max: data.max }) })
 			void mutate()
 			return false
 		}
@@ -256,6 +294,7 @@ export function SongBansSection({ id }: { id: string }) {
 	const add = async () => {
 		const until = untilOf(duration, date)
 		if (Number.isNaN(until)) return toast(t("songRules.pickDate"))
+		if (endIsPast(t, until)) return
 		if (!value.trim()) return
 		if (await apply(addSongBan(id, { kind, value, until: until ?? null, reason: reason || null }))) {
 			setValue("")
@@ -399,7 +438,7 @@ export function AiReviewSection({ id }: { id: string }) {
 	const save = async (change: Parameters<typeof saveAiReview>[1]) => {
 		const result = await saveAiReview(id, change)
 		if ("error" in result) {
-			toast(result.error)
+			toastError(t, result.error)
 			void mutate()
 			return false
 		}
@@ -418,12 +457,11 @@ export function AiReviewSection({ id }: { id: string }) {
 		const result = await testAiReview(id, { title: testTitle, channel: testChannel || undefined })
 		setTesting(false)
 		if ("error" in result) {
-			const known: Record<string, MessageKey> = {
-				"no-rules": "songRules.testNoRules",
-				"no-model": "songRules.noModel",
-				"no-answer": "songRules.testNoAnswer",
-			}
-			return toast(result.error in known ? t(known[result.error]) : result.error)
+			return toastError(t, result.error, "songRules.testFailed", {
+				"no-rules": t("songRules.testNoRules"),
+				"no-model": t("songRules.noModel"),
+				"no-answer": t("songRules.testNoAnswer"),
+			})
 		}
 		setTested(result.view)
 	}
