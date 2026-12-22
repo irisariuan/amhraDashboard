@@ -6,6 +6,7 @@ import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LogAreas, LogLevels, type Log, type LogLevel } from "@/lib/api/types"
 import { formatLogTime } from "@/lib/format"
+import { LANG_TAGS } from "@/lib/i18n/config"
 import type { T } from "@/lib/i18n/translate"
 
 interface LogRow {
@@ -70,7 +71,7 @@ const columnsFor = (t: T, rows: LogRow[]): DataColumn<LogRow>[] => {
 	const areas = new Map(rows.map(row => [row.log.area, row.area]))
 	const servers = new Map(rows.filter(row => row.log.guildId).map(row => [row.log.guildId!, row.server]))
 	const options = (found: Map<string, string>) =>
-		[...found].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, t.lang))
+		[...found].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, LANG_TAGS[t.lang]))
 	return [
 		{
 			id: "time",

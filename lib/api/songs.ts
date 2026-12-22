@@ -182,12 +182,19 @@ export async function getSong(guildId: string): Promise<SongReply | null> {
 	return receiveSong(await res.json())
 }
 
+const received = new WeakMap<SongReply, SongReply>()
+
 /**
  * Times in a reply are as of when the bot made it; this notes when that was,
  * for them to be counted on from.
  */
 export function receiveSong(reply: SongReply | null): SongReply | null {
-	return reply && { ...reply, receivedAt: Date.now() }
+	if (!reply) return null
+	// Every part of the page that shows the player hands in the same live
+	// message; one answer for all of them redraws the page once
+	const noted = received.get(reply) ?? { ...reply, receivedAt: Date.now() }
+	received.set(reply, noted)
+	return noted
 }
 
 export function songKey(guildId: string) {

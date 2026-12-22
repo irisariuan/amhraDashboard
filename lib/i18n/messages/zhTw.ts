@@ -341,7 +341,7 @@ export const zhTw: Messages = {
 	"logs.description": "即時顯示機器人做了什麼、哪裡出了問題。",
 	"logs.latest": "最新事件 {when}",
 	"logs.none": "沒有紀錄",
-	"logs.inMemory": "顯示的行數",
+	"logs.inMemory": "已載入行數",
 	"logs.errors": "錯誤",
 	"logs.warnings": "警告",
 	"logs.colLevel": "等級",

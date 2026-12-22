@@ -27,7 +27,8 @@ export function LogView() {
 	const came = (level: LogLevel) => logs.reduce((n, log) => (log.level === level ? n + (log.count ?? 1) : n), 0)
 	const errors = came("error")
 	const warnings = came("warn")
-	const latest = logs[0]?.lastTime ?? logs[0]?.time
+	// A line further down may have been counted up since the top one came
+	const latest = logs.reduce((last, log) => Math.max(last, log.lastTime ?? log.time), 0)
 
 	return (
 		<div className="mx-auto max-w-7xl space-y-6 pb-8">

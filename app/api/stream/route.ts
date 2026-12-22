@@ -2,6 +2,11 @@ import type { NextRequest } from "next/server"
 import { botFetch } from "@/lib/server/bot"
 import { authHeaderFromCookies } from "@/lib/server/session"
 
+// Next waits for open answers before it stops, and this one never ends by
+// itself: without this, each restart would hang until the last page closed
+const stopping = new AbortController()
+for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => stopping.abort())
+
 export const dynamic = "force-dynamic"
 
 /** The bot restarting cuts its answer off; for the page that is an end like any other, not a fault to log. */
@@ -30,7 +35,7 @@ export async function GET(req: NextRequest) {
 	const res = await botFetch(`/stream${req.nextUrl.search}`, {
 		auth: await authHeaderFromCookies(),
 		// The page closed: the bot can stop looking on its behalf
-		signal: req.signal,
+		signal: AbortSignal.any([req.signal, stopping.signal]),
 	})
 	if (!res.ok || !res.headers.get("content-type")?.startsWith("text/event-stream")) {
 		await res.body?.cancel()

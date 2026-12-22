@@ -115,7 +115,12 @@ export function subscribeLive(topic: string, listener: Listener): () => void {
 		listeners.delete(listener)
 		if (listeners.size) return
 		topics.delete(topic)
-		if (!topics.size) document.removeEventListener("visibilitychange", onVisibility)
+		if (!topics.size) {
+			document.removeEventListener("visibilitychange", onVisibility)
+			// Nothing would reopen what this closed once the page is shown again
+			if (hidden) clearTimeout(hidden)
+			hidden = null
+		}
 		changed()
 	}
 }
