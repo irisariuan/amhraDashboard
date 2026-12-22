@@ -32,7 +32,7 @@ export function Card({
               {icon}
               {title}
             </h3>
-            {hint && <div className="mt-1 text-sm text-zinc-500">{hint}</div>}
+            {hint && <div className="mt-1 text-sm text-zinc-400">{hint}</div>}
           </div>
           {action}
         </div>
@@ -46,9 +46,9 @@ export function Card({
 export function Stat({ label, note, className, children }: { label: React.ReactNode; note?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("min-w-0 rounded-xl border border-ink/10 bg-panel p-3 sm:p-4", className)}>
-      <p className="text-xs text-zinc-500">{label}</p>
+      <p className="text-xs text-zinc-400">{label}</p>
       <div className="mt-1 text-xl font-semibold tabular-nums text-zinc-100 sm:text-2xl">{typeof children === "number" ? <NumberDisplay value={children} /> : children}</div>
-      {note && <p className="mt-0.5 text-xs text-zinc-500">{note}</p>}
+      {note && <p className="mt-0.5 text-xs text-zinc-400">{note}</p>}
     </div>
   )
 }
@@ -59,7 +59,7 @@ export function PageHeader({ title, action, className, children }: { title: Reac
     <header className={cn("mb-5 flex flex-wrap items-start justify-between gap-3", className)}>
       <div className="min-w-0">
         <h2 className="text-2xl font-bold">{title}</h2>
-        {children && <div className="mt-1 max-w-2xl text-sm text-zinc-500">{children}</div>}
+        {children && <div className="mt-1 max-w-2xl text-sm text-zinc-400">{children}</div>}
       </div>
       {action}
     </header>

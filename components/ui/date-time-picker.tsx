@@ -444,11 +444,14 @@ function Picker({
     return () => document.removeEventListener("pointerdown", onDown)
   }, [open, close])
 
-  // A time for a day picked before any time was: the next quarter hour
+  // A time for a day picked before any time was: the next quarter hour. Late in
+  // the evening the next minute, as today has no more quarters
   function defaultTime(): [number, number] {
     const n = new Date()
-    const q = Math.ceil((n.getHours() * 60 + n.getMinutes() + 1) / 15) * 15
-    return q >= 24 * 60 ? [23, 45] : [Math.floor(q / 60), q % 60]
+    const next = n.getHours() * 60 + n.getMinutes() + 1
+    const quarter = Math.ceil(next / 15) * 15
+    const at = quarter < 24 * 60 ? quarter : Math.min(next, 24 * 60 - 1)
+    return [Math.floor(at / 60), at % 60]
   }
 
   function pickDay(d: Date) {
@@ -991,7 +994,8 @@ function Picker({
                         type="button"
                         aria-pressed={current}
                         aria-disabled={off || undefined}
-                        tabIndex={current || (i === 0 && !choices.some((choice) => choice.current)) ? 0 : -1}
+                        // With none picked on this page, the month the keyboard was on
+                        tabIndex={(choices.some((choice) => choice.current) ? current : d.getMonth() === focusDay.getMonth()) ? 0 : -1}
                         onClick={() => !off && pickPage(d)}
                         className={cn(
                           "relative z-10 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",

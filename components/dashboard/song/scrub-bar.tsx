@@ -3,11 +3,12 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
-import { SPRING } from "@/components/shared/slide-highlight"
-import { StepDots } from "@/components/shared/step-dots"
+import { NumberDisplay } from "@/components/ui/number-display"
+import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
 import { toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { nearestStep, stepShares } from "@/lib/slider-steps"
+import { nearestStep, pullToStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -27,8 +28,8 @@ const BUBBLE =
  * drops a drag. While dragging, a mark shows the current value; the thumb
  * snaps back onto it, and letting go there changes nothing. The value is sent once, on release, and the bar holds it
  * until `onRelease` settles, so it never flicks back to the old value. With
- * `steps`, it only stops at every so many, shown as white dots. Holding it still
- * zooms in around the pointer, for a finer choice.
+ * `steps`, it only stops at every so many, shown as white dots, which
+ * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
  */
 export function ScrubBar({
 	label,
@@ -83,6 +84,8 @@ export function ScrubBar({
 	const seen = useTransform(() => clamp(toView(position.get(), zoom.view.get())))
 	const left = useTransform(seen, p => `${p * 100}%`)
 	const markLeft = useTransform(zoom.view, view => `${toView(mark, view) * 100}%`)
+	// Zoomed in, it can lie beyond the ends
+	const markOpacity = useTransform(zoom.view, view => (Math.abs(toView(mark, view) - 0.5) > 0.5001 ? 0 : 1))
 	const maskImage = useFadedEnds(zoom.view)
 	// The mesh spans the whole track and is cut at the value, so its colours
 	// stay put. The negative insets leave room for the glow around it; without
@@ -92,12 +95,15 @@ export function ScrubBar({
 		seen,
 		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
 	)
+	const free = dragging && !snapped && !!steps && !reduce
 	useEffect(() => {
+		// Between two steps, the pointer has it
+		if (free) return
 		// The small steps of a playing song need no spring
 		const step = Math.abs(shown - position.get())
 		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
 		else animate(position, shown, SPRING)
-	}, [shown, position, reduce])
+	}, [shown, position, reduce, free])
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
@@ -160,6 +166,7 @@ export function ScrubBar({
 		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
 		if (!near) current.away = true
 		const snap = near && current.away
+		if (steps && !reduce && !snap) animate(position, pullToStep(pointer, steps / totalValue), DAMPED_SPRING)
 		if (at === current.at && snap === current.snapped) return
 		current.at = at
 		current.moved = true
@@ -262,16 +269,16 @@ export function ScrubBar({
 						style={{ left: `${(hover ?? shown) * 100}%` }}
 					>
 						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" />
-						<span className={cn(BUBBLE, "text-zinc-400")}>{formatter((hover ?? shown) * totalValue)}</span>
+						<span className={cn(BUBBLE, "text-zinc-400")}><NumberDisplay value={valueAt(hover ?? shown)} format={formatter} /></span>
 					</div>
 					{/* The mark at the current value, a dot inside the track. Snapped on, the thumb covers it and swells */}
 					<motion.div
 						aria-hidden
 						className={cn(
-							"pointer-events-none absolute top-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_3px_rgb(0_0_0/0.55)] transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
-							dragging ? "scale-100 opacity-100" : "scale-0 opacity-0",
+							"pointer-events-none absolute top-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_3px_rgb(0_0_0/0.55)] transition-[scale] duration-200 ease-out motion-reduce:transition-none",
+							dragging ? "scale-100" : "scale-0",
 						)}
-						style={{ left: markLeft }}
+						style={{ left: markLeft, opacity: markOpacity }}
 					/>
 					{/* The thumb blurs as it moves; its value beside it stays sharp */}
 					<Moving
@@ -281,10 +288,12 @@ export function ScrubBar({
 					>
 						<div
 							className={cn(
-								"size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none",
+								"size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none",
 								snapped ? "group-data-[dragging]:scale-150" : "group-data-[dragging]:scale-125",
 							)}
-						/>
+						>
+							<DepthDot view={zoom.view} />
+						</div>
 					</Moving>
 					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
 						<span
@@ -295,7 +304,7 @@ export function ScrubBar({
 								hover === null && "group-focus-visible:opacity-100",
 							)}
 						>
-							{formatter(shown * totalValue)}
+							<NumberDisplay value={valueAt(shown)} format={formatter} />
 						</span>
 					</motion.div>
 				</>

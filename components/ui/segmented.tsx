@@ -44,6 +44,8 @@ export function Segmented<T extends string | number | boolean | null>({
     option.click()
   })
   const picked = options.findIndex((option) => option.value === value)
+  // One stop for the Tab key: the picked one, or the first that can be picked
+  const stop = options[picked] && !options[picked].disabled ? picked : options.findIndex((option) => !option.disabled)
 
   // The arrow keys pick the next one, as in any group of radio buttons
   function onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
@@ -86,8 +88,7 @@ export function Segmented<T extends string | number | boolean | null>({
           aria-label={option.name}
           data-state={i === picked ? "checked" : "unchecked"}
           disabled={disabled || option.disabled}
-          // One stop for the Tab key: the picked one, or the first
-          tabIndex={i === Math.max(picked, 0) ? 0 : -1}
+          tabIndex={i === stop ? 0 : -1}
           onClick={() => i !== picked && onChange(option.value)}
           className={cn(
             "relative z-10 inline-flex min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors duration-150 hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 aria-checked:touch-pan-y aria-checked:text-ink data-[under]:text-ink group-data-pressed/tabs:focus-visible:ring-0",

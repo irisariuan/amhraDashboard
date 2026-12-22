@@ -55,6 +55,7 @@ export function TimePad({
   onChange: (ms: number) => void
 }) {
   const { t } = useI18n()
+  const keep = React.useRef<() => void>(null)
   return (
     <>
       {/* With a finger, the field itself opens it */}
@@ -64,12 +65,15 @@ export function TimePad({
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (open) keep.current?.()
+          setOpen(!open)
+        }}
         className={cn(INSIDE_BUTTON, "size-8 aria-expanded:bg-ink/[0.08] aria-expanded:text-ink pointer-coarse:sr-only")}
       >
         <Grip className="size-4" aria-hidden />
       </button>
-      <AnimatePresence>{open && <Pad {...pad} close={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Pad {...pad} keep={keep} close={() => setOpen(false)} />}</AnimatePresence>
     </>
   )
 }
@@ -81,6 +85,7 @@ function Pad({
   unit,
   field,
   box,
+  keep,
   close,
   onChange,
 }: {
@@ -90,6 +95,8 @@ function Pad({
   unit: TimeUnit
   field: React.RefObject<HTMLInputElement | null>
   box: React.RefObject<HTMLElement | null>
+  /** For the button, to save before it closes the pad */
+  keep: React.RefObject<(() => void) | null>
   close: () => void
   onChange: (ms: number) => void
 }) {
@@ -97,6 +104,8 @@ function Pad({
   // The time there is, until something is typed over it
   const [now, setNow] = React.useState(ms)
   const [typed, setTyped] = React.useState<string | null>(null)
+  // Untouched, the pad must not write back the time it opened with
+  const touched = React.useRef(false)
   // What AC just cleared, while it is wiped away
   const reduce = useReducedMotion()
   const [gone, setGone] = React.useState<{ text: string; key: number } | null>(null)
@@ -117,8 +126,10 @@ function Pad({
   }
 
   function save() {
-    if (fitted !== ms) onChange(fitted)
+    if (touched.current && fitted !== ms) onChange(fitted)
+    touched.current = false
   }
+  React.useImperativeHandle(keep, () => save)
 
   /** Goes on with one part of the time there is */
   function edit(of: TimeUnit | null) {
@@ -148,6 +159,7 @@ function Pad({
 
   function press(key: Key) {
     if (!can(key)) return
+    if (key !== "done") touched.current = true
     if (editing && key !== "done" && key !== "clear") return pressPart(editing, key)
     setEditing(null)
     if (key === "done") {
@@ -181,6 +193,7 @@ function Pad({
   }
 
   function nudge(by: number) {
+    touched.current = true
     setNow(Math.min(Math.max(fitted + by, 0), max))
     setTyped(null)
   }

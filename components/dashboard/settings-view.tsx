@@ -127,7 +127,7 @@ function SettingsForm({
 		}
 	}
 
-	/** A switch with a real default: its first click makes the default their choice. */
+	/** A switch with a real default: its first click makes the default their choice, a drag the side it ends on. */
 	function boolRow(key: "showTranscript" | "spokenAnswers", label: string, hint: string) {
 		const value = values[key]
 		return (
@@ -138,7 +138,7 @@ function SettingsForm({
 				disabled={!linked}
 				isDefault={isDefault(key)}
 				defaultLabel={t("settings.notSet", { value: value ? t("admin.on") : t("admin.off") })}
-				onChange={v => update(key, isDefault(key) ? value : v)}
+				onChange={(v, dragged) => update(key, isDefault(key) && !dragged ? value : v)}
 				onReset={() => update(key, null)}
 				resetLabel={t("settings.useDefault")}
 			/>

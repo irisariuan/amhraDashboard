@@ -32,7 +32,12 @@ const TYPED: Record<string, Key> = {
   Enter: "=",
 }
 
-const show = (n: number) => String(n).replace("-", "−")
+// In full, as `calculate` cannot read the "e" of 3.3e-7
+const digitsOf = (n: number) => n.toLocaleString("en", { useGrouping: false, maximumFractionDigits: 10 })
+const show = (n: number) => digitsOf(n).replace("-", "−")
+
+/** Puts the number of an open pad in the field. `more` if the caller changes the field further, and tells it when done */
+export type KeepPad = (more?: boolean) => void
 
 /** The sum with one more key pressed. `whole` is a number just shown, which a digit replaces */
 function add(sum: string, key: string, whole: boolean): string {
@@ -67,6 +72,7 @@ export function Numpad({
   decimal,
   input,
   put,
+  keep,
   open,
   setOpen,
   disabled,
@@ -77,6 +83,8 @@ export function Numpad({
   input: React.RefObject<HTMLInputElement | null>
   /** Writes a number into the field */
   put: (value: string) => void
+  /** For the field, to save what is on the pad before it closes it */
+  keep: React.RefObject<KeepPad | null>
   open: boolean
   setOpen: (open: boolean) => void
   disabled?: boolean
@@ -94,12 +102,15 @@ export function Numpad({
         aria-expanded={open}
         disabled={disabled}
         data-numpad-button
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (open) keep.current?.()
+          setOpen(!open)
+        }}
         className={cn(INSIDE_BUTTON, "ml-1 size-8 aria-expanded:bg-ink/[0.08] aria-expanded:text-ink")}
       >
         <Icon className="size-4" aria-hidden />
       </button>
-      <AnimatePresence>{open && <Pad mode={mode} decimal={decimal} input={input} put={put} button={button} close={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Pad mode={mode} decimal={decimal} input={input} put={put} keep={keep} button={button} close={() => setOpen(false)} />}</AnimatePresence>
     </>
   )
 }
@@ -109,6 +120,7 @@ function Pad({
   decimal,
   input,
   put,
+  keep,
   button,
   close,
 }: {
@@ -118,6 +130,7 @@ function Pad({
   input: React.RefObject<HTMLInputElement | null>
   /** Writes a number into the field */
   put: (value: string) => void
+  keep: React.RefObject<KeepPad | null>
   button: React.RefObject<HTMLButtonElement | null>
   close: () => void
 }) {
@@ -134,6 +147,8 @@ function Pad({
   // What AC just cleared, while it is wiped away
   const [gone, setGone] = React.useState<{ text: string; key: number } | null>(null)
   const [whole, setWhole] = React.useState(true)
+  // Untouched, the pad must not write back the number it opened with
+  const touched = React.useRef(false)
   // The key lit up by the keyboard
   const [lit, setLit] = React.useState<Key | null>(null)
 
@@ -150,18 +165,22 @@ function Pad({
   const ready = digits || sum === "" || (plain && fitted !== null && fitted === result)
 
   /** Puts the answer in the field, if there is one */
-  function save() {
+  function save(more?: boolean) {
     const el = input.current
-    if (!el || (sum !== "" && fitted === null)) return
-    const value = fitted === null || sum === "" ? "" : String(fitted)
+    if (!el || !touched.current || (sum !== "" && fitted === null)) return
+    touched.current = false
+    const value = fitted === null || sum === "" ? "" : digitsOf(fitted)
     if (value === el.value) return
     put(value)
+    if (more) return
     // Fields that save when they are left are not focused here. After the
     // caller has heard of the new value
     setTimeout(() => {
       if (document.activeElement !== el) el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
     })
   }
+
+  React.useImperativeHandle(keep, () => save)
 
   // The end of a long sum stays in view
   React.useLayoutEffect(() => {
@@ -175,11 +194,13 @@ function Pad({
         close()
         button.current?.focus()
       } else if (fitted !== null) {
+        touched.current = true
         setSum(show(fitted))
         setWhole(true)
       }
       return
     }
+    touched.current = true
     setWhole(false)
     if (key === "clear") {
       if (sum && !reduce) setGone({ text: sum, key: (gone?.key ?? 0) + 1 })

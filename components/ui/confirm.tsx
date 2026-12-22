@@ -15,10 +15,23 @@ interface Question {
   danger?: boolean
 }
 
-function Ask({ title, body, label, danger, onYes }: Question & { onYes: () => void }) {
+function Ask({ title, body, label, danger, onYes, asked }: Question & { onYes: () => void; asked?: boolean }) {
   const t = useT()
+  const from = React.useRef<Element | null>(null)
   return (
-    <DialogContent {...(!body && { "aria-describedby": undefined })}>
+    <DialogContent
+      {...(!body && { "aria-describedby": undefined })}
+      // Radix gives the focus back to the button that opens a dialog, and here there is none
+      {...(asked && {
+        onOpenAutoFocus: () => {
+          from.current = document.activeElement
+        },
+        onCloseAutoFocus: (event: Event) => {
+          event.preventDefault()
+          if (from.current instanceof HTMLElement) from.current.focus({ preventScroll: true })
+        },
+      })}
+    >
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         {body && <DialogDescription>{body}</DialogDescription>}
@@ -71,7 +84,7 @@ export function useConfirm() {
   }, [])
   const box = (
     <Dialog open={open} onOpenChange={setOpen}>
-      {question && <Ask {...question} onYes={question.yes} />}
+      {question && <Ask {...question} asked onYes={question.yes} />}
     </Dialog>
   )
   return { ask, box }

@@ -101,7 +101,8 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
     const to = here ? 0 : height.current
     if (reduce) {
       y.set(to)
-      if (!here) gone?.()
+      // Not at once: AnimatePresence only hears of it after its own layout effect
+      if (!here) queueMicrotask(() => gone?.())
       return
     }
     // Goes on at the pace it was let go at
@@ -116,7 +117,8 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
   // Pulling. Told apart from scrolling by hand, as only the content's start pulls
   React.useEffect(() => {
     const el = panel.current
-    if (!el) return
+    // On its way out it can no longer be caught: the dialog counts as closed already
+    if (!el || !here) return
     let start: { x: number; y: number; from: number; free: boolean } | null = null
     let pulling = false
     let last = { y: 0, at: 0 }
@@ -195,7 +197,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
       el.removeEventListener("touchcancel", end)
       el.removeEventListener("pointerdown", press)
     }
-  }, [reduce, y])
+  }, [here, reduce, y])
 
   return (
     <>
@@ -210,7 +212,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
         {...(!description && { "aria-describedby": undefined })}
         onEscapeKeyDown={(event) => {
           // Escape first closes a menu or date picker inside
-          if ((event.target as Element).closest?.('[popover], [aria-expanded="true"]')) event.preventDefault()
+          if ((event.target as Element).closest?.('[popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')) event.preventDefault()
         }}
       >
         <motion.div

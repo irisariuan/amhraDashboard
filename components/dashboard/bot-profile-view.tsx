@@ -418,6 +418,8 @@ function HelperRow({
 				}
 				title={name}
 				hint={[
+					// In words too, as the dot is only a colour
+					helper.state === "online" && t(`botProfile.status.${shown?.status ?? "online"}`),
 					activityLine(t, shown),
 					helper.presence ? t("botProfile.hasOwn") : t("botProfile.usesShared"),
 					helper.state !== "online" && t("botProfile.helperOffline"),

@@ -161,7 +161,7 @@ function LimitForm({
 			<div className="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
 				<span>{t("playLimits.atMost")}</span>
 				<Input
-					className="w-28"
+					className="w-28 pointer-coarse:w-36"
 					type="number"
 					numpad="digits"
 					min={1}
@@ -171,7 +171,7 @@ function LimitForm({
 				/>
 				<span>{t("playLimits.timesEvery")}</span>
 				<Input
-					className="w-28"
+					className="w-28 pointer-coarse:w-36"
 					type="number"
 					numpad="digits"
 					min={1}

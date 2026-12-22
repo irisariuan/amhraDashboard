@@ -5,9 +5,10 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform, type M
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
-import { SPRING } from "@/components/shared/slide-highlight"
-import { StepDots } from "@/components/shared/step-dots"
+import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
+import { pullToStep } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // Half the thumb (px): all of it stays inside the track
@@ -27,7 +28,8 @@ export function useFadedEnds(view: MotionValue<SliderView>) {
 /**
  * A native range in Amhra's look, over a track that is filled with the flowing
  * mesh up to the value. Holding it still zooms in for a finer choice. With
- * `steps`, it only stops at every so many, shown as white dots. The browser's
+ * `steps`, it only stops at every so many, shown as white dots, which hold on to
+ * the thumb as it is dragged past. The browser's
  * range underneath is for the keyboard, forms and screen readers. `className`
  * sets its place and size.
  */
@@ -58,6 +60,7 @@ export function Slider({
   const holdRef = React.useRef<{ id: number; off: number; at: number } | null>(null)
   const [held, setHeld] = React.useState(false)
 
+  const at = useMotionValue(share)
   const put = (to: number) => {
     const input = inputRef.current!
     const most = min + Math.floor(range / step + 1e-6) * step
@@ -68,17 +71,22 @@ export function Slider({
     input.dispatchEvent(new Event("input", { bubbles: true }))
   }
   const follow = () => {
-    if (holdRef.current) put(zoom.toShare(holdRef.current.at))
+    if (!holdRef.current) return
+    const to = zoom.toShare(holdRef.current.at)
+    if (steps && !reduce) animate(at, pullToStep(to, step / range), DAMPED_SPRING)
+    put(to)
   }
   const zoom = useSliderZoom({ length: trackRef, step: step / range, onPan: () => follow() })
 
   // The thumb springs over to the next step, and small changes stay right under the pointer
-  const at = useMotionValue(share)
+  const free = held && !!steps && !reduce
   React.useEffect(() => {
+    // Between two steps, the pointer has it
+    if (free) return
     if (reduce || (Math.abs(share - at.get()) < 0.02 && !at.isAnimating())) at.jump(share)
     else animate(at, share, SPRING)
-  }, [share, at, reduce])
-  const seen = useTransform(() => toView(at.get(), zoom.view.get()))
+  }, [share, at, reduce, free])
+  const seen = useTransform(() => Math.min(Math.max(toView(at.get(), zoom.view.get()), 0), 1))
   const left = useTransform(seen, (now) => `${now * 100}%`)
   const clipPath = useTransform(seen, (now) => `inset(0 calc(${1 - now} * (100% - ${HALF * 2}px) + ${HALF}px) 0 0)`)
   const maskImage = useFadedEnds(zoom.view)
@@ -155,7 +163,9 @@ export function Slider({
       <span ref={trackRef} aria-hidden className="pointer-events-none absolute inset-y-0" style={{ left: HALF, right: HALF }}>
         <StepDots unit={step / range} view={zoom.view} zoomedOnly={!steps} />
         <Moving className="absolute top-1/2 -mt-[7px] -ml-[7px] size-3.5" style={{ left }}>
-          <div className="size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.5),0_0_10px_-2px_rgb(92_225_255/0.7)] transition-[scale,box-shadow] duration-200 ease-out group-hover/slider:scale-110 group-has-focus-visible/slider:shadow-[0_0_0_3px_var(--color-zinc-950),0_0_0_5px_rgb(125_211_252/0.6)] group-data-held/slider:scale-125 motion-reduce:transition-none" />
+          <div className="size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgb(0_0_0/0.5),0_0_10px_-2px_rgb(92_225_255/0.7)] transition-[scale,box-shadow] duration-200 ease-out group-hover/slider:scale-110 group-has-focus-visible/slider:shadow-[0_0_0_3px_var(--color-zinc-950),0_0_0_5px_rgb(125_211_252/0.6)] group-data-held/slider:scale-125 motion-reduce:transition-none">
+            <DepthDot view={zoom.view} />
+          </div>
         </Moving>
       </span>
     </span>

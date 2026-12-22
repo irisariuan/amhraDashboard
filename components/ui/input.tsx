@@ -7,7 +7,7 @@ import { ChevronDown, ChevronUp, X } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { BOX, edges, FIELD, INNER, INSIDE_BUTTON, write, type Edges } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
-import { Numpad, type NumpadMode } from "@/components/ui/numpad"
+import { Numpad, type KeepPad, type NumpadMode } from "@/components/ui/numpad"
 import { usePadTaps } from "@/components/ui/pad"
 import { PasswordInput } from "@/components/ui/password-input"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
@@ -56,6 +56,7 @@ const FASTEST = 40
 function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
   const input = useInner(ref)
   const [pad, setPad] = React.useState(false)
+  const keepPad = React.useRef<KeepPad>(null)
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   React.useEffect(() => () => clearTimeout(timer.current), [])
   const reduce = useReducedMotion()
@@ -88,11 +89,18 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
     put(String(Number(Math.min(Math.max(from + times * by, min), max).toFixed(10))))
   }
 
-  const { on, swiping, wasSwipe } = useSwipeSteps({ input, off: props.disabled || props.readOnly, step, begin: () => setPad(false), end: release })
+  const { on, swiping, wasSwipe } = useSwipeSteps({ input, off: props.disabled || props.readOnly, step, begin: leavePad, end: release })
   const taps = usePadTaps({ input, open: pad, setOpen: setPad, keyboard: props.inputMode ?? "decimal", off: props.readOnly })
+
+  /** Steps go on from the number on the pad, which closes: it would write its own over theirs */
+  function leavePad() {
+    if (pad) keepPad.current?.(true)
+    setPad(false)
+  }
 
   function press(event: React.PointerEvent, way: 1 | -1) {
     if (event.button !== 0) return
+    leavePad()
     // The field keeps the focus; a finger does not open the keyboard for it
     event.preventDefault()
     if (event.pointerType === "mouse") input.current?.focus()
@@ -117,8 +125,11 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
     <div
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
       onInput={() => {
-        // Typed numbers just appear
-        if (!writing.current && roll) setRoll(null)
+        // Typed numbers just appear, and count over what is on the pad
+        if (!writing.current) {
+          if (roll) setRoll(null)
+          setPad(false)
+        }
         const el = input.current
         // Emptied: the placeholder comes into focus at once, also under digits that still roll away
         if (el && !reduce && !el.value && !el.validity.badInput)
@@ -163,7 +174,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         }}
       />
       {roll && <NumberRoll roll={roll} left={roll.left} width={roll.width} done={() => setRoll(null)} />}
-      {numpad && <Numpad mode={numpad} decimal={decimal} input={input} put={put} open={pad} setOpen={setPad} disabled={props.disabled || props.readOnly} />}
+      {numpad && <Numpad mode={numpad} decimal={decimal} input={input} put={put} keep={keepPad} open={pad} setOpen={setPad} disabled={props.disabled || props.readOnly} />}
       {/* The arrow keys do the same, so screen readers can leave these out */}
       <span aria-hidden className="ml-1 flex h-full shrink-0 flex-col py-1">
         {([1, -1] as const).map((way) => (
@@ -232,8 +243,9 @@ function SearchInput({ className, ref, ...props }: Inner) {
         )}
         onKeyDown={(event) => {
           props.onKeyDown?.(event)
-          // Some browsers clear it by themselves here, without the wipe
-          if (event.key !== "Escape" || event.defaultPrevented || !event.currentTarget.value) return
+          // Some browsers clear it by themselves here, without the wipe. While a
+          // word is being composed, Escape only drops that word
+          if (event.key !== "Escape" || event.nativeEvent.isComposing || event.defaultPrevented || !event.currentTarget.value) return
           event.preventDefault()
           clear()
         }}

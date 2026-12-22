@@ -154,8 +154,8 @@ export function PrivacyView() {
 							disabled={saving || waiting}
 							isDefault={isDefault(id) && !waiting}
 							defaultLabel={t("privacy.notSet", { value: checked ? t("admin.on") : t("admin.off") })}
-							// A gray switch's first click makes the default a choice of theirs
-							onChange={(value) => toggle(id, isDefault(id) ? report.choices[id] : value)}
+							// A gray switch's first click makes the default a choice of theirs. A drag names a side
+							onChange={(value, dragged) => toggle(id, isDefault(id) && !dragged ? report.choices[id] : value)}
 							onReset={report.chosen && !waiting ? () => toggle(id, null) : undefined}
 						/>
 					)

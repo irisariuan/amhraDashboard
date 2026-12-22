@@ -12,7 +12,7 @@ type Place = (at: number) => { left: number | string; top: number | string }
 
 /**
  * A slider's steps as white dots over its track, as many as there is room
- * for; the others appear as it zooms in. With `zoomedOnly` they are its finest
+ * for; the others appear as it zooms in, smaller and dimmer. With `zoomedOnly` they are its finest
  * changes, which only show then.
  */
 export function StepDots({
@@ -69,30 +69,40 @@ export function StepDots({
 		update(view.get())
 	}
 
+	// The ones that show without zooming in
+	const outer = long ? dotsEvery(unit, long, 1) : 1
 	const steps = Array.from({ length: Math.max(shown.last - shown.first + 1, 0) }, (_, i) => (shown.first + i) * shown.every)
 	return (
 		<span ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0", className)} style={style}>
 			<AnimatePresence>
 				{steps.map(n => (
-					<Dot key={n} share={Math.min(n * unit, 1)} view={view} place={place} />
+					<Dot key={n} deep={n % outer !== 0} share={Math.min(n * unit, 1)} view={view} place={place} />
 				))}
 			</AnimatePresence>
 		</span>
 	)
 }
 
-function Dot({ share, view, place }: { share: number; view: MotionValue<SliderView>; place: Place }) {
+function Dot({ share, deep, view, place }: { share: number; deep: boolean; view: MotionValue<SliderView>; place: Place }) {
 	const left = useTransform(view, now => place(toView(share, now)).left)
 	const top = useTransform(view, now => place(toView(share, now)).top)
+	// Zoomed out of the shown part, also while it is on its way out
+	const opacity = useTransform(view, now => (Math.abs(toView(share, now) - 0.5) > 0.5001 ? 0 : deep ? 0.6 : 1))
 	return (
 		<motion.span
 			// The shadow is for the light theme, where the track is nearly as bright
-			className="absolute size-1 -translate-1/2 rounded-full bg-white shadow-[0_0_2px_rgb(0_0_0/0.6)]"
-			style={{ left, top }}
+			className={cn("absolute -translate-1/2 rounded-full bg-white shadow-[0_0_2px_rgb(0_0_0/0.6)]", deep ? "size-[3px]" : "size-[5px]")}
+			style={{ left, top, opacity }}
 			initial={{ scale: 0 }}
 			animate={{ scale: 1 }}
 			exit={{ scale: 0 }}
 			transition={SPRING}
 		/>
 	)
+}
+
+/** The colour that opens up in the middle of a white thumb while its slider is zoomed in */
+export function DepthDot({ view }: { view: MotionValue<SliderView> }) {
+	const scale = useTransform(view, now => Math.min(Math.log2(now.zoom) / 1.2, 1))
+	return <motion.span aria-hidden className="block size-full rounded-full bg-linear-to-br from-[#2fa4ff] to-[#a35cff]" style={{ scale }} />
 }

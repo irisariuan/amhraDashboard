@@ -571,8 +571,10 @@ export function AdministrationView() {
 			))
 
 	function update(key: string, value: unknown) {
+		// Typed in and erased again, an unset field is as it was: nothing to save
+		const next = value === "" && isUnset(data?.[key]) ? undefined : value
 		setSettings(current =>
-			current ? Object.assign({}, current, { [key]: value }) : current,
+			current ? Object.assign({}, current, { [key]: next }) : current,
 		)
 	}
 

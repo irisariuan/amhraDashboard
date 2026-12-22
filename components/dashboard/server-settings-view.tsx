@@ -253,8 +253,12 @@ function ChannelField({
 	const pickAll = async (values: string[]) => {
 		setDraft(values)
 		saving.current++
-		await (values.length ? onSet(values) : onUnset())
-		if (--saving.current === 0) setDraft(null)
+		try {
+			await (values.length ? onSet(values) : onUnset())
+		} finally {
+			// Also when it failed, so the list never shows what was not saved
+			if (--saving.current === 0) setDraft(null)
+		}
 	}
 	const chosen = draft ?? (Array.isArray(entry.value) ? entry.value : typeof entry.value === "string" ? [entry.value] : [])
 	const known = new Set(channels.map(channel => channel.id))
@@ -649,7 +653,7 @@ function ServerSettings({ id }: { id: string }) {
 						hint={botText(t, `serverSet.chunkDesc.${chunk.id}`, chunk.description)}
 						action={!chunk.editable && <Pill plain>{t("serverSet.viewOnly")}</Pill>}
 					>
-						<div className="grid gap-4 md:grid-cols-2">
+						<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 							{entries.map(entry => (
 								<SettingRow
 									key={entry.key}

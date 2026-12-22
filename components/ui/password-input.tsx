@@ -59,6 +59,16 @@ export function PasswordInput({
   const layer = React.useRef<HTMLSpanElement>(null)
   // 0 for dots, 1 for letters. A press half way turns it round from there
   const turn = useMotionValue(0)
+  // Emptied by the page, as after saving, the next one starts hidden again
+  const [last, setLast] = React.useState("")
+  const value = props.value
+  if (typeof value === "string" && value !== last) {
+    setLast(value)
+    if (!value) {
+      setShown(false)
+      setText(null)
+    }
+  }
   const caret = React.useRef<[number | null, number | null] | null>(null)
 
   React.useLayoutEffect(() => {
@@ -119,7 +129,10 @@ export function PasswordInput({
     <div
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
       // Typing goes on in the field itself
-      onInput={() => text && setText(null)}
+      onInput={() => {
+        if (text) setText(null)
+        if (value !== undefined) setLast(inputRef.current?.value ?? "")
+      }}
     >
       <input
         ref={inputRef}

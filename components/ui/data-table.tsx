@@ -265,7 +265,7 @@ export function DataTable<Row>({
               size="sm"
               variant="outline"
               aria-label={paused ? undefined : t("table.pause")}
-              title={paused ? undefined : t("table.pause")}
+              title={t(paused ? "table.resume" : "table.pause")}
               onClick={() => setFrozen(paused ? null : rows)}
             >
               {paused ? (
@@ -347,7 +347,7 @@ export function DataTable<Row>({
                 </AnimatePresence>
                 {shown.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-500">
+                    <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-400">
                       {emptyMessage ?? t("common.noResults")}
                     </TableCell>
                   </TableRow>
@@ -359,7 +359,7 @@ export function DataTable<Row>({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="mr-auto text-xs tabular-nums text-zinc-500" aria-live="polite">
+        <p className="mr-auto text-xs tabular-nums text-zinc-400" aria-live="polite">
           {total === 0
             ? t("table.rangeNone")
             : t("table.range", {
@@ -368,7 +368,7 @@ export function DataTable<Row>({
                 total,
               })}
         </p>
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
           <span>{t("table.rowsPerPage")}</span>
           <Select
             value={String(pageSize)}

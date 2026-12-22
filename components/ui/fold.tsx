@@ -63,6 +63,7 @@ export function Fold({
     <div className={cn("rounded-xl border border-ink/10 bg-panel transition-colors duration-200 hover:border-ink/20", className)}>
       <button
         type="button"
+        id={`${id}-title`}
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
@@ -80,6 +81,7 @@ export function Fold({
       <motion.div
         id={id}
         role="region"
+        aria-labelledby={`${id}-title`}
         // Out of reach while folded
         inert={!open}
         initial={false}

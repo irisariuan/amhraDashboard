@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils"
  * restarting: every animation can be interrupted.
  */
 export const SPRING = { type: "spring", stiffness: 520, damping: 38, mass: 0.9 } as const
+/** Without any swing past its end, for a thumb that a step holds on to */
+export const DAMPED_SPRING = { type: "spring", stiffness: 420, damping: 40, mass: 0.9 } as const
 export const SOFT_SPRING = { type: "spring", stiffness: 380, damping: 32, mass: 0.8 } as const
 
 /** Follows a finger closely, still smoothing out jumps */

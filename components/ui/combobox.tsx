@@ -140,8 +140,9 @@ function Picker({
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
-    // Enter that ends a word in a Japanese, Korean or Chinese keyboard picks nothing
-    if (event.nativeEvent.isComposing) return
+    // Enter that ends a word in a Japanese, Korean or Chinese keyboard picks
+    // nothing. Safari sends it after the word, marked 229
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === "Backspace" && !typed && onBackspace) return onBackspace()
     if (event.key === "Tab") return close()
     if (event.key === "Escape") {

@@ -4,11 +4,11 @@ import * as React from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { SPRING } from "@/components/shared/slide-highlight"
-import { StepDots } from "@/components/shared/step-dots"
+import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { stepShares } from "@/lib/slider-steps"
+import { pullToStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // The arc, in degrees clockwise from the right: open at the bottom
@@ -98,6 +98,8 @@ export function Gauge({
 
   const go = (to: number) => {
     if (reduce) at.set(to)
+    // Dragged along the steps, each holds on to it
+    else if (steps && holdRef.current && to >= 0 && to <= 1) animate(at, pullToStep(to, step / (max - min || 1)), DAMPED_SPRING)
     else animate(at, to, SPRING)
   }
   const settle = React.useEffectEvent(() => {
@@ -281,15 +283,17 @@ export function Gauge({
       <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
         <span
           className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
-          style={{ width: width - 4, height: width - 4 }}
-        />
+          style={{ width: width - 4, height: width - 4, padding: (width - 4) * 0.28 }}
+        >
+          <DepthDot view={zoom.view} />
+        </span>
       </motion.span>
       <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink" style={{ fontSize: size * 0.19 }}>
         <NumberDisplay value={value} format={format} />
       </span>
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-[26%] bottom-[8%] truncate text-center text-xs text-zinc-400"
+        className="pointer-events-none absolute inset-x-[29%] bottom-[8%] truncate text-center text-xs text-zinc-400"
       >
         {label}
       </span>

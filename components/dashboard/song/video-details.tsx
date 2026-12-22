@@ -12,7 +12,7 @@ export function VideoDetails({ url }: { url: string }) {
 
 	if (error && !data) {
 		return (
-			<Notice tone="critical">{t("player.videoDetailsFailed")}</Notice>
+			<Notice live tone="critical">{t("player.videoDetailsFailed")}</Notice>
 		)
 	}
 

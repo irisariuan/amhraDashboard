@@ -182,20 +182,27 @@ function MemberPicker({
 		icon: <Avatar src={hit.avatar} name={hit.name} size="sm" />,
 	}))
 	return (
-		<Combobox
-			clearable
-			aria-label={t("moderation.member")}
-			placeholder={id === "global" ? t("moderation.userIdPlaceholder") : t("moderation.memberPlaceholder")}
-			options={options}
-			value={picked?.id ?? ""}
-			onSearch={text => {
-				setQuery(text)
-				// Someone else is being looked for; a whole ID needs no picking
-				if (text) onPick(SNOWFLAKE.test(text) ? { id: text, name: text, username: "", avatar: "" } : null)
+		// Erased by hand, nobody is picked. onSearch cannot tell, as it also gets "" when the list closes
+		<div
+			onChange={event => {
+				if (!(event.target as HTMLInputElement).value.trim()) onPick(null)
 			}}
-			loading={searchable && !answered}
-			onValueChange={value => onPick(hits.find(hit => hit.id === value) ?? null)}
-		/>
+		>
+			<Combobox
+				clearable
+				aria-label={t("moderation.member")}
+				placeholder={id === "global" ? t("moderation.userIdPlaceholder") : t("moderation.memberPlaceholder")}
+				options={options}
+				value={picked?.id ?? ""}
+				onSearch={text => {
+					setQuery(text)
+					// Someone else is being looked for; a whole ID needs no picking
+					if (text) onPick(SNOWFLAKE.test(text) ? { id: text, name: text, username: "", avatar: "" } : null)
+				}}
+				loading={searchable && !answered}
+				onValueChange={value => onPick(hits.find(hit => hit.id === value) ?? null)}
+			/>
+		</div>
 	)
 }
 

@@ -11,6 +11,18 @@ export function nearestStep(share: number, shares: number[]) {
 	return shares.reduce((best, step) => (Math.abs(step - share) < Math.abs(best - share) ? step : best), shares[0] ?? share)
 }
 
+/**
+ * Where a thumb dragged to `share` rests: each step holds on to it, and half
+ * way it slips over to the next. `unit` is one step as a share of the whole.
+ */
+export function pullToStep(share: number, unit: number) {
+	const last = Math.floor(1 / unit + 1e-6)
+	const place = Math.min(Math.max(share / unit, 0), last)
+	const step = Math.round(place)
+	const off = place - step
+	return (step + Math.sign(off) * 0.5 * Math.abs(off * 2) ** 2.4) * unit
+}
+
 // The least room (px) between two dots
 const ROOM = 10
 const NICE = [1, 2, 5, 10, 15, 20, 30, 50, 60, 100, 200, 300, 500, 600, 1000, 1800, 2000, 3600, 5000, 10_000]

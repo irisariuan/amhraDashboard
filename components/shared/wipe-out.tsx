@@ -101,7 +101,8 @@ export function WipeAway({
 
   React.useLayoutEffect(() => {
     if (here) return
-    if (reduce || !box.current) return gone?.()
+    // Not at once: AnimatePresence only hears of it after its own layout effect
+    if (reduce || !box.current) return queueMicrotask(() => gone?.())
     const moving = run(box.current.offsetWidth, () => gone?.())
     return () => moving.stop()
   }, [here, gone, reduce, run])

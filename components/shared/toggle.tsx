@@ -35,7 +35,8 @@ export function Toggle({
 	label: string
 	description?: string
 	checked: boolean
-	onChange: (value: boolean) => void
+	/** `dragged` when the knob was dragged to that side, which names it, unlike a click on a gray one */
+	onChange: (value: boolean, dragged?: boolean) => void
 	disabled?: boolean
 	isDefault?: boolean
 	/** Screen-reader words for the tick, such as "Not set, using the default (on)" */
@@ -72,12 +73,16 @@ export function Toggle({
 	function letGo() {
 		const at = drag.current?.at ?? null
 		cancel()
-		if (at !== null && at > REACH / 2 !== checked) onChange(!checked)
+		if (at !== null && at > REACH / 2 !== checked) onChange(!checked, true)
 	}
 	function cancel() {
 		drag.current = null
 		setPressed(false)
 		setHeld(null)
+		// Once that click has passed, as a click on the label comes with no press here
+		setTimeout(() => {
+			dragged.current = false
+		})
 	}
 	return (
 		<div className="flex items-center justify-between gap-4 py-4">

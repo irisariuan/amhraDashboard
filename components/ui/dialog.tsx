@@ -90,7 +90,7 @@ const DialogContent = React.forwardRef<
             onEscapeKeyDown={(event) => {
               // Escape first closes a menu or date picker inside
               const from = event.target as Element
-              if (from.closest?.('[popover], [aria-expanded="true"]')) event.preventDefault()
+              if (from.closest?.('[popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')) event.preventDefault()
               onEscapeKeyDown?.(event)
             }}
             {...props}

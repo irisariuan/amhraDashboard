@@ -9,6 +9,9 @@ import { WipeAway } from "@/components/shared/wipe-out"
 import { FIELD } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
 
+// Also the commas of Chinese and Japanese keyboards
+const COMMA = /[,，、\n]/
+
 /**
  * A list of words or IDs typed in. Enter, a comma or leaving the field makes
  * one of what is typed, as does each part of a pasted list. Backspace in the
@@ -35,8 +38,15 @@ export function TagsInput({
   const input = React.useRef<HTMLInputElement>(null)
 
   function add(text: string) {
-    const fresh = [...new Set(text.split(/[,\n]/).map((part) => part.trim()))].filter((part) => part && !values.includes(part))
+    const fresh = [...new Set(text.split(COMMA).map((part) => part.trim()))].filter((part) => part && !values.includes(part))
     if (fresh.length) onChange([...values, ...fresh])
+  }
+
+  /** Makes tags of all before the last comma; the rest is still being typed */
+  function take(text: string) {
+    const rest = text.split(COMMA).at(-1)!
+    if (rest.length < text.length) add(text.slice(0, text.length - rest.length))
+    setTyped(rest)
   }
 
   return (
@@ -78,20 +88,21 @@ export function TagsInput({
         autoCorrect="off"
         spellCheck={false}
         onChange={(event) => {
-          const text = event.target.value
-          const end = Math.max(text.lastIndexOf(","), text.lastIndexOf("\n"))
-          if (end >= 0) add(text.slice(0, end))
-          setTyped(text.slice(end + 1))
+          // A word still being composed must not be cut up
+          if ((event.nativeEvent as InputEvent).isComposing) setTyped(event.target.value)
+          else take(event.target.value)
         }}
+        onCompositionEnd={(event) => take(event.currentTarget.value)}
         onPaste={(event) => {
           const text = event.clipboardData.getData("text")
-          if (!/[,\n]/.test(text)) return
+          if (!COMMA.test(text)) return
           event.preventDefault()
           add(typed + text)
           setTyped("")
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
+          // Safari sends the Enter that ends a word after the word, marked 229
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return
           if (event.key === "Enter" && typed.trim()) {
             event.preventDefault()
             add(typed)

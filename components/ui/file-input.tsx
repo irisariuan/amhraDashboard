@@ -21,6 +21,9 @@ function accepted(file: File, accept: string | undefined) {
   })
 }
 
+/** Tells files apart; a browser gives no path */
+const keyOf = (file: File) => `${file.name}-${file.size}-${file.lastModified}`
+
 function Preview({ file }: { file: File }) {
   const image = React.useRef<HTMLImageElement>(null)
   const [broken, setBroken] = React.useState(false)
@@ -72,7 +75,12 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
     const dropped = Array.from(event.dataTransfer.files)
     const good = dropped.filter((file) => accepted(file, props.accept))
     setRefused(good.length < dropped.length)
-    if (good.length) put(props.multiple ? [...files, ...good] : good.slice(0, 1))
+    if (!good.length) return
+    if (!props.multiple) return put(good.slice(0, 1))
+    // One that is in the list already is not added again
+    const all = new Map(files.map((file) => [keyOf(file), file]))
+    for (const file of good) if (!all.has(keyOf(file))) all.set(keyOf(file), file)
+    if (all.size > files.length) put([...all.values()])
   }
 
   function size(bytes: number) {
@@ -134,7 +142,7 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
             {files.map((file) => (
               <WipeAway
                 as="li"
-                key={`${file.name}-${file.size}-${file.lastModified}`}
+                key={keyOf(file)}
                 inner="w-full gap-3 rounded-lg border border-ink/10 bg-panel p-1.5 pr-1 text-sm"
               >
                 <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-ink/[0.06]">
