@@ -3,7 +3,8 @@
 import * as React from "react"
 
 import { useT } from "@/components/i18n/i18n-provider"
-import { Button, type ButtonProps } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { Button, SHORT_BUTTON, ShortLabel, type ButtonProps } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 interface Question {
@@ -57,13 +58,15 @@ export function ConfirmButton({
   body,
   variant = "default",
   onConfirm,
+  icon,
+  className,
   ...props
-}: Omit<ButtonProps, "title" | "children"> & { label: string; title: string; body: string; onConfirm: () => void }) {
+}: Omit<ButtonProps, "title" | "children"> & { label: string; title: string; body: string; onConfirm: () => void; /** Stands alone on small screens, with the label as its tooltip */ icon?: React.ReactNode }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant={variant} size="sm" {...props}>
-          {label}
+        <Button variant={variant} size="sm" aria-label={icon ? label : undefined} className={cn(icon && SHORT_BUTTON, className)} {...props}>
+          {icon ? <ShortLabel icon={icon}>{label}</ShortLabel> : label}
         </Button>
       </DialogTrigger>
       <Ask title={title} body={body} label={label} danger={variant === "destructive"} onYes={onConfirm} />

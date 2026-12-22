@@ -24,15 +24,17 @@ const ECHO = 1000
 
 // A tap on these does something already
 const ACTIVE = "a, button, input, select, textarea, label, summary, [role=button], [role=option], [role=tab], [role=slider], [contenteditable]"
-// Buttons and links whose name is not to be read on them, if they are only an icon
-const NAMED = "button[aria-label]:not([role]), a[aria-label]:not([role])"
+// Buttons and links whose name is not to be read on them, if they are only an icon,
+// and what is only an icon on small screens (`short`)
+const NAMED = "button[aria-label]:not([role]), a[aria-label]:not([role]), [data-short][aria-label]"
 
 /** Something with words to show, at or around `from` */
 function find(from: EventTarget | null): { el: HTMLElement; text: string } | null {
 	if (!(from instanceof Element)) return null
 	const el = from.closest<HTMLElement>(`[title], [data-title], ${NAMED}`)
 	if (!el || el.closest("[data-no-tooltip]")) return null
-	const text = el.title || el.dataset.title || (el.textContent?.trim() ? "" : (el.getAttribute("aria-label") ?? ""))
+	// `innerText`, as words that are hidden on this screen are not there to read
+	const text = el.title || el.dataset.title || (el.innerText.trim() ? "" : (el.getAttribute("aria-label") ?? ""))
 	return text ? { el, text } : null
 }
 
@@ -121,7 +123,9 @@ export function Tooltips() {
 			touched = performance.now()
 			const what = find(event.target)
 			// A menu opens there when held, or right on the press
-			if (!what?.el.closest(ACTIVE) || what.el.ariaHasPopup || what.el.closest("[data-hold]")) return
+			if (!what?.el.closest(ACTIVE) || what.el.closest("[data-hold]")) return
+			// A question it asks first comes only on letting go
+			if (what.el.ariaHasPopup && what.el.ariaHasPopup !== "dialog") return
 			timer = setTimeout(() => {
 				// Being held means something to it already, such as counting on
 				if (event.defaultPrevented) return

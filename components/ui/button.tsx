@@ -93,4 +93,21 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export { Button, buttonVariants }
+/**
+ * What a button in a crowded row says: only its icon on small screens, the
+ * words on others. Give the button `SHORT_BUTTON` and the words as its
+ * `aria-label`, which the tooltip then shows.
+ */
+function ShortLabel({ icon, children }: { icon: React.ReactNode; children: string }) {
+  return (
+    <>
+      <span aria-hidden className="sm:hidden [&>svg]:h-4 [&>svg]:w-4">
+        {icon}
+      </span>
+      <span className="max-sm:hidden">{children}</span>
+    </>
+  )
+}
+const SHORT_BUTTON = "max-sm:w-9 max-sm:px-0"
+
+export { Button, buttonVariants, ShortLabel, SHORT_BUTTON }

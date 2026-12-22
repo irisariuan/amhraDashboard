@@ -1,10 +1,10 @@
 "use client"
 
-import { Skeleton } from "@/components/ui/skeleton"
 import { formatLogDate } from "@/lib/format"
 import { useLogs } from "@/hooks/use-logs"
 import type { LogLevel } from "@/lib/api/types"
 import { LogTable } from "./log-table"
+import { LogsSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Notice } from "@/components/ui/notice"
 import { Card, Stat } from "@/components/ui/card"
@@ -15,9 +15,8 @@ export function LogView() {
 	const t = useT()
 	const { data, isLoading, error } = useLogs()
 
-	if (isLoading) {
-		return <Skeleton className="h-96 w-full rounded-xl" />
-	}
+	// Not again each time a failed one is retried
+	if (isLoading && !error) return <LogsSkeleton />
 
 	if (error) {
 		return <Notice tone="critical">{t("logs.loadFailed")}</Notice>

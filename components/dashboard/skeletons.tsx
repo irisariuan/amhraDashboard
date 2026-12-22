@@ -1,6 +1,7 @@
 "use client"
 import { Card, PageHeader, Stat } from "@/components/ui/card"
 import { Bone, BoneText, SkeletonView } from "@/components/ui/skeleton"
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey } from "@/lib/i18n/translate"
 import { cn } from "@/lib/utils"
@@ -79,16 +80,142 @@ function SettingBox({ tick }: { tick: boolean }) {
 }
 
 /** A row in a list: a picture, two lines, and what stands at its end */
-function PersonRow({ i, end, className }: { i: number; end?: string; className?: string }) {
+function PersonRow({ i, end, square, className }: { i: number; end?: string; square?: boolean; className?: string }) {
 	return (
 		<div className={cn("flex items-center gap-3", className)}>
-			<Bone className="h-9 w-9 rounded-full" />
+			<Bone className={cn("h-9 w-9", !square && "rounded-full")} />
 			<div className="min-w-0 flex-1">
 				<BoneText className={cn("text-sm", width(i))} />
 				<BoneText className="w-24 text-xs" />
 			</div>
 			{end && <Bone className={end} />}
 		</div>
+	)
+}
+
+interface SkeletonColumn {
+	header: string
+	className?: string
+	cell: (row: number) => React.ReactNode
+}
+
+/** A DataTable: its search and filters, the rows under their headings, and the pages below */
+function TableSkeleton({ columns, rows, filters = 0, live }: { columns: SkeletonColumn[]; rows: number; filters?: number; live?: boolean }) {
+	const t = useT()
+	return (
+		<div className="space-y-4">
+			<div className="flex flex-wrap items-center gap-2">
+				<Bone className="h-10 min-w-0 flex-1 basis-56 sm:max-w-sm" />
+				{times(filters).map(i => (
+					<Bone key={i} className="h-10 w-36" />
+				))}
+				{live && <Bone className="ml-auto h-9 w-20" />}
+			</div>
+			<div className="overflow-hidden rounded-xl border border-ink/10 bg-panel">
+				<table className="w-full text-sm">
+					<TableHeader>
+						<TableRow>
+							{columns.map(column => (
+								<TableHead key={column.header} className={cn(column.className, "align-middle")}>
+									{column.header}
+								</TableHead>
+							))}
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{times(rows).map(row => (
+							<TableRow key={row}>
+								{columns.map(column => (
+									<TableCell key={column.header} className={column.className}>
+										{column.cell(row)}
+									</TableCell>
+								))}
+							</TableRow>
+						))}
+					</TableBody>
+				</table>
+			</div>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+				<BoneText className="mr-auto w-24" />
+				<div className="flex items-center gap-2 text-zinc-400">
+					<span>{t("table.rowsPerPage")}</span>
+					<Bone className="h-8 w-[4.5rem]" />
+				</div>
+				<Bone className="h-8 w-28" />
+			</div>
+		</div>
+	)
+}
+
+/** Helper bots on their card, which stands already or comes with the page */
+export function HelperRowsSkeleton() {
+	return (
+		<div className="mt-3">
+			{times(2).map(i => (
+				<div key={i} className="flex items-center gap-2 border-b border-ink/5 py-3 last:border-0 sm:gap-3">
+					<PersonRow i={i} square className="min-w-0 flex-1" />
+					<Bone className="h-7 w-7 rounded-full sm:h-6 sm:w-16" />
+					<div className="flex gap-1.5 sm:gap-2">
+						<Bone className="h-9 w-9 sm:w-16" />
+						<Bone className="h-9 w-9 sm:w-20" />
+						<Bone className="h-9 w-9 sm:w-20" />
+					</div>
+				</div>
+			))}
+		</div>
+	)
+}
+
+/** The Logs page: what it counts, and a table of lines. On a phone a line stands in one column, with the rest above it */
+export function LogsSkeleton() {
+	const t = useT()
+	const side = "hidden align-top md:table-cell"
+	const message = ["w-3/5", "w-4/5", "w-2/5", "w-3/4", "w-1/2"]
+	return (
+		<SkeletonView className="mx-auto max-w-7xl space-y-6 pb-8">
+			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-6">
+				<div>
+					<p className="text-sm font-medium text-violet-300">{t("logs.eyebrow")}</p>
+					<h2 className="mt-1 text-3xl font-bold tracking-tight">{t("nav.logs")}</h2>
+					<p className="mt-2 text-sm text-zinc-400">{t("logs.description")}</p>
+				</div>
+				<BoneText className="w-40 text-xs" />
+			</div>
+			<div className="grid grid-cols-3 gap-2 sm:gap-3">
+				{(["logs.inMemory", "logs.errors", "logs.warnings"] as const).map(key => (
+					<Stat key={key} label={t(key)}>
+						<BoneText className="w-12" />
+					</Stat>
+				))}
+			</div>
+			<Card>
+				<TableSkeleton
+					live
+					filters={3}
+					rows={10}
+					columns={[
+						{ header: t("logs.colTime"), className: side, cell: () => <BoneText className="w-28 text-xs" /> },
+						{ header: t("logs.colLevel"), className: side, cell: () => <Bone className="h-6 w-14 rounded-full" /> },
+						{ header: t("logs.colArea"), className: side, cell: i => <BoneText className={i % 2 ? "w-14" : "w-20"} /> },
+						{ header: t("logs.colServer"), className: side, cell: i => <BoneText className={i % 3 ? "w-24" : "w-4"} /> },
+						{
+							header: t("logs.colMessage"),
+							className: "w-full align-top",
+							cell: i => (
+								<div className="space-y-1 md:min-w-56">
+									<div className="flex flex-wrap items-center gap-2 text-xs md:hidden">
+										<Bone className="h-6 w-14 rounded-full" />
+										<BoneText className="w-28" />
+										<BoneText className="w-36" />
+									</div>
+									<BoneText className={message[i % message.length]} />
+								</div>
+							),
+						},
+					]}
+				/>
+			</Card>
+		</SkeletonView>
 	)
 }
 
@@ -144,39 +271,27 @@ export function OverviewSkeleton({ showHelpers }: { showHelpers: boolean }) {
 			<Card title={<BoneText className="w-32" />} action={<Bone className="h-9 w-24" />}>
 				<div className="space-y-2 md:hidden">
 					{times(3).map(i => (
-						<PersonRow key={i} i={i} end="h-6 w-16 rounded-full" className="rounded-lg border border-ink/10 p-3" />
+						<PersonRow key={i} i={i} square end="h-6 w-16 rounded-full" className="rounded-lg border border-ink/10 p-3" />
 					))}
 				</div>
-				<div className="hidden space-y-4 md:block">
-					<Bone className="h-10 w-full max-w-sm" />
-					<div className="overflow-hidden rounded-xl border border-ink/10 bg-panel text-sm">
-						<div className="flex h-12 items-center gap-8 border-b border-ink/10 px-4">
-							{times(5).map(i => (
-								<BoneText key={i} className="flex-1" />
-							))}
-						</div>
-						{times(3).map(i => (
-							<div key={i} className="flex items-center gap-8 border-b border-ink/5 p-4 last:border-0">
-								<PersonRow i={i} className="flex-1" />
-								<BoneText className="flex-1" />
-								<BoneText className="flex-1" />
-								<BoneText className="flex-1" />
-								<div className="flex-1">
-									<Bone className="h-6 w-16 rounded-full" />
-								</div>
-							</div>
-						))}
-					</div>
+				<div className="hidden md:block">
+					<TableSkeleton
+						rows={3}
+						columns={[
+							{ header: t("overview.colServer"), cell: i => <PersonRow i={i} square className="w-48" /> },
+							{ header: t("overview.colVoice"), cell: () => <BoneText className="w-24" /> },
+							{ header: t("overview.colListeners"), className: "text-right", cell: () => <BoneText className="ml-auto w-6" /> },
+							{ header: t("overview.colNowPlaying"), cell: i => <BoneText className={width(i)} /> },
+							{ header: t("overview.colQueued"), className: "text-right", cell: () => <BoneText className="ml-auto w-6" /> },
+							{ header: t("overview.colState"), cell: () => <Bone className="h-6 w-16 rounded-full" /> },
+						]}
+					/>
 				</div>
 			</Card>
 			{showHelpers && (
 				<Card title={t("helpers.title")}>
 					<BoneText className="w-full max-w-lg text-sm" />
-					<div className="mt-3">
-						{times(2).map(i => (
-							<PersonRow key={i} i={i} end="h-6 w-16 rounded-full" className="border-b border-ink/5 py-3 last:border-0" />
-						))}
-					</div>
+					<HelperRowsSkeleton />
 				</Card>
 			)}
 		</SkeletonView>
@@ -275,7 +390,7 @@ export function ServersSkeleton() {
 					</>
 				}
 			>
-				<Bone className="mt-5 h-10 w-full max-w-xs" />
+				<Bone className="mt-5 h-10 w-full max-w-sm" />
 			</Heading>
 			{times(2).map(card => (
 				<Card key={card} title={<BoneText className="w-24" />} hint={<BoneText className="w-72" />}>
@@ -314,6 +429,47 @@ export function RulesSkeleton({ icon, title, hint, form = true, quiet }: { icon:
 							<Bone className="h-8 w-8" />
 						</div>
 					))}
+				</div>
+			</Card>
+		</SkeletonView>
+	)
+}
+
+/** The AI song review card, step by step */
+export function AiReviewSkeleton({ icon, title, hint, server }: { icon: React.ReactNode; title: string; hint: string; server: boolean }) {
+	const t = useT()
+	const box = "rounded-lg border border-ink/10 p-3"
+	return (
+		<SkeletonView quiet>
+			<Card icon={icon} title={title} hint={hint}>
+				<div className="space-y-3">
+					<div className={box}>
+						<p className="text-sm font-medium text-zinc-100">{t("songRules.step1")}</p>
+						<Bone className={cn("mt-2 max-w-full", server ? "h-10 w-72" : "h-5 w-56")} />
+					</div>
+					{server && (
+						<div className={cn(box, "flex items-start gap-3")}>
+							<Bone className="mt-1 h-4 w-4 rounded" />
+							<div>
+								<p className="text-sm font-medium text-zinc-100">{t("songRules.step2")}</p>
+								<p className="text-xs text-zinc-500">{t("songRules.step2Hint")}</p>
+							</div>
+						</div>
+					)}
+					<div className={box}>
+						<p className="text-sm font-medium text-zinc-100">{t(server ? "songRules.step3" : "songRules.rulesAll")}</p>
+						<p className="mb-2 text-xs text-zinc-500">{t("songRules.rulesHint")}</p>
+						<Bone className="h-32 w-full" />
+						<Bone className="mt-2 h-9 w-24" />
+					</div>
+					<div className={cn(box, "space-y-2")}>
+						<p className="text-sm font-medium text-zinc-100">{t("songRules.testTitle")}</p>
+						<div className="flex flex-wrap gap-2">
+							<Bone className="h-10 min-w-48 flex-1" />
+							<Bone className="h-10 w-48" />
+							<Bone className="h-10 w-20" />
+						</div>
+					</div>
 				</div>
 			</Card>
 		</SkeletonView>
@@ -579,7 +735,7 @@ export function ShellSkeleton() {
 		<SkeletonView fill className="flex h-full w-full bg-page pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 			<div className="hidden w-16 shrink-0 flex-col gap-1 border-r border-ink/10 bg-zinc-950 px-3 py-4 sm:flex">
 				<Bone className="mx-0.5 mb-4 h-9 w-9" />
-				{times(6).map(i => (
+				{times(8).map(i => (
 					<span key={i} className="grid h-10 w-10 place-items-center">
 						<Bone className="h-5 w-5 rounded-md" />
 					</span>
@@ -590,9 +746,12 @@ export function ShellSkeleton() {
 					<span className="ml-1 text-xl font-bold text-zinc-100 sm:text-2xl">Amhra</span>
 					<Bone className="ml-auto h-9 w-10 sm:w-24" />
 					<Bone className="h-9 w-10 sm:w-24" />
-					<div className="flex w-full justify-around py-1.5 sm:hidden">
-						{times(5).map(i => (
-							<Bone key={i} className="h-10 w-10" />
+					<div className="flex h-12 w-full items-center gap-1 sm:hidden">
+						<Bone className="h-12 w-14" />
+						{times(7).map(i => (
+							<span key={i} className="grid flex-1 place-items-center">
+								<Bone className="h-4 w-4 rounded" />
+							</span>
 						))}
 					</div>
 				</div>

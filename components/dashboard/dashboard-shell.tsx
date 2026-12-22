@@ -42,9 +42,10 @@ import { HelpView } from "./help-view";
 import { ServerSettingsView } from "./server-settings-view";
 import { SettingsView } from "./settings-view";
 import { WebAdminsView } from "./web-admins-view";
-import { PlaybackBar } from "./song/playback-bar";
+import { LoadingBar, PlaybackBar } from "./song/playback-bar";
 import { SongDashboard } from "./song/song-dashboard";
-import { TrackEditor } from "./tracks/track-editor";
+import { PlayerSkeleton } from "./song/skeletons";
+import { EditorSkeleton, TrackEditor } from "./tracks/track-editor";
 import Image from "next/image";
 import { useT } from "@/components/i18n/i18n-provider";
 import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-picker";
@@ -85,7 +86,7 @@ export function DashboardShell({
 	initialView?: "help";
 }) {
 	const t = useT();
-	const { data: guilds } = usePlayingGuilds();
+	const { data: guilds, isLoading: guildsLoading } = usePlayingGuilds();
 	const [chosenGuildId, setGuildId] = useState<string | null>(null);
 	// Web admin comes in pieces; a full admin holds them all
 	const anyAdmin = holdsAnyAdminFlag(account);
@@ -98,12 +99,13 @@ export function DashboardShell({
 	const isVisitor = account.type === "anonymous";
 	// Server settings are for whoever may change some server's: a web admin,
 	// a server's administrators, or a role they chose. Nobody else sees the tab.
-	const { data: managed } = useSWR(
+	const { data: managed, isLoading: managedLoading } = useSWR(
 		isVisitor ? null : "/api/servers",
 		getManagedServers,
 		{ shouldRetryOnError: false, revalidateOnFocus: false },
 	);
-	const managesServers = !!managed && (managed.webAdmin || managed.content.length > 0);
+	// A web admin for servers surely may, so their tab is there from the start
+	const managesServers = managed ? managed.webAdmin || managed.content.length > 0 : managedLoading && can("servers");
 	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one guild's playback, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
@@ -299,12 +301,16 @@ export function DashboardShell({
 					{view === "player" &&
 						(guildId ? (
 							<SongDashboard guildId={guildId} />
+						) : guildsLoading ? (
+							<PlayerSkeleton />
 						) : (
 							<Empty icon={<Music />} title={t("shell.selectToPlay")} className="h-full justify-center" />
 						))}
 					{view === "tracks" &&
 						(guildId ? (
 							<TrackEditor guildId={guildId} />
+						) : guildsLoading ? (
+							<EditorSkeleton />
 						) : (
 							<Empty icon={<AudioLines />} title={t("shell.selectToEdit")} className="h-full justify-center" />
 						))}
@@ -316,7 +322,7 @@ export function DashboardShell({
 					{view === "servers" && managesServers && <ServerSettingsView />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "privacy" && !isVisitor && <PrivacyView />}
-					{view === "help" && !isVisitor && <HelpView accountId={account.id} />}
+					{view === "help" && !isVisitor && <HelpView accountId={account.id} onTeam={can("tickets")} />}
 					{view === "account" && !isVisitor && (
 						<AccountView account={account} />
 					)}
@@ -332,9 +338,7 @@ export function DashboardShell({
 				<AccountLanguageSync enabled={!isVisitor} />
 
 				{/* Persistent playback bar */}
-				{onPlayer && guildId && (
-					<PlaybackBar guildId={guildId} />
-				)}
+				{onPlayer && (guildId ? <PlaybackBar guildId={guildId} /> : guildsLoading && <LoadingBar />)}
 			</div>
 		</div>
 	);

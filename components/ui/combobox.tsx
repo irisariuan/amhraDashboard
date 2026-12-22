@@ -41,6 +41,10 @@ interface Shared {
   placeholder?: string
   /** For lists that are searched elsewhere: told what is typed, and shows `options` as they are */
   onSearch?: (query: string) => void
+  /** A line to pick for what is typed itself, where no option is just that; null for what cannot be picked */
+  own?: (typed: string) => Choice | null
+  /** What can be typed, under the list while nothing is typed or found */
+  tip?: string
   /** Still looking */
   loading?: boolean
   disabled?: boolean
@@ -80,6 +84,8 @@ function Picker({
   lead,
   placeholder,
   onSearch,
+  own,
+  tip,
   loading,
   disabled,
   id: inputId,
@@ -119,7 +125,10 @@ function Picker({
 
   const query = plain(typed ?? "").trim()
   const found = onSearch || !query ? options : options.filter((o) => plain(o.label).includes(query) || plain(o.hint ?? "").includes(query))
-  const lines = found.slice(0, MOST)
+  // Full-width letters and digits, as typed on Japanese keyboards, are made plain
+  const typedOwn = (query && own?.(typed!.normalize("NFKC").trim())) || null
+  const extra = typedOwn && !options.some((o) => o.value === typedOwn.value) ? [typedOwn] : []
+  const lines = [...found.slice(0, MOST), ...extra]
   const usable = lines.filter((o) => !o.disabled)
   // The options may have changed since: then the first one is next
   const at = usable.some((o) => o.value === active) ? active : query ? (usable[0]?.value ?? null) : null
@@ -130,7 +139,7 @@ function Picker({
   const sliding = useSlidePick({ list, setActive, pick })
 
   function pick(value: string) {
-    const choice = options.find((o) => o.value === value)
+    const choice = [...options, ...extra].find((o) => o.value === value)
     if (!choice || choice.disabled) return
     onPick(choice)
     if (multi) {
@@ -342,14 +351,15 @@ function Picker({
             </div>
           )
         })}
-        {found.length > lines.length && (
-          <p className="relative px-3 py-2 text-xs text-zinc-500">{t.plural("common.keepTyping", found.length - lines.length)}</p>
+        {found.length > MOST && (
+          <p className="relative px-3 py-2 text-xs text-zinc-500">{t.plural("common.keepTyping", found.length - MOST)}</p>
         )}
         {lines.length === 0 && (
           <p role="status" className="px-3 py-3 text-center text-sm text-zinc-500">
             {loading ? t("common.loading") : t("common.noResults")}
           </p>
         )}
+        {tip && !loading && (!query || !lines.length) && <p className="relative px-3 pb-2 pt-1 text-xs text-zinc-500">{tip}</p>}
       </MenuPanel>
     </div>
   )
