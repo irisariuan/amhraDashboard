@@ -21,7 +21,9 @@ const LIMIT = 12
 const GRIP = 0.35
 // A click may shake by this much (px)
 const SLIP = 4
-// A finger that rested this long (ms) first pulls; a quicker one up or down scrolls
+// On a part wider than this share of the window, a finger may mean to scroll.
+// There it pulls once it rested this long (ms), or sideways
+const WIDE = 0.6
 const REST = 150
 // Room (px) kept to the edge of what scrolls around it, which would get a scroll bar
 const ROOM = 2
@@ -116,7 +118,8 @@ function scrolls(el: HTMLElement, sideways: boolean) {
  * Everything that can be pressed, and an avatar or a badge, gives a little when it is pulled at, and
  * springs back, like Apple's rubber band. Sliders and the like, marked
  * `data-rubber="ends"` (or "edges", also up and down), stretch once the pointer
- * is past an end. A finger either pulls or scrolls the page, never both. `data-no-rubber` leaves a part and what is inside alone.
+ * is past an end. A finger either pulls or scrolls the page, never both. `data-no-rubber`
+ * leaves a part and what is inside alone.
  */
 export function RubberPull() {
 	useEffect(() => {
@@ -129,8 +132,10 @@ export function RubberPull() {
 			ends: "x" | "xy" | null
 			room: { x: number; y: number }
 			since: number
+			/** The page stays where it is */
+			locked: boolean
 		} | null = null
-		const down = (target: EventTarget | null, id: number, x: number, y: number) => {
+		const down = (target: EventTarget | null, id: number, x: number, y: number, since: number) => {
 			if (now || !(target instanceof Element)) return
 			if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 			const slid = target.closest<HTMLElement>(ENDS)
@@ -139,7 +144,7 @@ export function RubberPull() {
 			if (el.matches("input:not([type=range])")) el = el.parentElement!
 			const box = pulls.get(el)?.box ?? el.getBoundingClientRect()
 			const ends = slid ? (slid.dataset.rubber === "edges" ? "xy" : "x") : null
-			now = { id, el, pull: null, x, y, ends, room: roomAround(el, box), since: performance.now() }
+			now = { id, el, pull: null, x, y, ends, room: roomAround(el, box), since, locked: false }
 		}
 		const move = (id: number, clientX: number, clientY: number) => {
 			if (id !== now?.id) return
@@ -166,22 +171,24 @@ export function RubberPull() {
 		const moved = (event: TouchEvent) => {
 			const touch = [...event.changedTouches].find((one) => one.identifier === now?.id)
 			if (!touch || !now) return
-			if (!now.ends && !now.pull) {
-				const [x, y] = [Math.abs(touch.clientX - now.x), Math.abs(touch.clientY - now.y)]
-				if (Math.hypot(x, y) < SLIP) return
-				// The browser scrolls already, or is about to
-				if (!event.cancelable || (performance.now() - now.since < REST && scrolls(now.el, x > y))) return end()
+			if (!now.ends && !now.pull && !now.locked) {
+				const sideways = Math.abs(touch.clientX - now.x) > Math.abs(touch.clientY - now.y)
+				const quick = event.timeStamp - now.since < REST
+				if (quick && (sideways || now.el.offsetWidth > window.innerWidth * WIDE) && scrolls(now.el, sideways)) return end()
+			}
+			// An iPhone asks only at the first move, however small, whether it may scroll
+			if (event.cancelable && (!now.ends || now.pull)) {
+				event.preventDefault()
+				now.locked = true
 			}
 			move(touch.identifier, touch.clientX, touch.clientY)
-			// From here on the page stays where it is
-			if (now?.pull && event.cancelable) event.preventDefault()
 		}
 		const lifted = (event: TouchEvent) => {
 			for (const touch of event.changedTouches) if (touch.identifier === now?.id) end()
 		}
 		const stop = new AbortController()
 		const passive = { passive: true, capture: true, signal: stop.signal }
-		window.addEventListener("pointerdown", (event) => !finger(event) && event.button === 0 && down(event.target, event.pointerId, event.clientX, event.clientY), passive)
+		window.addEventListener("pointerdown", (event) => !finger(event) && event.button === 0 && down(event.target, event.pointerId, event.clientX, event.clientY, event.timeStamp), passive)
 		window.addEventListener("pointermove", (event) => !finger(event) && move(event.pointerId, event.clientX, event.clientY), passive)
 		for (const type of ["pointerup", "pointercancel"] as const)
 			window.addEventListener(type, (event) => !finger(event) && event.pointerId === now?.id && end(), passive)
@@ -191,13 +198,16 @@ export function RubberPull() {
 				const touch = event.changedTouches[0]
 				// What it was on may have gone, and its end with it
 				if (event.touches.length === 1) end()
-				down(event.target, touch.identifier, touch.clientX, touch.clientY)
+				down(event.target, touch.identifier, touch.clientX, touch.clientY, event.timeStamp)
 			},
-			passive,
+			// So that an iPhone waits for what is said to the first move
+			{ ...passive, passive: false },
 		)
 		window.addEventListener("touchmove", moved, { ...passive, passive: false })
 		window.addEventListener("touchend", lifted, passive)
 		window.addEventListener("touchcancel", lifted, passive)
+		// It scrolls after all, so it does not pull as well
+		window.addEventListener("scroll", () => now && !now.locked && !now.ends && end(), passive)
 		window.addEventListener("blur", end, { signal: stop.signal })
 		return () => {
 			stop.abort()
