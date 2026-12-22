@@ -479,7 +479,7 @@ function HelperRow({
 	return (
 		<Fold
 			// Its row is the frame
-			className="-m-3 rounded-none border-0 bg-transparent"
+			className="-m-2 @[54rem]:-m-4 rounded-none border-0 bg-transparent"
 			icon={
 				<Avatar
 					src={helper.avatarUrl}
@@ -626,8 +626,11 @@ export function BotProfileView() {
 						<DataTable
 							rows={data.helpers}
 							rowKey={helper => helper.id}
-							searchText={helper => [helper.label, helper.username].filter(Boolean).join(" ")}
-							item={helper => <HelperRow helper={helper} shared={data.helpersPresence} onChanged={refresh} />}
+							// All of them, always: a search or another page would close a form that is filled in
+							searchLabel={false}
+							pageSizes={[100]}
+							item={helper => helper.username ?? helper.label}
+							instead={helper => <HelperRow helper={helper} shared={data.helpersPresence} onChanged={refresh} />}
 						/>
 					</div>
 				)}

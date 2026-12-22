@@ -47,29 +47,43 @@ export function Queue({
 	const list = useRef<HTMLUListElement>(null)
 	// What was changed here, until the bot has it
 	const [changed, setChanged] = useState<QueueItem[] | null>(null)
-	const changes = useRef(0)
+	const waiting = useRef<{ order: boolean; tell: () => Promise<void> }[]>([])
+	const telling = useRef(false)
 	const queue = changed ?? fromBot
 	const byKey = keysFor(queue)
 
-	/** Shows the queue as it will be while the bot is told; after that, the bot's own is the truth, or back as it was */
-	async function change<Result>(next: QueueItem[], tell: () => Promise<Result>, answered: (result: Result) => void) {
-		const mine = ++changes.current
+	/**
+	 * Shows the queue as it will be while the bot is told; after that, the bot's
+	 * own is the truth, or back as it was. The bot is told one thing at a time,
+	 * and of several orders in a row only the newest.
+	 */
+	async function change(next: QueueItem[], tell: () => Promise<void>, order = false) {
 		setChanged(next)
+		const line = waiting.current
+		if (order && line.at(-1)?.order) line.pop()
+		line.push({ order, tell })
+		if (telling.current) return
+		telling.current = true
 		try {
-			answered(await tell())
-			await mutate(songKey(playerId))
+			while (line.length) {
+				await line.shift()!.tell()
+				if (!line.length) await mutate(songKey(playerId))
+			}
 		} finally {
-			// A later one goes on
-			if (mine === changes.current) setChanged(null)
+			telling.current = false
+			setChanged(null)
 		}
 	}
 
 	const reorder = (next: QueueItem[]) =>
 		void change(
 			next,
-			() => editSong(playerId, SongEditType.SetQueue, { queue: next }),
-			// Why, where the server's moderation turned it down
-			ok => !ok && songFailed(t, "player.orderFailed"),
+			async () => {
+				const ok = await editSong(playerId, SongEditType.SetQueue, { queue: next }).catch(() => false)
+				// Why, where the server's moderation turned it down
+				if (!ok) songFailed(t, "player.orderFailed")
+			},
+			true,
 		)
 
 	function split(item: QueueItem) {
@@ -77,14 +91,11 @@ export function Queue({
 		void change(
 			queue.filter(queued => queued !== item),
 			async () => {
-				const move = moveMixSong(playerId, { track: "1", index }, { track: "new" }, item.url)
+				const move = moveMixSong(playerId, { track: "1", index }, { track: "new" }, item.url).catch(() => ({ error: "failed" as const }))
 				const about = { description: await nameOf(item.url), cover: thumbnailFor(item.url), icon: <ListPlus /> }
 				const moving = notify.message(t("mix.movingToNew"), { ...about, duration: Infinity })
 				const result = await move
 				notify.dismiss(moving)
-				return { result, about }
-			},
-			({ result, about }) => {
 				if ("error" in result) {
 					notify.error(t("mix.error.failed"), {
 						description: result.error === "failed" ? t("toast.refused") : t(MIX_ERROR_TEXT[result.error]),

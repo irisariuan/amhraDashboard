@@ -701,6 +701,8 @@ function Toolbar({
 						disabled={adding}
 						autoComplete="off"
 						aria-expanded={search.open}
+						aria-controls={search.listId}
+						aria-activedescendant={search.activeId}
 						aria-autocomplete="list"
 						role="combobox"
 					/>
