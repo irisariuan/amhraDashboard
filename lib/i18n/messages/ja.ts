@@ -608,7 +608,7 @@ export const ja: Messages = {
 	"overview.waitingOn": "どのサーバーも使われていないときに適用されます。待機中：{holds}。",
 	"overview.allQuiet": "すべてのサーバーが静かです。1 分以内に適用されます。",
 	"overview.applyBelow": "下から、またはメンテナンス時間に適用してください。",
-	"overview.buildFailed": "ビルド {sha} が {step} で失敗しました",
+	"overview.buildFailed": "{sha} が {step} で失敗しました",
 	"overview.applyNow": "今すぐ適用",
 	"overview.applyTitle": "{sha} を今すぐ適用しますか？",
 	"overview.applyBody": "ボットは新しいバージョンで再起動します。",

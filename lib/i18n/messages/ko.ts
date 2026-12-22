@@ -608,7 +608,7 @@ export const ko: Messages = {
 	"overview.waitingOn": "바쁜 서버가 없을 때 적용됩니다. 대기 중: {holds}.",
 	"overview.allQuiet": "모든 서버가 조용합니다. 1분 안에 적용됩니다.",
 	"overview.applyBelow": "아래에서 또는 점검 시간에 적용하세요.",
-	"overview.buildFailed": "빌드 {sha}이(가) {step}에서 실패했습니다",
+	"overview.buildFailed": "{sha}이(가) {step}에서 실패했습니다",
 	"overview.applyNow": "지금 적용",
 	"overview.applyTitle": "{sha}을(를) 지금 적용할까요?",
 	"overview.applyBody": "봇이 새 버전으로 다시 시작합니다.",

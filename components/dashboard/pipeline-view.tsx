@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { createContext, useContext, useState } from "react"
 import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
 import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,8 @@ import { Card } from "@/components/ui/card"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
-import { Row, short } from "./overview-view"
+import { Row } from "./overview-view"
+import { type Builds, knownBuilds, shortSha, versionText } from "@/lib/version"
 import { Notice } from "@/components/ui/notice"
 
 /**
@@ -44,22 +45,45 @@ const REPO_LABEL: Record<RepoPipeline["key"], MessageKey> = {
 	dashboard: "pipeline.dashboard",
 }
 
-function commitUrl(repo: RepoPipeline | undefined, sha: string) {
-	return repo ? `${repo.url}/commit/${sha}` : null
+/** The releases the page knows, so every version on it can show its build. */
+const BuildsContext = createContext<Builds>({})
+
+/** A version's text, for a sentence. */
+function usePageVersionText() {
+	const builds = useContext(BuildsContext)
+	return (sha: string | null | undefined) => versionText(sha, builds)
 }
 
-/** A short commit, linked to GitHub when the repository is known. */
-function Sha({ sha, repo }: { sha: string | null | undefined; repo?: RepoPipeline }) {
+/** A version, its build and commit linked to GitHub when the repository is known. */
+function Version({ sha, repo, ...known }: { sha: string | null | undefined; repo?: RepoPipeline; tag?: string }) {
 	const t = useT()
+	const builds = useContext(BuildsContext)
 	if (!sha) return <span className="text-zinc-500">{t("common.unknown")}</span>
-	const url = commitUrl(repo, sha)
-	const code = <code>{short(sha)}</code>
-	return url ? (
-		<a href={url} target="_blank" rel="noreferrer" className="hover:underline">
-			{code}
+	const tag = known.tag ?? builds[sha]
+	if (!repo) return versionText(sha, builds)
+	const commit = (
+		<a href={`${repo.url}/commit/${sha}`} target="_blank" rel="noreferrer" className="hover:underline">
+			{shortSha(sha)}
 		</a>
-	) : (
-		code
+	)
+	if (!tag) return commit
+	return (
+		<span className="whitespace-nowrap">
+			<a href={`${repo.url}/releases/tag/${tag}`} target="_blank" rel="noreferrer" className="hover:underline">
+				{tag}
+			</a>{" "}
+			({commit})
+		</span>
+	)
+}
+
+/** A release as a version. One GitHub gives no commit for shows its tag. */
+function ReleaseVersion({ release, repo }: { release: Release; repo?: RepoPipeline }) {
+	if (release.sha) return <Version sha={release.sha} tag={release.tag} repo={repo} />
+	return (
+		<a href={release.url} target="_blank" rel="noreferrer" className="hover:underline">
+			{release.tag}
+		</a>
 	)
 }
 
@@ -95,6 +119,7 @@ function checkText(t: T, outcome: LastCheck["outcome"]) {
 
 function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: Pipeline) => void }) {
 	const t = useT()
+	const version = usePageVersionText()
 	const { deploy } = pipeline
 	const repo = pipeline.repos.find((r) => r.key === "bot")
 	const [checking, setChecking] = useState(false)
@@ -129,48 +154,37 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 		<Card title={t("pipeline.bot")} action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
 				<Row label={t("overview.running")}>
-					<Sha sha={deploy.running.sha} repo={repo} />
+					<Version sha={deploy.running.sha} repo={repo} />
 					{deploy.running.appliedAt && (
 						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(deploy.running.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
 				<Row label={t("pipeline.newestBuild")}>
 					{deploy.latest ? (
-						<>
-							<a href={deploy.latest.url} target="_blank" rel="noreferrer" className="hover:underline">
-								{deploy.latest.tag}
-							</a>
-							{deploy.latest.sha && (
-								<span className="text-zinc-500">
-									{" "}
-									· <Sha sha={deploy.latest.sha} repo={repo} />
-								</span>
-							)}
-						</>
+						<ReleaseVersion release={deploy.latest} repo={repo} />
 					) : (
 						<span className="text-zinc-500">{repo?.error ? t("pipeline.githubUnreachable") : t("common.none")}</span>
 					)}
 				</Row>
 				{deploy.staging && (
 					<Row label={t("overview.building")}>
-						<Sha sha={deploy.staging.sha} repo={repo} />
+						<Version sha={deploy.staging.sha} repo={repo} />
 						<span className="text-zinc-500"> · {t("overview.started", { when: formatAgo(deploy.staging.startedAt, t) })}</span>
 					</Row>
 				)}
 				{deploy.pending && (
 					<Row label={t("overview.staged")}>
-						<Sha sha={deploy.pending.sha} repo={repo} />
-						{deploy.pending.tag && <span className="text-zinc-500"> · {deploy.pending.tag}</span>}
+						<Version sha={deploy.pending.sha} repo={repo} />
 					</Row>
 				)}
 				{deploy.nativeStaged && (
 					<Row label={t("overview.voiceStaged")}>
-						<Sha sha={deploy.nativeStaged.sha} repo={repo} />
+						<Version sha={deploy.nativeStaged.sha} repo={repo} />
 					</Row>
 				)}
 				{deploy.running.nativeSha && (
 					<Row label={t("overview.voiceEngine")}>
-						<Sha sha={deploy.running.nativeSha} repo={repo} />
+						<Version sha={deploy.running.nativeSha} repo={repo} />
 					</Row>
 				)}
 				<Row label={t("pipeline.lastCheck")}>
@@ -197,16 +211,16 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			{deploy.failed && (
 				<div className="mt-3">
 					<Pill tone="critical">
-						{t("overview.buildFailed", { sha: short(deploy.failed.sha), step: deploy.failed.step })}
+						{t("overview.buildFailed", { sha: version(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
 			)}
 			{deploy.running.handPulled && (
 				<p className="mt-3 text-xs text-amber-200">
 					{t("overview.handPulledNote", {
-						sha: short(deploy.running.handPulled.sha),
+						sha: version(deploy.running.handPulled.sha),
 						built: deploy.running.handPulled.builtFrom
-							? short(deploy.running.handPulled.builtFrom)
+							? version(deploy.running.handPulled.builtFrom)
 							: t("overview.unknownCommit"),
 					})}
 				</p>
@@ -232,6 +246,7 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 
 function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipeline | undefined }) {
 	const t = useT()
+	const version = usePageVersionText()
 	const deploy = pipeline.dashboardDeploy
 	const managed = deploy?.managed ?? false
 	const latest = repo?.latest ?? null
@@ -244,31 +259,21 @@ function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipel
 		<Card title={t("pipeline.dashboard")} action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
 				<Row label={t("overview.running")}>
-					<Sha sha={sha} repo={repo} />
+					<Version sha={sha} repo={repo} />
 					{managed && deploy?.running.appliedAt && (
 						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(deploy.running.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
 				<Row label={t("pipeline.newestBuild")}>
 					{latest ? (
-						<>
-							<a href={latest.url} target="_blank" rel="noreferrer" className="hover:underline">
-								{latest.tag}
-							</a>
-							{latest.sha && (
-								<span className="text-zinc-500">
-									{" "}
-									· <Sha sha={latest.sha} repo={repo} />
-								</span>
-							)}
-						</>
+						<ReleaseVersion release={latest} repo={repo} />
 					) : (
 						<span className="text-zinc-500">{repo?.error ? t("pipeline.githubUnreachable") : t("common.none")}</span>
 					)}
 				</Row>
 				{deploy?.staging && (
 					<Row label={t("overview.building")}>
-						<Sha sha={deploy.staging.sha} repo={repo} />
+						<Version sha={deploy.staging.sha} repo={repo} />
 						<span className="text-zinc-500"> · {t("overview.started", { when: formatAgo(deploy.staging.startedAt, t) })}</span>
 					</Row>
 				)}
@@ -286,7 +291,7 @@ function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipel
 				)}
 				{managed && deploy?.running.previous && (
 					<Row label={t("overview.rollbackTo")}>
-						<Sha sha={deploy.running.previous} repo={repo} />
+						<Version sha={deploy.running.previous} repo={repo} />
 					</Row>
 				)}
 				<Row label={t("pipeline.updates")}>{managed ? t("pipeline.automatic") : t("pipeline.byHand")}</Row>
@@ -294,7 +299,7 @@ function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipel
 			{deploy?.failed && (
 				<div className="mt-3">
 					<Pill tone="critical">
-						{t("overview.buildFailed", { sha: short(deploy.failed.sha), step: deploy.failed.step })}
+						{t("overview.buildFailed", { sha: version(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
 			)}
@@ -402,16 +407,8 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 				<ul className="divide-y divide-ink/5">
 					{builds.map((release) => (
 						<li key={release.tag} className="flex items-center justify-between gap-3 py-2 text-sm">
-							<span className="min-w-0 truncate">
-								<a href={release.url} target="_blank" rel="noreferrer" className="text-zinc-100 hover:underline">
-									{release.tag}
-								</a>
-								{release.sha && (
-									<span className="text-zinc-500">
-										{" "}
-										· <Sha sha={release.sha} repo={repo} />
-									</span>
-								)}
+							<span className="min-w-0 truncate text-zinc-100">
+								<ReleaseVersion release={release} repo={repo} />
 							</span>
 							<span className="flex shrink-0 items-center gap-2">
 								{release.sha && release.sha === runningSha && <Pill tone="good">{t("overview.running")}</Pill>}
@@ -441,8 +438,8 @@ const EVENT: Record<DeployEventKind, { tone: Tone; text: MessageKey }> = {
 }
 
 function describe(t: T, event: DeployEvent, repo: RepoPipeline | undefined) {
-	const sha = <Sha sha={event.sha} repo={repo} />
-	const from = event.from ? <Sha sha={event.from} repo={repo} /> : null
+	const sha = <Version sha={event.sha} repo={repo} />
+	const from = event.from ? <Version sha={event.from} repo={repo} /> : null
 	switch (event.kind) {
 		case "applied":
 		case "native-switched":
@@ -485,7 +482,6 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 								<div className="min-w-0 flex-1 basis-48 text-sm">
 									<p className="text-zinc-100">
 										{describe(t, event, dash ? dashRepo : botRepo)}
-										{event.tag && <span className="text-zinc-500"> · {event.tag}</span>}
 										{event.step && <span className="text-zinc-500"> · {t("pipeline.atStep", { step: event.step })}</span>}
 									</p>
 									{(event.subject || event.detail) && (
@@ -531,30 +527,32 @@ export function PipelineView() {
 	const bot = data.repos.find((r) => r.key === "bot")
 	const dashboard = data.repos.find((r) => r.key === "dashboard")
 	return (
-		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
-			<div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/10 pb-4 sm:pb-6">
-				<div className="min-w-0">
-					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
-					<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">CI/CD</h2>
+		<BuildsContext.Provider value={knownBuilds(data)}>
+			<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
+				<div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/10 pb-4 sm:pb-6">
+					<div className="min-w-0">
+						<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
+						<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">CI/CD</h2>
+					</div>
+					<p className="text-xs text-zinc-500">
+						{t("pipeline.githubRead", { when: bot?.fetchedAt ? formatAgo(bot.fetchedAt, t) : t("pipeline.never") })}
+						{!data.githubToken && ` · ${t("pipeline.noToken")}`}
+					</p>
 				</div>
-				<p className="text-xs text-zinc-500">
-					{t("pipeline.githubRead", { when: bot?.fetchedAt ? formatAgo(bot.fetchedAt, t) : t("pipeline.never") })}
-					{!data.githubToken && ` · ${t("pipeline.noToken")}`}
-				</p>
+				<div className="grid gap-4 md:grid-cols-2">
+					<BotCard pipeline={data} onChecked={(p) => mutate(p, { revalidate: false })} />
+					<DashboardCard pipeline={data} repo={dashboard} />
+					<RunsCard repos={data.repos} />
+					{bot && <ReleasesCard repo={bot} runningSha={data.deploy.running.sha} />}
+					{dashboard && (
+						<ReleasesCard
+							repo={dashboard}
+							runningSha={(data.dashboardDeploy?.managed && data.dashboardDeploy.running.sha) || DASHBOARD_SHA}
+						/>
+					)}
+					<HistoryCard pipeline={data} />
+				</div>
 			</div>
-			<div className="grid gap-4 md:grid-cols-2">
-				<BotCard pipeline={data} onChecked={(p) => mutate(p, { revalidate: false })} />
-				<DashboardCard pipeline={data} repo={dashboard} />
-				<RunsCard repos={data.repos} />
-				{bot && <ReleasesCard repo={bot} runningSha={data.deploy.running.sha} />}
-				{dashboard && (
-					<ReleasesCard
-						repo={dashboard}
-						runningSha={(data.dashboardDeploy?.managed && data.dashboardDeploy.running.sha) || DASHBOARD_SHA}
-					/>
-				)}
-				<HistoryCard pipeline={data} />
-			</div>
-		</div>
+		</BuildsContext.Provider>
 	)
 }
