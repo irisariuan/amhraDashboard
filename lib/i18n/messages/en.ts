@@ -885,7 +885,7 @@ export const en = {
 	"serverSet.setLabel.voiceCommands": "Voice commands",
 	"serverSet.setDesc.voiceCommands": "Listen for the bot's name in voice channels. Only where the bot's owner allows voice commands at all.",
 	"serverSet.setLabel.autoJoin": "Auto-join",
-	"serverSet.setDesc.autoJoin": "Join a voice channel when someone joins one, if not in another.",
+	"serverSet.setDesc.autoJoin": "Join a voice channel when someone joins one. If the bot is in another channel, a free helper bot joins instead.",
 	"serverSet.setLabel.mentionCommands": "@mention commands",
 	"serverSet.setDesc.mentionCommands": "Answer members who @mention the bot. Only where the bot's owner allows mention commands at all.",
 	"serverSet.setLabel.mentionByName": "Hear its name",

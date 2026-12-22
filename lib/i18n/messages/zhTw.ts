@@ -863,7 +863,7 @@ export const zhTw: Messages = {
 	"serverSet.setLabel.voiceCommands": "語音指令",
 	"serverSet.setDesc.voiceCommands": "在語音頻道聆聽機器人的名字。僅在機器人擁有者允許語音指令時有效。",
 	"serverSet.setLabel.autoJoin": "自動加入",
-	"serverSet.setDesc.autoJoin": "有人加入語音頻道時，如果機器人不在其他頻道，就跟著加入。",
+	"serverSet.setDesc.autoJoin": "有人加入語音頻道時，就跟著加入。如果機器人在其他頻道，就由有空的小幫手機器人代替加入。",
 	"serverSet.setLabel.mentionCommands": "@提及指令",
 	"serverSet.setDesc.mentionCommands": "回答 @提及機器人的成員。僅在機器人擁有者允許提及指令時有效。",
 	"serverSet.setLabel.mentionByName": "聽到名字",
