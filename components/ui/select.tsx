@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
+import { motion, useReducedMotion } from "framer-motion"
 import { Check, ChevronDown } from "lucide-react"
 
-import { SlideHighlight } from "@/components/shared/slide-highlight"
+import { SlideHighlight, SPRING } from "@/components/shared/slide-highlight"
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { cn } from "@/lib/utils"
 
@@ -260,10 +261,16 @@ function SelectContent({
   const scroller = React.useRef<HTMLDivElement>(null)
   useOnScreen({ open, anchor: trigger, popup: list, clear: true, wide: "least", end: align === "end", tallest: 384 })
 
-  React.useLayoutEffect(() => {
-    const el = list.current
-    if (!open && el?.matches(":popover-open")) el.hidePopover()
-  }, [open, list])
+  // On the page from opening until it has shrunk away again. Left to CSS,
+  // Safari takes a closing popover away at once
+  const reduce = useReducedMotion()
+  const [shown, setShown] = React.useState(false)
+  if (open && !shown) setShown(true)
+  function rest() {
+    if (open) return
+    if (list.current?.matches(":popover-open")) list.current.hidePopover()
+    setShown(false)
+  }
 
   // Keeps the option the keys are on in view, without moving the page
   React.useLayoutEffect(() => {
@@ -290,7 +297,7 @@ function SelectContent({
   }, [open, list, trigger])
 
   return (
-    <div
+    <motion.div
       ref={list}
       id={`${id}-list`}
       role="listbox"
@@ -301,21 +308,25 @@ function SelectContent({
         else touchedRef.current = event.timeStamp
       }}
       onMouseDown={(event) => event.preventDefault()}
-      onPointerLeave={(event) => event.pointerType === "mouse" && setActive(null)}
+      onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
+      initial={false}
+      // Out of its button and back into it. As one `transform`, it runs on the graphics chip
+      animate={{ opacity: open ? 1 : 0, transform: open || reduce ? "scale(1, 1)" : "scale(0.92, 0.7)" }}
+      transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: open ? 0.12 : 0.16 } }}
+      onAnimationComplete={rest}
       className={cn(
         "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5]",
-        // It stays drawn (display, overlay) until it has shrunk away
-        "scale-95 opacity-0 transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.2)] motion-reduce:transition-none",
-        "open:flex open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0",
+        "will-change-transform open:flex",
+        !open && "pointer-events-none",
         className
       )}
     >
       <div ref={scroller} role="presentation" className="relative min-h-0 overflow-y-auto overscroll-contain p-1">
         {/* The lighter background glides to the option under the pointer or keys */}
-        {open && <SlideHighlight selector="[data-highlighted]" />}
+        {shown && <SlideHighlight selector="[data-highlighted]" />}
         {children}
       </div>
-    </div>
+    </motion.div>
   )
 }
 
@@ -327,7 +338,7 @@ function SelectItem({
   ...props
 }: Omit<React.ComponentProps<"div">, "value"> & { value: string; disabled?: boolean }) {
   const menu = useMenu()
-  const { id, open, active, slot, pressedRef, touchedRef, setActive, pick } = menu
+  const { id, active, slot, pressedRef, touchedRef, setActive, pick } = menu
   const chosen = menu.value === value
   return (
     <div
@@ -337,7 +348,7 @@ function SelectItem({
       data-value={value}
       aria-selected={chosen}
       aria-disabled={disabled || undefined}
-      data-highlighted={(open && active === value) || undefined}
+      data-highlighted={active === value || undefined}
       onPointerMove={(event) => {
         // Safari on phones reports a tap as a mouse move too, and drops the
         // tap when something lights up under it
