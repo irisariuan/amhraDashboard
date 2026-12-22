@@ -1,0 +1,64 @@
+"use client"
+import { useEffect, useRef, useState } from "react"
+import type { MoreRows, TableFilter } from "@/components/ui/data-table"
+
+/** While somebody types, a search waits this long (ms) for the next letter */
+const TYPING = 250
+
+const keyOf = (filter: TableFilter) => JSON.stringify([filter.text, Object.entries(filter.picked).sort()])
+const NONE = keyOf({ text: "", picked: {} })
+
+/**
+ * Rows that come a part at a time, for `DataTable`'s `more`. `next` says where
+ * the rows so far end, null once these are all. Without a search, what `load`
+ * brings is handed to `add`, to go after the others. What a search finds
+ * beyond them is only kept for that search, as `found`.
+ */
+export function useMoreRows<Row, Place>({
+	next,
+	load,
+	add,
+}: {
+	next: Place | null
+	load: (from: Place, filter: TableFilter, signal: AbortSignal) => Promise<{ rows: Row[]; next: Place | null }>
+	add: (rows: Row[], next: Place | null) => void
+}): { found: Row[]; more: MoreRows } {
+	const [found, setFound] = useState<{ key: string; rows: Row[]; next: Place | null } | null>(null)
+	const [asked, setAsked] = useState<{ key: string; failed: boolean } | null>(null)
+	const asking = useRef<AbortController>(undefined)
+	useEffect(() => () => asking.current?.abort(), [])
+
+	const placeOf = (key: string) => (key !== NONE && found?.key === key ? found.next : next)
+
+	async function ask(filter: TableFilter) {
+		const key = keyOf(filter)
+		const from = placeOf(key)
+		if (from === null) return
+		asking.current?.abort()
+		const { signal } = (asking.current = new AbortController())
+		setAsked({ key, failed: false })
+		try {
+			if (key !== NONE && found?.key !== key) await new Promise(done => setTimeout(done, TYPING))
+			if (signal.aborted) return
+			const got = await load(from, filter, signal)
+			if (signal.aborted) return
+			if (key === NONE) add(got.rows, got.next)
+			else setFound(now => ({ key, rows: now?.key === key ? [...now.rows, ...got.rows] : got.rows, next: got.next }))
+			setAsked(null)
+		} catch {
+			if (!signal.aborted) setAsked({ key, failed: true })
+		}
+	}
+
+	return {
+		found: found?.rows ?? [],
+		more: {
+			state(filter) {
+				const key = keyOf(filter)
+				if (asked?.key === key) return asked.failed ? "failed" : "loading"
+				return placeOf(key) === null ? "all" : "more"
+			},
+			load: filter => void ask(filter),
+		},
+	}
+}

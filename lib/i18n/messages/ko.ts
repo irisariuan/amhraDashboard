@@ -80,6 +80,10 @@ export const ko: Messages = {
 	"common.removeName": "{name} 빼기",
 	"common.moreActions": "더 보기",
 	// Tables
+	"table.details": "자세히",
+	"table.detailsHint": "이 행의 모든 내용",
+	"table.loadFailed": "더 불러오지 못했습니다. 다시 시도",
+	"table.searching": "검색하는 중…",
 	"table.search": "검색",
 	"table.previousPage": "이전 페이지",
 	"table.nextPage": "다음 페이지",
@@ -91,6 +95,7 @@ export const ko: Messages = {
 	"table.newRows_one": "새 항목 {count}개",
 	"table.newRows_other": "새 항목 {count}개",
 	"table.range": "{total}개 중 {from}–{to}",
+	"table.rangeMore": "{total}개 이상 중 {from}–{to}",
 	"table.rangeNone": "0개",
 	"table.rowsPerPage": "페이지당 행 수",
 	"table.pages": "페이지",

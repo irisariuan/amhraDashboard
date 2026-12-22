@@ -86,6 +86,10 @@ export const en = {
 	"common.removeName": "Remove {name}",
 	"common.moreActions": "More actions",
 	// Tables
+	"table.details": "Details",
+	"table.detailsHint": "Everything in this row",
+	"table.loadFailed": "Could not load more. Try again",
+	"table.searching": "Searching…",
 	"table.search": "Search",
 	"table.previousPage": "Previous page",
 	"table.nextPage": "Next page",
@@ -97,6 +101,7 @@ export const en = {
 	"table.newRows_one": "{count} new",
 	"table.newRows_other": "{count} new",
 	"table.range": "{from}–{to} of {total}",
+	"table.rangeMore": "{from}–{to} of {total}+",
 	"table.rangeNone": "No rows",
 	"table.rowsPerPage": "Rows per page",
 	"table.pages": "Pages",

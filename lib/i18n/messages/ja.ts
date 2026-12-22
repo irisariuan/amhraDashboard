@@ -80,6 +80,10 @@ export const ja: Messages = {
 	"common.removeName": "{name} を外す",
 	"common.moreActions": "その他の操作",
 	// Tables
+	"table.details": "詳細",
+	"table.detailsHint": "この行のすべての内容",
+	"table.loadFailed": "続きを読み込めませんでした。再試行",
+	"table.searching": "検索しています…",
 	"table.search": "検索",
 	"table.previousPage": "前のページ",
 	"table.nextPage": "次のページ",
@@ -91,6 +95,7 @@ export const ja: Messages = {
 	"table.newRows_one": "新着 {count} 件",
 	"table.newRows_other": "新着 {count} 件",
 	"table.range": "{total} 件中 {from}–{to} 件",
+	"table.rangeMore": "{total} 件以上中 {from}–{to} 件",
 	"table.rangeNone": "0 件",
 	"table.rowsPerPage": "表示件数",
 	"table.pages": "ページ",

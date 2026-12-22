@@ -80,6 +80,10 @@ export const zhTw: Messages = {
 	"common.removeName": "移除 {name}",
 	"common.moreActions": "更多動作",
 	// Tables
+	"table.details": "詳細資料",
+	"table.detailsHint": "這一列的所有內容",
+	"table.loadFailed": "無法載入更多，請再試一次",
+	"table.searching": "搜尋中…",
 	"table.search": "搜尋",
 	"table.previousPage": "上一頁",
 	"table.nextPage": "下一頁",
@@ -91,6 +95,7 @@ export const zhTw: Messages = {
 	"table.newRows_one": "{count} 筆新資料",
 	"table.newRows_other": "{count} 筆新資料",
 	"table.range": "第 {from}–{to} 筆，共 {total} 筆",
+	"table.rangeMore": "第 {from}–{to} 筆，共 {total} 筆以上",
 	"table.rangeNone": "0 筆",
 	"table.rowsPerPage": "每頁筆數",
 	"table.pages": "分頁",

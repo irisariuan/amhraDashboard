@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion"
-import { ChevronLeft, ChevronRight, Copy, FilterX, Play, Rows3, Search } from "lucide-react"
+import { ChevronLeft, ChevronRight, Copy, FilterX, Play, Rows3, ScanText, Search } from "lucide-react"
 import { flushSync } from "react-dom"
 
 import { useCopyOut } from "@/hooks/use-copy-out"
@@ -15,6 +15,7 @@ import type { T } from "@/lib/i18n/translate"
 import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
 import { Input } from "@/components/ui/input"
 import {
@@ -46,10 +47,12 @@ export interface DataColumn<Row> {
   className?: string
 }
 
+const ACTIONS = "actions"
+
 /** The last column, with a row's buttons: no words above it, only for screen readers */
 export function actionsColumn<Row>(t: T, buttons: (row: Row) => React.ReactNode): DataColumn<Row> {
   return {
-    id: "actions",
+    id: ACTIONS,
     header: <span className="sr-only">{t("table.colActions")}</span>,
     cell: (row) => <div className="ml-auto flex w-max gap-1">{buttons(row)}</div>,
   }
@@ -58,6 +61,19 @@ export function actionsColumn<Row>(t: T, buttons: (row: Row) => React.ReactNode)
 /** Text of any length in a column: it wraps, but never down to a few letters a line */
 export function LongText({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("min-w-20 [overflow-wrap:anywhere]", className)}>{children}</div>
+}
+
+/** `picked` has a value for each column whose drop-down is set, by the column's id */
+export interface TableFilter {
+  text: string
+  picked: Record<string, string>
+}
+
+export interface MoreRows {
+  /** Whether there are more that fit this filter. The table itself still leaves out what does not */
+  state: (filter: TableFilter) => "more" | "loading" | "failed" | "all"
+  /** Brings some, to go after the others */
+  load: (filter: TableFilter) => void
 }
 
 export interface DataTableProps<Row> {
@@ -92,8 +108,18 @@ export interface DataTableProps<Row> {
   live?: boolean
   /** Takes the place of a row's cells, all of them, while it gives something: a form to edit it */
   instead?: (row: Row) => React.ReactNode
-  /** A click anywhere on a row opens it. Give the row a button or link too, for the keyboard */
+  /**
+   * A click anywhere on a row opens it. Give the row a button or link too, for
+   * the keyboard. Without it, a click on a row that has no room for all of its
+   * words shows them in a popup.
+   */
   onOpen?: (row: Row) => void
+  /**
+   * `rows` are only the first ones so far, and more are asked for as the
+   * reader nears their end: see `useMoreRows`. What is searched for is looked
+   * for in the rest too.
+   */
+  more?: MoreRows
   /** The key of a row that was just added: its page is shown once the row is there */
   reveal?: string
   className?: string
@@ -103,7 +129,7 @@ const ALL = "\u0000all"
 /** A field without a frame, as it lies in that of the table */
 const PLAIN = "border-transparent bg-transparent hover:border-transparent"
 const NO_COLUMNS: never[] = []
-const PARTS = "a, button, input, select, textarea, label, [role=button], [role=menuitem]"
+const PARTS = "a, button, input, select, textarea, label, [role=button], [role=menuitem], summary"
 
 // Up to this many rows are found faster by looking
 const FEW = 5
@@ -157,6 +183,16 @@ function lift(body: HTMLElement) {
 const WIDE = "hidden @2xl:table-cell"
 const NARROW = "@2xl:hidden"
 
+/** Whether some of a row's words are cut off, or lie outside of the table */
+function cutOff(row: HTMLElement, scroller: HTMLElement | null) {
+  if (scroller && scroller.scrollWidth > scroller.clientWidth + 1) return true
+  return Array.from(row.querySelectorAll<HTMLElement>("*")).some((el) => {
+    if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1) return false
+    const { textOverflow, webkitLineClamp, overflowX } = getComputedStyle(el)
+    return overflowX !== "visible" && (textOverflow === "ellipsis" || (!!webkitLineClamp && webkitLineClamp !== "none"))
+  })
+}
+
 /** What a column's drop-down is set to. A value that went away counts as all */
 function choiceOf<Row>({ id, choices }: DataColumn<Row>, picked: Record<string, string>) {
   return choices?.options.some((option) => option.value === picked[id]) ? picked[id] : ALL
@@ -176,6 +212,7 @@ export function DataTable<Row>({
   live,
   instead,
   onOpen,
+  more,
   reveal,
   className,
 }: DataTableProps<Row>) {
@@ -211,7 +248,14 @@ export function DataTable<Row>({
   }, [height, reduce])
 
   const paused = live && frozen !== null
-  const given = paused ? frozen : rows
+  const given = React.useMemo(() => {
+    if (!paused) return rows
+    if (!more) return frozen
+    // Older rows still come in at the end while it is paused
+    const end = frozen.length ? rowKey(frozen[frozen.length - 1]) : undefined
+    const at = rows.findLastIndex((row) => rowKey(row) === end)
+    return at < 0 ? frozen : [...frozen, ...rows.slice(at + 1)]
+  }, [paused, frozen, rows, more, rowKey])
   const source = React.useMemo(() => {
     if (view.top || view.kept.length === 0) return given
     const there = new Set(given.map(rowKey))
@@ -221,9 +265,9 @@ export function DataTable<Row>({
   // Rows that came in while paused
   const missed = React.useMemo(() => {
     if (!paused) return 0
-    const seen = new Set(frozen.map(rowKey))
+    const seen = new Set(given.map(rowKey))
     return rows.reduce((n, row) => (seen.has(rowKey(row)) ? n : n + 1), 0)
-  }, [paused, frozen, rows, rowKey])
+  }, [paused, given, rows, rowKey])
 
   const filtered = React.useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -264,7 +308,10 @@ export function DataTable<Row>({
     const now = new Set(given.map(rowKey))
     const came = [...now].filter((key) => !before.has(key))
     setLast(given)
-    setFresh(new Set(came))
+    // Older ones that were loaded at the end are not news
+    const end = more ? given.findLastIndex((row) => before.has(rowKey(row))) : given.length
+    const older = new Set(more ? given.slice(end + 1).map(rowKey) : [])
+    setFresh(new Set(came.filter((key) => !older.has(key))))
     if (live && !view.top && came.length > 0) {
       // Gone from the end while others came: pushed out, not removed. With
       // nothing left of before, it is other data, unless a row is in use
@@ -340,6 +387,27 @@ export function DataTable<Row>({
     })
   }
 
+  // The next page is there before it is turned to
+  const filter = React.useMemo<TableFilter>(
+    () => ({ text: query.trim(), picked: Object.fromEntries(Object.entries(picked).filter(([, value]) => value !== ALL)) }),
+    [query, picked]
+  )
+  const rest = more?.state(filter) ?? "all"
+  const wants = rest === "more" && start + pageSize * 2 > total
+  const load = React.useEffectEvent(() => more?.load(filter))
+  React.useEffect(() => {
+    if (wants) load()
+  }, [wants, total, filter])
+
+  // The row whose words are all shown in a popup
+  const [detail, setDetail] = React.useState<Row | null>(null)
+  const [detailed, setDetailed] = React.useState(false)
+  const showDetail = (row: Row) => {
+    setDetail(row)
+    setDetailed(true)
+  }
+  const inDetail = detail && (source.find((row) => rowKey(row) === rowKey(detail)) ?? detail)
+
   const scroller = React.useRef<HTMLDivElement>(null)
   const { pull, pulling, blocked, level, translate } = usePullToPage({
     scroller,
@@ -365,8 +433,10 @@ export function DataTable<Row>({
   useContextActions(root, (target) => {
     const cell = target.closest<HTMLElement>("tbody td")
     const row = cell?.closest("tr")
+    const whole = onOpen ? undefined : shown.find((one) => rowKey(one) === row?.dataset.row)
     const narrowed = !!query || choiceColumns.some((column) => choiceOf(column, picked) !== ALL)
     return [
+      ...(whole && !instead?.(whole) ? [{ label: t("table.details"), icon: <ScanText />, run: () => showDetail(whole) }] : []),
       ...(cell && row && total > 0
         ? [
             { label: t("menu.copyCell"), icon: <Copy />, disabled: !textOf(cell), run: () => void copyOut(textOf(cell)) },
@@ -545,15 +615,19 @@ export function DataTable<Row>({
                             key === active && "bg-ink/[0.06] hover:bg-ink/[0.06]",
                             onOpen && "cursor-pointer",
                           )}
+                          // Only looks like it can be clicked where that shows more
+                          onPointerEnter={(event: React.PointerEvent<HTMLElement>) => {
+                            if (!onOpen && !whole) event.currentTarget.style.cursor = cutOff(event.currentTarget, scroller.current) ? "pointer" : ""
+                          }}
                           onClick={
-                            onOpen &&
-                            ((event: React.MouseEvent) => {
+                            (event: React.MouseEvent<HTMLElement>) => {
                               // Its own buttons and links do their own thing, and selecting text is not a click
                               const target = event.target as HTMLElement
                               if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
                               if (window.getSelection()?.toString()) return
-                              onOpen(row)
-                            })
+                              if (onOpen) onOpen(row)
+                              else if (!whole && cutOff(event.currentTarget, scroller.current)) showDetail(row)
+                            }
                           }
                         >
                           {whole ? (
@@ -591,7 +665,7 @@ export function DataTable<Row>({
                   {shown.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
-                        {emptyMessage ?? t("common.noResults")}
+                        {rest === "more" || rest === "loading" ? t("table.searching") : (emptyMessage ?? t("common.noResults"))}
                       </TableCell>
                     </TableRow>
                   )}
@@ -607,12 +681,17 @@ export function DataTable<Row>({
           <p className="mr-auto text-xs tabular-nums text-zinc-400" aria-live="polite">
             {total === 0
               ? t("table.rangeNone")
-              : t("table.range", {
+              : t(rest !== "all" ? "table.rangeMore" : "table.range", {
                   from: start + 1,
                   to: Math.min(start + pageSize, total),
                   total,
                 })}
           </p>
+          {rest === "failed" && (
+            <Button size="sm" variant="secondary" onClick={() => more?.load(filter)}>
+              {t("table.loadFailed")}
+            </Button>
+          )}
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <span>{t("table.rowsPerPage")}</span>
             <Select
@@ -671,6 +750,7 @@ export function DataTable<Row>({
               variant="ghost"
               className="h-8 w-8"
               aria-label={t("common.next")}
+              loading={rest === "loading" && start + pageSize >= total}
               disabled={start + pageSize >= total}
               onClick={() => goTo(start + pageSize)}
             >
@@ -679,6 +759,33 @@ export function DataTable<Row>({
           </nav>
         </div>
       )}
+
+      <Dialog open={detailed} onOpenChange={setDetailed}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("table.details")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("table.detailsHint")}</DialogDescription>
+          </DialogHeader>
+          {inDetail && (
+            <div className="amhra-whole min-w-0 text-sm">
+              {list ? (
+                item?.(inDetail)
+              ) : (
+                <dl className="divide-y divide-ink/5">
+                  {columns
+                    .filter((column) => column.id !== ACTIONS)
+                    .map((column) => (
+                      <div key={column.id} className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+                        <dt className="text-xs font-semibold tracking-wide text-zinc-400 uppercase sm:pt-0.5">{column.header}</dt>
+                        <dd className="min-w-0 text-zinc-200">{column.cell(inDetail)}</dd>
+                      </div>
+                    ))}
+                </dl>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
