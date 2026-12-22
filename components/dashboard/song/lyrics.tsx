@@ -1,14 +1,15 @@
 "use client"
 import { MagnifyingGlassIcon, MinusIcon, PlusIcon, ResetIcon } from "@radix-ui/react-icons"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { notify } from "@/components/ui/toast"
+import { notify, retry } from "@/components/ui/toast"
+import { songFailed } from "./song-toasts"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LyricsSkeleton } from "./skeletons"
 import { useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
-import { editSong, failureText, songKey } from "@/lib/api/songs"
+import { editSong, songKey } from "@/lib/api/songs"
 import { type LyricLine, SongEditType, type SongReply } from "@/lib/api/types"
 import { setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
@@ -78,7 +79,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 		if (!link) return
 		const saved = await setLyricsDelay(guildId, link, ms)
 		if (!saved) {
-			notify.error(t("lyrics.delayFailed"))
+			notify.error(t("lyrics.delayFailed"), { description: t("toast.refused"), action: retry(t, () => void saveDelay(ms)) })
 			setDraftDelay(null)
 			return
 		}
@@ -281,7 +282,7 @@ function SyncedLyrics({
 		async (line: LyricLine) => {
 			if (!canSeek) return
 			if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
-				notify.error(failureText(t, "player.seekFailed"))
+				songFailed(t, "player.seekFailed")
 			}
 			manualUntil.current = 0
 			mutate(songKey(guildId))

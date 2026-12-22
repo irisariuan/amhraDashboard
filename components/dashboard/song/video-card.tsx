@@ -50,7 +50,7 @@ export function VideoThumb({
 				<MeshCanvas />
 			</Picture>
 			{duration !== undefined && duration > 0 && (
-				<span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 text-[10px] font-medium leading-4 tabular-nums text-white">
+				<span className="absolute bottom-0.5 right-0.5 rounded-sm bg-black/75 px-1 text-[10px] font-medium leading-4 tabular-nums text-white">
 					{formatClock(duration)}
 				</span>
 			)}

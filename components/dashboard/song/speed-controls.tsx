@@ -12,8 +12,9 @@ import {
 	DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { editSong, failureText, songKey } from "@/lib/api/songs"
+import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
+import { songFailed } from "./song-toasts"
 import { cn } from "@/lib/utils"
 import { Gauge } from "@/components/ui/gauge"
 import { Segmented } from "@/components/ui/segmented"
@@ -73,7 +74,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 		setDraft(value)
 		try {
 			if (!(await editSong(guildId, SongEditType.SetSpeed, { speed: value }))) {
-				notify.error(failureText(t, "speed.failed"))
+				songFailed(t, "speed.failed", () => void set(value))
 			}
 			await mutate(songKey(guildId))
 		} finally {

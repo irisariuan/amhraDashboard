@@ -8,6 +8,7 @@ import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
+import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
@@ -60,7 +61,8 @@ function outline(width: number, height: number) {
 
 /** How far the words and pictures blur as they come and go */
 const SOFT = { opacity: 0, filter: "blur(5px)" }
-const CLEAR = { opacity: 1, filter: "blur(0px)" }
+// Safari may leave out words coloured by a background while a filter lies on them, even one that does nothing
+const CLEAR = { opacity: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }
 
 /** The picture on the knob. A lock springs open before it makes way for the arrow */
 function Face({ kind, reduce }: { kind: "lock" | "go" | "done"; reduce: boolean | null }) {
@@ -103,6 +105,8 @@ function Face({ kind, reduce }: { kind: "lock" | "go" | "done"; reduce: boolean 
 export interface SlideToUnlockProps {
   /** What sliding it does, such as "slide to agree" */
   label: string
+  /** Said over the colours once it is open, such as "Agreed" */
+  doneLabel?: string
   /** Runs once the knob is at the end, where it stays. Return `false`, also from a promise, to send it back */
   onUnlock: () => unknown
   /** Not yet: says why, and the knob does not move */
@@ -119,7 +123,8 @@ export interface SlideToUnlockProps {
  * early, the knob springs back. While `locked` it only gives a little. The knob is a button too: Enter, Space or the
  * right arrow open it without sliding.
  */
-export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true, className }: SlideToUnlockProps) {
+export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sparks = true, className }: SlideToUnlockProps) {
+  const t = useT()
   const reduce = useReducedMotion()
   const id = React.useId()
   const frame = React.useRef<HTMLDivElement>(null)
@@ -252,6 +257,22 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
             </motion.span>
           </AnimatePresence>
         </motion.span>
+        {/* Where the knob was, as that is at the other end now */}
+        <span role="status" className="pointer-events-none absolute inset-0">
+          <AnimatePresence>
+            {done && (
+              <motion.span
+                className="absolute inset-0 flex items-center justify-center pr-14 pl-4 text-center text-sm font-semibold text-white [text-shadow:0_1px_4px_rgb(0_0_0/0.55)] sm:text-base"
+                initial={{ ...SOFT, x: -14 }}
+                animate={{ ...CLEAR, x: 0 }}
+                exit={SOFT}
+                transition={reduce ? { duration: 0 } : { ...SPRING, opacity: { duration: 0.2 }, filter: { duration: 0.2 } }}
+              >
+                {doneLabel ?? t("slide.unlocked")}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </span>
         <Moving className="relative z-10 w-fit" style={{ x }}>
           <button
             data-no-rubber=""

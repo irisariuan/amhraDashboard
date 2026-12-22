@@ -1,8 +1,8 @@
 "use client"
 import { useState } from "react"
 import useSWR from "swr"
-import { notify } from "@/components/ui/toast"
-import { Power, PowerOff, Trash2, UserPlus } from "lucide-react"
+import { Bot, Power, PowerOff, Trash2, UserPlus } from "lucide-react"
+import { notify, retry } from "@/components/ui/toast"
 import { Button, SHORT_BUTTON, ShortLabel } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -70,7 +70,7 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 		}
 		setToken("")
 		setLabel("")
-		notify.success(t("helpers.added"))
+		notify.success(t("helpers.added"), { description: t("helpers.addedHint"), icon: <Bot /> })
 		onAdded()
 	}
 
@@ -122,13 +122,13 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 	const name = helper.label ?? helper.username ?? t("helpers.helperBot")
 
 	async function toggle() {
-		if (!(await setHelperEnabled(helper.id, !helper.enabled))) notify.error(t("helpers.changeFailed"))
+		if (!(await setHelperEnabled(helper.id, !helper.enabled))) notify.error(t("helpers.changeFailed", { name }), { description: t("toast.refused"), action: retry(t, () => void toggle()) })
 		onChanged()
 	}
 
 	async function remove() {
-		if (!(await removeHelper(helper.id))) notify.error(t("helpers.removeFailed"))
-		else notify.success(t("helpers.removed", { name }))
+		if (!(await removeHelper(helper.id))) notify.error(t("helpers.removeFailed", { name }), { description: t("toast.refused"), action: retry(t, () => void remove()) })
+		else notify.success(t("helpers.removed", { name }), { description: t("helpers.removedHint"), icon: <Trash2 /> })
 		onChanged()
 	}
 

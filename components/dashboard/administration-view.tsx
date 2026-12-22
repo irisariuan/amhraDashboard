@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react"
 import useSWR from "swr"
-import { notify } from "@/components/ui/toast"
+import { RefreshCw } from "lucide-react"
+import { notify, retry } from "@/components/ui/toast"
 import { DefaultTick, describeDefault, ResetButton } from "@/components/shared/default-tick"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -577,11 +578,26 @@ export function AdministrationView() {
 		)
 	}
 
+	async function reload(what: "reload" | "reloadSetting") {
+		const commands = what === "reload"
+		if (await postAction(what)) {
+			notify.success(t(commands ? "admin.commandsReloaded" : "admin.settingsReloaded"), {
+				description: t(commands ? "toast.discordSoon" : "admin.settingsReloadedHint"),
+				icon: <RefreshCw />,
+			})
+		} else {
+			notify.error(t(commands ? "admin.commandsReloadFailed" : "admin.settingsReloadFailed"), {
+				description: t("toast.refused"),
+				action: retry(t, () => void reload(what)),
+			})
+		}
+	}
+
 	async function save() {
 		if (!settings) return
 		const count = Object.keys(errors).length
 		if (count > 0) {
-			notify.error(t.plural("admin.fixInvalid", count))
+			notify.warning(t("toast.check"), { description: t.plural("admin.fixInvalid", count) })
 			return
 		}
 		// Only fields changed since the page loaded are sent. The bot keeps
@@ -603,14 +619,14 @@ export function AdministrationView() {
 		setIsSaving(false)
 		if (saved) {
 			const kept = unset.filter(key => !isUnset(saved[key]))
-			notify[kept.length ? "warning" : "success"](
-				kept.length
+			notify[kept.length ? "warning" : "success"](t("admin.saved"), {
+				description: kept.length
 					? t("admin.savedCannotReset", { keys: kept.join(", ") })
-					: t("admin.saved"),
-			)
+					: t.plural("admin.savedCount", Object.keys(values).length + unset.length),
+			})
 			mutate()
 		} else {
-			notify.error(t("admin.saveFailed"))
+			notify.error(t("admin.saveFailed"), { description: t("toast.refused"), action: retry(t, () => void save()) })
 		}
 	}
 
@@ -690,19 +706,13 @@ export function AdministrationView() {
 				<div className="flex flex-wrap gap-3 md:col-span-2">
 					<Button
 						variant="outline"
-						onClick={async () => {
-							if (await postAction("reload")) notify.success(t("admin.commandsReloaded"))
-							else notify.error(t("admin.commandsReloadFailed"))
-						}}
+						onClick={() => void reload("reload")}
 					>
 						{t("admin.reloadCommands")}
 					</Button>
 					<Button
 						variant="outline"
-						onClick={async () => {
-							if (await postAction("reloadSetting")) notify.success(t("admin.settingsReloaded"))
-							else notify.error(t("admin.settingsReloadFailed"))
-						}}
+						onClick={() => void reload("reloadSetting")}
 					>
 						{t("admin.reloadSettings")}
 					</Button>
