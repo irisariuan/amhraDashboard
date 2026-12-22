@@ -31,8 +31,8 @@ export interface Action {
 }
 
 // A finger held this long (ms) without moving further than this (px) is a long press
-const HOLD = 450
-const STILL = 8
+export const HOLD = 450
+export const STILL = 8
 
 /** The actions, as a popup at `anchor` or, on phones, a sheet */
 export function Actions({

@@ -221,6 +221,7 @@ export function Slider({
     <span
       ref={rootRef}
       data-held={held || undefined}
+      data-no-hold=""
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

@@ -238,6 +238,7 @@ export function Gauge({
   return (
     <div
       ref={rootRef}
+      data-no-hold=""
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-label={label}

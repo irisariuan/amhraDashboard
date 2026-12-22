@@ -483,13 +483,23 @@ input[type="password"]:not(:placeholder-shown),
 .amhra-dots {
   -webkit-text-security: disc;
 }
-/* Held for its tooltip, a button is not to be selected like text */
+/*
+  Held with a finger, everything shows Amhra's own menu or tooltip
+  (components/shared/page-menu.tsx) and is not selected; that menu copies text.
+  Only text fields keep the phone's.
+*/
 @media (pointer: coarse) {
-  button,
-  a[aria-label] {
+  body {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
   }
 }
 [data-sonner-toaster] {
