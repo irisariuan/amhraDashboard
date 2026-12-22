@@ -184,7 +184,20 @@ export function GlowSelection() {
 	const [on, setOn] = useState(false)
 
 	useEffect(() => {
-		if (window.matchMedia("(forced-colors: active)").matches) return
+		if (window.matchMedia("(forced-colors: active)").matches) {
+			// The system's own colour. What a finger selects, the browser does not know of
+			if (typeof Highlight === "undefined") return
+			const mark = () => {
+				const held = heldText()
+				if (held) CSS.highlights.set("amhra-held", new Highlight(held))
+				else CSS.highlights.delete("amhra-held")
+			}
+			const unmark = watchHeldText(mark)
+			return () => {
+				unmark()
+				CSS.highlights.delete("amhra-held")
+			}
+		}
 		const fine = window.matchMedia("(pointer: fine)").matches
 		const el = layer.current!
 		const html = document.documentElement

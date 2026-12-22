@@ -239,7 +239,11 @@ export function MenuPanel({
       const on = event.target as Node
       if (panel.current?.contains(on) || anchor.current?.contains(on)) return
       close()
-      if (alone && event.pointerType === "touch") holdBackClick()
+      if (!alone || event.pointerType !== "touch") return
+      // Sliders, + and - act on the press itself, and held it would open a menu there
+      event.stopPropagation()
+      event.preventDefault()
+      holdBackClick()
     }
     document.addEventListener("pointerdown", press, true)
     return () => document.removeEventListener("pointerdown", press, true)

@@ -23,7 +23,13 @@ export function watchPointer(tell: (place: PointerPlace | null) => void) {
 	const began = (event: TouchEvent) => {
 		touch(event)
 		// Taken off the page under the finger, only the part itself hears the end
-		for (const type of ["touchend", "touchcancel"] as const) event.target?.addEventListener(type, () => !(event.target as Node).isConnected && gone(), { once: true, passive: true })
+		const { target } = event
+		const done = new AbortController()
+		const end = () => {
+			done.abort()
+			if (!(target as Node).isConnected) gone()
+		}
+		for (const type of ["touchend", "touchcancel"] as const) target?.addEventListener(type, end, { passive: true, signal: done.signal })
 	}
 	const gone = () => {
 		clearTimeout(timer)

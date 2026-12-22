@@ -174,7 +174,7 @@ export function TouchSelection() {
 			if (!target || !isText(target)) return
 			const { clientX: x, clientY: y } = touch
 			timer = window.setTimeout(() => {
-				const spot = target.isConnected && spotAt(x, y, target)
+				const spot = target.isConnected && spotAt(x, y, target, true)
 				if (!spot) return
 				const word = wordAt(spot)
 				setHost(target.closest("[role=dialog]") ?? document.body)
