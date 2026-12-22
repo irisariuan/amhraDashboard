@@ -2,18 +2,22 @@
 
 import * as React from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Calculator, Check, Delete } from "lucide-react"
+import { Calculator, Check, Delete, Grip } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
-import { INSIDE_BUTTON, write } from "@/components/ui/field"
+import { INSIDE_BUTTON } from "@/components/ui/field"
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { calculate, fit } from "@/lib/calculate"
 import { cn } from "@/lib/utils"
 
 const KEYS = ["(", ")", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "back", "="] as const
-type Key = (typeof KEYS)[number] | "clear"
+type Key = (typeof KEYS)[number] | "clear" | "sign"
+const DIGITS: readonly Key[] = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "back", "="]
+
+/** "calculator" works out sums, "digits" has the number keys only */
+export type NumpadMode = "calculator" | "digits"
 const SIGNS = "+−×÷"
 
 // Keys of a keyboard that say the same
@@ -55,28 +59,37 @@ function add(sum: string, key: string, whole: boolean): string {
 }
 
 /**
- * The calculator of a number field: a button in the field and a pad that
- * works out sums. The answer goes into the field when it closes.
+ * The pad of a number field and the button that opens it. The number, or the
+ * answer to a sum, goes into the field when the pad closes.
  */
 export function Numpad({
+  mode,
+  decimal,
   input,
+  put,
   open,
   setOpen,
   disabled,
 }: {
+  mode: NumpadMode
+  /** Whether there is a "." key; left out, "digits" has it where the field takes parts of a number */
+  decimal?: boolean
   input: React.RefObject<HTMLInputElement | null>
+  /** Writes a number into the field */
+  put: (value: string) => void
   open: boolean
   setOpen: (open: boolean) => void
   disabled?: boolean
 }) {
   const t = useT()
   const button = React.useRef<HTMLButtonElement>(null)
+  const Icon = mode === "digits" ? Grip : Calculator
   return (
     <>
       <button
         ref={button}
         type="button"
-        aria-label={t("numpad.open")}
+        aria-label={t(mode === "digits" ? "numpad.openDigits" : "numpad.open")}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
@@ -84,19 +97,27 @@ export function Numpad({
         onClick={() => setOpen(!open)}
         className={cn(INSIDE_BUTTON, "ml-1 size-8 aria-expanded:bg-ink/[0.08] aria-expanded:text-ink")}
       >
-        <Calculator className="size-4" aria-hidden />
+        <Icon className="size-4" aria-hidden />
       </button>
-      <AnimatePresence>{open && <Pad input={input} button={button} close={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Pad mode={mode} decimal={decimal} input={input} put={put} button={button} close={() => setOpen(false)} />}</AnimatePresence>
     </>
   )
 }
 
 function Pad({
+  mode,
+  decimal,
   input,
+  put,
   button,
   close,
 }: {
+  mode: NumpadMode
+  /** Whether there is a "." key; left out, "digits" has it where the field takes parts of a number */
+  decimal?: boolean
   input: React.RefObject<HTMLInputElement | null>
+  /** Writes a number into the field */
+  put: (value: string) => void
   button: React.RefObject<HTMLButtonElement | null>
   close: () => void
 }) {
@@ -115,10 +136,17 @@ function Pad({
   // The key lit up by the keyboard
   const [lit, setLit] = React.useState<Key | null>(null)
 
+  const digits = mode === "digits"
+  // Only the keys that this field has a use for
+  const negative = digits && (limits.min === "" || Number(limits.min) < 0)
+  const point = decimal ?? (!digits || limits.step === "any" || !Number.isInteger(Number(limits.step)))
+  const keys = (digits ? DIGITS : KEYS).filter((key) => key !== "." || point)
+
   const result = calculate(sum)
   const fitted = result === null ? null : fit(result, limits)
   const plain = /^−?[\d.]*$/.test(sum)
-  const ready = sum === "" || (plain && fitted !== null && fitted === result)
+  // A lone number has nothing to work out
+  const ready = digits || sum === "" || (plain && fitted !== null && fitted === result)
 
   useOnScreen({ open: true, anchor: button, popup: panel, end: true })
 
@@ -128,7 +156,7 @@ function Pad({
     if (!el || (sum !== "" && fitted === null)) return
     const value = fitted === null || sum === "" ? "" : String(fitted)
     if (value === el.value) return
-    write(el, value)
+    put(value)
     // Fields that save when they are left are not focused here. After the
     // caller has heard of the new value
     setTimeout(() => {
@@ -170,6 +198,7 @@ function Pad({
     }
     setWhole(false)
     if (key === "clear") setSum("")
+    else if (key === "sign") setSum(sum.startsWith("−") ? sum.slice(1) : `−${sum}`)
     else if (key === "back") setSum(sum.slice(0, -1))
     else setSum(add(sum, key, whole))
   }
@@ -179,7 +208,7 @@ function Pad({
       key={key}
       type="button"
       aria-label={
-        key === "back" ? t("numpad.back") : key === "clear" ? t("numpad.clear") : key === "=" ? t(ready ? "numpad.done" : "numpad.equals") : undefined
+        key === "back" ? t("numpad.back") : key === "clear" ? t("numpad.clear") : key === "sign" ? t("numpad.sign") : key === "=" ? t(ready ? "numpad.done" : "numpad.equals") : undefined
       }
       // The pad keeps the focus, so the keyboard goes on working
       onPointerDown={(event) => event.pointerType === "mouse" && event.preventDefault()}
@@ -203,7 +232,7 @@ function Pad({
       ref={panel}
       popover="manual"
       role="dialog"
-      aria-label={t("numpad.dialog")}
+      aria-label={t(digits ? "numpad.dialogDigits" : "numpad.dialog")}
       tabIndex={-1}
       // A label around the field must not pass presses here on to it
       onClick={(event) => event.preventDefault()}
@@ -218,7 +247,8 @@ function Pad({
         if (event.metaKey || event.ctrlKey || event.altKey) return
         // A key reached with Tab is pressed as any button is
         if (event.target !== event.currentTarget && event.key === "Enter") return
-        const key = TYPED[event.key] ?? ([...KEYS] as string[]).find((k) => k === event.key)
+        const typed = TYPED[event.key] ?? event.key
+        const key = negative && typed === "−" ? "sign" : ["clear", ...keys].find((k) => k === typed)
         if (!key) return
         event.preventDefault()
         setLit(key as Key)
@@ -236,18 +266,22 @@ function Pad({
       animate={{ opacity: 1, scale: 1 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
       transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-      className="fixed inset-auto z-50 m-0 w-64 cursor-default overflow-y-auto overscroll-contain rounded-2xl border border-ink/10 bg-zinc-950/95 p-3 text-left text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] outline-hidden backdrop-blur-md"
+      className={cn(
+        "fixed inset-auto z-50 m-0 cursor-default overflow-y-auto overscroll-contain rounded-2xl border border-ink/10 bg-zinc-950/95 p-3 text-left text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] outline-hidden backdrop-blur-md",
+        digits ? "w-56" : "w-64",
+      )}
     >
       <div className="mb-3 flex items-end gap-2">
         {face("clear", "AC", "h-9 w-11 shrink-0 text-sm")}
+        {negative && face("sign", "±", "h-9 w-11 shrink-0")}
         <div className="min-w-0 flex-1 text-right tabular-nums">
           <div ref={line} className="overflow-x-auto whitespace-nowrap text-2xl font-semibold leading-8 [scrollbar-width:none]">
             {sum || <span className="text-zinc-500">0</span>}
           </div>
           <div aria-live="polite" className="h-5 truncate text-sm text-zinc-400">
-            {!ready && result !== null && (
+            {(!ready || fitted !== result) && result !== null && (
               <>
-                = {show(result)}
+                {!digits && `= ${show(result)}`}
                 {/* Out of the field's limits: what it takes instead */}
                 {fitted !== result && <span className="text-amber-300"> → {show(fitted!)}</span>}
               </>
@@ -255,8 +289,8 @@ function Pad({
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-2">
-        {KEYS.map((key) =>
+      <div className={cn("grid gap-2", digits ? "grid-cols-3" : "grid-cols-4")}>
+        {keys.map((key) =>
           key === "back"
             ? face(key, <Delete className="size-5" aria-hidden />)
             : key === "="
@@ -274,9 +308,9 @@ function Pad({
                       {ready ? <Check className="size-5" strokeWidth={3} aria-hidden /> : "="}
                     </motion.span>
                   </AnimatePresence>,
-                  "amhra-static-mesh text-white hover:brightness-110",
+                  cn("amhra-static-mesh text-white hover:brightness-110", digits && "col-span-3"),
                 )
-              : face(key, key),
+              : face(key, key, key === "0" && !point ? "col-span-2" : undefined),
         )}
       </div>
     </Moving>
