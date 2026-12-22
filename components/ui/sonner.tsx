@@ -52,7 +52,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "group toast select-none group-[.toaster]:rounded-xl group-[.toaster]:border-ink/10 group-[.toaster]:bg-zinc-950/95 group-[.toaster]:text-zinc-100 group-[.toaster]:shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_36px_-16px_rgba(92,225,255,0.45)] group-[.toaster]:backdrop-blur-md",
           // Hidden for touch, which swipes, but still there for screen readers
           closeButton: "amhra-toast-close",
-          description: "group-[.toast]:text-zinc-400",
+          description: "group-[.toast]:text-zinc-400!",
           actionButton:
             "group-[.toast]:rounded-md group-[.toast]:bg-ink/10 group-[.toast]:text-zinc-50",
           cancelButton:
