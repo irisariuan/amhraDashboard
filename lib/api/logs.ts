@@ -3,6 +3,8 @@ import type { Log, LogLevel } from "./types"
 
 /** Lines kept on the page as new ones come in, unless more were loaded. */
 const MAX_LINES = 2000
+/** That many more may come before they are cut: a search that is open starts over then */
+const SPARE_LINES = 500
 /** Lines the page begins with, and gets each time more are needed */
 export const LOG_PART = 100
 
@@ -17,6 +19,8 @@ export interface LogPage {
 	lines: Log[]
 	/** The place to go on from for older ones. Null once these are all, as an older bot sends them */
 	next: number | null
+	/** How many lines are kept: more, once older ones were loaded */
+	most?: number
 	/** About where the whole log begins, as an id */
 	oldest?: number | null
 	/** About the lines in the bot's memory; an older bot does not say */
@@ -68,17 +72,19 @@ export function mergeLogs(now: LogPage, add: Log[], counts?: LogCounts): LogPage
 		.filter(log => oldest === undefined || log.id === undefined || log.id > oldest)
 		.concat(kept)
 		.sort((a, b) => (a.id === undefined || b.id === undefined ? 0 : b.id - a.id))
-	const most = Math.max(MAX_LINES, now.lines.length)
-	if (lines.length <= most) return { lines, next: now.next, counts }
+	const { next, most = MAX_LINES } = now
+	if (lines.length <= most + SPARE_LINES) return { lines, next, most, counts }
 	// What no longer fits can be loaded again, where the bot does that
 	const left = lines.slice(0, most)
-	return { lines: left, next: counts ? (left[most - 1].id ?? null) : null, counts }
+	return { lines: left, next: counts ? (left[most - 1].id ?? null) : null, most, counts }
 }
 
-/** Puts older lines after the ones so far. */
-export function addOlderLogs(now: LogPage, older: Log[], next: number | null): LogPage {
+/** Puts older lines after the ones so far, if these still end where the older ones begin. */
+export function addOlderLogs(now: LogPage, older: Log[], next: number | null, from: number): LogPage {
+	if (now.next !== from) return now
 	const there = new Set(now.lines.map(log => log.id))
-	return { ...now, lines: [...now.lines, ...older.filter(log => !there.has(log.id))], next }
+	const lines = [...now.lines, ...older.filter(log => !there.has(log.id))]
+	return { ...now, lines, next, most: Math.max(now.most ?? MAX_LINES, lines.length) }
 }
 
 /**

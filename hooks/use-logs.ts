@@ -29,7 +29,7 @@ export function useLogs() {
 		},
 		{ refreshInterval: live ? 0 : 3000 },
 	)
-	const addOlder = (lines: Log[], next: number | null) =>
-		void mutate<LogPage>(LOGS_KEY, now => now && addOlderLogs(now, lines, next), { revalidate: false })
+	const addOlder = (lines: Log[], next: number | null, from: number) =>
+		void mutate<LogPage>(LOGS_KEY, now => now && addOlderLogs(now, lines, next, from), { revalidate: false })
 	return { data, isLoading, error, oldest, addOlder }
 }

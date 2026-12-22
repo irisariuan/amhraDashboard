@@ -153,6 +153,11 @@ export function usePullToPage({
       const dx = event.deltaX * (event.deltaMode === 1 ? 16 : 1)
       const level = Math.abs(dx) > Math.abs(event.deltaY)
       const size = Math.max(Math.abs(dx), Math.abs(event.deltaY))
+      // Scrolled up or down before it was clear that the fingers had lifted
+      if (active && Math.abs(event.deltaY) > Math.max(4, 2 * Math.abs(dx))) {
+        clearTimeout(idle)
+        return settle()
+      }
       if (spent?.isNew(event, size, Math.sign(dx)) && performance.now() - turned > PAUSE) spent = null
       if (!spent && !active) {
         unlock()

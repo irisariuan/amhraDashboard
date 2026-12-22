@@ -313,8 +313,14 @@ export function DataTable<Row>({
   // All on one page: from the top again, unless one of them is in use
   if (!view.top && !view.active && total <= pageSize) setView(TOP)
 
-  const pageStart = (index: number) => Math.floor(index / pageSize) * pageSize
   const [revealed, setRevealed] = React.useState<string>()
+  // Just added, but the search or a filter hides it
+  if (reveal !== undefined && reveal !== revealed && !keys.includes(reveal) && source.some((row) => rowKey(row) === reveal)) {
+    if (query) setQuery("")
+    if (Object.keys(picked).length > 0) setPicked({})
+  }
+
+  const pageStart = (index: number) => Math.floor(index / pageSize) * pageSize
   // Gone, so it is shown again if it is added again
   if (revealed !== undefined && !source.some((row) => rowKey(row) === revealed)) setRevealed(undefined)
   if (reveal !== undefined && reveal !== revealed && keys.includes(reveal)) {
@@ -423,6 +429,12 @@ export function DataTable<Row>({
   const fetching = rest === "loading" || wants
   const share = more?.share(filter)
 
+  const again = rest === "failed" && (
+    <Button size="sm" variant="secondary" onClick={() => more?.load(filter)}>
+      {t("table.loadFailed")}
+    </Button>
+  )
+
   // The row whose words are all shown in a popup
   const [detail, setDetail] = React.useState<Row | null>(null)
   const [detailed, setDetailed] = React.useState(false)
@@ -433,6 +445,32 @@ export function DataTable<Row>({
   const inDetail = detail && (source.find((row) => rowKey(row) === rowKey(detail)) ?? detail)
 
   const scroller = React.useRef<HTMLDivElement>(null)
+  // Rows with cut-off words can be reached with the keyboard too
+  React.useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    let frame = 0
+    const mark = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const rows = [...el.querySelectorAll<HTMLElement>("tr[data-row]")]
+        // All measured first: changing one in between would lay out the table again
+        const cut = rows.map((row) => "shows" in row.dataset && cutOff(row, el))
+        rows.forEach((row, i) => {
+          row.toggleAttribute("data-cut", cut[i])
+          if (cut[i]) row.tabIndex = 0
+          else row.removeAttribute("tabindex")
+        })
+      })
+    }
+    mark()
+    const sizes = new ResizeObserver(mark)
+    sizes.observe(el)
+    return () => {
+      cancelAnimationFrame(frame)
+      sizes.disconnect()
+    }
+  })
   const { pull, pulling, blocked, level, translate } = usePullToPage({
     scroller,
     canGo: (way) => (way > 0 ? start + pageSize < total : start > 0),
@@ -511,6 +549,8 @@ export function DataTable<Row>({
                   type="search"
                   aria-label={searchLabel || t("table.search")}
                   placeholder={searchPlaceholder ?? t("table.search")}
+                  // More than this is not looked for (see `getLogs`)
+                  maxLength={200}
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value)
@@ -638,10 +678,14 @@ export function DataTable<Row>({
                             isNew && "amhra-fresh",
                             key === active && "bg-ink/[0.06] hover:bg-ink/[0.06]",
                             onOpen && "cursor-pointer",
+                            // Only looks like it can be clicked where that shows more
+                            "data-cut:cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-inset",
                           )}
-                          // Only looks like it can be clicked where that shows more
-                          onPointerEnter={(event: React.PointerEvent<HTMLElement>) => {
-                            if (!onOpen && !whole) event.currentTarget.style.cursor = cutOff(event.currentTarget, scroller.current) ? "pointer" : ""
+                          data-shows={!onOpen && !whole ? "" : undefined}
+                          onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
+                            if (event.key !== "Enter" || event.target !== event.currentTarget || !event.currentTarget.matches("[data-shows][data-cut]")) return
+                            event.preventDefault()
+                            showDetail(row)
                           }}
                           onClick={
                             (event: React.MouseEvent<HTMLElement>) => {
@@ -697,6 +741,8 @@ export function DataTable<Row>({
                             detail={share === undefined ? undefined : `${Math.floor(share * 100)}%`}
                             className="mx-auto max-w-60"
                           />
+                        ) : rest === "failed" ? (
+                          again
                         ) : (
                           (emptyMessage ?? t("common.noResults"))
                         )}
@@ -724,22 +770,18 @@ export function DataTable<Row>({
         </AnimatePresence>
       </div>
 
-      {paged && (
+      {(paged || (rest === "failed" && total > 0)) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="mr-auto text-xs tabular-nums text-zinc-400" aria-live="polite">
             {total === 0
-              ? t("table.rangeNone")
+              ? rest === "all" ? t("table.rangeNone") : rest === "failed" ? "" : t("table.searching")
               : t(rest !== "all" ? "table.rangeMore" : "table.range", {
                   from: start + 1,
                   to: Math.min(start + pageSize, total),
                   total,
                 })}
           </p>
-          {rest === "failed" && (
-            <Button size="sm" variant="secondary" onClick={() => more?.load(filter)}>
-              {t("table.loadFailed")}
-            </Button>
-          )}
+          {total > 0 && again}
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <span>{t("table.rowsPerPage")}</span>
             <Select
@@ -809,7 +851,15 @@ export function DataTable<Row>({
       )}
 
       <Dialog open={detailed} onOpenChange={setDetailed}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const rows = root.current?.querySelectorAll<HTMLElement>("tr[data-row]") ?? []
+            Array.from(rows)
+              .find((row) => detail && row.dataset.row === rowKey(detail))
+              ?.focus({ preventScroll: true })
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t("table.details")}</DialogTitle>
             <DialogDescription className="sr-only">{t("table.detailsHint")}</DialogDescription>
