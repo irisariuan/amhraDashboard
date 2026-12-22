@@ -292,7 +292,15 @@ export interface PlayerList {
 	/** The account's Discord user is known; absent on older bots */
 	linked?: boolean
 	/** The voice channel they are in, null in none; absent on older bots */
-	voice?: { guildName: string; channelName: string | null } | null
+	voice?: {
+		guildName: string
+		channelName: string | null
+		/** These three are absent on bots that can't be sent to a channel from here */
+		guildId?: string
+		channelId?: string
+		/** A bot can be sent there */
+		canJoin?: boolean
+	} | null
 }
 
 const YOUTUBE_HOSTS = new Set([

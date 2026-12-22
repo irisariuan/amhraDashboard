@@ -58,6 +58,11 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   can pick others at the top. A player's id is its server's id, with `.<helperId>` after it for a
   helper bot's; bodies send the two apart as `guildId` and `helperId` (`playerTarget()`). A bot
   without this route (404) is asked for `/api/playingGuildIds` instead.
+- **Bringing a bot in:** `voice.canJoin` says a bot can be sent to the channel they are in, and
+  `GET /api/joinable` lists every channel they may send one to: theirs, and for DJs, admins and
+  roles with the `players` flag the others too. `POST /api/join` (`{ guildId, channelId }`) answers
+  the player's `id` once the bot is in, or an `error` (`JoinError` in `lib/api/join.ts`). The main
+  bot goes, or a helper when it is in another channel. On a bot without these the buttons stay away.
 - **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…]`, which the bot answers
   from [LRCLIB](https://lrclib.net) as `{ link, content }`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text

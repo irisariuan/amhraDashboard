@@ -15,7 +15,8 @@ import {
 	QuestionMarkCircledIcon,
 	RocketIcon,
 } from "@radix-ui/react-icons";
-import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { useState } from "react";
 import useSWR from "swr";
 import {
 	Select,
@@ -26,6 +27,8 @@ import {
 } from "@/components/ui/select";
 import { PhoneTabBar } from "./phone-tab-bar";
 import { usePlayers } from "@/hooks/use-players";
+import { useJoin } from "@/hooks/use-join";
+import { getJoinable } from "@/lib/api/join";
 import { getManagedServers } from "@/lib/api/servers";
 import {
 	holdsAdminFlag,
@@ -45,6 +48,7 @@ import { ServerSettingsView } from "./server-settings-view";
 import { SettingsView } from "./settings-view";
 import { WebAdminsView } from "./web-admins-view";
 import { LoadingBar, PlaybackBar } from "./song/playback-bar";
+import { JoinDialog } from "./song/join-dialog";
 import { NoPlayer } from "./song/no-player";
 import { SongDashboard } from "./song/song-dashboard";
 import { PlayerSkeleton } from "./song/skeletons";
@@ -123,6 +127,29 @@ export function DashboardShell({
 	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one player, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
+
+	const [choosing, setChoosing] = useState(false);
+	const { data: joinable = [] } = useSWR(onPlayer ? "/api/joinable" : null, getJoinable, {
+		// Kept fresh while they pick from it
+		refreshInterval: choosing ? 5000 : 60_000,
+	});
+	const { joining, join } = useJoin((player) => {
+		setHeld({ id: player.id, picked: !player.mine, gone: false });
+		// Also when a second try, from the message about the first, got it in
+		setChoosing(false);
+	});
+	// Their own channel has a button of its own; this is for those who may pick others
+	const onChoose = joinable.some((channel) => !channel.mine) ? () => setChoosing(true) : undefined;
+	const noPlayer = (
+		<NoPlayer
+			players={players}
+			isVisitor={isVisitor}
+			left={held.gone}
+			joining={joining}
+			onJoin={(channel) => void join(channel)}
+			onChoose={onChoose}
+		/>
+	);
 
 	const nav: {
 		id: View;
@@ -258,13 +285,13 @@ export function DashboardShell({
 				<header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && (
-						<div className="ml-auto min-w-0 max-w-64 flex-1 sm:w-64 sm:flex-none">
+						<div className="ml-auto flex min-w-0 max-w-72 flex-1 gap-2 sm:w-72 sm:flex-none">
 							<Select
 								value={playerId ?? ""}
 								onValueChange={openPlayer}
 								disabled={choices.length === 0}
 							>
-								<SelectTrigger aria-label={t("nav.player")} className="[&_[data-mine]]:hidden">
+								<SelectTrigger aria-label={t("nav.player")} className="min-w-0 [&_[data-mine]]:hidden">
 									<SelectValue
 										placeholder={
 											choices.length
@@ -285,6 +312,17 @@ export function DashboardShell({
 									))}
 								</SelectContent>
 							</Select>
+							{onChoose && (
+								<Button
+									variant="outline"
+									size="icon"
+									className="shrink-0"
+									aria-label={t("join.title")}
+									onClick={onChoose}
+								>
+									<Plus aria-hidden className="h-4 w-4" />
+								</Button>
+							)}
 						</div>
 					)}
 					{/* Icons alone on a phone, which leaves the room to the server's name */}
@@ -321,17 +359,13 @@ export function DashboardShell({
 							<SongDashboard key={playerId} playerId={playerId} openable={openable} onOpen={openPlayer} />
 						) : playersLoading ? (
 							<PlayerSkeleton />
-						) : (
-							<NoPlayer players={players} isVisitor={isVisitor} left={held.gone} />
-						))}
+						) : noPlayer)}
 					{view === "tracks" &&
 						(playerId ? (
 							<TrackEditor key={playerId} playerId={playerId} />
 						) : playersLoading ? (
 							<EditorSkeleton />
-						) : (
-							<NoPlayer players={players} isVisitor={isVisitor} left={held.gone} />
-						))}
+						) : noPlayer)}
 					{view === "overview" && anyAdmin && (
 						<OverviewView showHelpers={can("operate")} />
 					)}
@@ -352,6 +386,14 @@ export function DashboardShell({
 						</div>
 					)}
 				</main>
+
+				<JoinDialog
+					open={choosing && onPlayer}
+					onOpenChange={setChoosing}
+					channels={joinable}
+					joining={joining}
+					onJoin={join}
+				/>
 
 				<AccountLanguageSync enabled={!isVisitor} />
 
