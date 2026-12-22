@@ -1307,7 +1307,7 @@ export const en = {
 	"serverSet.setLabel.maxSongMinutes": "Longest song (minutes)",
 	"serverSet.setDesc.maxSongMinutes": "Songs longer than this are not added, and are passed over if they come up. 0 is no limit.",
 	"serverSet.setLabel.djOnly": "DJ only",
-	"serverSet.setDesc.djOnly": "Only DJs (roles given the DJ flag, and administrators) may stop, disconnect, change the volume, reorder the queue, remove others' songs, change the extra queues or skip at once. Others vote to skip.",
+	"serverSet.setDesc.djOnly": "Only DJs (roles given the DJ flag, and administrators) may stop, disconnect, change the volume, reorder the queue, remove others' songs, change the extra queues, schedule songs or skip at once. Others vote to skip.",
 	"serverSet.setLabel.voteSkipPercent": "Vote-skip share (%)",
 	"serverSet.setDesc.voteSkipPercent": "How many of the listeners must vote before a song is skipped. 0 skips at once (with DJ only on, only DJs skip). Someone listening alone always skips at once. With others listening, at least two votes are needed.",
 	"serverSet.setLabel.playCooldownSec": "Wait between songs (seconds)",
