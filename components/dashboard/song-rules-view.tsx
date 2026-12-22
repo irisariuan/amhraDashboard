@@ -20,11 +20,15 @@ import {
 	addSongBan,
 	editSongBan,
 	FeatureUnsupported,
+	Forbidden,
 	getAiReview,
 	getSongBans,
+	removeAiOverride,
 	removeSongBan,
 	saveAiReview,
+	setAiOverride,
 	testAiReview,
+	type AiReviewView,
 	type AiVerdict,
 	type SongBan,
 	type SongBanInput,
@@ -43,6 +47,7 @@ import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
+import { AiOverrides } from "./ai-overrides"
 
 /**
  * Two cards under a server's settings (or "All servers"):
@@ -52,7 +57,8 @@ import { cn } from "@/lib/utils"
  *   lifted here; every-server bans show read-only on a server's page.
  * - AI song review: a web admin with the AI review flag allows it, the
  *   server switches it on and writes its rules, and the bot's own model
- *   checks each song as it plays. A test box tries the rules on a title.
+ *   checks each song as it plays. A test box tries the rules on a title, and
+ *   admins can decide on single songs over the AI (ai-overrides.tsx).
  */
 
 const HOUR = 60 * 60 * 1000
@@ -101,6 +107,7 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 	"not-allowed": "songRules.errorForbidden",
 	"needs-ai-review-flag": "songRules.errorNeedsFlag",
 	"too-soon": "songRules.testTooSoon",
+	"bad-video": "songRules.errorBadVideo",
 }
 
 /**
@@ -418,10 +425,22 @@ function VerdictText({ verdict, rules }: { verdict: AiVerdict; rules: string[] }
 	)
 }
 
+/** How often the AI review card asks again, also after a failed try */
+const AI_REFRESH_MS = 30_000
+
+/** An older bot, or no right to see it: asking again won't help */
+const isFinal = (error: unknown) => error instanceof FeatureUnsupported || error instanceof Forbidden
+
 export function AiReviewSection({ id }: { id: string }) {
 	const t = useT()
 	const { data, error, isLoading, mutate } = useSWR(["/api/servers/ai-review", id], () => getAiReview(id), {
-		shouldRetryOnError: false,
+		// What the AI decided lately goes on while the page is open
+		refreshInterval: AI_REFRESH_MS,
+		// SWR stops that after an error, such as while the bot restarts, so it goes on from here
+		shouldRetryOnError: error => !isFinal(error),
+		onErrorRetry: (_error, _key, _config, revalidate, { retryCount }) => {
+			setTimeout(() => void revalidate({ retryCount }), AI_REFRESH_MS)
+		},
 	})
 	const [draft, setDraft] = useState<string | null>(null)
 	const [testTitle, setTestTitle] = useState("")
@@ -438,18 +457,23 @@ export function AiReviewSection({ id }: { id: string }) {
 		return may ? <AiReviewSkeleton {...frame} server={id !== "global"} /> : null
 	}
 	// Older bots, and people who may not see it (403), get no card
-	if (error || !data) return null
+	// A failed refresh keeps showing what was there
+	if (!data || isFinal(error)) return null
 
-	const save = async (change: Parameters<typeof saveAiReview>[1]) => {
-		const result = await saveAiReview(id, change)
+	const apply = async (done: Promise<{ view: AiReviewView } | { error: string }>) => {
+		const result = await done
 		if ("error" in result) {
-			toastError(t, result.error)
+			toastError(t, result.error, "songRules.saveFailed", {
+				full: t("songRules.overridesFull", { max: data.maxOverrides ?? 0 }),
+			})
 			void mutate()
 			return false
 		}
 		await mutate(result.view, { revalidate: false })
 		return true
 	}
+
+	const save = (change: Parameters<typeof saveAiReview>[1]) => apply(saveAiReview(id, change))
 
 	const isServer = data.scope === "server"
 	const editable = data.canAllow || (data.canEdit && data.effectiveAllowed)
@@ -619,6 +643,13 @@ export function AiReviewSection({ id }: { id: string }) {
 						{tested && <VerdictText verdict={tested.verdict} rules={tested.rules} />}
 					</form>
 				)}
+
+				<AiOverrides
+					data={data}
+					editable={editable}
+					onChoose={(video, allow) => apply(setAiOverride(id, video, allow))}
+					onRemove={videoId => apply(removeAiOverride(id, videoId))}
+				/>
 			</div>
 		</Card>
 	)
