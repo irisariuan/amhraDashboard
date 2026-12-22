@@ -24,7 +24,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { PhoneTabBar } from "./phone-tab-bar";
-import { usePlayingGuilds } from "@/hooks/use-guilds";
+import { usePlayers } from "@/hooks/use-players";
 import { getManagedServers } from "@/lib/api/servers";
 import {
 	holdsAdminFlag,
@@ -44,6 +44,7 @@ import { ServerSettingsView } from "./server-settings-view";
 import { SettingsView } from "./settings-view";
 import { WebAdminsView } from "./web-admins-view";
 import { LoadingBar, PlaybackBar } from "./song/playback-bar";
+import { NoPlayer } from "./song/no-player";
 import { SongDashboard } from "./song/song-dashboard";
 import { PlayerSkeleton } from "./song/skeletons";
 import { EditorSkeleton, TrackEditor } from "./tracks/track-editor";
@@ -52,8 +53,6 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-picker";
 import { SlideHighlight } from "@/components/shared/slide-highlight";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
-import { Empty } from "@/components/ui/empty"
-import { AudioLines, Music } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 type View =
@@ -72,25 +71,23 @@ type View =
 
 /**
  * The dashboard chrome: a slim icon sidebar that widens to show labels on
- * hover or focus, a guild picker, the active view,
+ * hover or focus, a player picker, the active view,
  * and — in the player view — a persistent bottom playback bar.
  */
 export function DashboardShell({
 	account,
-	fixedGuildId,
 	initialView,
 }: {
 	account: Account;
-	/** For visitor sessions, the single guild they may control. */
-	fixedGuildId?: string;
 	/** The view to open on, such as "help" for the /help page */
 	initialView?: "help";
 }) {
 	const t = useT();
-	const { data: guilds, isLoading, error: guildsError } = usePlayingGuilds();
+	const { data: players, isLoading, error: playersError } = usePlayers();
 	// Not again each time a failed one is retried
-	const guildsLoading = isLoading && !guildsError;
-	const [chosenGuildId, setGuildId] = useState<string | null>(null);
+	const playersLoading = isLoading && !playersError;
+	// Another channel's player they picked; null follows their own channel
+	const [pickedId, setPickedId] = useState<string | null>(null);
 	// Web admin comes in pieces; a full admin holds them all
 	const anyAdmin = holdsAnyAdminFlag(account);
 	const can = (flag: string) => holdsAdminFlag(account, flag);
@@ -98,8 +95,17 @@ export function DashboardShell({
 
 	useGoTo(place => setView(place === "scheduled" ? "player" : place));
 
-	// Until one is picked, default to the first available guild
-	const guildId = fixedGuildId ?? chosenGuildId ?? guilds[0]?.id ?? null;
+	const choices = players?.content ?? [];
+	const mine = choices.find((player) => player.mine);
+	// The player of the voice channel they are in, unless they picked another.
+	// In a channel without a bot none is opened by itself, as what they add
+	// would play to others; in no channel, the first they may open is.
+	const playerId =
+		choices.find((player) => player.id === pickedId)?.id ??
+		mine?.id ??
+		(players?.voice ? null : (choices[0]?.id ?? null));
+	const openPlayer = (id: string) => setPickedId(id === mine?.id ? null : id);
+	const openable = new Set(choices.map((player) => player.id));
 
 	const isVisitor = account.type === "anonymous";
 	// Server settings are for whoever may change some server's: a web admin,
@@ -113,7 +119,7 @@ export function DashboardShell({
 	// and stays if that fails, for the page to say so
 	const managesServers = managed ? managed.webAdmin || managed.content.length > 0 : can("servers");
 	const onAdministration = can("globalSettings") || can("manageAdmins");
-	// The views of one guild's playback, which share its picker and bar
+	// The views of one player, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
 
 	const nav: {
@@ -249,26 +255,30 @@ export function DashboardShell({
 				{/* Top bar, including navigation while the sidebar is hidden. */}
 				<header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
-					{onPlayer && !fixedGuildId && (
+					{onPlayer && (
 						<div className="ml-auto min-w-0 max-w-64 flex-1 sm:w-64 sm:flex-none">
 							<Select
-								value={guildId ?? undefined}
-								onValueChange={setGuildId}
-								disabled={guilds.length === 0}
+								value={playerId ?? ""}
+								onValueChange={openPlayer}
+								disabled={choices.length === 0}
 							>
-								<SelectTrigger aria-label={t("overview.colServer")}>
+								<SelectTrigger aria-label={t("nav.player")} className="[&_[data-mine]]:hidden">
 									<SelectValue
 										placeholder={
-											guilds.length
-												? t("shell.selectServer")
-											: t(guildsLoading ? "common.loading" : "shell.noPlayers")
+											choices.length
+												? t("shell.selectPlayer")
+											: t(playersLoading ? "common.loading" : "shell.noPlayers")
 										}
 									/>
 								</SelectTrigger>
 								<SelectContent>
-									{guilds.map((g) => (
-										<SelectItem key={g.id} value={g.id}>
-											{g.name}
+									{choices.map((player) => (
+										<SelectItem key={player.id} value={player.id}>
+											{player.channelName && `#${player.channelName} · `}
+											{player.guildName ?? player.id}
+											{player.mine && (
+												<span data-mine className="text-sky-300"> · {t("shell.yourChannel")}</span>
+											)}
 										</SelectItem>
 									))}
 								</SelectContent>
@@ -279,7 +289,7 @@ export function DashboardShell({
 					<ThemeSwitch
 						className={cn(
 							"max-sm:[&>svg:last-child]:hidden",
-							!(onPlayer && !fixedGuildId) && "ml-auto",
+							!onPlayer && "ml-auto",
 						)}
 					/>
 					<LanguagePicker
@@ -305,20 +315,20 @@ export function DashboardShell({
 				{/* Main view */}
 				<main data-view={view} className="flex-1 overflow-auto overscroll-contain p-3 min-h-0 sm:p-5">
 					{view === "player" &&
-						(guildId ? (
-							<SongDashboard guildId={guildId} />
-						) : guildsLoading ? (
+						(playerId ? (
+							<SongDashboard key={playerId} playerId={playerId} openable={openable} onOpen={openPlayer} />
+						) : playersLoading ? (
 							<PlayerSkeleton />
 						) : (
-							<Empty icon={<Music />} title={t("shell.selectToPlay")} className="h-full justify-center" />
+							<NoPlayer players={players} isVisitor={isVisitor} />
 						))}
 					{view === "tracks" &&
-						(guildId ? (
-							<TrackEditor guildId={guildId} />
-						) : guildsLoading ? (
+						(playerId ? (
+							<TrackEditor key={playerId} playerId={playerId} />
+						) : playersLoading ? (
 							<EditorSkeleton />
 						) : (
-							<Empty icon={<AudioLines />} title={t("shell.selectToEdit")} className="h-full justify-center" />
+							<NoPlayer players={players} isVisitor={isVisitor} />
 						))}
 					{view === "overview" && anyAdmin && (
 						<OverviewView showHelpers={can("operate")} />
@@ -344,7 +354,7 @@ export function DashboardShell({
 				<AccountLanguageSync enabled={!isVisitor} />
 
 				{/* Persistent playback bar */}
-				{onPlayer && (guildId ? <PlaybackBar guildId={guildId} /> : guildsLoading && <LoadingBar />)}
+				{onPlayer && (playerId ? <PlaybackBar key={playerId} playerId={playerId} /> : playersLoading && <LoadingBar />)}
 			</div>
 		</div>
 	);

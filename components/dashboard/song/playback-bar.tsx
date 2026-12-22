@@ -61,9 +61,9 @@ export function LoadingBar() {
  * Persistent bottom playback bar: mini track info, transport controls, seek and
  * volume — the always-visible control surface of the player.
  */
-export function PlaybackBar({ guildId }: { guildId: string }) {
+export function PlaybackBar({ playerId }: { playerId: string }) {
 	const t = useT()
-	const { data, isLoading } = usePlayer(guildId)
+	const { data, isLoading } = usePlayer(playerId)
 	const time = usePlaybackTime(data)
 	if (isLoading) return <LoadingBar />
 	if (!data) return null
@@ -74,7 +74,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 
 	async function run(action: keyof typeof DONE) {
 		const { button, text, icon, hint, back } = DONE[action]
-		if (await editSong(guildId, action)) {
+		if (await editSong(playerId, action)) {
 			notify.success(t(text), {
 				description: hint ? t(hint) : title,
 				icon,
@@ -82,23 +82,23 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				action: back && undo(t, () => void run(back)),
 			})
 		} else songFailed(t, "player.actionFailed", () => void run(action), { what: t(button) })
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 	async function seek(seconds: number) {
-		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
+		if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
 			songFailed(t, "player.seekFailed", () => void seek(seconds))
 		}
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 	async function setVolume(volume: number) {
 		if (
-			!(await editSong(guildId, SongEditType.SetVolume, {
+			!(await editSong(playerId, SongEditType.SetVolume, {
 				volume: Number.parseFloat(volume.toFixed(3)),
 			}))
 		) {
 			songFailed(t, "player.volumeFailed", () => void setVolume(volume))
 		}
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 
 	const duration = data.song?.duration ?? 0
@@ -169,7 +169,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						>
 							<StopIcon />
 						</Button>
-						<PlayerSettings data={data} guildId={guildId} />
+						<PlayerSettings data={data} playerId={playerId} />
 					</div>
 					<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-40 sm:flex-none">
 						<Button

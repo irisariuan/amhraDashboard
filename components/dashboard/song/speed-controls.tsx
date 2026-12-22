@@ -34,7 +34,7 @@ const times = (speed: number) => `${speed.toFixed(2)}×`
  * told by `openChange` when it does. Only the bot's Rust voice path can
  * stretch audio, so elsewhere the fields are shown but disabled.
  */
-export function useSpeed(data: SongReply, guildId: string) {
+export function useSpeed(data: SongReply, playerId: string) {
 	const t = useT()
 	const speed = data.speed ?? 1
 	const enabled = data.canSpeed ?? false
@@ -64,10 +64,10 @@ export function useSpeed(data: SongReply, guildId: string) {
 		setTyped(value.toFixed(2))
 		setDraft(value)
 		try {
-			if (!(await editSong(guildId, SongEditType.SetSpeed, { speed: value }))) {
+			if (!(await editSong(playerId, SongEditType.SetSpeed, { speed: value }))) {
 				songFailed(t, "speed.failed", () => void set(value))
 			}
-			await mutate(songKey(guildId))
+			await mutate(songKey(playerId))
 		} finally {
 			// Unless it was turned on meanwhile
 			setDraft(now => (now === value ? null : now))

@@ -30,13 +30,13 @@ export const MIX_ERROR_TEXT: Record<MixError, MessageKey> = {
  */
 export function Queue({
 	initQueue,
-	guildId,
+	playerId,
 }: {
 	initQueue: QueueItem[]
-	guildId: string
+	playerId: string
 }) {
 	const t = useT()
-	const { data } = usePlayer(guildId)
+	const { data } = usePlayer(playerId)
 
 	const [syncedQueue, setSyncedQueue] = useState<QueueItem[]>(initQueue)
 	const [queue, setQueue] = useState<QueueItem[]>(initQueue)
@@ -77,7 +77,7 @@ export function Queue({
 		setSyncedQueue(rest)
 		queueRef.current = rest
 		syncedRef.current = rest
-		const move = moveMixSong(guildId, { track: "1", index }, { track: "new" }, item.url)
+		const move = moveMixSong(playerId, { track: "1", index }, { track: "new" }, item.url)
 		const title = await nameOf(item.url)
 		const about = { description: title, cover: thumbnailFor(item.url), icon: <ListPlus /> }
 		const moving = notify.message(t("mix.movingToNew"), { ...about, duration: Infinity })
@@ -92,7 +92,7 @@ export function Queue({
 		} else {
 			notify.success(t("mix.movedToOwn"), { ...about, action: { label: t("toast.view"), run: () => goTo("tracks") } })
 		}
-		mutate(songKey(guildId))
+		mutate(songKey(playerId))
 	}
 
 	// Runs when the drag ends anywhere, in or out of the list
@@ -102,7 +102,7 @@ export function Queue({
 		if (syncedRef.current !== latest && latest.length > 0) {
 			syncedRef.current = latest
 			setSyncedQueue(latest)
-			editSong(guildId, SongEditType.SetQueue, { queue: latest })
+			editSong(playerId, SongEditType.SetQueue, { queue: latest })
 				.then(ok => {
 					// Why, where the server's moderation turned it down
 					if (!ok) songFailed(t, "player.orderFailed")
@@ -150,7 +150,7 @@ export function Queue({
 		>
 			{queue.map((item, index) => (
 				<QueueEntry
-					guildId={guildId}
+					playerId={playerId}
 					index={index}
 					value={item}
 					onPlayNext={index > 0 ? () => move(item, "first") : undefined}

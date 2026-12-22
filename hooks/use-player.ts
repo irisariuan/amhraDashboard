@@ -6,14 +6,14 @@ import type { SongReply } from "@/lib/api/types"
 import { useLive } from "./use-live"
 
 /** Live player state for a guild: sent by the bot as it changes, or polled while that is down. */
-export function usePlayer(guildId: string, refreshInterval = 2000) {
+export function usePlayer(playerId: string, refreshInterval = 2000) {
 	const { mutate } = useSWRConfig()
-	const live = useLive(`player:${guildId}`, reply => {
-		void mutate(songKey(guildId), receiveSong(reply as SongReply | null), { revalidate: false })
+	const live = useLive(`player:${playerId}`, reply => {
+		void mutate(songKey(playerId), receiveSong(reply as SongReply | null), { revalidate: false })
 	})
 	const { data, error, isLoading } = useSWR<SongReply | null>(
-		songKey(guildId),
-		() => getSong(guildId),
+		songKey(playerId),
+		() => getSong(playerId),
 		{ refreshInterval: live ? 0 : refreshInterval },
 	)
 	// Each retry after a dropped connection counts as loading again, which would bring the skeleton back every time

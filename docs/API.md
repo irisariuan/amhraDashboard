@@ -50,9 +50,15 @@ Add by URL or live search (any YouTube video link form: `watch`, `youtu.be`, `sh
 `music.`/`m.` hosts), add a whole playlist with a preview (`/api/getPlaylistDetail`, then the
 `addPlaylist` edit, optionally to play next), play/pause/skip/stop, seek, volume (0–500%), mute,
 loop, skip-non-music, drag-reorder queue, remove, history re-queue, quit, radio mode (autoplay
-suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
+suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
 
-- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:guildId[?q=…]`, which the bot answers
+- **Which player:** `GET /api/players` lists the players the account may open, the one in their
+  voice channel first (`mine`), and `voice`, the channel they are in. The Player and Tracks pages
+  open theirs and follow them to another channel; DJs, admins and roles with the `players` flag
+  can pick others at the top. A player's id is its server's id, with `.<helperId>` after it for a
+  helper bot's; bodies send the two apart as `guildId` and `helperId` (`playerTarget()`). A bot
+  without this route (404) is asked for `/api/playingGuildIds` instead.
+- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…]`, which the bot answers
   from [LRCLIB](https://lrclib.net) as `{ link, content }`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
   and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;
@@ -70,10 +76,10 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
   moves `startTime` and `startFrom` to the moment the speed changed; a queue's `positionMs`
   likewise moves `speed` times as fast as the clock.
 - **Scheduled plays:** a Scheduled tab backed by `POST /api/schedule/add`
-  (`{ guildId, url, at?, queue? }`, `at` in epoch ms, `queue` the queue to cut in on, 1 when
+  (`{ guildId, helperId?, url, at?, queue? }`, `at` in epoch ms, `queue` the queue to cut in on, 1 when
   left out; `501` for another queue without the Rust voice path) and `POST /api/schedule/respond`
-  (`{ guildId, id, action: "cancel" | "queue" }`). Pending entries arrive as `schedules` on
-  `/api/song/get/:guildId`, each with its `queue`. At its time a scheduled video interrupts whatever is playing, and the
+  (`{ guildId, helperId?, id, action: "cancel" | "queue" }`). Pending entries arrive as `schedules` on
+  `/api/song/get/:playerId`, each with its `queue`. At its time a scheduled video interrupts whatever is playing, and the
   interrupted track goes back to the head of the queue with a `seek` so it resumes after. Ten
   seconds before, the bot posts a warning in Discord and the entry reports `warning: true`;
   the dashboard shows a banner with the same "Don't cut in" / "Play next instead" choices.
@@ -83,7 +89,7 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
 - **Tracks (the queues):** a Tracks view edits every queue the guild has like a track editor,
   one lane each, all alike. Queue 1 is the one `/play` fills; up to 8 more (2 to 9) play over it
   at once, each a full player: one song at a time with its own volume, its own songs, a gap of
-  silence between songs, loop and pause. `/api/song/get/:guildId` reports `canMix` (false when
+  silence between songs, loop and pause. `/api/song/get/:playerId` reports `canMix` (false when
   the bot is not on its Rust voice path, which is the only one that plays more than queue 1) and
   `queues: [{ id, volume, gapMs, loop, paused, playing, loading, queue, dueInMs }]`, queue 1
   first. `id` is the queue's number as a string. `volume` is the queue's own level, linear, under
@@ -121,9 +127,9 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
   schedules a one-off window, and `DELETE` cancels it. `/api/action` also takes
   `applyUpdate` and `restart`. The ones that make the bot exit answer `409` when it
   is not running under its supervisor.
-- **Live updates:** `GET /api/stream?topics=player:<guildId>,logs,status` is one connection per page
+- **Live updates:** `GET /api/stream?topics=player:<playerId>,logs,status` is one connection per page
   (`lib/api/live.ts`) on which the bot sends what changed, as server-sent events whose `data` is
-  `{ topic, data }`: a player as `/api/song/get/:guildId` has it (`null` without one), the status as
+  `{ topic, data }`: a player as `/api/song/get/:playerId` has it (`null` without one), the status as
   `/api/admin/status` has it, and the log as `{ all }` first and `{ add }` after, where a line with an
   id already sent replaces that line. `ping` comes every 15 seconds. While it is down, or the bot is
   too old to have it, `useLive` answers `false` and the hooks poll. `app/api/stream/route.ts` passes it

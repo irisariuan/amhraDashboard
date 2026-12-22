@@ -68,6 +68,7 @@ const FLAG_LABELS: Record<string, MessageKey> = {
 	starting: "serverSet.chunkLabel.starting",
 	moderation: "serverSet.chunkLabel.moderation",
 	dj: "serverSet.flagDj",
+	players: "serverSet.flagPlayers",
 	roles: "serverSet.flagRoles",
 }
 

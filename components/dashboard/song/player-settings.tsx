@@ -33,10 +33,10 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
  * speed, so elsewhere those are shown but disabled rather than accepting a
  * value that would be silently ignored.
  */
-export function PlayerSettings({ data, guildId }: { data: SongReply; guildId: string }) {
+export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: string }) {
 	const t = useT()
 	// Out here, as a speed picked just before the dialog closes is still to be sent
-	const { speed, openChange, ...speedFields } = useSpeed(data, guildId)
+	const { speed, openChange, ...speedFields } = useSpeed(data, playerId)
 	const changed =
 		data.loop ||
 		data.autoSuggest ||
@@ -46,28 +46,28 @@ export function PlayerSettings({ data, guildId }: { data: SongReply; guildId: st
 
 	// The switch itself shows that it went through, so only a failure is said
 	async function setLoop(loop: boolean) {
-		if (!(await editSong(guildId, SongEditType.Loop, { loop }))) {
+		if (!(await editSong(playerId, SongEditType.Loop, { loop }))) {
 			songFailed(t, "player.actionFailed", () => void setLoop(loop), { what: t("player.loop") })
 		}
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 	async function setRadio(autoSuggest: boolean) {
-		if (!(await editSong(guildId, SongEditType.AutoSuggest, { autoSuggest }))) {
+		if (!(await editSong(playerId, SongEditType.AutoSuggest, { autoSuggest }))) {
 			songFailed(t, "player.actionFailed", () => void setRadio(autoSuggest), { what: t("player.radio") })
 		}
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 	async function setAutoSkip(autoSkip: boolean) {
-		if (!(await editSong(guildId, SongEditType.AutoSkip, { autoSkip }))) {
+		if (!(await editSong(playerId, SongEditType.AutoSkip, { autoSkip }))) {
 			songFailed(t, "player.actionFailed", () => void setAutoSkip(autoSkip), { what: t("settings.startAutoSkip") })
 		}
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 	async function setFade(detail: { crossfadeMs?: number; skipFadeMs?: number }) {
-		if (!(await editSong(guildId, SongEditType.SetCrossfade, detail))) {
+		if (!(await editSong(playerId, SongEditType.SetCrossfade, detail))) {
 			songFailed(t, "fade.failed", () => void setFade(detail))
 		}
-		await mutate(songKey(guildId))
+		await mutate(songKey(playerId))
 	}
 
 	return (
