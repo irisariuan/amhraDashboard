@@ -88,8 +88,10 @@ function describe(
 ): string {
 	if (entry.type === "channel") {
 		if (value === null) return t("serverSet.anyChannel")
-		const channel = channels.find(c => c.id === value)
-		return channel ? channel.name : t("serverSet.unknownChannel")
+		// One id from a bot that keeps a single 24/7 channel
+		const ids = Array.isArray(value) ? value : [String(value)]
+		if (ids.length > 1) return t("serverSet.nChannels", { n: ids.length })
+		return channels.find(c => c.id === ids[0])?.name ?? t("serverSet.unknownChannel")
 	}
 	if (value === null) {
 		if (entry.key === "language") return t("serverSet.eachMember")
@@ -246,7 +248,7 @@ function ChannelField({
 }: {
 	entry: ServerSettingEntry
 	channels: { id: string; name: string }[]
-	/** For one channel, what stands there while none is picked */
+	/** What stands there while none is picked */
 	placeholder?: string
 	onSet: (value: ServerSettingValue) => void | Promise<unknown>
 	onUnset: () => void | Promise<unknown>
@@ -270,6 +272,11 @@ function ChannelField({
 	const known = new Set(channels.map(channel => channel.id))
 	const voice = entry.type === "channel"
 	const Icon = voice ? Volume2 : Hash
+	// 24/7 channels take one bot each, so there can be as many as the server has
+	// bots. With only the main bot, or a bot that keeps a single one, pick one.
+	const limit = voice ? (entry.max ?? 1) : Infinity
+	const several = entry.type === "textChannels" || (voice && (limit > 1 || chosen.length > 1))
+	const full = several && chosen.length >= limit
 	const options = [
 		// Chosen before and gone from the server since
 		...chosen.filter(channelId => !known.has(channelId)).map(channelId => ({ id: channelId, name: voice ? t("serverSet.unknownChannel") : channelId })),
@@ -278,9 +285,10 @@ function ChannelField({
 		value: channel.id,
 		label: channel.name,
 		icon: <Icon className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />,
+		disabled: full && !chosen.includes(channel.id),
 	}))
 	const shared = { id, options, disabled: !entry.editable }
-	return entry.type !== "textChannels" ? (
+	const picker = !several ? (
 		<Combobox
 			{...shared}
 			clearable
@@ -292,10 +300,17 @@ function ChannelField({
 		<MultiSelect
 			{...shared}
 			aria-label={t("serverSet.addChannel")}
-			placeholder={t("serverSet.addChannel")}
+			placeholder={(voice && placeholder) || t("serverSet.addChannel")}
 			values={chosen}
 			onValuesChange={pickAll}
 		/>
+	)
+	if (!voice || entry.max === null) return picker
+	return (
+		<div className="space-y-1.5">
+			{picker}
+			<p className="text-xs text-zinc-400">{t("serverSet.channelSlots", { n: chosen.length, max: limit })}</p>
+		</div>
 	)
 }
 
@@ -314,7 +329,7 @@ function SettingRow({
 	canLock: boolean
 	/** The server's text channels, for the text channel settings (moderation) */
 	textChannels: { id: string; name: string }[]
-	/** The server's voice channels, for a setting that picks one (24/7 mode) */
+	/** The server's voice channels, for a setting that picks some (24/7 mode) */
 	channels?: VoiceChannel[]
 	onSet: (value: ServerSettingValue) => void | Promise<unknown>
 	onUnset: () => void | Promise<unknown>
