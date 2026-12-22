@@ -465,7 +465,7 @@ export const zhTw: Messages = {
 	"settings.on": "開啟",
 	"settings.off": "關閉",
 	"settings.startRadio": "電台",
-	"settings.startRadioHint": "播放清單播完時加入相關的歌曲。僅限主機器人。",
+	"settings.startRadioHint": "播放清單播完時加入相關的歌曲。",
 	"settings.startLoop": "循環",
 	"settings.startLoopHint": "重複播放目前的歌曲。",
 	"settings.startAutoSkip": "自動跳過非音樂部分",

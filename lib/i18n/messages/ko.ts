@@ -465,7 +465,7 @@ export const ko: Messages = {
 	"settings.on": "켜기",
 	"settings.off": "끄기",
 	"settings.startRadio": "라디오",
-	"settings.startRadioHint": "대기열이 끝나면 관련 곡을 추가합니다. 메인 봇만 해당됩니다.",
+	"settings.startRadioHint": "대기열이 끝나면 관련 곡을 추가합니다.",
 	"settings.startLoop": "반복",
 	"settings.startLoopHint": "지금 곡을 반복합니다.",
 	"settings.startAutoSkip": "음악 아닌 부분 자동 건너뛰기",

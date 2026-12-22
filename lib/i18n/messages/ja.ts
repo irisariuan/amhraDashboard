@@ -465,7 +465,7 @@ export const ja: Messages = {
 	"settings.on": "オン",
 	"settings.off": "オフ",
 	"settings.startRadio": "ラジオ",
-	"settings.startRadioHint": "キューが空になったら関連する曲を追加します。メインボットのみ。",
+	"settings.startRadioHint": "キューが空になったら関連する曲を追加します。",
 	"settings.startLoop": "ループ",
 	"settings.startLoopHint": "再生中の曲を繰り返します。",
 	"settings.startAutoSkip": "音楽以外を自動スキップ",
