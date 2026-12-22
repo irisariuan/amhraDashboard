@@ -3,7 +3,7 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { Pencil, Timer, Trash2 } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { notify, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -110,10 +110,10 @@ function LimitForm({
 	const submit = async () => {
 		const plays = Number(max)
 		const count = Number(amount)
-		if (!Number.isInteger(plays) || plays < 1) return notify.error(t("playLimits.badMax"))
-		if (!(count > 0)) return notify.error(t("playLimits.badPeriod"))
+		if (!Number.isInteger(plays) || plays < 1) return notify.warning(t("toast.check"), { description: t("playLimits.badMax") })
+		if (!(count > 0)) return notify.warning(t("toast.check"), { description: t("playLimits.badPeriod") })
 		const periodMs = Math.round(count * UNITS[unit])
-		if (periodMs < MIN_PERIOD_MS || periodMs > MAX_PERIOD_MS) return notify.error(t("playLimits.periodRange"))
+		if (periodMs < MIN_PERIOD_MS || periodMs > MAX_PERIOD_MS) return notify.warning(t("toast.check"), { description: t("playLimits.periodRange") })
 		if (!value.trim()) return
 		const done = await onSubmit({
 			kind,
@@ -283,7 +283,7 @@ function LimitRow({
 							{name}
 						</a>
 					) : limit.kind === "name" ? (
-						<code className="rounded bg-ink/5 px-1">{name}</code>
+						<code className="rounded-sm bg-ink/5 px-1">{name}</code>
 					) : (
 						<span>“{name}”</span>
 					)}
@@ -349,6 +349,15 @@ export function PlayLimitsSection({ id }: { id: string }) {
 		await mutate(result.view, { revalidate: false })
 		return true
 	}
+	const remove = async (limit: PlayLimit) => {
+		if (!(await apply(removePlayLimit(id, limit.id)))) return
+		const { kind, value, max, periodMs, countIn, reason } = limit
+		notify.success(t("playLimits.removed"), {
+			description: limit.title ?? value,
+			icon: <Trash2 />,
+			action: undo(t, () => void apply(savePlayLimit(id, null, { kind, value, max, periodMs, countIn, reason: reason ?? null }))),
+		})
+	}
 	const hasTopics = [...data.limits, ...data.global].some(limit => limit.kind === "topic")
 
 	return (
@@ -383,7 +392,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 							scope={scope}
 							editable={data.canEdit}
 							onSave={input => apply(savePlayLimit(id, limit.id, input))}
-							onRemove={() => void apply(removePlayLimit(id, limit.id))}
+							onRemove={() => void remove(limit)}
 						/>
 					))}
 				</ul>

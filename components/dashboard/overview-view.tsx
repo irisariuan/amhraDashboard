@@ -1,8 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { RefreshCw, Server } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { CalendarClock, CalendarX2, CircleArrowUp, RefreshCw, RotateCw, Server } from "lucide-react"
+import { notify, retry, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -101,17 +101,18 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 
 	async function act(action: "applyUpdate" | "restart") {
 		const result = await updateAction(action)
-		notify[result === "ok" ? "success" : "error"](
-			result === "ok"
-				? action === "applyUpdate"
-					? t("overview.updating")
-					: t("overview.restarting")
-				: result === "nothing-staged"
-					? t("overview.nothingStaged")
-					: result === "not-supervised"
-						? t("overview.notSupervised")
-						: t("overview.refused"),
-		)
+		if (result === "ok") {
+			notify.success(t(action === "applyUpdate" ? "overview.updating" : "overview.restarting"), {
+				description: t("overview.backSoon"),
+				icon: action === "applyUpdate" ? <CircleArrowUp /> : <RotateCw />,
+			})
+		} else if (result === "failed") {
+			notify.error(t("overview.refused"), { description: t("toast.refused"), action: retry(t, () => void act(action)) })
+		} else {
+			notify.error(t("overview.refused"), {
+				description: t(result === "nothing-staged" ? "overview.nothingStaged" : "overview.notSupervised"),
+			})
+		}
 		onChanged()
 	}
 
@@ -255,9 +256,10 @@ function MaintenanceCard({
 		Number.isInteger(inValue) && inValue >= 0 && inValue <= 10080 &&
 		Number.isInteger(durValue) && durValue >= 1 && durValue <= 240
 
-	async function schedule(event: React.FormEvent) {
-		event.preventDefault()
+	async function schedule() {
 		if (!valid) return
+		// Nothing was planned that this one takes the place of, so it can be taken back
+		const first = !maintenance.oneOff
 		setBusy(true)
 		const result = await scheduleMaintenance({
 			inMinutes: inValue,
@@ -265,20 +267,25 @@ function MaintenanceCard({
 			reason: reason.trim() || undefined,
 		})
 		setBusy(false)
-		notify[result === "ok" ? "success" : "error"](
-			result === "ok"
-				? t("overview.mxScheduled")
-				: result === "not-supervised"
-					? t("overview.mxNeedsSupervisor")
-					: t("overview.mxFailed"),
-		)
+		if (result === "ok") {
+			notify.success(t("overview.mxScheduled"), {
+				description: t("overview.mxScheduledHint"),
+				icon: <CalendarClock />,
+				action: first ? undo(t, () => void cancel()) : undefined,
+			})
+		} else if (result === "not-supervised") {
+			notify.error(t("overview.mxFailed"), { description: t("overview.mxNeedsSupervisor") })
+		} else {
+			notify.error(t("overview.mxFailed"), { description: t("toast.refused"), action: retry(t, () => void schedule()) })
+		}
 		if (result === "ok") setReason("")
 		onChanged()
 	}
 
 	async function cancel() {
-		if (await cancelMaintenance()) notify.success(t("overview.mxCancelled"))
-		else notify.message(t("overview.mxNothing"))
+		if (await cancelMaintenance()) {
+			notify.success(t("overview.mxCancelled"), { description: t("overview.mxCancelledHint"), icon: <CalendarX2 /> })
+		} else notify.info(t("overview.mxNothing"), { description: t("overview.mxNothingHint") })
 		onChanged()
 	}
 
@@ -320,7 +327,13 @@ function MaintenanceCard({
 				</Button>
 			)}
 
-			<form onSubmit={schedule} className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4">
+			<form
+				onSubmit={event => {
+					event.preventDefault()
+					void schedule()
+				}}
+				className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4"
+			>
 				<div className="space-y-1.5">
 					<Label htmlFor="mx-in">{t("overview.startIn")}</Label>
 					<Input

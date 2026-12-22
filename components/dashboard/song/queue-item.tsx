@@ -2,13 +2,11 @@
 import { DragHandleDots2Icon, MixIcon, TrashIcon } from "@radix-ui/react-icons"
 import { Reorder, useDragControls, useReducedMotion, type PanInfo } from "framer-motion"
 import { useState } from "react"
-import { notify } from "@/components/ui/toast"
-import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
-import { editSong, failureText, songKey } from "@/lib/api/songs"
-import { SongEditType, type QueueItem } from "@/lib/api/types"
+import type { QueueItem } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { removeFromQueue } from "./song-toasts"
 import { CardTag, VideoCardFromUrl } from "./video-card"
 import { ArrowDownToLine, ArrowUpToLine, Trash2 } from "lucide-react"
 import { ActionArea, ActionMenu, type Action } from "@/components/ui/action-menu"
@@ -52,17 +50,9 @@ export function QueueEntry({
 		if (onSplit && Math.abs(info.offset.x) >= SPLIT_DISTANCE) onSplit()
 	}
 
-	async function remove() {
-		if (await editSong(guildId, SongEditType.RemoveSong, { index })) {
-			notify.success(t("player.removedFromQueue"))
-		} else {
-			notify.error(failureText(t, "player.removeFromQueueFailed"))
-		}
-		mutate(songKey(guildId))
-	}
-
 	const { data: details } = useVideoDetails(value.url)
 	const title = details?.title ?? value.url
+	const remove = () => void removeFromQueue(t, guildId, value, index, title)
 	const actions: Action[] = [
 		{ label: t("player.playNext"), icon: <ArrowUpToLine />, disabled: !onPlayNext, run: () => onPlayNext?.() },
 		{ label: t("player.playLast"), icon: <ArrowDownToLine />, disabled: !onPlayLast, run: () => onPlayLast?.() },

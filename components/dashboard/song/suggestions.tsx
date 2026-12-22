@@ -1,12 +1,9 @@
 "use client"
 import { PlusIcon } from "@radix-ui/react-icons"
-import { notify } from "@/components/ui/toast"
-import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { SuggestionsSkeleton } from "./skeletons"
 import { useSuggestions } from "@/hooks/use-suggestions"
-import { editSong, failureText, songKey } from "@/lib/api/songs"
-import { SongEditType } from "@/lib/api/types"
+import { addToQueue } from "./song-toasts"
 import { thumbnailFor, VideoCard } from "./video-card"
 import { Sparkles } from "lucide-react"
 import { Empty } from "@/components/ui/empty"
@@ -21,14 +18,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 	const t = useT()
 	const { data, isLoading } = useSuggestions(guildId)
 
-	async function add(url: string, title: string) {
-		if (await editSong(guildId, SongEditType.AddSong, { url })) {
-			notify.success(t("player.queuedTitle", { title }))
-		} else {
-			notify.error(failureText(t, "player.addSongFailed"))
-		}
-		mutate(songKey(guildId))
-	}
+	const add = (url: string, title: string) => addToQueue(t, guildId, url, title)
 
 	if (isLoading) {
 		return <SuggestionsSkeleton />

@@ -1,11 +1,12 @@
 "use client"
 import { PlusCircledIcon } from "@radix-ui/react-icons"
 import { useEffect, useRef, useState } from "react"
+import { ListPlus } from "lucide-react"
 import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { addSong, editSong, failureText, songKey } from "@/lib/api/songs"
+import { editSong, songKey } from "@/lib/api/songs"
 import {
 	isMusicLinkUrl,
 	isYoutubePlaylistUrl,
@@ -14,6 +15,8 @@ import {
 	type YoutubePlaylistData,
 } from "@/lib/api/types"
 import { getPlaylistDetails, searchYoutube } from "@/lib/api/videos"
+import { addToQueue, songFailed } from "./song-toasts"
+import { thumbnailFor } from "./video-card"
 import { SearchResults, useYoutubeSearch } from "./search-results"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Spinner } from "@/components/shared/spinner"
@@ -70,20 +73,9 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		setBusy(true)
 		search.setOpen(false)
 		try {
-			const result = await addSong(guildId, url)
-			if (result === "failed") {
-				notify.error(failureText(t, "player.addFailed"))
-				return
-			}
-			mutate(songKey(guildId))
+			if (!(await addToQueue(t, guildId, url, title))) return
 			setQuery("")
 			search.clear()
-			if (result === "scheduled") {
-				// Premieres cannot play until they start, so the bot schedules them
-				notify.success(t("player.premiereScheduled"))
-			} else {
-				notify.success(title ? t("player.addedTitle", { title }) : t("player.added"))
-			}
 		} finally {
 			setBusy(false)
 		}
@@ -96,23 +88,27 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			if (await editSong(guildId, SongEditType.AddPlaylist, { url, next })) {
 				mutate(songKey(guildId))
 				setQuery("")
-				notify.success(
-					!playlist
-						? t("player.addedPlaylistUnknown")
-						: isMusicLink && playlist.videos.length === 1
-							? t("player.addedTitle", { title: playlist.title })
-							: isMusicLink
-								? // The bot is still finding the songs on YouTube, and some may not be found
-									t(next ? "player.addingMusicLinkNext" : "player.addingMusicLink", {
-										title: playlist.title,
-									})
-								: t(next ? "player.addedPlaylistNext" : "player.addedPlaylist", {
-										count: playlist.videos.length,
-										title: playlist.title,
-									}),
-				)
+				const icon = <ListPlus />
+				const cover = playlist?.videos[0] && thumbnailFor(playlist.videos[0].url)
+				if (!playlist) {
+					notify.success(t("player.addedPlaylistUnknown"), { description: url, icon })
+				} else if (isMusicLink && playlist.videos.length === 1) {
+					notify.success(t("player.addedToQueue"), { description: playlist.title, icon })
+				} else if (isMusicLink) {
+					// The bot is still finding the songs on YouTube, and some may not be found
+					notify.success(t("player.addingMusicLink"), {
+						description: t(next ? "player.addingHintNext" : "player.addingHint", { title: playlist.title }),
+						icon,
+					})
+				} else {
+					notify.success(t.plural("player.addedSongs", playlist.videos.length), {
+						description: t(next ? "player.fromPlaylistNext" : "player.fromPlaylist", { title: playlist.title }),
+						icon,
+						cover,
+					})
+				}
 			} else {
-				notify.error(failureText(t, "player.addPlaylistFailed"))
+				songFailed(t, "player.addPlaylistFailed", () => void addPlaylist(next))
 			}
 		} finally {
 			setBusy(false)
@@ -135,7 +131,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			const result = await searchYoutube(value)
 			await add(result.url, result.title)
 		} catch {
-			notify.error(t("player.searchFailed"))
+			notify.error(t("player.searchFailed"), { description: t("player.searchFailedHint", { query: value }) })
 		} finally {
 			setBusy(false)
 		}

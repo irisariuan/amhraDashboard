@@ -453,7 +453,7 @@ function RolesSection({
 	const [pending, setPending] = useState<string[]>([])
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
 	const add = (roleId: string) => {
-		if (!/^\d{5,25}$/.test(roleId)) return notify.error(t("serverSet.notRoleId"))
+		if (!/^\d{5,25}$/.test(roleId)) return notify.warning(t("toast.check"), { description: t("serverSet.notRoleId") })
 		if (!rows.includes(roleId)) setPending(current => [...current, roleId])
 		setAdding("")
 	}
@@ -581,7 +581,7 @@ function ServerSettings({ id }: { id: string }) {
 	const save = async (patch: ServerSettingsPatch) => {
 		const result = await saveServerSettings(id, patch)
 		if ("error" in result) {
-			notify.error(result.error)
+			notify.error(t("common.saveFailed"), { description: result.error })
 			// Shows what the bot still holds, where a control moved ahead of it
 			void mutate()
 			return
@@ -593,7 +593,7 @@ function ServerSettings({ id }: { id: string }) {
 	const saveRoles = async (changed: Record<string, string[]>) => {
 		const result = await saveServerSettings(id, { rolePatch: changed })
 		if ("error" in result) {
-			notify.error(result.error)
+			notify.error(t("common.saveFailed"), { description: result.error })
 			void mutate()
 			return
 		}

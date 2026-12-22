@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react"
 import useSWR from "swr"
-import { ShieldAlert, ScrollText, Trash2 } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { CalendarClock, ScrollText, ShieldAlert, Trash2 } from "lucide-react"
+import { notify, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -231,7 +231,9 @@ export function BlocksSection({ id }: { id: string }) {
 		const result = await done
 		if ("error" in result) {
 			const known = BLOCK_ERRORS[result.error]
-			notify.error(result.error === "full" ? t("moderation.full", { max: data.max }) : known ? t(known) : result.error)
+			notify.error(t("common.saveFailed"), {
+				description: result.error === "full" ? t("moderation.full", { max: data.max }) : known ? t(known) : result.error,
+			})
 			void mutate()
 			return false
 		}
@@ -239,10 +241,19 @@ export function BlocksSection({ id }: { id: string }) {
 		return true
 	}
 
+	const unblock = async (entry: MemberBlock) => {
+		if (!(await apply(removeBlock(id, entry.id)))) return
+		notify.success(t("moderation.unblocked"), {
+			description: entry.name ?? entry.userId,
+			icon: <ShieldAlert />,
+			action: undo(t, () => void apply(addBlock(id, { userId: entry.userId, until: entry.until, reason: entry.reason ?? null }))),
+		})
+	}
+
 	const block = async () => {
-		if (!picked) return notify.error(t("moderation.pickMember"))
+		if (!picked) return notify.warning(t("toast.check"), { description: t("moderation.pickMember") })
 		const until = untilOf(duration, date)
-		if (Number.isNaN(until)) return notify.error(t("songRules.pickDate"))
+		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 		if (await apply(addBlock(id, { userId: picked.id, until: until ?? null, reason: reason || null }))) {
 			setPicked(null)
 			setReason("")
@@ -280,7 +291,7 @@ export function BlocksSection({ id }: { id: string }) {
 						<BlockRow
 							key={entry.id}
 							block={entry}
-							onRemove={data.canEdit ? () => void apply(removeBlock(id, entry.id)) : undefined}
+							onRemove={data.canEdit ? () => void unblock(entry) : undefined}
 						/>
 					))}
 				</ul>

@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import { useGoTo } from "@/lib/go-to";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { SongReply } from "@/lib/api/types";
@@ -24,11 +26,14 @@ export function Panels({
 	const history = Array.from(new Set(data.history ?? [])).reverse();
 	const schedules = data.schedules ?? [];
 
+	const [tab, setTab] = useState("queue");
+	useGoTo(place => place === "scheduled" && setTab(place));
 	return (
 		<div className="flex min-w-0 flex-col gap-3 lg:h-full">
 			<AddSongForm guildId={guildId} />
 			<Tabs
-				defaultValue="queue"
+				value={tab}
+				onValueChange={setTab}
 				className="flex w-full min-w-0 flex-col lg:min-h-0 lg:flex-1"
 			>
 				{/* Five tabs are wider than a phone: the row scrolls sideways there */}

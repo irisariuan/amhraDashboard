@@ -1,0 +1,286 @@
+"use client"
+
+import * as React from "react"
+import { RotateCcw } from "lucide-react"
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
+import { NumberDisplay } from "@/components/ui/number-display"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
+import { nextLap, type Laps } from "@/lib/laps"
+import { cn } from "@/lib/utils"
+
+const TICKS = Array.from({ length: 24 }, (_, i) => i / 24)
+/** Nearer to the middle than this (a share of the size) a pointer does not turn it */
+const CORE = 0.16
+/** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
+const HEAVY = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
+/** A pause this long (ms) between two typed digits starts a new number */
+const TYPING = 1000
+/** How many turns one scroll can go, half of them each way */
+const SCROLL = 200
+
+const short = (n: number) => Math.round(n * 100) / 100
+
+/** The point so many turns clockwise from the top, `radius` away from the middle */
+function point(size: number, turns: number, radius: number) {
+  const angle = (turns - 0.25) * 2 * Math.PI
+  return [short(size / 2 + Math.cos(angle) * radius), short(size / 2 + Math.sin(angle) * radius)] as const
+}
+
+/** The outline of the band from the top to so many turns, either way round, with round ends */
+function band(size: number, width: number, turns: number) {
+  const outer = size / 2
+  const inner = outer - width
+  if (Math.abs(turns) >= 1) {
+    const ring = (radius: number) => `M ${outer} ${outer - radius} A ${radius} ${radius} 0 1 1 ${outer} ${outer + radius} A ${radius} ${radius} 0 1 1 ${outer} ${outer - radius} Z`
+    return `path(evenodd, "${ring(outer)} ${ring(inner)}")`
+  }
+  const start = Math.min(turns, 0)
+  const end = Math.max(turns, start + 0.0005)
+  const large = end - start > 0.5 ? 1 : 0
+  const at = (where: number, radius: number) => point(size, where, radius).join(" ")
+  const cap = width / 2
+  return `path(evenodd, "M ${at(start, outer)} A ${outer} ${outer} 0 ${large} 1 ${at(end, outer)} A ${cap} ${cap} 0 0 1 ${at(end, inner)} A ${inner} ${inner} 0 ${large} 0 ${at(start, inner)} A ${cap} ${cap} 0 0 1 ${at(start, outer)} Z")`
+}
+
+const angleOf = (dx: number, dy: number) => Math.atan2(dy, dx) / (2 * Math.PI)
+
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; turned: number; angle: number; across?: boolean }
+
+/**
+ * A gauge without a lowest or highest value: it turns on and on, both ways.
+ * `turn` is how much one time round is. Drag along the ring, or up and down
+ * (or sideways) in the middle; scroll sideways, or up and down once it has the
+ * focus; use the arrow keys or type the number.
+ */
+export function Dial({
+  value,
+  onChange,
+  turn = 100,
+  step = 1,
+  start = 0,
+  sparks,
+  size = 168,
+  label,
+  format,
+  name,
+  disabled,
+  className,
+}: {
+  value: number
+  onChange: (value: number) => void
+  /** How much one time round is */
+  turn?: number
+  step?: number
+  /** The value at the top, which the menu goes back to */
+  start?: number
+  /** Sparks fly off the thumb as it moves */
+  sparks?: boolean
+  /** Its width and height in px */
+  size?: number
+  label: string
+  format?: (value: number) => string
+  name?: string
+  disabled?: boolean
+  className?: string
+}) {
+  const t = useT()
+  const reduce = useReducedMotion()
+  const width = Math.round(size * 0.085)
+  const middle = size / 2 - width / 2
+  const turns = (value - start) / turn
+  const at = useMotionValue(turns)
+  const lapsRef = React.useRef<Laps>({ real: turns, goal: turns })
+  const clipPath = useTransform(at, (now) => band(size, width, now))
+  const x = useTransform(at, (now) => point(size, now, middle)[0])
+  const y = useTransform(at, (now) => point(size, now, middle)[1])
+  // On a full ring a shade ahead of the thumb still shows where it is
+  const shade = useTransform(at, (now) => Math.min(Math.max(Math.abs(now) - 0.97, 0) * 12, 1))
+  const facing = useTransform(at, (now) => `rotate(${short((now % 1) * 360)}deg) scaleX(${now < 0 ? -1 : 1})`)
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const holdRef = React.useRef<Hold | null>(null)
+  const scrollRef = React.useRef<number | null>(null)
+  const sentRef = React.useRef(value)
+  const typedRef = React.useRef({ text: "", time: 0 })
+  const [held, setHeld] = React.useState(false)
+
+  const settle = React.useEffectEvent(() => {
+    sentRef.current = value
+    const { start: from, ...next } = nextLap(lapsRef.current, at.get(), turns)
+    lapsRef.current = next
+    const velocity = at.getVelocity()
+    if (from !== at.get()) at.jump(from)
+    if (reduce) at.set(next.goal)
+    else animate(at, next.goal, { ...(holdRef.current ? HEAVY : SPRING), velocity })
+  })
+  React.useEffect(() => settle(), [turns, reduce])
+
+  const send = (next: number) => {
+    // Without the tail floating sums leave
+    const stepped = Number((start + Math.round((next - start) / step) * step).toFixed(8))
+    if (stepped === sentRef.current || !Number.isSafeInteger(Math.round(stepped))) return
+    sentRef.current = stepped
+    onChange(stepped)
+  }
+
+  const move = (hold: Hold, clientX: number, clientY: number) => {
+    if (hold.way === "lift") return send(hold.from + ((hold.y - clientY + clientX - hold.x) / (size * 1.6)) * turn)
+    const box = rootRef.current!.getBoundingClientRect()
+    const dx = clientX - box.left - box.width / 2
+    const dy = clientY - box.top - box.height / 2
+    // Around the very middle a small move is a big turn. It waits there, and goes on from where the pointer comes out
+    if (Math.hypot(dx, dy) < size * CORE) {
+      hold.across = true
+      return
+    }
+    const angle = angleOf(dx, dy)
+    // On from where it was, by the shorter way round
+    if (!hold.across) hold.turned += ((angle - hold.angle + 2.5) % 1) - 0.5
+    hold.across = false
+    hold.angle = angle
+    send(hold.from + hold.turned * turn)
+  }
+
+  const press = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || event.button !== 0 || holdRef.current) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const dx = event.clientX - box.left - box.width / 2
+    const dy = event.clientY - box.top - box.height / 2
+    const onRing = Math.hypot(dx, dy) > size / 2 - width * 2.2
+    const hold: Hold = { id: event.pointerId, way: onRing ? "turn" : "lift", x: event.clientX, y: event.clientY, from: sentRef.current, turned: 0, angle: angleOf(dx, dy) }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    holdRef.current = hold
+    setHeld(true)
+    if (!onRing) return
+    // A press goes straight there, by the shorter way round
+    const now = (sentRef.current - start) / turn
+    const by = (hold.angle + 0.25 - now) % 1
+    hold.turned = by > 0.5 ? by - 1 : by < -0.5 ? by + 1 : by
+    send(hold.from + hold.turned * turn)
+  }
+  const letGo = (event: React.PointerEvent) => {
+    // Not another finger
+    if (event.pointerId !== holdRef.current?.id) return
+    holdRef.current = null
+    setHeld(false)
+  }
+
+  const key = (event: React.KeyboardEvent) => {
+    if (disabled || event.metaKey || event.ctrlKey || event.altKey) return
+    const now = sentRef.current
+    const places: Record<string, number> = {
+      ArrowUp: now + step,
+      ArrowRight: now + step,
+      ArrowDown: now - step,
+      ArrowLeft: now - step,
+      PageUp: now + turn,
+      PageDown: now - turn,
+      Home: start,
+    }
+    if (event.key in places) {
+      event.preventDefault()
+      typedRef.current.text = ""
+      return send(places[event.key])
+    }
+    if (!/^[\d.,-]$/.test(event.key)) return
+    event.preventDefault()
+    const typed = typedRef.current
+    typed.text = (event.timeStamp - typed.time < TYPING ? typed.text : "") + event.key.replace(",", ".")
+    typed.time = event.timeStamp
+    const number = Number(typed.text)
+    if (!Number.isNaN(number)) send(number)
+  }
+
+  const endScroll = () => {
+    scrollRef.current = null
+  }
+  useSliderWheel({
+    root: rootRef,
+    length: () => 2 * Math.PI * middle * SCROLL,
+    step: step / (turn * SCROLL),
+    share: 0.5,
+    disabled,
+    onTurn: (to) => {
+      scrollRef.current ??= sentRef.current
+      send(scrollRef.current + (to - 0.5) * SCROLL * turn)
+    },
+    onEnd: endScroll,
+    onCancel: () => {
+      if (scrollRef.current !== null) send(scrollRef.current)
+      endScroll()
+    },
+  })
+
+  const write = (n: number) => format?.(n) ?? String(n)
+  useContextActions(rootRef, () =>
+    disabled ? [] : [{ label: t("menu.toStart"), hint: write(start), icon: <RotateCcw />, disabled: value === start, run: () => send(start) }],
+  )
+
+  // Long numbers are written smaller, so that they stay inside the ring
+  const letters = write(value).length
+  return (
+    <div
+      ref={rootRef}
+      data-no-hold=""
+      role="spinbutton"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuetext={format ? format(value) : undefined}
+      aria-disabled={disabled || undefined}
+      data-held={held || undefined}
+      onPointerDown={press}
+      onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+      onLostPointerCapture={letGo}
+      onKeyDown={key}
+      style={{ width: size, height: size }}
+      className={cn(
+        "group/gauge relative shrink-0 touch-none rounded-full outline-none select-none",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
+        className,
+      )}
+    >
+      <span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: band(size, width, 1) }} />
+      <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
+        <MeshCanvas />
+        <motion.span
+          className="absolute inset-0 bg-[conic-gradient(rgb(0_0_0/0.6),transparent_35%)]"
+          style={{ opacity: shade, transform: facing }}
+        />
+      </motion.span>
+      <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
+        {TICKS.map((where, i) => {
+          const long = i % 6 === 0
+          const [x1, y1] = point(size, where, size / 2 - width - 6)
+          const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
+          return <line key={i} {...{ x1, y1, x2, y2 }} className={long ? "opacity-70" : "opacity-20"} />
+        })}
+      </svg>
+      {sparks && <Sparks moves={at} place={() => [x.get(), y.get()]} />}
+      <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
+        <span
+          className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
+          style={{ width: width - 4, height: width - 4 }}
+        />
+      </motion.span>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink transition-[font-size] duration-200 motion-reduce:transition-none"
+        style={{ fontSize: size * Math.min(0.19, 1.05 / letters) }}
+      >
+        <NumberDisplay value={value} format={format} />
+      </span>
+      <span aria-hidden className="pointer-events-none absolute inset-x-[24%] bottom-[24%] truncate text-center text-xs text-zinc-400">
+        {label}
+      </span>
+      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+    </div>
+  )
+}

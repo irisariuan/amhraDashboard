@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useState } from "react"
 import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
-import { notify } from "@/components/ui/toast"
+import { PackageSearch } from "lucide-react"
+import { notify, retry } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { PipelineSkeleton } from "./skeletons"
 import { usePipeline } from "@/hooks/use-pipeline"
@@ -135,16 +136,14 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			const result = await checkForRelease()
 			if (result.ok) {
 				onChecked(result.pipeline)
-				notify.success(t("pipeline.asked"))
+				notify.success(t("pipeline.asked"), { description: t("pipeline.askedHint"), icon: <PackageSearch /> })
 			} else {
-				notify.error(
-					result.reason === "not-supervised"
-						? t("pipeline.noSupervisorCheck")
-						: t("overview.refused"),
-				)
+				notify.error(t("pipeline.checkFailed"), {
+					description: t(result.reason === "not-supervised" ? "pipeline.noSupervisorCheck" : "toast.refused"),
+				})
 			}
 		} catch {
-			notify.error(t("pipeline.unreachable"))
+			notify.error(t("pipeline.checkFailed"), { description: t("pipeline.unreachable"), action: retry(t, () => void check()) })
 		} finally {
 			setChecking(false)
 		}
@@ -369,7 +368,7 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 									{run.title || run.workflow}
 								</a>
 								<span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500">
-									<span className="rounded bg-ink/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
+									<span className="rounded-sm bg-ink/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
 									<span className="max-w-40 truncate" title={run.branch ?? undefined}>
 										{run.branch === "main" ? "main" : run.event === "pull_request" ? t("pipeline.pullRequest") : (run.branch ?? run.event)}
 									</span>
@@ -474,7 +473,7 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 						return (
 							<li key={`${event.at}-${i}`} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
 								<span className="flex w-60 shrink-0 items-center gap-2">
-									<span className="w-14 shrink-0 rounded bg-ink/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
+									<span className="w-14 shrink-0 rounded-sm bg-ink/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
 										{dash ? t("pipeline.dashShort") : t("pipeline.bot")}
 									</span>
 									<Pill tone={look.tone}>{look.text}</Pill>

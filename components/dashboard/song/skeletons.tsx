@@ -59,7 +59,7 @@ export function PlayerSkeleton() {
 					<div className="flex h-10 max-w-full items-center gap-1 self-start overflow-hidden whitespace-nowrap rounded-xl border border-ink/5 bg-panel p-1 text-sm font-medium text-zinc-400">
 						{TABS.map((tab, i) => (
 							// The first one is open when it comes
-							<span key={tab} className={cn("rounded-lg px-3 py-1.5", i === 0 && "bg-zinc-950 text-ink ring-1 ring-inset ring-ink/10")}>
+							<span key={tab} className={cn("rounded-(--radius-inside) px-3 py-1.5", i === 0 && "bg-zinc-950 text-ink outline -outline-offset-1 outline-ink/10")}>
 								{t(tab)}
 							</span>
 						))}

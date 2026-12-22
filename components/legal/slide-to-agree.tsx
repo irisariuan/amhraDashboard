@@ -37,11 +37,14 @@ export function useReadProgress(element: React.RefObject<HTMLElement | null>) {
 /** Slide it to agree and go to `href`, once the page has been read to the end */
 export function SlideToAgree({
 	label,
+	doneLabel,
 	lockedLabel,
 	percentLabel,
 	href,
 }: {
 	label: string
+	/** Said once it is slid, while the next page opens */
+	doneLabel: string
 	lockedLabel: string
 	/** With `{percent}` in it */
 	percentLabel: string
@@ -55,6 +58,7 @@ export function SlideToAgree({
 		<div ref={place}>
 			<SlideToUnlock
 				label={label}
+				doneLabel={doneLabel}
 				locked={read < 1 ? `${lockedLabel} · ${percent}` : undefined}
 				progress={read}
 				onUnlock={() => router.push(withNext(href))}

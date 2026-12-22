@@ -21,11 +21,14 @@ async function noteRefusal(res: Response) {
 	if (body?.error && body.error in REFUSALS) lastRefusal = body.error as Refusal
 }
 
-/** What to say about the player action that just failed: the server's reason if it gave one, else `fallback` */
-export function failureText(t: T, fallback: MessageKey): string {
-	const why = lastRefusal
+/** Asking again changes nothing about these */
+const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member"])
+
+/** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again */
+export function failure(t: T): { why: string; final: boolean } {
+	const refusal = lastRefusal
 	lastRefusal = null
-	return why ? t(REFUSALS[why]) : t(fallback)
+	return refusal ? { why: t(REFUSALS[refusal]), final: FINAL.has(refusal) } : { why: t("toast.refused"), final: false }
 }
 
 type EditDetailMap = {

@@ -2,7 +2,7 @@
 
 import useSWR from "swr"
 import { ShieldCheck } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { notify, retry } from "@/components/ui/toast"
 import { Avatar } from "@/components/ui/avatar"
 import { Card } from "@/components/ui/card"
 import { Chip } from "@/components/ui/chip"
@@ -55,7 +55,7 @@ export function WebAdminsView() {
 		const next = on ? [...held, flag] : held.filter(f => f !== flag)
 		const saved = await saveAdminFlags(id, next)
 		if (!saved) {
-			notify.error(t("admins.changeFailed"))
+			notify.error(t("admins.changeFailed"), { description: t("toast.refused"), action: retry(t, () => void toggle(id, held, flag, on)) })
 			return void mutate()
 		}
 		await mutate(

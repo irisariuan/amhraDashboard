@@ -10,19 +10,45 @@ import {
 	StopIcon,
 	TrackNextIcon,
 } from "@radix-ui/react-icons"
-import { notify } from "@/components/ui/toast"
+import { notify, undo } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
-import { editSong, failureText, songKey, type PlainSongAction } from "@/lib/api/songs"
-import { FormatSongEditType, SongEditType } from "@/lib/api/types"
+import { editSong, songKey } from "@/lib/api/songs"
+import { SongEditType } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { FadeControls } from "./fade-controls"
 import { SpeedControls } from "./speed-controls"
+import type { MessageKey } from "@/lib/i18n/translate"
+import { Radio } from "lucide-react"
+import { songFailed } from "./song-toasts"
+import { thumbnailFor } from "./video-card"
 import { ScrubBar } from "./scrub-bar"
 import { PlaybackBarSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
+
+type Undoable = SongEditType.Pause | SongEditType.Resume | SongEditType.Mute | SongEditType.Unmute
+interface Done {
+	/** The button's own name */
+	button: MessageKey
+	text: MessageKey
+	icon: React.ReactNode
+	/** Said under it instead of the song's name */
+	hint?: MessageKey
+	back?: Undoable
+}
+
+/** What each button's toast says, and what takes it back */
+const DONE: Record<Undoable | SongEditType.Skip | SongEditType.Stop | SongEditType.Quit, Done> = {
+	[SongEditType.Pause]: { button: "player.pause", text: "songEdit.pause", icon: <PauseIcon />, back: SongEditType.Resume },
+	[SongEditType.Resume]: { button: "player.resume", text: "songEdit.resume", icon: <PlayIcon />, back: SongEditType.Pause },
+	[SongEditType.Skip]: { button: "player.skip", text: "songEdit.skip", icon: <TrackNextIcon /> },
+	[SongEditType.Stop]: { button: "player.stop", text: "songEdit.stop", icon: <StopIcon /> },
+	[SongEditType.Mute]: { button: "player.mute", text: "songEdit.mute", icon: <SpeakerOffIcon />, hint: "player.muteHint", back: SongEditType.Unmute },
+	[SongEditType.Unmute]: { button: "player.unmute", text: "songEdit.unmute", icon: <SpeakerLoudIcon />, back: SongEditType.Mute },
+	[SongEditType.Quit]: { button: "player.disconnect", text: "songEdit.quit", icon: <ExitIcon />, hint: "player.quitHint" },
+}
 
 const FRAME =
 	"border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3"
@@ -47,23 +73,46 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	if (isLoading) return <LoadingBar />
 	if (!data) return null
 
-	async function run(action: PlainSongAction) {
-		if (await editSong(guildId, action)) notify.message(t(FormatSongEditType[action]))
-		else notify.error(failureText(t, "player.actionFailed"))
+	// The song it is about, as it was when the button was pressed
+	const title = data.song?.title
+	const cover = data.song && (data.song.thumbnails?.at(-1) ?? thumbnailFor(data.song.link))
+
+	async function run(action: keyof typeof DONE) {
+		const { button, text, icon, hint, back } = DONE[action]
+		if (await editSong(guildId, action)) {
+			notify.success(t(text), {
+				description: hint ? t(hint) : title,
+				icon,
+				cover: hint ? undefined : cover,
+				action: back && undo(t, () => void run(back)),
+			})
+		} else songFailed(t, "player.actionFailed", () => void run(action), { what: t(button) })
 		await mutate(songKey(guildId))
 	}
-	async function toggle<T extends Record<string, boolean>>(
-		action: SongEditType,
-		detail: T,
-	) {
-		if (await editSong(guildId, action as never, detail as never)) {
-			notify.message(t(FormatSongEditType[action]))
-		} else notify.error(failureText(t, "player.actionFailed"))
+	async function setLoop(loop: boolean) {
+		if (await editSong(guildId, SongEditType.Loop, { loop })) {
+			notify.success(t(loop ? "player.loopOn" : "player.loopOff"), {
+				description: title,
+				icon: <LoopIcon />,
+				cover,
+				action: undo(t, () => void setLoop(!loop)),
+			})
+		} else songFailed(t, "player.actionFailed", () => void setLoop(loop), { what: t("player.loop") })
+		await mutate(songKey(guildId))
+	}
+	async function setRadio(autoSuggest: boolean) {
+		if (await editSong(guildId, SongEditType.AutoSuggest, { autoSuggest })) {
+			notify.success(t(autoSuggest ? "player.radioOn" : "player.radioOff"), {
+				description: t(autoSuggest ? "player.radioOnHint" : "player.radioOffHint"),
+				icon: <Radio />,
+				action: undo(t, () => void setRadio(!autoSuggest)),
+			})
+		} else songFailed(t, "player.actionFailed", () => void setRadio(autoSuggest), { what: t("player.radio") })
 		await mutate(songKey(guildId))
 	}
 	async function seek(seconds: number) {
 		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
-			notify.error(failureText(t, "player.seekFailed"))
+			songFailed(t, "player.seekFailed", () => void seek(seconds))
 		}
 		await mutate(songKey(guildId))
 	}
@@ -73,7 +122,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				volume: Number.parseFloat(volume.toFixed(3)),
 			}))
 		) {
-			notify.error(failureText(t, "player.volumeFailed"))
+			songFailed(t, "player.volumeFailed", () => void setVolume(volume))
 		}
 		await mutate(songKey(guildId))
 	}
@@ -150,7 +199,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							variant="ghost"
 							size="icon"
 							className={cn(data.loop && "text-sky-300")}
-							onClick={() => toggle(SongEditType.Loop, { loop: !data.loop })}
+							onClick={() => setLoop(!data.loop)}
 							aria-label={t("player.loop")}
 							aria-pressed={data.loop}
 							title={t("player.loop")}
@@ -161,9 +210,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 							variant="ghost"
 							size="icon"
 							className={cn(data.autoSuggest && "text-sky-300")}
-							onClick={() =>
-								toggle(SongEditType.AutoSuggest, { autoSuggest: !data.autoSuggest })
-							}
+							onClick={() => setRadio(!data.autoSuggest)}
 							aria-label={t("player.radio")}
 							aria-pressed={data.autoSuggest}
 							title={t("player.radioHint")}

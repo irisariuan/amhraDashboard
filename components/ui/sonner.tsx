@@ -55,10 +55,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // Hidden for touch, which swipes, but still there for screen readers
           closeButton: "amhra-toast-close",
           description: "group-[.toast]:text-zinc-400!",
-          actionButton:
-            "group-[.toast]:rounded-md group-[.toast]:bg-ink/10 group-[.toast]:text-zinc-50",
-          cancelButton:
-            "group-[.toast]:rounded-md group-[.toast]:bg-ink/5 group-[.toast]:text-zinc-400",
+          // Room for the icon's tile or a cover, from ui/toast.tsx
+          icon: "m-0! mr-1.5! size-auto! [&_svg]:m-0!",
         },
       }}
       {...props}

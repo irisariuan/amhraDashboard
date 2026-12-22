@@ -1,9 +1,13 @@
 "use client"
 
 import * as React from "react"
+import { CircleCheck, CircleX, Info, Redo2, TriangleAlert, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { Button } from "@/components/ui/button"
+import { Picture } from "@/components/ui/picture"
+import type { T } from "@/lib/i18n/translate"
 import { cn } from "@/lib/utils"
 
 export interface ToastAction {
@@ -16,7 +20,14 @@ export interface ToastAction {
 }
 
 export interface ToastOptions {
+  /** What exactly it is about, or why it went wrong */
   description?: React.ReactNode
+  /** Instead of the sign of its kind */
+  icon?: React.ReactNode
+  /** A picture behind the icon, such as a song's cover */
+  cover?: string | null
+  /** A button on it, such as `undo` or `retry` */
+  action?: ToastAction
   /** How long it stays, in ms */
   duration?: number
   /** What swiping it to the left or the right does. A side without one just swipes it away */
@@ -28,9 +39,32 @@ export interface ToastOptions {
 
 type Kind = "message" | "success" | "error" | "info" | "warning"
 
+const SIGNS: Record<Kind, React.ReactNode> = {
+  message: <Info />,
+  success: <CircleCheck />,
+  error: <CircleX />,
+  info: <Info />,
+  warning: <TriangleAlert />,
+}
+const TINTS: Record<Kind, string> = {
+  message: "bg-ink/10 text-zinc-200",
+  success: "bg-emerald-400/15 text-emerald-300",
+  error: "bg-red-400/15 text-red-300",
+  info: "bg-sky-400/15 text-sky-300",
+  warning: "bg-amber-400/15 text-amber-300",
+}
+
+// Long enough (ms) to read it, and to reach for its button
+const READ = 5000
+const REACH = 8000
+
 let made = 0
 
-function show(kind: Kind, message: React.ReactNode, { onLeft, onRight, onPress, ...options }: ToastOptions = {}) {
+function show(
+  kind: Kind,
+  message: React.ReactNode,
+  { onLeft, onRight, onPress, description, icon, cover, action, duration }: ToastOptions = {},
+) {
   const id = `amhra-${++made}`
   // Whatever it does, it has been dealt with then
   const run = (action: ToastAction) => () => {
@@ -51,11 +85,42 @@ function show(kind: Kind, message: React.ReactNode, { onLeft, onRight, onPress, 
       )}
       {onLeft && <Side way="left" action={onLeft} run={run(onLeft)} />}
       {onRight && <Side way="right" action={onRight} run={run(onRight)} />}
-      {message}
+      <span className="line-clamp-2 font-semibold wrap-anywhere">{message}</span>
     </>,
-    { id, ...options },
+    {
+      id,
+      description: description && <span className="line-clamp-3 wrap-anywhere">{description}</span>,
+      duration: duration ?? (action ? REACH : READ),
+      icon: <Sign kind={kind} icon={icon} cover={cover} />,
+      action: action && (
+        <Button type="button" size="sm" variant="secondary" className="relative ml-auto h-8 max-w-32 shrink-0 gap-1.5 px-2.5 [&_svg]:m-0! [&_svg]:size-3.5" onClick={run(action)}>
+          {action.icon}
+          <span className="truncate">{action.label}</span>
+        </Button>
+      ),
+    },
   )
   return id
+}
+
+/** The icon in the colour of its kind, on the corner of the cover if there is one */
+function Sign({ kind, icon, cover }: { kind: Kind; icon?: React.ReactNode; cover?: string | null }) {
+  const sign = icon ?? SIGNS[kind]
+  if (!cover) {
+    return <span className={cn("flex size-9 items-center justify-center rounded-lg [&_svg]:size-[1.125rem]", TINTS[kind])}>{sign}</span>
+  }
+  return (
+    <span className="relative">
+      <span className="block aspect-video w-14 overflow-hidden rounded-lg bg-ink/5 ring-1 ring-ink/10">
+        <Picture src={cover}>
+          <MeshCanvas />
+        </Picture>
+      </span>
+      <span className="absolute -right-1.5 -bottom-1.5 rounded-full bg-zinc-950">
+        <span className={cn("flex size-5 items-center justify-center rounded-full [&_svg]:size-3", TINTS[kind])}>{sign}</span>
+      </span>
+    </span>
+  )
 }
 
 /**
@@ -99,3 +164,8 @@ export const notify = {
   warning: (message: React.ReactNode, options?: ToastOptions) => show("warning", message, options),
   dismiss: (id?: string) => toast.dismiss(id),
 }
+
+/** A toast's button that takes back what was just done */
+export const undo = (t: T, run: () => void): ToastAction => ({ label: t("toast.undo"), icon: <Undo2 />, run })
+/** A toast's button that does what failed once more */
+export const retry = (t: T, run: () => void): ToastAction => ({ label: t("toast.retry"), icon: <Redo2 />, run })

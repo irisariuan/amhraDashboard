@@ -1,4 +1,5 @@
 "use client";
+import { useGoTo } from "@/lib/go-to";
 import {
 	EyeNoneIcon,
 	FaceIcon,
@@ -94,6 +95,8 @@ export function DashboardShell({
 	const anyAdmin = holdsAnyAdminFlag(account);
 	const can = (flag: string) => holdsAdminFlag(account, flag);
 	const [view, setView] = useState<View>(initialView ?? (anyAdmin ? "overview" : "player"));
+
+	useGoTo(place => setView(place === "scheduled" ? "player" : place));
 
 	// Until one is picked, default to the first available guild
 	const guildId = fixedGuildId ?? chosenGuildId ?? guilds[0]?.id ?? null;

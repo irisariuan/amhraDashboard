@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import { editSong, songKey } from "@/lib/api/songs";
 import { SongEditType, type SongReply } from "@/lib/api/types";
-import { Music } from "lucide-react";
+import { FastForward, Music } from "lucide-react";
 import { MeshCanvas } from "@/components/shared/mesh-canvas";
 import { Empty } from "@/components/ui/empty";
 import { Picture } from "@/components/ui/picture";
@@ -27,7 +27,11 @@ export function NowPlaying({
 
 	async function skipSegment() {
 		if (await editSong(guildId, SongEditType.SkipSegment)) {
-			notify.message(t("player.skippedNonMusic"));
+			notify.success(t("songEdit.skipSegment"), {
+				description: data.song?.title,
+				icon: <FastForward />,
+				cover: art,
+			});
 		}
 		mutate(songKey(guildId));
 	}

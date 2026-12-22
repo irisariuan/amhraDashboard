@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import useSWR from "swr"
-import { notify } from "@/components/ui/toast"
+import { notify, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
@@ -33,7 +33,7 @@ import { PageHeader } from "@/components/ui/card"
 import { Notice } from "@/components/ui/notice"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { Segmented } from "@/components/ui/segmented"
-import { ArrowLeft, Plus, Inbox } from "lucide-react"
+import { ArrowLeft, Inbox, LifeBuoy, Plus, Send } from "lucide-react"
 import { Label } from "@/components/ui/label"
 
 type Screen = { kind: "list" } | { kind: "new" } | { kind: "ticket"; id: string }
@@ -222,8 +222,8 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 		setBusy(true)
 		const made = await openTicket({ category, subject, body }).catch(() => "failed" as const)
 		setBusy(false)
-		if (typeof made === "string") return notify.error(refusalText(t, made))
-		notify.success(t("help.sent"))
+		if (typeof made === "string") return notify.error(t("help.sendFailed"), { description: refusalText(t, made) })
+		notify.success(t("help.sent"), { description: t("help.sentHint"), icon: <Send /> })
 		onOpened(made)
 	}
 
@@ -353,7 +353,9 @@ function TicketThread({
 		setBusy(false)
 		if (typeof after === "string") {
 			// In an existing ticket, "too many open" means writing would open this closed one again
-			return notify.error(after === "too-many-open" ? t("help.refused.reopen") : refusalText(t, after))
+			return notify.error(t("help.sendFailed"), {
+				description: after === "too-many-open" ? t("help.refused.reopen") : refusalText(t, after),
+			})
 		}
 		setReply("")
 		mutate(after, { revalidate: false })
@@ -365,10 +367,16 @@ function TicketThread({
 		const after = await setTicketStatus(id, status).catch(() => "failed" as const)
 		setBusy(false)
 		if (typeof after === "string") {
-			return notify.error(after === "too-many-open" ? t("help.refused.reopen") : t("common.saveFailed"))
+			return notify.error(t("common.saveFailed"), {
+				description: after === "too-many-open" ? t("help.refused.reopen") : t("toast.refused"),
+			})
 		}
 		mutate(after, { revalidate: false })
-		notify.success(status === "closed" ? t("help.closedToast") : t("help.reopenedToast"))
+		notify.success(t(status === "closed" ? "help.closedToast" : "help.reopenedToast"), {
+			description: after.subject,
+			icon: <LifeBuoy />,
+			action: undo(t, () => void changeStatus(status === "closed" ? "open" : "closed")),
+		})
 		onChange()
 	}
 

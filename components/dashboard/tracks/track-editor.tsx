@@ -9,7 +9,8 @@ import {
 	TrashIcon,
 } from "@radix-ui/react-icons"
 import { Fragment, useRef, useState } from "react"
-import { notify } from "@/components/ui/toast"
+import { notify, retry } from "@/components/ui/toast"
+import { thumbnailFor } from "../song/video-card"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
@@ -208,7 +209,7 @@ function Editor({
 		const job = (async () => {
 			setBusy(key)
 			try {
-				if (!(await run())) notify.error(t(failure))
+				if (!(await run())) notify.error(t(failure), { description: t("toast.refused"), action: retry(t, () => void act(key, run, failure, wait)) })
 				await refresh()
 			} finally {
 				running.current = null
@@ -270,7 +271,9 @@ function Editor({
 			{ track: to.lane, index: to.index, gapMs: to.gapMs },
 			from.url,
 		)
-		if ("error" in result) notify.error(t(ERROR_TEXT[result.error]))
+		if ("error" in result) {
+			notify.error(t("mix.error.failed"), { description: t(ERROR_TEXT[result.error]), cover: thumbnailFor(from.url) })
+		}
 		refresh()
 	}
 
@@ -660,14 +663,14 @@ function Toolbar({
 			if (!hit && !isYoutubeVideoUrl(query)) {
 				const found = await searchYoutube(query).catch(() => null)
 				if (!found?.url) {
-					notify.error(t("schedule.error.notFound"))
+					notify.error(t("schedule.error.notFound"), { description: t("player.searchFailedHint", { query }) })
 					return
 				}
 				url = found.url
 			}
 			const result = await addMixSong(guildId, url, target === "new" ? undefined : target)
 			if ("error" in result) {
-				notify.error(t(ERROR_TEXT[result.error]))
+				notify.error(t("player.addToQueueFailed"), { description: t(ERROR_TEXT[result.error]), cover: thumbnailFor(url) })
 				return
 			}
 			setInput("")

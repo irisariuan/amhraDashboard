@@ -1,8 +1,8 @@
 "use client"
 import { useState } from "react"
 import useSWR from "swr"
-import { Bot, Trash2 } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { Bot, ImageOff, Trash2 } from "lucide-react"
+import { notify, retry } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -145,7 +145,7 @@ function PresenceEditor({
 		setBusy(true)
 		const ok = await action()
 		setBusy(false)
-		if (ok) notify.success(t("botProfile.saved"))
+		if (ok) notify.success(t("botProfile.saved"), { description: t("botProfile.savedHint"), icon: <Bot /> })
 	}
 
 	return (
@@ -261,12 +261,16 @@ function ProfileEditor({
 		const error = await saveProfile(target, change)
 		setBusy(false)
 		if (error) {
-			notify.error(errorText(t, error))
+			notify.error(t("common.saveFailed"), {
+				description: errorText(t, error),
+				// Discord counts every try, and may have taken this one
+				action: error.error === "failed" ? retry(t, () => void send(change, note)) : undefined,
+			})
 			// It may have gone through: read the profile again
 			if (error.error === "maybe-applied") onSaved()
 			return
 		}
-		notify.success(t("botProfile.saved"), note ? { description: note } : undefined)
+		notify.success(t("botProfile.saved"), { description: note ?? t("toast.discordSoon"), icon: <Bot /> })
 		onSaved()
 	}
 
@@ -279,7 +283,10 @@ function ProfileEditor({
 			)
 		} catch (error) {
 			const key = (error as Error).message
-			notify.error(key === "too-big" ? t("botProfile.error.too-big") : t("botProfile.error.not-an-image"))
+			notify.error(t("common.saveFailed"), {
+				description: key === "too-big" ? t("botProfile.error.too-big") : t("botProfile.error.not-an-image"),
+				icon: <ImageOff />,
+			})
 		} finally {
 			setSent(n => n + 1)
 		}
@@ -290,7 +297,7 @@ function ProfileEditor({
 			.then(res => (res.ok ? res.blob() : null))
 			.catch(() => null)
 		if (blob) await fromBlob(blob, "avatar")
-		else notify.error(t("botProfile.presetFailed"))
+		else notify.error(t("common.saveFailed"), { description: t("botProfile.presetFailed"), icon: <ImageOff />, action: retry(t, () => void preset(src)) })
 	}
 
 	return (
@@ -451,7 +458,7 @@ function HelperRow({
 								// Turning it off goes back to the shared status at once
 								if (!next && helper.presence) {
 									const error = await savePresence(helper.id, null)
-									if (error) notify.error(errorText(t, error))
+									if (error) notify.error(t("common.saveFailed"), { description: errorText(t, error) })
 									else setOwn(null)
 									onChanged()
 								}
@@ -466,7 +473,7 @@ function HelperRow({
 							value={helper.presence ?? shared}
 							onSave={async presence => {
 								const error = await savePresence(helper.id, presence)
-								if (error) notify.error(errorText(t, error))
+								if (error) notify.error(t("common.saveFailed"), { description: errorText(t, error) })
 								onChanged()
 								return !error
 							}}
@@ -512,7 +519,7 @@ export function BotProfileView() {
 
 	const save = (target: string) => async (presence: Presence | null) => {
 		const failure = await savePresence(target, presence)
-		if (failure) notify.error(errorText(t, failure))
+		if (failure) notify.error(t("common.saveFailed"), { description: errorText(t, failure) })
 		await mutate()
 		return !failure
 	}
