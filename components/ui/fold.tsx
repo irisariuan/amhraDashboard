@@ -68,7 +68,7 @@ export function Fold({
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 [&_svg]:shrink-0"
+        className="flex min-h-12 w-full items-center gap-3 rounded-[calc((0.75rem-1px)*var(--squircle))] px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 [&_svg]:shrink-0"
       >
         {icon && <span aria-hidden className="text-zinc-400 [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
         <span className="min-w-0 flex-1">

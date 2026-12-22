@@ -1093,7 +1093,7 @@ function Picker({
                                 "relative z-10 m-px h-9 rounded-lg text-sm tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
                                 inMonth ? "text-zinc-200" : "text-zinc-600",
                                 isSelected ? "font-semibold text-ink" : "hover:bg-ink/[0.06] hover:text-ink",
-                                isToday && !isSelected && "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_22%,transparent)]",
+                                isToday && !isSelected && "border border-ink/[0.22]",
                                 (isSelected || (kind === "week" && within)) && "cursor-grab touch-none active:cursor-grabbing",
                                 off && "cursor-not-allowed text-zinc-700 line-through decoration-zinc-700 hover:bg-transparent hover:text-zinc-700",
                               )}
