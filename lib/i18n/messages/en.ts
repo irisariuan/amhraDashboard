@@ -103,6 +103,8 @@ export const en = {
 	"dateTime.later": "Later",
 	"dateTime.hour": "Hour",
 	"dateTime.minute": "Minute",
+	"dateTime.second": "Second",
+	"dateTime.millisecond": "Millisecond",
 	"dateTime.rangePlaceholder": "Pick a start and an end",
 	"dateTime.rangeDialog": "Choose a start and an end",
 	"dateTime.start": "Start",

@@ -13,8 +13,6 @@ import {
 import { smear } from "@/components/shared/motion-blur"
 import { cn } from "@/lib/utils"
 
-const pad = (n: number) => String(n).padStart(2, "0")
-
 // Height of one number (px) and how far it turns the drum (degrees)
 const ROW = 32
 const TURN = 21
@@ -22,6 +20,8 @@ const TURN = 21
 const RADIUS = ROW / 2 / Math.tan((TURN * Math.PI) / 360)
 // Numbers further than this from the middle are round the back
 const REACH = 3.4
+// So many are in sight at most; they are used again for the next numbers
+const ROWS = 8
 // Without a scroll for this long (ms), the wheel settles on a number
 const IDLE = 110
 
@@ -61,6 +61,7 @@ export function TimeWheel({
   empty,
   onChange,
   onTyped,
+  className,
   ref,
 }: {
   label: string
@@ -72,8 +73,11 @@ export function TimeWheel({
   onChange: (value: number) => void
   /** A whole number was typed, so the focus can move on */
   onTyped?: () => void
+  className?: string
   ref?: React.Ref<TimeWheelHandle>
 }) {
+  const digits = String(count - 1).length
+  const pad = React.useCallback((n: number) => String(n).padStart(digits, "0"), [digits])
   const reduce = useReducedMotion()
   const root = React.useRef<HTMLDivElement>(null)
   const drum = React.useRef<HTMLDivElement>(null)
@@ -91,16 +95,20 @@ export function TimeWheel({
       if (!rows) return
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i] as HTMLElement
-        const away = mod(i - at + count / 2, count) - count / 2
+        // The number nearest to the middle that this row stands for
+        const place = Math.round((at - i) / ROWS) * ROWS + i
+        const away = place - at
         const far = Math.abs(away)
         // Not merely unseen: each one would still be a layer to put together
         row.style.display = far > REACH ? "none" : ""
         if (far > REACH) continue
+        const text = pad(mod(place, count))
+        if (row.textContent !== text) row.textContent = text
         row.style.transform = `translateZ(${-RADIUS}px) rotateX(${-away * TURN}deg) translateZ(${RADIUS}px)`
         row.style.opacity = String(Math.max(0.08, 1 - Math.min(far, 1) * 0.5 - Math.max(far - 1, 0) * 0.2))
       }
     },
-    [count],
+    [count, pad],
   )
   React.useLayoutEffect(() => paint(position.get()), [paint, position])
   useMotionValueEvent(position, "change", paint)
@@ -143,9 +151,9 @@ export function TimeWheel({
   }
   const pick = React.useEffectEvent(pickNow)
 
-  // The first digit rolls the wheel at once but only counts when the number is
+  // The digits roll the wheel at once but only count when the number is
   // whole, so "2" on the way to "23" is not taken for two o'clock
-  const typing = React.useRef<{ digit: number; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const typing = React.useRef<{ text: string; timer: ReturnType<typeof setTimeout> } | null>(null)
   function finishTyping() {
     if (!typing.current) return
     clearTimeout(typing.current.timer)
@@ -153,20 +161,20 @@ export function TimeWheel({
     pickNow(Math.round(target.current))
   }
   function type(digit: number) {
-    const first = typing.current
-    if (first) clearTimeout(first.timer)
+    if (typing.current) clearTimeout(typing.current.timer)
+    const more = `${typing.current?.text ?? ""}${digit}`
     typing.current = null
-    const both = first ? first.digit * 10 + digit : digit
-    const whole = first && both < count ? both : digit
-    const to = nearest(Math.round(target.current), whole, count)
-    if ((first && both < count) || digit * 10 >= count) {
+    // Too much for one number: a new one begins
+    const text = Number(more) < count ? more : String(digit)
+    const to = nearest(Math.round(target.current), Number(text), count)
+    if (text.length === digits || Number(text) * 10 >= count) {
       pickNow(to)
       onTyped?.()
       return
     }
     busy.current = true
     rollTo(to)
-    typing.current = { digit, timer: setTimeout(settleTyping, TYPING) }
+    typing.current = { text, timer: setTimeout(settleTyping, TYPING) }
   }
   const settleTyping = React.useEffectEvent(finishTyping)
   React.useEffect(
@@ -288,17 +296,18 @@ export function TimeWheel({
           type(digit)
           return
         }
-        if (event.key === ":" && onTyped) {
+        if ((event.key === ":" || event.key === ".") && onTyped) {
           event.preventDefault()
           onTyped()
           return
         }
         const from = Math.round(target.current)
+        const leap = count > 100 ? 100 : 10
         const map: Record<string, number> = {
           ArrowUp: from + 1,
           ArrowDown: from - 1,
-          PageUp: from + 10,
-          PageDown: from - 10,
+          PageUp: from + leap,
+          PageDown: from - leap,
           Home: nearest(from, 0, count),
           End: nearest(from, count - 1, count),
         }
@@ -308,7 +317,7 @@ export function TimeWheel({
         typing.current = null
         pickNow(map[event.key])
       }}
-      className="relative h-36 w-16 cursor-grab touch-none select-none overflow-hidden rounded-lg [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] active:cursor-grabbing focus-visible:bg-ink/[0.06] focus-visible:outline-hidden"
+      className={cn("relative h-36 w-16 cursor-grab touch-none select-none overflow-hidden rounded-lg [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] active:cursor-grabbing focus-visible:bg-ink/[0.06] focus-visible:outline-hidden", className)}
     >
       <div className="absolute inset-0 [perspective:480px]">
         <div
@@ -316,13 +325,11 @@ export function TimeWheel({
           aria-hidden
           className={cn("absolute inset-0 [transform-style:preserve-3d]", empty && "text-zinc-400")}
         >
-          {Array.from({ length: count }, (_, i) => (
+          {Array.from({ length: ROWS }, (_, i) => (
             <span
               key={i}
               className="absolute inset-x-0 top-1/2 -mt-4 grid h-8 place-items-center text-xl font-medium tabular-nums [backface-visibility:hidden]"
-            >
-              {pad(i)}
-            </span>
+            />
           ))}
         </div>
       </div>

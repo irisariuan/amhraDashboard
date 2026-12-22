@@ -97,6 +97,8 @@ export const ja: Messages = {
 	"dateTime.later": "次へ",
 	"dateTime.hour": "時",
 	"dateTime.minute": "分",
+	"dateTime.second": "秒",
+	"dateTime.millisecond": "ミリ秒",
 	"dateTime.rangePlaceholder": "開始と終了を選択",
 	"dateTime.rangeDialog": "開始と終了を選ぶ",
 	"dateTime.start": "開始",

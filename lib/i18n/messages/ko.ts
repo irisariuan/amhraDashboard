@@ -97,6 +97,8 @@ export const ko: Messages = {
 	"dateTime.later": "다음",
 	"dateTime.hour": "시",
 	"dateTime.minute": "분",
+	"dateTime.second": "초",
+	"dateTime.millisecond": "밀리초",
 	"dateTime.rangePlaceholder": "시작과 종료 선택",
 	"dateTime.rangeDialog": "시작과 종료 고르기",
 	"dateTime.start": "시작",

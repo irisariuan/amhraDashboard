@@ -97,6 +97,8 @@ export const zhTw: Messages = {
 	"dateTime.later": "往後",
 	"dateTime.hour": "時",
 	"dateTime.minute": "分",
+	"dateTime.second": "秒",
+	"dateTime.millisecond": "毫秒",
 	"dateTime.rangePlaceholder": "選擇開始與結束時間",
 	"dateTime.rangeDialog": "選擇開始與結束時間",
 	"dateTime.start": "開始",
