@@ -195,10 +195,11 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
             // Still hears a press while locked, to shake its head
             aria-disabled={!!locked || done || undefined}
             className={cn(
-              "relative grid touch-none place-items-center overflow-hidden rounded-full text-white outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
+              "relative grid touch-none place-items-center rounded-full outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
               locked
                 ? "cursor-not-allowed bg-zinc-800 text-zinc-400"
-                : "shadow-[0_2px_10px_rgb(0_0_0/0.4)] motion-safe:active:scale-[1.04]",
+                : // White, or dark in the light theme
+                  "bg-ink text-page shadow-[0_2px_10px_rgb(0_0_0/0.4)] motion-safe:active:scale-[1.04]",
               !locked && !done && "cursor-grab active:cursor-grabbing",
             )}
             style={{ width: KNOB, height: KNOB }}
@@ -226,12 +227,18 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
             // Enter and Space click a button; a slide does not count as one
             onClick={(event) => event.detail === 0 && void finish()}
           >
-            {!locked && <MeshCanvas seed={0.4} />}
-            <Icon aria-hidden strokeWidth={2.5} className={cn("relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)]", locked ? "size-5" : "size-6")} />
+            <Icon aria-hidden strokeWidth={2.5} className={locked ? "size-5" : "size-6"} />
           </button>
         </Moving>
       </div>
-      {sparks && !locked && <Sparks moves={x} place={() => [x.get() + EDGE + STROKE + KNOB / 2, size.height / 2]} share={() => along.get()} />}
+      {sparks && !locked && (
+        <Sparks
+          moves={x}
+          // Off the side it moves away from
+          place={() => [x.get() + EDGE + STROKE + (x.getVelocity() < 0 ? KNOB : 0), size.height / 2]}
+          share={() => along.get()}
+        />
+      )}
     </div>
   )
 }
