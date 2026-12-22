@@ -304,7 +304,7 @@ export function TouchSelection() {
 
 	if (!host) return null
 	return createPortal(
-		<div ref={layer} popover="manual" data-page-menu="" className="pointer-events-none fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent! p-0">
+		<div ref={layer} popover="manual" data-clear="" data-page-menu="" className="pointer-events-none fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent! p-0">
 			{(["start", "end"] as const).map((which) => (
 				<div
 					key={which}

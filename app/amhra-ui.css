@@ -535,10 +535,11 @@ input[type="password"]:not(:placeholder-shown),
 /*
   In Safari and on iPhones, blurring the page behind a popup and drawing its
   shadows for every step of its animation costs most of the frames. It gets a
-  layer of its own, and a solid background in place of the blur.
+  layer of its own, and a solid background in place of the blur. Not so the
+  see-through layers of selected text, which cover the whole page.
 */
 @supports (font: -apple-system-body) {
-  [popover] {
+  [popover]:not(.amhra-selection, [data-clear]) {
     will-change: transform, opacity;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;

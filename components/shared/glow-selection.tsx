@@ -47,7 +47,8 @@ function cut(line: Line, el: Element | null, seen: Map<Element, Line>) {
 
 /** Whether a line can be seen there, and is not under something such as the header */
 function onTop(line: Line, el: Element) {
-	const hit = document.elementFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2)
+	// The handles and the bar of a finger's selection cover it without being in its way
+	const hit = document.elementsFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2).find(each => !each.closest("[data-text-end], [data-text-bar]"))
 	return !!hit && (el.contains(hit) || hit.contains(el))
 }
 
