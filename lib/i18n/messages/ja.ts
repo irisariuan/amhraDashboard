@@ -863,7 +863,7 @@ export const ja: Messages = {
 	"serverSet.setLabel.voiceCommands": "音声コマンド",
 	"serverSet.setDesc.voiceCommands": "ボイスチャンネルでボットの名前を聞き取ります。ボットのオーナーが音声コマンドを許可している場合のみ。",
 	"serverSet.setLabel.autoJoin": "自動参加",
-	"serverSet.setDesc.autoJoin": "誰かがボイスチャンネルに入ったとき、他のチャンネルにいなければ参加します。",
+	"serverSet.setDesc.autoJoin": "誰かがボイスチャンネルに入ったときに参加します。ボットが他のチャンネルにいるときは、空いているヘルパーボットが代わりに参加します。",
 	"serverSet.setLabel.mentionCommands": "@メンションコマンド",
 	"serverSet.setDesc.mentionCommands": "ボットを @メンションしたメンバーに返答します。ボットのオーナーがメンションコマンドを許可している場合のみ。",
 	"serverSet.setLabel.mentionByName": "名前に反応",

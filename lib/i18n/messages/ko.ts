@@ -863,7 +863,7 @@ export const ko: Messages = {
 	"serverSet.setLabel.voiceCommands": "음성 명령",
 	"serverSet.setDesc.voiceCommands": "음성 채널에서 봇의 이름을 듣습니다. 봇 소유자가 음성 명령을 허용한 경우에만.",
 	"serverSet.setLabel.autoJoin": "자동 참가",
-	"serverSet.setDesc.autoJoin": "누군가 음성 채널에 들어오면, 다른 채널에 있지 않을 때 참가합니다.",
+	"serverSet.setDesc.autoJoin": "누군가 음성 채널에 들어오면 참가합니다. 봇이 다른 채널에 있으면 비어 있는 도우미 봇이 대신 참가합니다.",
 	"serverSet.setLabel.mentionCommands": "@멘션 명령",
 	"serverSet.setDesc.mentionCommands": "봇을 @멘션한 멤버에게 답합니다. 봇 소유자가 멘션 명령을 허용한 경우에만.",
 	"serverSet.setLabel.mentionByName": "이름 듣기",
