@@ -1,0 +1,76 @@
+"use client"
+
+import * as React from "react"
+
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { useSmallScreen } from "@/hooks/use-small-screen"
+import { cn } from "@/lib/utils"
+
+/**
+ * A dialog in the middle of the screen, or on a phone a sheet at the bottom,
+ * near the thumb. Its content scrolls under the title.
+ */
+export function Popup({
+  open: openProp,
+  onOpenChange,
+  trigger,
+  title,
+  description,
+  className,
+  children,
+}: {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** The button that opens it, unless `open` is given */
+  trigger?: React.ReactElement
+  title: React.ReactNode
+  description?: React.ReactNode
+  /** For the dialog, such as another width */
+  className?: string
+  children: React.ReactNode
+}) {
+  const small = useSmallScreen()
+  // Kept here, so that it stays open as a turned phone goes from one to the other
+  const [inner, setInner] = React.useState(false)
+  const state = {
+    open: openProp ?? inner,
+    onOpenChange: (next: boolean) => {
+      if (openProp === undefined) setInner(next)
+      onOpenChange?.(next)
+    },
+  }
+  // Not in the first field, which would bring up a keyboard
+  const onOpenAutoFocus = (event: Event) => {
+    event.preventDefault()
+    ;(event.target as HTMLElement).focus({ preventScroll: true })
+  }
+
+  if (small) {
+    return (
+      <Sheet {...state}>
+        {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
+        <SheetContent title={title} description={description} onOpenAutoFocus={onOpenAutoFocus}>
+          {children}
+        </SheetContent>
+      </Sheet>
+    )
+  }
+  return (
+    <Dialog {...state}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      {/* Only the content scrolls, so the edge, the title and the close button stay put */}
+      <DialogContent
+        className={cn("grid-rows-[auto_minmax(0,1fr)] overflow-clip pb-0", className)}
+        onOpenAutoFocus={onOpenAutoFocus}
+        {...(!description && { "aria-describedby": undefined })}
+      >
+        <DialogHeader>
+          <DialogTitle className="pr-8">{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        <div className="-mx-6 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6">{children}</div>
+      </DialogContent>
+    </Dialog>
+  )
+}

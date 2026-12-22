@@ -6,8 +6,8 @@ import type { JoinTarget } from "@/hooks/use-join"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Empty } from "@/components/ui/empty"
+import { Popup } from "@/components/ui/popup"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 /** Picks a voice channel to send a bot to, among those of one server at a time */
@@ -32,19 +32,8 @@ export function JoinDialog({
 	// Theirs is first in the list, and so is its server
 	const server = picked && servers.has(picked) ? picked : channels[0]?.guildId
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent
-				className="max-w-md"
-				// Not in the search box, which would bring up a phone's keyboard
-				onOpenAutoFocus={event => {
-					event.preventDefault()
-					;(event.target as HTMLElement).focus()
-				}}
-			>
-				<DialogHeader>
-					<DialogTitle className="pr-8 max-sm:pl-8">{t("join.title")}</DialogTitle>
-					<DialogDescription>{t("join.body")}</DialogDescription>
-				</DialogHeader>
+		<Popup open={open} onOpenChange={onOpenChange} title={t("join.title")} description={t("join.body")} className="max-w-md">
+			<div className="grid gap-4">
 				{server && servers.size > 1 && (
 					<Select value={server} onValueChange={setPicked}>
 						<SelectTrigger aria-label={t("join.server")}>
@@ -94,7 +83,7 @@ export function JoinDialog({
 						)}
 					/>
 				)}
-			</DialogContent>
-		</Dialog>
+			</div>
+		</Popup>
 	)
 }

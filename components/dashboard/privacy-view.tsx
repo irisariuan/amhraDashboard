@@ -211,6 +211,7 @@ export function PrivacyView() {
 										body: t("privacy.deleteFinal"),
 										label: t("privacy.delete"),
 										danger: true,
+										...(id === "all" && { slide: { label: t("privacy.slideToDelete"), done: t("privacy.deleting") } }),
 										yes: () => void forget(id),
 									})
 								}

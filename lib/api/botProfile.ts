@@ -182,3 +182,16 @@ export async function imageDataUrl(blob: Blob): Promise<PreparedImage> {
 	bitmap.close()
 	return { dataUrl: canvas.toDataURL("image/png"), animationDropped }
 }
+
+/** A banner in one colour, "#rrggbb", as wide as Discord shows it */
+export function plainBanner(color: string): string {
+	const canvas = document.createElement("canvas")
+	canvas.width = 680
+	canvas.height = 240
+	const draw = canvas.getContext("2d")
+	if (draw) {
+		draw.fillStyle = color
+		draw.fillRect(0, 0, canvas.width, canvas.height)
+	}
+	return canvas.toDataURL("image/png")
+}

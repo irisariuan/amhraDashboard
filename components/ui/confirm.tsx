@@ -5,7 +5,11 @@ import * as React from "react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { cn } from "@/lib/utils"
 import { Button, SHORT_BUTTON, ShortLabel, type ButtonProps } from "@/components/ui/button"
+import { SlideToUnlock } from "@/components/ui/slide-to-unlock"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+
+/** So long (ms) an opened bar is seen before the question goes */
+const SEEN = 600
 
 interface Question {
   title: React.ReactNode
@@ -14,9 +18,11 @@ interface Question {
   label: string
   /** Red, for what cannot be taken back */
   danger?: boolean
+  /** For the worst of them: slid open instead of pressed. What the bar says, and then says is done */
+  slide?: { label: string; done: string }
 }
 
-function Ask({ title, body, label, danger, onYes, asked }: Question & { onYes: () => void; asked?: boolean }) {
+function Ask({ title, body, label, danger, slide, onYes, close, asked }: Question & { onYes: () => void; close: () => void; asked?: boolean }) {
   const t = useT()
   const from = React.useRef<Element | null>(null)
   return (
@@ -37,15 +43,27 @@ function Ask({ title, body, label, danger, onYes, asked }: Question & { onYes: (
         <DialogTitle>{title}</DialogTitle>
         {body && <DialogDescription>{body}</DialogDescription>}
       </DialogHeader>
+      {slide && (
+        <SlideToUnlock
+          label={slide.label}
+          doneLabel={slide.done}
+          onUnlock={() => {
+            onYes()
+            setTimeout(close, SEEN)
+          }}
+        />
+      )}
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="outline">{t("common.cancel")}</Button>
         </DialogClose>
-        <DialogClose asChild>
-          <Button variant={danger ? "destructive" : "default"} onClick={onYes}>
-            {label}
-          </Button>
-        </DialogClose>
+        {!slide && (
+          <DialogClose asChild>
+            <Button variant={danger ? "destructive" : "default"} onClick={onYes}>
+              {label}
+            </Button>
+          </DialogClose>
+        )}
       </DialogFooter>
     </DialogContent>
   )
@@ -56,20 +74,22 @@ export function ConfirmButton({
   label,
   title,
   body,
+  slide,
   variant = "default",
   onConfirm,
   icon,
   className,
   ...props
-}: Omit<ButtonProps, "title" | "children"> & { label: string; title: string; body: string; onConfirm: () => void; /** Stands alone on small screens, with the label as its tooltip */ icon?: React.ReactNode }) {
+}: Omit<ButtonProps, "title" | "children"> & { label: string; title: string; body: string; slide?: Question["slide"]; onConfirm: () => void; /** Stands alone on small screens, with the label as its tooltip */ icon?: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false)
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant={variant} size="sm" aria-label={icon ? label : undefined} className={cn(icon && SHORT_BUTTON, className)} {...props}>
           {icon ? <ShortLabel icon={icon}>{label}</ShortLabel> : label}
         </Button>
       </DialogTrigger>
-      <Ask title={title} body={body} label={label} danger={variant === "destructive"} onYes={onConfirm} />
+      <Ask title={title} body={body} label={label} danger={variant === "destructive"} slide={slide} onYes={onConfirm} close={() => setOpen(false)} />
     </Dialog>
   )
 }
@@ -87,7 +107,7 @@ export function useConfirm() {
   }, [])
   const box = (
     <Dialog open={open} onOpenChange={setOpen}>
-      {question && <Ask {...question} asked onYes={question.yes} />}
+      {question && <Ask {...question} asked onYes={question.yes} close={() => setOpen(false)} />}
     </Dialog>
   )
   return { ask, box }

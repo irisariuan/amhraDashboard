@@ -306,8 +306,8 @@ export function OverviewSkeleton({ showHelpers }: { showHelpers: boolean }) {
 				<Card title={t("overview.maintenance")} action={pill}>
 					<Rows labels={[t("overview.nextWindow"), t("overview.repeatingSchedule")]} />
 					<div className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4">
-						<Field label={t("overview.startIn")} />
-						<Field label={t("overview.offlineFor")} />
+						<Bone className="size-[148px] justify-self-center rounded-full" />
+						<Bone className="size-[148px] justify-self-center rounded-full" />
 						<Field label={t("overview.reasonShown")} className="col-span-2" />
 						<Bone className="h-9 w-40" />
 					</div>
@@ -567,12 +567,13 @@ export function AdministrationSkeleton({ groups, intro }: { groups: { title: Mes
 			{groups.map(group => (
 				<Card key={group.title} title={t(group.title)} hint={t(group.description)}>
 					<div className="grid gap-4 md:grid-cols-2">
-						{group.keys.map(key => (
-							<div key={key} className="space-y-1.5">
+						{/* The start and the length of maintenance are one wide field */}
+						{group.keys.filter(key => key !== "MAINTENANCE_MINUTES").map(key => (
+							<div key={key} className={cn("space-y-1.5", key === "MAINTENANCE_TIME" && "md:col-span-2")}>
 								<div className="flex min-h-6 items-center">
 									<BoneText className="w-36 text-sm" />
 								</div>
-								<Bone className="h-10 w-full" />
+								<Bone className={key === "MAINTENANCE_TIME" ? "h-32 w-full" : "h-10 w-full"} />
 								<BoneText className="w-3/5 text-xs" />
 							</div>
 						))}
