@@ -18,6 +18,8 @@ const STILL = 3
 /** Further than this (px) from a slider, the pointer counts as off it */
 export const AWAY = 36
 const CLOSEST = 8
+// With steps it goes on until each has its own dot, though not beyond this
+const CLOSEST_STEPS = 24
 // Close enough once a step is this wide (px); nearer than this is not worth it
 const STEP_ROOM = 14
 const WORTH = 1.4
@@ -36,12 +38,15 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
 export function useSliderZoom({
 	length,
 	step,
+	rest,
 	onPan,
 }: {
 	/** How long the slider is, in px */
 	length: number | RefObject<HTMLElement | null>
 	/** The smallest change, as a share of the whole. Without it, any */
 	step?: number
+	/** The share the thumb rests on beside the pointer, so that zooming in brings it under the pointer */
+	rest?: () => number
 	/** The view moved under a pointer that did not */
 	onPan: () => void
 }): {
@@ -112,9 +117,9 @@ export function useSliderZoom({
 			return
 		}
 		if (view.get().zoom > 1.01) return
-		const zoom = step ? Math.min(CLOSEST, STEP_ROOM / (step * px())) : CLOSEST
+		const zoom = step ? Math.min(CLOSEST_STEPS, STEP_ROOM / (step * px())) : CLOSEST
 		if (zoom < WORTH) return
-		anchor.current = { share: toShare(now.at), at: placeOf(now.at) }
+		anchor.current = { share: rest?.() ?? toShare(now.at), at: placeOf(now.at) }
 		zoomTo(zoom)
 	})
 	useEffect(() => {

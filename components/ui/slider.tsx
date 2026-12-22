@@ -13,7 +13,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
-import { holdStep } from "@/lib/slider-steps"
+import { holdStep, restStep, stopsEvery } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // Half the thumb (px): all of it stays inside the track
@@ -103,9 +103,15 @@ export function Slider({
     const to = zoom.toShare(holdRef.current.at)
     // It rests on the value it is on until the next one is clearly nearer. Zoomed in
     // they are far apart, and a hand that shakes would send it back and forth
-    put(holdStep(to, step / range, (Number(inputRef.current!.value) - min) / range))
+    put(stop(to))
   }
-  const zoom = useSliderZoom({ length: trackRef, step: step / range, onPan: () => follow() })
+  const stop = (to: number) => {
+    const now = (Number(inputRef.current!.value) - min) / range
+    if (!steps) return holdStep(to, step / range, now)
+    // Between two dots it would seem to pass the steps by
+    return restStep(to, step / range, stopsEvery(step / range, trackRef.current!.clientWidth, zoom.view.get().zoom), now)
+  }
+  const zoom = useSliderZoom({ length: trackRef, step: step / range, rest: steps ? () => share : undefined, onPan: () => follow() })
 
   // The thumb springs over to the next step, and small changes stay right under the pointer
   React.useEffect(() => {
@@ -125,7 +131,8 @@ export function Slider({
     share,
     disabled: props.disabled,
     focused: wheel === "focused",
-    onTurn: put,
+    // Sideways it goes like a drag; up and down is slow enough for every step
+    onTurn: (to, side) => put(side && steps ? stop(to) : to),
     onEnd: onPointerUp,
     onCancel(before) {
       put(before)

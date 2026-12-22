@@ -14,7 +14,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { holdStep, stepShares } from "@/lib/slider-steps"
+import { holdStep, restStep, stepShares, stopsEvery } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // The arc, in degrees clockwise from the right: open at the bottom
@@ -110,7 +110,7 @@ export function Gauge({
   const at = useMotionValue(share)
   const middle = size / 2 - width / 2
   const arc = ((SWEEP * Math.PI) / 180) * middle
-  const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), onPan: () => follow() })
+  const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), rest: steps ? () => share : undefined, onPan: () => follow() })
   const seen = useTransform(() => clamp(toView(at.get(), zoom.view.get()), -GIVE, 1 + GIVE))
   const clipPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), now))
   // It ends where the full band does, and stretches with a pull past an end
@@ -149,7 +149,12 @@ export function Gauge({
   // Turned by hand it rests on the value it snapped to, and only gives a little beyond the ends
   const turn = (to: number) => {
     const span = max - min || 1
-    const snapped = holdStep(clamp(to, 0, 1), step / span, (sentRef.current - min) / span)
+    const now = (sentRef.current - min) / span
+    const unit = step / span
+    // Of the steps, it stops at those that have a dot
+    const snapped = steps
+      ? restStep(clamp(to, 0, 1), unit, stopsEvery(unit, arc, zoom.view.get().zoom), now)
+      : holdStep(clamp(to, 0, 1), unit, now)
     sendShare(snapped)
     go(to < 0 || to > 1 ? to : snapped)
   }
