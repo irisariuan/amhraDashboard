@@ -75,7 +75,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 				<ThemeSwitch />
 				<LanguagePicker />
 			</div>
-			<div className="w-full max-w-sm amhra-ring rounded-2xl bg-zinc-950 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
+			<div className="w-full max-w-sm rounded-2xl border border-ink/10 bg-zinc-950 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
 					{/* The Amhra banner (no text), edge to edge across the top of the card */}
 					<Image
