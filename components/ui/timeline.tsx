@@ -39,6 +39,8 @@ export interface TimelineRow {
   id: string
   /** Without any, there is no column for them */
   label?: React.ReactNode
+  /** What it is called, where `label` is more than words */
+  name?: string
   /** In px */
   height?: number
   /** What it says while nothing is on it */
@@ -60,6 +62,10 @@ const HOLD = 450
 const HOLD_ZOOM = 6
 /** Nearer than this (px), an edge pulls */
 const SNAP = 9
+/** A finger held this long (ms) on a clip picks it up. Moving sooner looks around, or scrolls the page */
+const LIFT = 220
+/** With more clips than this, only those near the view are drawn */
+const MANY = 60
 /** Moved further than this (px), a press is a drag */
 const STILL = 4
 /** While dragging this near a side (px), the view moves along, at most this fast (px a frame) */
@@ -70,7 +76,7 @@ const WIDE = 600
 /** Going along with the playhead, it is this far (a share) into the view, */
 const LEAD = 0.35
 /** and after someone moved something, the view stays this long (ms) */
-const STAY = 2500
+const STAY = 5000
 /** A step of the playhead smaller than this (a share of the view) is it playing on, a bigger one a jump.
  * A small one takes until the next one, so it seems to flow */
 const FLOW = 0.06
@@ -104,8 +110,8 @@ interface Carried {
 /**
  * Rows of things in time, `length` ms long. Drag a clip along its row or onto
  * another one, or drag its ends; it snaps to the others and to the playhead,
- * and goes to the nearest free place on letting go. Drag the space between
- * them or scroll sideways to look elsewhere; pinch, Ctrl + scroll or the
+ * and goes to the nearest free place on letting go. A finger picks one up by
+ * holding it for a moment. Drag the space between them or scroll sideways to look elsewhere; pinch, Ctrl + scroll or the
  * buttons zoom. Holding the playhead or the end of a clip still zooms in under
  * it, holding it above or below the timeline zooms out, and letting go goes
  * back. On a clip that has the focus, the arrow keys move it, and with
@@ -225,6 +231,13 @@ export function Timeline({
     /** The clip whose name was pressed */
     name?: string
   } | null>(null)
+  /** Until when (`performance.now`) the view stays where it is */
+  const stay = React.useRef(0)
+  /** The clip the keys are on */
+  // Where a clip went, for screen readers
+  const [said, setSaid] = React.useState("")
+  const [focused, setFocused] = React.useState<string | null>(null)
+  const lifting = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const waiting = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [seeking, setSeeking] = React.useState(false)
   const fingers = React.useRef(new Map<number, number>())
@@ -270,9 +283,16 @@ export function Timeline({
     return () => sizes.disconnect()
   }, [length, begin])
 
+  /** The view stays here for a while */
+  function lookHere() {
+    stay.current = performance.now() + STAY
+  }
+
   /** Zooms to `scale` ms a px; what is at `x` px stays there, or `ms` goes there */
   function zoomTo(scale: number, x: number, ms?: number, jump = false) {
     const seen = look()
+    // Looking elsewhere, it is a closer look at that. With the playhead, it goes on along with it
+    if (follow && now !== undefined && Math.abs(now - seen.from - width * seen.per * LEAD) > width * seen.per * 0.1 && seen.from > begin) lookHere()
     anchor.current = x
     at.jump(ms ?? seen.from + x * seen.per)
     zoom.jump(Math.log(seen.per))
@@ -290,9 +310,10 @@ export function Timeline({
   }
 
   // The playhead went on, and the view with it, unless someone is looking elsewhere
-  const stay = React.useRef(0)
   const goAlong = React.useEffectEvent(() => {
     if (!follow || now === undefined || !width || fingers.current.size || zoom.isAnimating() || performance.now() < stay.current) return
+    // Nor from under a clip that has the focus, or a menu
+    if (focused !== null || document.querySelector("[role=menu]")) return
     const seen = look()
     const to = clamp(now - width * seen.per * LEAD, begin, length - width * seen.per)
     const px = Math.abs(to - seen.from) / seen.per
@@ -304,9 +325,16 @@ export function Timeline({
     else animate(at, to, px < width * FLOW ? flowing(tick) : SOFT_SPRING)
   })
   React.useEffect(() => goAlong(), [now])
+  // Where it lands can depend on the playhead, also while it is held still
+  const again = React.useEffectEvent(() => {
+    const held = press.current
+    if (held?.moved && held.part === "move") carry(held.x, held.y)
+  })
+  React.useEffect(() => again(), [now])
 
   /** Moves the view so that `ms` is in it */
   function bring(ms: number) {
+    lookHere()
     const seen = look()
     const to = seen.from + width * seen.per
     if (ms < seen.from) panBy((ms - seen.from) / seen.per - EDGE)
@@ -336,7 +364,7 @@ export function Timeline({
       const size = clip.end - clip.start
       const row = rows[clamp(whereRows.findLastIndex(({ top }) => clientY - box.top >= top), 0, rows.length - 1)].id
       const met = snapTo(ms, size, edges, SNAP * seen.per)
-      const start = clamp(met.edge === null ? whole(met.start) : met.start, begin, length - size)
+      const start = clamp(met.edge === null ? whole(met.start) : met.start, begin, landAt ? Infinity : length - size)
       const free = landAt ? landAt(clip, row, start) : freePlace(others, row, start, size, length)
       hold({ id: clip.id, part: "move", row, start, end: start + size, edge: free === start ? met.edge : null, land: free === null ? null : { row, start: free, end: free + size } })
       return
@@ -423,10 +451,12 @@ export function Timeline({
     const target = event.target as Element
     const el = target.closest<HTMLElement>("[data-clip]")
     const clip = onChange && el ? clips.find((one) => one.id === el.dataset.clip && !one.fixed) : undefined
-    const part = clip ? ((target.closest<HTMLElement>("[data-part]")?.dataset.part as Part | undefined) ?? "move") : target.closest("[data-ruler]") && onSeek ? "seek" : "view"
+    // By a finger, a clip is first held; until then the view moves
+    const byHold = event.pointerType === "touch" && !together && !!clip && !target.closest("[data-part]")
+    const part = byHold ? "view" : clip ? ((target.closest<HTMLElement>("[data-part]")?.dataset.part as Part | undefined) ?? "move") : target.closest("[data-ruler]") && onSeek ? "seek" : "view"
     const seen = look()
     // The playhead itself is taken where it is; beside it, it comes to the pointer
-    const held = clip ? (part === "end" ? clip.end : clip.start) : part === "seek" && target.closest("[role=slider]") ? now! : null
+    const held = clip && !byHold ? (part === "end" ? clip.end : clip.start) : part === "seek" && target.closest("[role=slider]") ? now! : null
     press.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -442,6 +472,7 @@ export function Timeline({
       name: target.closest("[data-name]") ? el?.dataset.clip : undefined,
     }
     setHolding(true)
+    if (byHold) lifting.current = setTimeout(() => pickUp(), LIFT)
     if (part === "seek") {
       press.current.moved = true
       setSeeking(true)
@@ -449,6 +480,15 @@ export function Timeline({
     }
     waitStill()
   }
+  const pickUp = React.useEffectEvent(() => {
+    const held = press.current
+    if (!held?.clip || held.moved) return
+    const seen = look()
+    held.part = "move"
+    held.grab = held.x - track.current!.getBoundingClientRect().left - (held.clip.start - seen.from) / seen.per
+    carry(held.x, held.y)
+  })
+  React.useEffect(() => () => clearTimeout(lifting.current), [])
   function move(event: React.PointerEvent) {
     const known = fingers.current
     if (!known.has(event.pointerId)) return
@@ -465,6 +505,7 @@ export function Timeline({
     const held = press.current
     if (!held) return
     if (!held.moved && Math.hypot(event.clientX - held.x, event.clientY - held.y) < STILL) return
+    clearTimeout(lifting.current)
     if (held.part === "view") panBy(held.x - event.clientX)
     held.moved = true
     held.x = event.clientX
@@ -488,17 +529,21 @@ export function Timeline({
     const seen = look()
     if (held.before !== null && held.value !== null && seen.per < held.before * 0.999) zoomTo(held.before, clamp((held.value - seen.from) / seen.per, 0, width), held.value)
     if (event.type !== "pointerup") return
-    if (last?.land) put(last.id, last.land)
-    else if (held.name && !held.moved) onOpen?.(held.name)
+    if (last?.land && held.moved) put(last.id, last.land)
+    else if (last === null && held.name && !held.moved) onOpen?.(held.name)
   }
   function put(id: string, to: { row: string; start: number; end: number }) {
     const clip = clips.find((one) => one.id === id)
+    const row = rows.find((row) => row.id === to.row)
+    const name = row?.name ?? (typeof row?.label === "string" ? row.label : "")
+    if (clip) setSaid([clip.label, name, `${write(to.start)} – ${write(to.end)}`].filter(Boolean).join(", "))
     if (clip && (clip.row !== to.row || clip.start !== to.start || clip.end !== to.end)) onChange?.(id, to)
   }
 
   function drop() {
     clearTimeout(waiting.current)
-    if (press.current?.moved) stay.current = performance.now() + STAY
+    clearTimeout(lifting.current)
+    if (press.current?.moved) lookHere()
     press.current = null
     hold(null)
     setHolding(false)
@@ -519,6 +564,7 @@ export function Timeline({
     return () => window.removeEventListener("keydown", key, true)
   }, [carrying])
 
+  const alone = !together
   const wheel = React.useEffectEvent((event: WheelEvent) => {
     const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.shiftKey ? event.deltaY : 0
     if (event.ctrlKey || event.metaKey) {
@@ -527,26 +573,36 @@ export function Timeline({
       zoomTo(look().per * Math.exp(clamp(event.deltaY, -40, 40) * 0.012), place(event), undefined, true)
     } else if (sideways && view.per < widest * 0.999) {
       event.preventDefault()
-      stay.current = performance.now() + STAY
+      lookHere()
       panBy(sideways)
     }
   })
   React.useEffect(() => {
     const el = track.current!
     const listen = (event: WheelEvent) => wheel(event)
+    // Once a finger has picked a clip up, nothing scrolls. The browser decides that at the first move
+    const keep = (event: TouchEvent) => {
+      const held = press.current
+      if (held?.clip && held.part !== "view" && event.cancelable) event.preventDefault()
+    }
     el.addEventListener("wheel", listen, { passive: false })
-    return () => el.removeEventListener("wheel", listen)
-  }, [])
+    if (alone) el.addEventListener("touchmove", keep, { passive: false })
+    return () => {
+      el.removeEventListener("wheel", listen)
+      el.removeEventListener("touchmove", keep)
+    }
+  }, [alone])
 
   function key(event: React.KeyboardEvent, clip: TimelineClip) {
-    if (!onChange || clip.fixed || event.metaKey || event.ctrlKey || event.altKey) return
-    if (onRemove && (event.key === "Delete" || event.key === "Backspace")) {
-      event.preventDefault()
-      return onRemove(clip.id)
-    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return
     if (onOpen && event.key === "Enter") {
       event.preventDefault()
       return onOpen(clip.id)
+    }
+    if (!onChange || clip.fixed) return
+    if (onRemove && (event.key === "Delete" || event.key === "Backspace")) {
+      event.preventDefault()
+      return onRemove(clip.id)
     }
     // What a mark on the ruler is worth, so a press can be seen
     const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
@@ -556,19 +612,25 @@ export function Timeline({
     const size = clip.end - clip.start
     const step = rulerSteps(view.per, one).small
     const room = roomAround(clips, clip, length)
-    if (by && event.shiftKey && movesOnly) return
+    if (by && event.shiftKey && movesOnly && !landAt) return
     if (landAt) {
       const go = (row: string, at: number) => {
-        const start = landAt(clip, row, clamp(at, begin, length - size))
+        const start = landAt(clip, row, Math.max(at, begin))
         if (start === null || (row === clip.row && start === clip.start)) return false
         put(clip.id, { row, start, end: start + size })
         bring(start)
         return true
       }
       if (by) {
+        if (by > 0 && event.shiftKey) {
+          // Past the one after it
+          const after = clips.filter((other) => other.row === clip.row && !other.fixed && other.start > clip.start).sort((a, b) => a.start - b.start)[0]
+          if (after) go(clip.row, after.end)
+          return
+        }
         // Up against the one before it, it goes in front of that one
         const before = clips.filter((other) => other.row === clip.row && !other.fixed && other.start < clip.start).sort((a, b) => b.start - a.start)[0]
-        if (!go(clip.row, clip.start + by * step) && by < 0 && before) go(clip.row, before.start)
+        if ((event.shiftKey || !go(clip.row, clip.start + by * step)) && by < 0 && before) go(clip.row, before.start)
         return
       }
       for (let i = rows.findIndex((row) => row.id === clip.row) + down!; rows[i]; i += down!) if (go(rows[i].id, clip.start)) return
@@ -608,7 +670,7 @@ export function Timeline({
   const dragged = together && carried ? clips.find((clip) => clip.id === carried.id) : undefined
   const by = dragged && carried ? carried.start - dragged.start : 0
   // There can be hundreds, and only those near the view matter
-  const near = together ? clips.filter((clip) => clip.id === carried?.id || (clip.end + by > view.from - width * view.per && clip.start + by < view.from + 2 * width * view.per)) : clips
+  const near = together || clips.length > MANY ? clips.filter((clip) => clip.id === carried?.id || clip.id === focused || (clip.end + by > view.from - width * view.per && clip.start + by < view.from + 2 * width * view.per)) : clips
   const landRow = land ? whereRows[rows.findIndex((row) => row.id === land.row)] : undefined
   const names = rows.some((row) => row.label)
 
@@ -635,10 +697,12 @@ export function Timeline({
           onPointerUp={up}
           onPointerCancel={up}
           onLostPointerCapture={(event) => event.target === event.currentTarget && up(event)}
+          onBlur={() => setFocused(null)}
           onFocus={(event) => {
             // Reached with the keys while out of view. The browser may not scroll to it, as the ruler would stay
             if (!(event.target as Element).matches(":focus-visible")) return
             const clip = clips.find((one) => one.id === (event.target as HTMLElement).dataset.clip)
+            setFocused(clip?.id ?? null)
             const seen = look()
             if (!clip) return now === undefined ? undefined : bring(now)
             if (clip.end < seen.from || clip.start > seen.from + width * seen.per) bring(clip.start)
@@ -726,7 +790,7 @@ export function Timeline({
                   movable={!!onChange && !clip.fixed}
                   whole={movesOnly}
                   silent={!!together}
-                  opens={!!onOpen}
+                  onOpen={onOpen && (() => onOpen(clip.id))}
                   onRemove={onRemove && movesOnly && !clip.fixed ? () => onRemove(clip.id) : undefined}
                   spoken={`${clip.label}${clip.detail ? `, ${clip.detail}` : ""}, ${write(clip.start)} – ${write(clip.end)}`}
                   time={held ? `${write(held.start)} – ${write(held.end)}` : undefined}
@@ -741,6 +805,9 @@ export function Timeline({
           {now !== undefined && <Playhead now={now} from={from} per={per} label={onSeek && t("timeline.playhead")} text={write(now)} held={seeking} width={width} least={begin} max={length} step={Math.max(small, one)} tick={follow ? tick : 0} onSeek={onSeek} />}
         </div>
       </div>
+      <p aria-live="polite" className="sr-only">
+        {said}
+      </p>
       <div className="flex justify-end gap-1">
         <Button type="button" variant="ghost" size="icon" className="size-8" disabled={all} aria-label={t("timeRange.zoomOut")} onClick={() => zoomTo(Math.exp(zoom.get()) * ZOOM, width / 2)}>
           <ZoomOut className="size-4" aria-hidden />
@@ -772,7 +839,7 @@ function ClipBox({
   movable,
   whole,
   silent,
-  opens,
+  onOpen,
   spoken,
   time,
   onRemove,
@@ -799,7 +866,7 @@ function ClipBox({
   /** The keys pass it by */
   silent: boolean
   /** Its name can be pressed */
-  opens: boolean
+  onOpen?: () => void
   spoken: string
   /** Shown over it while it is held */
   time?: string
@@ -836,13 +903,13 @@ function ClipBox({
   return (
     <motion.li
       data-clip={clip.id}
-      role={movable && !silent ? "button" : undefined}
-      tabIndex={movable && !silent ? 0 : undefined}
+      role={silent ? undefined : movable ? "button" : onOpen && "link"}
+      tabIndex={!silent && (movable || onOpen) ? 0 : undefined}
       aria-label={spoken}
       onKeyDown={onKeyDown}
       className={cn(
         "group/clip absolute left-0 top-0 list-none rounded-lg outline-hidden focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-sky-300",
-        movable && "touch-none cursor-grab",
+        movable && "cursor-grab [-webkit-touch-callout:none]",
         held && "z-20 cursor-grabbing",
         "@container",
       )}
@@ -858,7 +925,11 @@ function ClipBox({
         {clip.loading && <span aria-hidden className="amhra-shimmer absolute inset-0" />}
         {clip.unsure && <span aria-hidden className="absolute inset-0 rounded-lg border border-dashed border-white/70" />}
         <motion.span style={{ x: inset }} className={cn("absolute inset-y-0 left-0 flex max-w-full flex-col items-start px-3 text-xs font-medium text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.65)]", tall ? "justify-between py-2" : "justify-center")}>
-          <span data-name={opens ? "" : undefined} className={cn("max-w-full truncate", opens && "cursor-pointer hover:underline")}>
+          <span
+            data-name={onOpen ? "" : undefined}
+            // The middle button, as on a link
+            onAuxClick={(event) => event.button === 1 && onOpen?.()}
+            className={cn("max-w-full truncate", onOpen && "cursor-pointer hover:underline")}>
             {clip.label}
           </span>
           {tall && clip.detail && <span className="max-w-full truncate tabular-nums opacity-85">{clip.detail}</span>}

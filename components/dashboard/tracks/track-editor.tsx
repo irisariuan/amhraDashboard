@@ -50,7 +50,7 @@ import { writeTime } from "@/lib/time-span"
 import { cn } from "@/lib/utils"
 import { SearchResults, useYoutubeSearch } from "../song/search-results"
 import { Fader, GapInput, LaneButton } from "./lane"
-import { layOut, moveSong, NEW_LANE, place } from "./timeline"
+import { addMove, applyMove, freeNumber, layOut, NEW_LANE, place, type Move } from "./timeline"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey } from "@/lib/i18n/translate"
 
@@ -151,7 +151,7 @@ export function EditorSkeleton() {
 
 function Editor({
 	data,
-	lanes,
+	lanes: told,
 	playerId,
 }: {
 	data: SongReply
@@ -166,16 +166,18 @@ function Editor({
 
 	// Queue 1 is not one of the mix's places
 	const maxQueues = (data.mix?.maxTracks ?? MAX_MIX_TRACKS) + 1
-	const full = lanes.length >= maxQueues
 	const receivedAt = data.receivedAt ?? now
+	const refresh = () => mutate(songKey(playerId))
+	const { moves, add, settled } = useMoves(playerId, refresh)
+	// Moves show at once, over every reply until the bot has answered them
+	const lanes = moves.reduce<MixTrack[]>((all, move) => applyMove(all, move, receivedAt), told)
+	const full = lanes.length >= maxQueues
 	const named = useNamedLanes(lanes)
 	// The clock can be up to a tick behind a reply that only just came
 	const at = Math.max(now, receivedAt)
 	const songs = layOut(named, receivedAt, at)
 	const least = Math.floor((Math.min(at, ...songs.map(song => song.start)) - ROOM_MS) / MINUTE) * MINUTE
 	const most = Math.ceil((Math.max(at, ...songs.map(song => song.end)) + ROOM_MS) / MINUTE) * MINUTE
-
-	const refresh = () => mutate(songKey(playerId))
 
 	const running = useRef<Promise<void> | null>(null)
 	/** One at a time: another meanwhile is dropped, or with `wait` comes after it */
@@ -208,22 +210,16 @@ function Editor({
 	const landing = (id: string, lane: string, start: number) =>
 		lane === NEW_LANE && full ? null : place(start, songs.filter(song => song.id !== id), lane, at)
 
-	async function move(id: string, lane: string, start: number) {
+	function move(id: string, lane: string, start: number) {
 		const from = songs.find(song => song.id === id)
 		const to = landing(id, lane, start)
 		if (from?.index == null || !to) return
-		const was = { track: from.lane, index: from.index }
-		// It is there at once; the bot's answer follows
-		void mutate(
-			songKey(playerId),
-			{ ...data, queues: moveSong(lanes, was, { track: lane, index: to.index, gapMs: to.gapMs }, at, receivedAt) },
-			{ revalidate: false },
-		)
-		const result = await moveMixSong(playerId, was, { track: lane, index: to.index, gapMs: to.gapMs }, from.song.url)
-		if ("error" in result) {
-			notify.error(t("mix.error.failed"), { description: t(ERROR_TEXT[result.error]), cover: thumbnailFor(from.song.url) })
-		}
-		refresh()
+		add({
+			url: from.song.url,
+			from: { track: from.lane, index: from.index },
+			to: { track: lane === NEW_LANE ? freeNumber(lanes) : lane, index: to.index, gapMs: to.gapMs },
+			at,
+		}, lane === NEW_LANE)
 	}
 
 	function remove(id: string) {
@@ -232,7 +228,10 @@ function Editor({
 		const { lane, index } = song
 		void act(
 			`remove:${lane}:${index}`,
-			() => editSong(playerId, SongEditType.RemoveMixSong, { track: lane, index, url: song.song.url }),
+			async () => {
+				await settled()
+				return editSong(playerId, SongEditType.RemoveMixSong, { track: lane, index, url: song.song.url })
+			},
 			"tracks.removeSongFailed",
 		)
 	}
@@ -240,6 +239,7 @@ function Editor({
 	const rows: TimelineRow[] = [
 		...lanes.map(lane => ({
 			id: lane.id,
+			name: t("tracks.queueN", { n: lane.id }),
 			height: LANE_HEIGHT,
 			label: (
 				<LaneHeader
@@ -269,6 +269,7 @@ function Editor({
 		})),
 		{
 			id: NEW_LANE,
+			name: t("tracks.newQueue"),
 			height: NEW_HEIGHT,
 			empty: full ? t("tracks.allQueues") : t("tracks.dragHere"),
 			label: (
@@ -337,12 +338,66 @@ function Editor({
 					const to = landing(clip.id, lane, start + origin)
 					return to && to.start - origin
 				}}
-				onChange={(id, to) => void move(id, to.row, to.start + origin)}
+				onChange={(id, to) => move(id, to.row, to.start + origin)}
 				onRemove={remove}
 				onOpen={id => window.open(songs.find(song => song.id === id)?.song.url, "_blank", "noopener,noreferrer")}
 			/>
 		</div>
 	)
+}
+
+/** Quiet this long (ms), a move is sent: held keys make many */
+const SETTLE_MS = 300
+
+/** Moves of songs, sent one after the other. `moves` are those the bot's replies may not have yet. */
+function useMoves(playerId: string, refresh: () => Promise<unknown>) {
+	const t = useT()
+	const [moves, setMoves] = useState<readonly Move[]>([])
+	const list = useRef<readonly Move[]>([])
+	const fresh = useRef(new Set<string>())
+	const working = useRef<Promise<void> | null>(null)
+	const set = (next: readonly Move[]) => {
+		list.current = next
+		setMoves(next)
+	}
+
+	async function work() {
+		while (list.current.length) {
+			const wait = list.current[0].at + SETTLE_MS - Date.now()
+			if (wait > 0 && list.current.length === 1) {
+				await new Promise(done => setTimeout(done, wait))
+				continue
+			}
+			const [move, ...rest] = list.current
+			set([{ ...move, sent: true }, ...rest])
+			const isNew = fresh.current.delete(move.to.track)
+			// Without an answer it is told as failed too
+			const result = await moveMixSong(playerId, move.from, { ...move.to, track: isNew ? NEW_LANE : move.to.track }, move.url).catch(
+				() => ({ error: "failed" as const }),
+			)
+			const failed = "error" in result
+			if (failed) notify.error(t("mix.error.failed"), { description: t(ERROR_TEXT[result.error]), cover: thumbnailFor(move.url) })
+			await refresh().catch(() => {})
+			// Those after it counted on it
+			set(failed ? [] : list.current.slice(1))
+			if (failed) fresh.current.clear()
+		}
+		working.current = null
+	}
+
+	return {
+		moves,
+		/** `isNew`: its queue is one the bot still has to make */
+		add: (move: Move, isNew: boolean) => {
+			if (isNew) fresh.current.add(move.to.track)
+			set(addMove(list.current, move))
+			working.current ??= work()
+		},
+		/** Once the bot has them all */
+		settled: async () => {
+			await working.current
+		},
+	}
 }
 
 /** How far into its song a queue is */

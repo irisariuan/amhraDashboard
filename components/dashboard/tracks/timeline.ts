@@ -32,13 +32,19 @@ function gapBefore(track: MixTrack, index: number) {
  * waits for something, moves along with `now`.
  */
 export function layOut(lanes: readonly MixTrack[], receivedAt: number, now: number): LaneSong[] {
-	const seen = new Map<string, number>()
-	const name = (song: MixSong) => {
-		const nth = seen.get(song.url) ?? 0
-		seen.set(song.url, nth + 1)
-		return `${song.url}#${nth}`
-	}
+	const copies = new Map<string, number>()
+	for (const lane of lanes)
+		for (const song of [lane.playing ?? lane.loading, ...lane.queue])
+			if (song) copies.set(song.url, (copies.get(song.url) ?? 0) + 1)
 	return lanes.flatMap(lane => {
+		// Copies of a song are told apart within their queue, so that one that ends elsewhere changes nothing here
+		const seen = new Map<string, number>()
+		const name = (song: MixSong) => {
+			if (copies.get(song.url) === 1) return song.url
+			const nth = seen.get(song.url) ?? 0
+			seen.set(song.url, nth + 1)
+			return `${song.url}@${lane.id}#${nth}`
+		}
 		const from = lane.paused ? now : receivedAt
 		const speed = lane.speed || 1
 		const lasts = (song: MixSong) => (song.durationMs || UNKNOWN_MS) / speed
@@ -83,34 +89,49 @@ export function place(start: number, others: readonly LaneSong[], lane: string, 
 	return { index: before.length, start: base + gapMs, gapMs }
 }
 
-/** The lanes with a song already where it was dropped, to show until the bot answers. */
-export function moveSong(
-	lanes: readonly MixTrack[],
-	from: { track: string; index: number },
-	to: { track: string; index: number; gapMs: number },
-	now: number,
-	receivedAt: number,
-): MixTrack[] {
-	const song = lanes.find(lane => lane.id === from.track)?.queue[from.index]
-	if (!song) return [...lanes]
+/** A move the bot has not answered yet. */
+export interface Move {
+	url: string
+	from: { track: string; index: number }
+	to: { track: string; index: number; gapMs: number }
+	/** When it was dropped */
+	at: number
+	/** On its way to the bot */
+	sent?: boolean
+}
+
+/** Adds a move to those that wait. The same song moved again before it was sent is one move. */
+export function addMove(moves: readonly Move[], next: Move): Move[] {
+	const last = moves.at(-1)
+	const same = last && !last.sent && last.url === next.url && last.to.track === next.from.track && last.to.index === next.from.index
+	return same ? [...moves.slice(0, -1), { ...next, from: last.from }] : [...moves, next]
+}
+
+/** The queues of a reply that came at `receivedAt`, with a move already made, unless they have it. */
+export function applyMove(lanes: readonly MixTrack[], { url, from, to, at }: Move, receivedAt: number): MixTrack[] {
+	const source = lanes.find(lane => lane.id === from.track)
+	const song = source?.queue[from.index]
+	const there = lanes.find(lane => lane.id === to.track)?.queue[to.index]
+	if (!source || song?.url !== url || (there?.url === url && there.gapBeforeMs === to.gapMs)) return [...lanes]
 	const all = [...lanes]
-	let track = to.track
-	if (track === NEW_LANE) {
-		// The bot gives it the lowest free number too
-		let number = 2
-		while (all.some(lane => lane.id === String(number))) number++
-		track = String(number)
-		all.push({ id: track, volume: 1, gapMs: 0, loop: false, playing: null, loading: null, queue: [], dueInMs: null })
-	}
+	if (!all.some(lane => lane.id === to.track))
+		all.push({ id: to.track, volume: source.volume, gapMs: source.gapMs, loop: false, playing: null, loading: null, queue: [], dueInMs: null })
 	return all.map(lane => {
-		if (lane.id !== from.track && lane.id !== track) return lane
+		if (lane.id !== from.track && lane.id !== to.track) return lane
 		const queue = [...lane.queue]
 		if (lane.id === from.track) queue.splice(from.index, 1)
 		const next = { ...lane, queue }
-		if (lane.id !== track) return next
+		if (lane.id !== to.track) return next
 		queue.splice(to.index, 0, { ...song, gapBeforeMs: to.gapMs })
-		// With nothing before it, it waits from now on
-		if (to.index === 0 && !lane.playing && !lane.loading) next.dueInMs = to.gapMs + (lane.paused ? 0 : now - receivedAt)
+		// With nothing before it, it waits from when it was dropped
+		if (to.index === 0 && !lane.playing && !lane.loading) next.dueInMs = lane.paused ? to.gapMs : Math.max(0, at + to.gapMs - receivedAt)
 		return next
 	})
+}
+
+/** The number the bot gives a new queue: the lowest free one. */
+export function freeNumber(lanes: readonly MixTrack[]) {
+	let number = 2
+	while (lanes.some(lane => lane.id === String(number))) number++
+	return String(number)
 }
