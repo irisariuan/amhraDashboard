@@ -36,11 +36,10 @@ function point(size: number, share: number, radius: number) {
   return [short(size / 2 + Math.cos(angle) * radius), short(size / 2 + Math.sin(angle) * radius)] as const
 }
 
-/** The outline of the band from the start of the arc up to a share of it, with round ends */
-function band(size: number, width: number, share: number) {
+/** The outline of the band from one share of the arc to another, with round ends */
+function band(size: number, width: number, start: number, share: number) {
   const outer = size / 2
   const inner = outer - width
-  const start = -GIVE
   const end = Math.max(share, start + 0.001)
   const large = (end - start) * SWEEP > 180 ? 1 : 0
   const at = (where: number, radius: number) => point(size, where, radius).join(" ")
@@ -98,7 +97,9 @@ export function Gauge({
   const arc = ((SWEEP * Math.PI) / 180) * middle
   const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), onPan: () => follow() })
   const seen = useTransform(() => clamp(toView(at.get(), zoom.view.get()), -GIVE, 1 + GIVE))
-  const clipPath = useTransform(seen, (now) => band(size, width, now))
+  const clipPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), now))
+  // It ends where the full band does, and stretches with a pull past an end
+  const trackPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), Math.max(now, 1)))
   const x = useTransform(seen, (now) => point(size, now, middle)[0])
   const y = useTransform(seen, (now) => point(size, now, middle)[1])
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -261,7 +262,7 @@ export function Gauge({
         className,
       )}
     >
-      <span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: band(size, width, 1 + GIVE) }} />
+      <motion.span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: trackPath }} />
       <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
         <MeshCanvas />
       </motion.span>
