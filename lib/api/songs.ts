@@ -2,14 +2,15 @@ import { apiFetch } from "./client"
 import { type QueueItem, SongEditType, type SongReply } from "./types"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
-/** Why the server's moderation turned a player action down, as newer bots say */
-export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member"
+/** Why a player action was turned down, by the server's moderation or a web admin's lock, as newer bots say */
+export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "locked"
 const REFUSALS: Record<Refusal, MessageKey> = {
 	blocked: "player.refused.blocked",
 	"dj-only": "player.refused.dj-only",
 	"queue-limit": "player.refused.queue-limit",
 	cooldown: "player.refused.cooldown",
 	"unknown-member": "player.refused.unknown-member",
+	locked: "player.refused.locked",
 }
 let lastRefusal: Refusal | null = null
 
@@ -22,7 +23,7 @@ async function noteRefusal(res: Response) {
 }
 
 /** Asking again changes nothing about these */
-const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member"])
+const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "locked"])
 
 /** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again */
 export function failure(t: T): { why: string; final: boolean } {
