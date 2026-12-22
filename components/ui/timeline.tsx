@@ -313,7 +313,7 @@ export function Timeline({
   const goAlong = React.useEffectEvent(() => {
     if (!follow || now === undefined || !width || fingers.current.size || zoom.isAnimating() || performance.now() < stay.current) return
     // Nor from under a clip that has the focus, or a menu
-    if (focused !== null || document.querySelector("[role=menu]")) return
+    if (clips.some((clip) => clip.id === focused) || document.querySelector("[role=menu]")) return
     const seen = look()
     const to = clamp(now - width * seen.per * LEAD, begin, length - width * seen.per)
     const px = Math.abs(to - seen.from) / seen.per

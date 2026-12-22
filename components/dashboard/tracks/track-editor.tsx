@@ -219,7 +219,8 @@ function Editor({
 			from: { track: from.lane, index: from.index },
 			to: { track: lane === NEW_LANE ? freeNumber(lanes) : lane, index: to.index, gapMs: to.gapMs },
 			at,
-		}, lane === NEW_LANE)
+			isNew: lane === NEW_LANE,
+		})
 	}
 
 	function remove(id: string) {
@@ -354,7 +355,6 @@ function useMoves(playerId: string, refresh: () => Promise<unknown>) {
 	const t = useT()
 	const [moves, setMoves] = useState<readonly Move[]>([])
 	const list = useRef<readonly Move[]>([])
-	const fresh = useRef(new Set<string>())
 	const working = useRef<Promise<void> | null>(null)
 	const set = (next: readonly Move[]) => {
 		list.current = next
@@ -370,9 +370,8 @@ function useMoves(playerId: string, refresh: () => Promise<unknown>) {
 			}
 			const [move, ...rest] = list.current
 			set([{ ...move, sent: true }, ...rest])
-			const isNew = fresh.current.delete(move.to.track)
 			// Without an answer it is told as failed too
-			const result = await moveMixSong(playerId, move.from, { ...move.to, track: isNew ? NEW_LANE : move.to.track }, move.url).catch(
+			const result = await moveMixSong(playerId, move.from, { ...move.to, track: move.isNew ? NEW_LANE : move.to.track }, move.url).catch(
 				() => ({ error: "failed" as const }),
 			)
 			const failed = "error" in result
@@ -380,16 +379,13 @@ function useMoves(playerId: string, refresh: () => Promise<unknown>) {
 			await refresh().catch(() => {})
 			// Those after it counted on it
 			set(failed ? [] : list.current.slice(1))
-			if (failed) fresh.current.clear()
 		}
 		working.current = null
 	}
 
 	return {
 		moves,
-		/** `isNew`: its queue is one the bot still has to make */
-		add: (move: Move, isNew: boolean) => {
-			if (isNew) fresh.current.add(move.to.track)
+		add: (move: Move) => {
 			set(addMove(list.current, move))
 			working.current ??= work()
 		},

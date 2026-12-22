@@ -96,6 +96,8 @@ export interface Move {
 	to: { track: string; index: number; gapMs: number }
 	/** When it was dropped */
 	at: number
+	/** Its queue is one the bot still has to make */
+	isNew: boolean
 	/** On its way to the bot */
 	sent?: boolean
 }
@@ -104,7 +106,10 @@ export interface Move {
 export function addMove(moves: readonly Move[], next: Move): Move[] {
 	const last = moves.at(-1)
 	const same = last && !last.sent && last.url === next.url && last.to.track === next.from.track && last.to.index === next.from.index
-	return same ? [...moves.slice(0, -1), { ...next, from: last.from }] : [...moves, next]
+	if (!same) return [...moves, next]
+	// Moved within the new queue, that one still has to be made
+	const isNew = next.isNew || (last.isNew && next.to.track === last.to.track)
+	return [...moves.slice(0, -1), { ...next, from: last.from, isNew }]
 }
 
 /** The queues of a reply that came at `receivedAt`, with a move already made, unless they have it. */
