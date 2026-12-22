@@ -5,7 +5,7 @@ import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { LyricsSkeleton } from "./skeletons"
 import { useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Empty } from "@/components/ui/empty"
 import { MicVocal } from "lucide-react"
+import { NumberDisplay } from "@/components/ui/number-display"
 
 /** After a manual scroll, leave the user in charge for this long */
 const MANUAL_SCROLL_HOLD_MS = 4000
@@ -137,12 +138,11 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	if (!link && !query) {
 		return <Empty small icon={<MicVocal />} title={t("lyrics.playSomething")} />
 	}
-	if (isLoading || (!error && !reply)) {
-		return <LoadingBlock className="py-8" />
-	}
-
 	let body: React.ReactNode
-	if (error) {
+	if (isLoading || (!error && !reply)) {
+		// The search field stays, so another song can be searched for at once
+		body = <LyricsSkeleton />
+	} else if (error) {
 		body = <Empty small icon={<MicVocal />} title={t("lyrics.unavailable")} />
 	} else if (!lyrics) {
 		body = <Empty small icon={<MicVocal />} title={query ? t("lyrics.notFoundFor", { query }) : t("lyrics.notFoundSong")} />
@@ -203,7 +203,6 @@ function DelayControl({
 	const t = useT()
 	const step = (sign: number) => (event: React.MouseEvent) =>
 		onNudge(sign * DELAY_STEP_MS * (event.shiftKey ? 10 : 1))
-	const seconds = (delayMs / 1000).toFixed(1)
 	return (
 		<div className="flex items-center gap-1 px-2 text-xs text-zinc-400">
 			<span className="mr-auto">{t("lyrics.timing")}</span>
@@ -217,9 +216,8 @@ function DelayControl({
 			>
 				<MinusIcon />
 			</Button>
-			<span className="w-14 text-center tabular-nums" aria-live="polite">
-				{delayMs > 0 ? "+" : ""}
-				{seconds} s
+			<span className="w-14 text-center" aria-live="polite">
+				<NumberDisplay value={delayMs} format={ms => `${ms > 0 ? "+" : ""}${(ms / 1000).toFixed(1)} s`} />
 			</span>
 			<Button
 				size="icon"
@@ -329,24 +327,25 @@ const Line = memo(function Line({
 	const className = useMemo(
 		() =>
 			cn(
-				"rounded-md px-2 py-1 text-left leading-snug focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 transition-[color,font-size] duration-300",
+				"h-auto justify-start whitespace-normal rounded-md px-2 py-1 text-left font-normal leading-snug transition-[color,font-size,background-color] duration-300 disabled:cursor-default disabled:opacity-100",
 				state === "current" && "text-base font-semibold text-sky-200",
-				state === "past" && "text-sm text-zinc-500",
-				state === "future" && "text-sm text-zinc-300",
-				seekable && "hover:bg-ink/5 active:bg-ink/5",
+				state === "past" && "text-zinc-500",
+				state === "future" && "text-zinc-300",
+				state === "current" && "hover:text-sky-200",
 			),
-		[state, seekable],
+		[state],
 	)
 	return (
-		<button
+		<Button
 			type="button"
+			variant="ghost"
 			data-line={index}
 			disabled={!seekable}
 			onClick={() => onSeek(line)}
-			className={cn(className, "disabled:cursor-default")}
+			className={className}
 			aria-current={state === "current" ? "true" : undefined}
 		>
 			{line.text || "♪"}
-		</button>
+		</Button>
 	)
 })

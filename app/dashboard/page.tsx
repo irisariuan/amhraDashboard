@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
-import { Spinner } from "@/components/shared/spinner"
+import { ShellSkeleton } from "@/components/dashboard/skeletons"
 import { useAccount } from "@/hooks/use-account"
 
 export default function DashboardPage() {
@@ -13,12 +13,6 @@ export default function DashboardPage() {
 		if (!isLoading && !account) router.replace("/login")
 	}, [isLoading, account, router])
 
-	if (isLoading || !account) {
-		return (
-			<div data-loading className="grid place-items-center h-full">
-				<Spinner />
-			</div>
-		)
-	}
+	if (isLoading || !account) return <ShellSkeleton />
 	return <DashboardShell account={account} />
 }

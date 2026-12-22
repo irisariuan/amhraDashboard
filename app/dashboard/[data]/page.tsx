@@ -2,7 +2,7 @@
 import Link from "next/link"
 import { use, useEffect, useState } from "react"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
-import { Spinner } from "@/components/shared/spinner"
+import { ShellSkeleton } from "@/components/dashboard/skeletons"
 import { useAccount } from "@/hooks/use-account"
 import { loginAnonymous } from "@/lib/api/auth"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -66,9 +66,5 @@ export default function VisitorPage(props: { params: Params }) {
 			/>
 		)
 	}
-	return (
-		<div data-loading className="grid place-items-center h-full">
-			<Spinner />
-		</div>
-	)
+	return <ShellSkeleton />
 }

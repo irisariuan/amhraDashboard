@@ -52,6 +52,7 @@ import { SlideHighlight } from "@/components/shared/slide-highlight";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
 import { Empty } from "@/components/ui/empty"
 import { AudioLines, Music } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
 type View =
 	| "overview"
@@ -214,13 +215,14 @@ export function DashboardShell({
 					{nav
 						.filter((n) => n.show)
 						.map((n) => (
-							<button
+							<Button
 								key={n.id}
 								type="button"
+								variant="ghost"
 								aria-current={view === n.id ? "page" : undefined}
 								onClick={() => setView(n.id)}
 								className={cn(
-									"relative z-10 flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-sky-300/60",
+									"relative z-10 w-full shrink-0 justify-start gap-3 rounded-xl px-0 font-normal text-zinc-400 hover:bg-ink/5",
 									view === n.id && "text-ink hover:bg-transparent",
 								)}
 							>
@@ -230,7 +232,7 @@ export function DashboardShell({
 								<span className="opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100">
 									{n.label}
 								</span>
-							</button>
+							</Button>
 						))}
 				</nav>
 			</div>

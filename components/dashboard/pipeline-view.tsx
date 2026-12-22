@@ -4,7 +4,7 @@ import { useState } from "react"
 import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
 import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PipelineSkeleton } from "./skeletons"
 import { usePipeline } from "@/hooks/use-pipeline"
 import {
 	type CiRun,
@@ -520,16 +520,11 @@ export function PipelineView() {
 		)
 	}
 	if (isLoading || !data) {
+		if (!error) return <PipelineSkeleton />
 		return (
-			<div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-2">
-				{error ? (
-					<Notice tone="critical" className="md:col-span-2">
-						{t("pipeline.unreachable")}
-					</Notice>
-				) : (
-					[0, 1, 2, 3].map((i) => <Skeleton key={i} aria-hidden={i > 0} className="h-48 rounded-xl" />)
-				)}
-			</div>
+			<Notice tone="critical" className="mx-auto max-w-7xl">
+				{t("pipeline.unreachable")}
+			</Notice>
 		)
 	}
 

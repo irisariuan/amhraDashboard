@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { Picture } from "@/components/ui/picture"
 import { cn } from "@/lib/utils"
 
 const SIZES = {
@@ -57,41 +58,15 @@ export function Avatar({
   statusLabel?: string
   className?: string
 }) {
-  const [broken, setBroken] = React.useState<string | null>(null)
-  const [loaded, setLoaded] = React.useState<string | null>(null)
   const { box, dot, corner } = SIZES[size]
   const round = square ? corner : "rounded-full"
-  const image = React.useCallback((el: HTMLImageElement | null) => {
-    // Loaded before the page could listen for it
-    if (el?.complete && el.naturalWidth) setLoaded(el.getAttribute("src"))
-  }, [])
-  const picture = src && broken !== src
   return (
     <span data-avatar={name} className={cn("relative inline-block shrink-0 select-none", box, className)}>
       <span aria-hidden className={cn("relative grid h-full w-full place-items-center overflow-hidden", round)}>
-        {picture ? (
-          <>
-            {loaded !== src && <span className="amhra-shimmer absolute inset-0" />}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              ref={image}
-              src={src}
-              alt=""
-              draggable={false}
-              onLoad={() => setLoaded(src)}
-              onError={() => setBroken(src)}
-              className={cn(
-                "h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none",
-                loaded !== src && "opacity-0"
-              )}
-            />
-          </>
-        ) : (
-          <>
-            <MeshCanvas seed={place(name)} />
-            <span className="relative font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">{initials(name)}</span>
-          </>
-        )}
+        <Picture src={src}>
+          <MeshCanvas seed={place(name)} />
+          <span className="relative font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">{initials(name)}</span>
+        </Picture>
       </span>
       {status && (
         <span

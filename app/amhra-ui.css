@@ -451,6 +451,22 @@ html[data-loading-cursor] * {
   animation: amhra-shimmer 2.2s linear infinite;
 }
 
+/* One thing in a skeleton: a stronger shade, with the same light over all of them at once */
+.amhra-bone {
+  background:
+    linear-gradient(
+      110deg,
+      transparent 35%,
+      rgb(92 225 255 / 0.16) 45%,
+      rgb(163 92 255 / 0.18) 50%,
+      rgb(255 106 61 / 0.14) 55%,
+      transparent 65%
+    ),
+    color-mix(in srgb, var(--color-ink) 9%, transparent);
+  background-size: 250% 100%, 100% 100%;
+  animation: amhra-shimmer 2.2s linear infinite;
+}
+
 /* A row that just arrived glows in the rainbow, then settles */
 @keyframes amhra-fresh {
   from {
@@ -674,6 +690,7 @@ input[type="password"]:not(:placeholder-shown),
   .amhra-ring::before,
   .amhra-edge-focus.amhra-edge-focus.amhra-edge-focus,
   .amhra-shimmer,
+  .amhra-bone,
   .amhra-fresh {
     animation: none;
   }

@@ -8,6 +8,7 @@ import { fillVars, type LegalBlock, type LegalDoc, legalVars } from "@/lib/i18n/
 import { cn } from "@/lib/utils"
 import { Fold } from "@/components/ui/fold"
 import { Pill } from "@/components/ui/pill"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 type Vars = Record<string, string>
 
@@ -101,30 +102,30 @@ function Block({ block, vars }: { block: LegalBlock; vars: Vars }) {
 		<>
 			{/* Wide screens: a table */}
 			<div className="my-4 hidden overflow-hidden rounded-xl border border-ink/10 sm:block">
-				<table className="w-full text-left text-sm">
-					<thead className="bg-ink/5 text-xs uppercase tracking-wide text-zinc-400">
-						<tr>
+				<Table>
+					<TableHeader className="bg-ink/5">
+						<TableRow>
 							{head.map((cell, index) => (
-								<th key={cell} className={cn("px-4 py-3 font-semibold", index > 0 && "whitespace-nowrap")}>
+								<TableHead key={cell} className={cn(index > 0 && "whitespace-nowrap")}>
 									{cell}
-								</th>
+								</TableHead>
 							))}
-						</tr>
-					</thead>
-					<tbody className="divide-y divide-ink/5">
+						</TableRow>
+					</TableHeader>
+					<TableBody>
 						{rows.map(([what = "", byDefault = "", keep = ""]) => (
-							<tr key={what} className="align-top">
-								<td className="px-4 py-3 leading-6 text-zinc-300">
+							<TableRow key={what}>
+								<TableCell className="py-3 align-top leading-6 text-zinc-300">
 									<Inline text={what} vars={vars} />
-								</td>
-								<td className="px-4 py-3">
+								</TableCell>
+								<TableCell className="py-3 align-top">
 									<DefaultPill value={byDefault} />
-								</td>
-								<td className="w-44 px-4 py-3 leading-6 text-zinc-200">{keep}</td>
-							</tr>
+								</TableCell>
+								<TableCell className="w-44 py-3 align-top leading-6 text-zinc-200">{keep}</TableCell>
+							</TableRow>
 						))}
-					</tbody>
-				</table>
+					</TableBody>
+				</Table>
 			</div>
 			{/* Phones: one card per row */}
 			<div className="my-4 flex flex-col gap-2 sm:hidden">

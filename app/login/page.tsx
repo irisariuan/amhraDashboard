@@ -17,6 +17,8 @@ import { rememberNext, useHasRead } from "@/lib/legalRead";
 import { useT } from "@/components/i18n/i18n-provider";
 import { LanguagePicker } from "@/components/i18n/language-picker";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
+import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -93,8 +95,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					</p>
 				</div>
 
-				<label
-					className={`-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm text-zinc-400 ${canAgree ? "cursor-pointer active:bg-ink/5" : "cursor-not-allowed"}`}
+				<Label
+					className={cn(
+						"-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 font-normal leading-normal text-zinc-400",
+						canAgree ? "cursor-pointer active:bg-ink/5" : "cursor-not-allowed",
+					)}
 				>
 					<Checkbox
 						className="size-5"
@@ -114,7 +119,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 						</Link>
 						{t("auth.agreeAfter")}
 					</span>
-				</label>
+				</Label>
 
 				{!canAgree && (
 					<div className="rounded-lg border border-ink/10 bg-ink/5 p-3 text-sm">

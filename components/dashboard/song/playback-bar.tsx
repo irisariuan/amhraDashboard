@@ -21,7 +21,11 @@ import { cn } from "@/lib/utils"
 import { FadeControls } from "./fade-controls"
 import { SpeedControls } from "./speed-controls"
 import { ScrubBar } from "./scrub-bar"
+import { PlaybackBarSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
+
+const FRAME =
+	"border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3"
 
 /**
  * Persistent bottom playback bar: mini track info, transport controls, seek and
@@ -29,8 +33,15 @@ import { useT } from "@/components/i18n/i18n-provider"
  */
 export function PlaybackBar({ guildId }: { guildId: string }) {
 	const t = useT()
-	const { data } = usePlayer(guildId)
+	const { data, isLoading } = usePlayer(guildId)
 	const time = usePlaybackTime(data)
+	if (isLoading) {
+		return (
+			<div className={FRAME}>
+				<PlaybackBarSkeleton />
+			</div>
+		)
+	}
 	if (!data) return null
 
 	async function run(action: PlainSongAction) {
@@ -69,7 +80,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
 	return (
-		<div className="border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3">
+		<div className={FRAME}>
 			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
 				{/* seek */}
 				<div className="flex items-center gap-3 text-xs tabular-nums text-zinc-400">
@@ -178,6 +189,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 								now={data.volume}
 								totalValue={volumeRange}
 								enabled
+								sparks
 								onRelease={setVolume}
 								formatter={v => `${(v * 100).toFixed(0)}%`}
 							/>
