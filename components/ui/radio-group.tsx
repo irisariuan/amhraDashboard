@@ -22,12 +22,22 @@ export function RadioGroup({
   disabled?: boolean
 }) {
   const name = React.useId()
+  const picked = React.Children.toArray(children).find(
+    (child): child is React.ReactElement<{ value?: string; disabled?: boolean }> =>
+      React.isValidElement<{ value?: string }>(child) && child.props.value === value,
+  )
   return (
     <Group.Provider value={{ name, value, pick: onValueChange, disabled }}>
       <div role="radiogroup" className={cn("relative grid gap-2", className)} {...props}>
         <SlideHighlight
           selector='[data-state="checked"]'
-          className="amhra-tinted rounded-xl border bg-transparent shadow-[0_0_20px_-8px_rgba(163,92,255,0.7)]"
+          className={cn(
+            "rounded-xl border",
+            // A group that cannot be changed shows its choice in gray
+            disabled || picked?.props.disabled
+              ? "border-ink/25 bg-ink/5"
+              : "amhra-tinted bg-transparent shadow-[0_0_20px_-8px_rgba(163,92,255,0.7)]",
+          )}
         />
         {children}
       </div>
