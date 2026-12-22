@@ -6,6 +6,7 @@ import { Toaster as Sonner } from "sonner"
 import { useT } from "@/components/i18n/i18n-provider"
 import { motionBlur } from "@/components/shared/motion-blur"
 import { useToastSwipe } from "@/hooks/use-toast-swipe"
+import { fitIphone } from "@/lib/iphone"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
@@ -14,6 +15,7 @@ type ToasterProps = React.ComponentProps<typeof Sonner>
 const Toaster = ({ ...props }: ToasterProps) => {
   const t = useT()
   useToastSwipe()
+  React.useEffect(fitIphone, [])
   // Toasts slide by CSS, so watch them for a blur along the way: they start
   // to move when they appear or one of these marks changes
   React.useEffect(() => {

@@ -516,6 +516,52 @@ input[type="password"]:not(:placeholder-shown),
   transition: translate 0.3s ease-out;
 }
 
+/*
+  On an iPhone, sheets and toasts keep the same gap on every side, and their
+  corners run along those of the screen. lib/iphone.ts sets the mark and
+  --screen-corner, if the browser can draw that curve. Apple draws a corner of
+  radius r over 1.528 r, which this superellipse comes closest to. A toast too
+  low for that turns rounder, up to a pill, and stays a bit further off: as far
+  from the round corner itself as a sheet is.
+*/
+html[data-iphone] {
+  --screen-gap: 8px;
+  /* Between the corner of the screen and that of a toast with one line, 54px high */
+  --rounder: calc(var(--screen-corner) - 27px);
+  --toast-gap: calc(var(--rounder) - (var(--rounder) - var(--screen-gap)) * 0.7071);
+}
+/* Has to win over the classes for every other screen */
+html[data-iphone] .amhra-sheet {
+  inset-inline: var(--screen-gap) !important;
+  bottom: calc(var(--keyboard, 0px) + var(--screen-gap)) !important;
+  width: auto !important;
+  border-radius: calc((var(--screen-corner) - var(--screen-gap)) * 1.528) !important;
+  corner-shape: superellipse(1.7);
+}
+html[data-iphone] .amhra-sheet::after {
+  display: none !important;
+}
+html[data-iphone] .amhra-sheet-body {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+  corner-shape: inherit;
+}
+html[data-iphone] [data-sonner-toaster] {
+  --mobile-offset-top: var(--toast-gap) !important;
+  --mobile-offset-right: var(--toast-gap) !important;
+  --mobile-offset-bottom: var(--toast-gap) !important;
+  --mobile-offset-left: var(--toast-gap) !important;
+}
+html[data-iphone] [data-sonner-toast],
+html[data-iphone] [data-sonner-toast] [data-swipe] {
+  --fit: calc(var(--screen-corner) - var(--toast-gap));
+  --half: calc(var(--initial-height, 54px) / 2);
+  --drawn: min(var(--fit) * 1.528, var(--half));
+  border-radius: var(--drawn) !important;
+  /* From 1, a circle, to 1.7 as there is more room */
+  corner-shape: superellipse(calc(1 + 0.7 * (var(--drawn) / min(var(--fit), var(--half)) - 1) / 0.528));
+}
+
 /* Sonner's own styles are in no layer, so these have to insist */
 .amhra-toast-close {
   left: auto !important;

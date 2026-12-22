@@ -6,12 +6,15 @@ import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReduc
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { SOFT_SPRING } from "@/components/shared/slide-highlight"
+import { fitIphone } from "@/lib/iphone"
 import { cn } from "@/lib/utils"
 import { watchScreen } from "@/lib/visible-screen"
 
 /*
   A sheet that comes up from the bottom of the screen. Pull it down by its top,
-  or by its content when that is scrolled to the start, to put it away.
+  or by its content when that is scrolled to the start, to put it away. On an
+  iPhone that can draw the curve of its screen's corners it floats inside them
+  (app/amhra-ui.css); elsewhere it stands at the bottom.
 */
 
 // Let go this fast (px/s) downwards, or pulled past this share of its height, it closes
@@ -96,7 +99,9 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
   React.useLayoutEffect(() => {
     const el = panel.current
     if (!el) return
-    height.current = el.offsetHeight
+    fitIphone()
+    // With the gap below it, if it floats
+    height.current = el.offsetHeight + Math.max(parseFloat(getComputedStyle(el).getPropertyValue("--screen-gap")) || 0, 0)
     if (y.get() > height.current) y.set(height.current)
     const to = here ? 0 : height.current
     if (reduce) {
@@ -223,7 +228,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           ref={panel}
           style={{ y }}
           className={cn(
-            "amhra-ring fixed inset-x-0 bottom-[calc(var(--keyboard,0px)-1px)] z-50 mx-auto flex max-h-[calc(100dvh-var(--keyboard,0px)-var(--keyboard-top,0px)-3rem)] transition-[bottom,max-height] duration-300 ease-out motion-reduce:transition-none w-full max-w-lg flex-col rounded-t-3xl bg-zinc-950 text-zinc-100 shadow-[0_-12px_60px_-20px_rgba(92,225,255,0.35)] outline-hidden [--amhra-ring-opacity:0.45]",
+            "amhra-sheet amhra-ring fixed inset-x-0 bottom-[calc(var(--keyboard,0px)-1px)] z-50 mx-auto flex max-h-[calc(100dvh-var(--keyboard,0px)-var(--keyboard-top,0px)-3rem)] transition-[bottom,max-height] duration-300 ease-out motion-reduce:transition-none w-full max-w-lg flex-col rounded-t-3xl bg-zinc-950 text-zinc-100 shadow-[0_-12px_60px_-20px_rgba(92,225,255,0.35)] outline-hidden [--amhra-ring-opacity:0.45]",
             // More of it below, for when it is pulled up
             "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(var(--keyboard,0px)+5rem)] after:bg-zinc-950",
             className
@@ -238,7 +243,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           </div>
           <div
             ref={body}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            className="amhra-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
           >
             {children}
           </div>
