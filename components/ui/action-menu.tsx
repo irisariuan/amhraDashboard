@@ -6,15 +6,13 @@ import { MoreHorizontal } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Button, type ButtonProps } from "@/components/ui/button"
 import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
-import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet"
-import { usePhone } from "@/hooks/use-phone"
 import { useNoScroll, useSlidePick } from "@/hooks/use-slide-pick"
 import { cn } from "@/lib/utils"
 
 /*
   Menus of things to do with something: `ActionMenu` is a button with three
   dots, `ActionArea` opens the same menu on a right-click or a long press
-  (everything else has the one of components/shared/page-menu.tsx). On phones the menu comes up as a sheet from the bottom.
+  (everything else has the one of components/shared/page-menu.tsx).
 */
 
 export interface Action {
@@ -34,7 +32,7 @@ export interface Action {
 export const HOLD = 450
 export const STILL = 8
 
-/** The actions, as a popup at `anchor` or, on phones, a sheet */
+/** The actions, as a popup at `anchor` */
 export function Actions({
   title,
   actions,
@@ -59,14 +57,13 @@ export function Actions({
   /** Gets the focus back */
   back: () => void
   end?: boolean
-  /** The focus, and with it what is selected, stays where it is; always a popup */
+  /** The focus, and with it what is selected, stays where it is */
   still?: boolean
 } & Pick<ReturnType<typeof useActions>, "id" | "sliding" | "active" | "setActive" | "list" | "run">) {
-  const phone = usePhone() && !still
   // Its keys only work with the focus in it
   React.useEffect(() => {
-    if (open && !phone && !still) list.current?.focus({ preventScroll: true })
-  }, [open, phone, still, list])
+    if (open && !still) list.current?.focus({ preventScroll: true })
+  }, [open, still, list])
   const word = React.useRef({ text: "", at: 0 })
 
   const usable = actions.flatMap((action, i) => (action.disabled ? [] : [String(i)]))
@@ -107,37 +104,6 @@ export function Actions({
     window.addEventListener("keydown", key, true)
     return () => window.removeEventListener("keydown", key, true)
   }, [open, still])
-
-  if (phone)
-    return (
-      <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-        <SheetContent
-          title={title}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            back()
-          }}
-        >
-          <ul className="-mx-2 pb-1">
-            {actions.map((action, i) => (
-              <li key={i} className={cn(action.apart && i > 0 && "mt-2 border-t border-ink/10 pt-2")}>
-                <SheetClose
-                  disabled={action.disabled}
-                  onClick={action.run}
-                  className={cn(
-                    "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base transition-colors active:bg-ink/10 focus-visible:bg-ink/10 focus-visible:outline-hidden disabled:opacity-50 [&_svg]:h-5 [&_svg]:w-5",
-                    action.danger ? "text-red-300" : "text-zinc-100 [&_svg]:text-zinc-400"
-                  )}
-                >
-                  {action.icon}
-                  {action.label}
-                </SheetClose>
-              </li>
-            ))}
-          </ul>
-        </SheetContent>
-      </Sheet>
-    )
 
   return (
     <MenuPanel
@@ -182,13 +148,13 @@ export function Actions({
             }}
             className={cn(
               MENU_LINE,
-              "gap-2.5 whitespace-nowrap pl-2.5 pr-4 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0",
+              "gap-2.5 whitespace-nowrap pl-2.5 pr-4 pointer-coarse:min-h-11 pointer-coarse:text-base [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0",
               action.danger ? "text-red-300 data-highlighted:text-red-200" : "[&_svg]:text-zinc-400"
             )}
           >
             {action.icon}
             {action.label}
-            {action.hint && <span className="ml-auto pl-6 text-xs text-zinc-500">{action.hint}</span>}
+            {action.hint && <span className="ml-auto pl-6 text-xs text-zinc-500 pointer-coarse:hidden">{action.hint}</span>}
           </div>
         </React.Fragment>
       ))}
@@ -236,7 +202,6 @@ export function ActionMenu({
   title: string
 }) {
   const t = useT()
-  const phone = usePhone()
   const button = React.useRef<HTMLButtonElement>(null)
   const menu = useActions(actions)
   // The press already opened or closed it, so the click after it does nothing
@@ -257,7 +222,7 @@ export function ActionMenu({
         className={cn("select-none [-webkit-touch-callout:none]", props.className)}
         onPointerDown={(event) => {
           handled.current = false
-          if (event.button !== 0 || phone) return
+          if (event.button !== 0) return
           if (menu.open) {
             handled.current = true
             menu.hide()
@@ -336,7 +301,11 @@ export function ActionArea({
     const move = (event: PointerEvent) => {
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > STILL) stop()
     }
-    // Letting go after it opened follows no link and presses no button
+    // Letting go after it opened moves no focus, which would close the menu
+    const press = (event: MouseEvent) => {
+      if (held.current && !(event.target as Element).closest("[popover]")) event.preventDefault()
+    }
+    // It follows no link and presses no button either
     const click = (event: MouseEvent) => {
       if (!held.current || (event.target as Element).closest("[popover]")) return
       held.current = false
@@ -347,6 +316,7 @@ export function ActionArea({
     el.addEventListener("pointermove", move)
     el.addEventListener("pointerup", stop)
     el.addEventListener("pointercancel", stop)
+    el.addEventListener("mousedown", press, true)
     el.addEventListener("click", click, true)
     return () => {
       stop()
@@ -354,6 +324,7 @@ export function ActionArea({
       el.removeEventListener("pointermove", move)
       el.removeEventListener("pointerup", stop)
       el.removeEventListener("pointercancel", stop)
+      el.removeEventListener("mousedown", press, true)
       el.removeEventListener("click", click, true)
     }
   }, [])

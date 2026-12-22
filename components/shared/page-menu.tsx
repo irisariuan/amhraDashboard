@@ -19,12 +19,18 @@ const PRESSED = "button, [role=button], [role=combobox], [role=switch], [role=ta
 
 type Field = HTMLInputElement | HTMLTextAreaElement
 
+/** Text that a held finger selects, as anywhere on a phone, rather than a part it can press */
+function selectable(target: Element) {
+	const style = getComputedStyle(target)
+	const none = (style.getPropertyValue("-webkit-user-select") || style.getPropertyValue("user-select")) === "none"
+	return !none && [...target.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
+}
+
 /**
  * The menu of a right-click anywhere that has none of its own (`ActionArea`):
  * what the component there offers (`useContextActions` and part-actions.tsx), and what fits a text
  * field, a link, selected text, a figure or a toast, or else the page. A finger
- * gets it by holding still, except in text fields: a phone's own menu cannot be
- * kept away there. A click with Shift held gets the browser's. One of these
+ * gets it by holding still, except on text and in text fields, which it selects. A click with Shift held gets the browser's. One of these
  * serves the page.
  */
 export function PageMenu() {
@@ -34,7 +40,6 @@ export function PageMenu() {
 	const [actions, setActions] = useState<Action[]>([])
 	// In a dialog it has to be part of it, or it could not be pressed
 	const [host, setHost] = useState<Element | null>(null)
-	const [touch, setTouch] = useState(false)
 	const menu = useActions(actions)
 	const copyOut = useCopyOut()
 
@@ -137,7 +142,6 @@ export function PageMenu() {
 		// The menu key on a keyboard gives no place
 		setAt(x || y ? { x, y } : { x: box.left + 16, y: Math.min(box.bottom, box.top + 32) })
 		setActions(next)
-		setTouch(touched)
 		setHost(target.closest("[role=dialog]") ?? document.body)
 		menu.show()
 		return true
@@ -148,13 +152,17 @@ export function PageMenu() {
 		let timer = 0
 		let start = { x: 0, y: 0 }
 		let held = false
+		// A finger is down on something that is not text
+		let bare = false
 		const stop = () => clearTimeout(timer)
 		const press = (event: PointerEvent) => {
 			stop()
-			held = false
+			held = bare = false
 			touched = event.pointerType !== "mouse"
 			const target = event.target
-			if (!touched || !event.isPrimary || !(target instanceof Element) || target.closest(HELD) || target.closest(FIELDS)) return
+			if (!touched || !event.isPrimary || !(target instanceof Element) || target.closest(FIELDS) || selectable(target)) return
+			bare = true
+			if (target.closest(HELD)) return
 			start = { x: event.clientX, y: event.clientY }
 			timer = window.setTimeout(() => {
 				if (target.isConnected) held = open(target, start.x, start.y, true)
@@ -170,6 +178,14 @@ export function PageMenu() {
 			event.preventDefault()
 			event.stopPropagation()
 		}
+		// Without it, a phone may select the text next to where it is held
+		const select = (event: Event) => {
+			if (bare) event.preventDefault()
+		}
+		const up = () => {
+			stop()
+			bare = false
+		}
 		const key = () => {
 			touched = false
 		}
@@ -180,16 +196,18 @@ export function PageMenu() {
 		}
 		window.addEventListener("pointerdown", press, true)
 		window.addEventListener("pointermove", move, true)
-		window.addEventListener("pointerup", stop, true)
-		window.addEventListener("pointercancel", stop, true)
+		window.addEventListener("pointerup", up, true)
+		window.addEventListener("pointercancel", up, true)
+		document.addEventListener("selectstart", select, true)
 		window.addEventListener("click", click, true)
 		window.addEventListener("keydown", key, true)
 		window.addEventListener("contextmenu", ask)
 		return () => {
 			stop()
 			window.removeEventListener("pointermove", move, true)
-			window.removeEventListener("pointerup", stop, true)
-			window.removeEventListener("pointercancel", stop, true)
+			window.removeEventListener("pointerup", up, true)
+			window.removeEventListener("pointercancel", up, true)
+			document.removeEventListener("selectstart", select, true)
 			window.removeEventListener("click", click, true)
 			window.removeEventListener("pointerdown", press, true)
 			window.removeEventListener("keydown", key, true)
@@ -200,7 +218,7 @@ export function PageMenu() {
 	return (
 		<>
 			<span ref={point} aria-hidden className="pointer-events-none fixed h-0 w-0" style={{ left: at.x, top: at.y }} />
-			{host && createPortal(<Actions {...menu} still={!touch} title={t("menu.title")} actions={actions} onClose={menu.hide} anchor={point} back={() => {}} />, host)}
+			{host && createPortal(<Actions {...menu} still title={t("menu.title")} actions={actions} onClose={menu.hide} anchor={point} back={() => {}} />, host)}
 		</>
 	)
 }
