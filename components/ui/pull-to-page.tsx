@@ -10,7 +10,7 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion"
-import { Ban, ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
@@ -305,13 +305,17 @@ export function PullEdge({
   )
   const colour = useTransform([filled, ready], ([f, r]: number[]) => f * 0.5 + r * 0.35)
   const scale = useTransform([filled, ready], ([f, r]: number[]) => 0.7 + f * 0.3 + r * 0.3)
+  // The stop sign is drawn by the pull: the ring first, then the bar through it
+  const ring = useTransform(filled, [0.1, 0.75], [0, 1])
+  const bar = useTransform(filled, [0.65, 1], [0, 1])
+  const barShown = useTransform(filled, [0.65, 0.7], [0, 1])
   const side = way > 0 ? "to right" : "to left"
   const mask = (from: number, to: number) => {
     const maskImage = `linear-gradient(${side}, transparent ${from}%, #000 ${to}%)`
     return { maskImage, WebkitMaskImage: maskImage }
   }
   const glow = `radial-gradient(farthest-side at ${way > 0 ? "right" : "left"}, #000 10%, rgb(0 0 0 / 0.55) 45%, rgb(0 0 0 / 0.15) 75%, transparent)`
-  const Icon = blocked ? Ban : way > 0 ? ChevronRight : ChevronLeft
+  const Icon = way > 0 ? ChevronRight : ChevronLeft
   return (
     <motion.div
       aria-hidden
@@ -347,7 +351,14 @@ export function PullEdge({
         className={cn("absolute -mt-4", way > 0 ? "right-3" : "left-3")}
         style={{ top: level, opacity: shown, scale }}
       >
-        <Icon strokeWidth={2.5} className={cn("size-8 drop-shadow-[0_1px_6px_rgb(0_0_0/0.45)]", blocked ? "text-red-400" : "text-white")} />
+        {blocked ? (
+          <svg data-stop viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-8 text-ink/80">
+            <motion.circle cx={12} cy={12} r={9} transform="rotate(-135 12 12)" style={{ pathLength: ring }} />
+            <motion.path d="M5.64 5.64 18.36 18.36" style={{ pathLength: bar, opacity: barShown }} />
+          </svg>
+        ) : (
+          <Icon strokeWidth={2.5} className="size-8 text-white drop-shadow-[0_1px_6px_rgb(0_0_0/0.45)]" />
+        )}
       </motion.div>
     </motion.div>
   )
