@@ -54,7 +54,8 @@ const angleOf = (dx: number, dy: number) => Math.atan2(dy, dx) / (2 * Math.PI)
 type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; turned: number; angle: number; across?: boolean; moved?: boolean }
 
 /**
- * A gauge without a lowest or highest value: it turns on and on, both ways.
+ * A gauge that turns on and on, both ways, for a value with no lowest or
+ * highest, or with `min` and `max` too many turns apart for one ring.
  * `turn` is how much one time round is. Drag along the ring, or up and down
  * (or sideways) in the middle; scroll sideways, or up and down once it has the
  * focus; use the arrow keys or type the number. A tap on
@@ -66,6 +67,8 @@ export function Dial({
   turn = 100,
   step = 1,
   start = 0,
+  min = -Infinity,
+  max = Infinity,
   sparks,
   size = 168,
   label,
@@ -81,6 +84,9 @@ export function Dial({
   step?: number
   /** The value at the top, which the menu goes back to */
   start?: number
+  /** Where it stops, if it does */
+  min?: number
+  max?: number
   /** Sparks fly off the thumb as it moves */
   sparks?: boolean
   /** Its width and height in px */
@@ -125,7 +131,7 @@ export function Dial({
 
   const send = (next: number) => {
     // Without the tail floating sums leave
-    const stepped = Number((start + Math.round((next - start) / step) * step).toFixed(8))
+    const stepped = Math.min(Math.max(Number((start + Math.round((next - start) / step) * step).toFixed(8)), min), max)
     if (stepped === sentRef.current || !Number.isSafeInteger(Math.round(stepped))) return
     sentRef.current = stepped
     onChange(stepped)
@@ -134,7 +140,7 @@ export function Dial({
   const write = (n: number) => format?.(n) ?? String(n)
   // Long numbers are written smaller, so that they stay inside the ring
   const fontSize = size * Math.min(0.19, 1.05 / write(value).length)
-  const edit = useGaugeNumber({ root: rootRef, value, step, label, fontSize, disabled, onPick: send })
+  const edit = useGaugeNumber({ root: rootRef, value, ...(min > -Infinity && { min }), ...(max < Infinity && { max }), step, label, fontSize, disabled, onPick: send })
 
   const move = (hold: Hold, clientX: number, clientY: number) => {
     if (hold.way === "lift" && !hold.moved) {
@@ -180,6 +186,10 @@ export function Dial({
     const now = (sentRef.current - start) / turn
     const by = (hold.angle + 0.25 - now) % 1
     hold.turned = by > 0.5 ? by - 1 : by < -0.5 ? by + 1 : by
+    // Well past an end that way, it is the other way round that is meant
+    const to = hold.from + hold.turned * turn
+    if (to < min - turn / 10) hold.turned += 1
+    else if (to > max + turn / 10) hold.turned -= 1
     send(hold.from + hold.turned * turn)
   }
   const letGo = (event: React.PointerEvent) => {
@@ -254,6 +264,8 @@ export function Dial({
         tabIndex={disabled ? -1 : 0}
         aria-label={label}
         aria-valuenow={value}
+        aria-valuemin={min > -Infinity ? min : undefined}
+        aria-valuemax={max < Infinity ? max : undefined}
         aria-valuetext={format ? format(value) : undefined}
         aria-disabled={disabled || undefined}
         data-held={held || undefined}

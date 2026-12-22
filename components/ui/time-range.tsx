@@ -68,6 +68,7 @@ export function TimeRange({
   unit = "ms",
   shortest = UNIT_MS[unit],
   onChange,
+  typed,
   disabled,
   className,
   "aria-label": ariaLabel,
@@ -79,6 +80,8 @@ export function TimeRange({
   /** The least there has to be between start and end */
   shortest?: number
   onChange: (value: Span) => void
+  /** What a time put in a field makes of it. Without it only that end moves, up to the other */
+  typed?: (part: "start" | "length" | "end", ms: number) => Span
   disabled?: boolean
   className?: string
   "aria-label"?: string
@@ -427,6 +430,18 @@ export function TimeRange({
     show(next)
   }
 
+  function put(part: "start" | "length" | "end", ms: number) {
+    if (typed) {
+      const next = typed(part, ms)
+      if (next.start !== start || next.end !== end) onChange(next)
+      show(part === "start" ? next.start : next.end)
+      return
+    }
+    if (part === "start") setStart(ms)
+    else setEnd(part === "length" ? start + ms : ms)
+    show(part === "length" ? start + ms : ms)
+  }
+
   /** Brings a moment into view if it is not */
   function show(ms: number) {
     const { from, per } = look()
@@ -501,9 +516,9 @@ export function TimeRange({
   return (
     <div role="group" aria-label={ariaLabel} className={cn("grid gap-3", disabled && "opacity-50", className)}>
       <div className="grid grid-cols-3 gap-2">
-        <TimeField label={t("dateTime.start")} ms={start} max={end - shortest} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => { setStart(ms); show(ms) }} />
-        <TimeField label={t("timeRange.length")} ms={end - start} max={max - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => { setEnd(start + ms); show(start + ms) }} />
-        <TimeField label={t("dateTime.end")} ms={end} max={max} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => { setEnd(ms); show(ms) }} />
+        <TimeField label={t("dateTime.start")} ms={start} max={typed ? max : end - shortest} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("start", ms)} />
+        <TimeField label={t("timeRange.length")} ms={end - start} max={typed ? max : max - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("length", ms)} />
+        <TimeField label={t("dateTime.end")} ms={end} max={max} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("end", ms)} />
       </div>
 
       {/* Room at the sides for the handles at the very start and end */}

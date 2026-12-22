@@ -6,6 +6,7 @@ import { notify, retry } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { ColorInput } from "@/components/ui/color-input"
 import { Label } from "@/components/ui/label"
 import {
 	Select,
@@ -21,6 +22,7 @@ import {
 	BotProfileUnsupported,
 	getBotProfile,
 	imageDataUrl,
+	plainBanner,
 	PRESENCE_STATUSES,
 	type Presence,
 	type PresenceStatus,
@@ -276,6 +278,7 @@ function ProfileEditor({
 	const [name, setName] = useDraft(username)
 	const [about, setAbout] = useDraft(description ?? null)
 	const [busy, setBusy] = useState(false)
+	const [color, setColor] = useState("#4754e5")
 	// Counts the pictures sent, to empty the fields after each
 	const [sent, setSent] = useState(0)
 
@@ -443,6 +446,13 @@ function ProfileEditor({
 						</Button>
 					</div>
 					<p className="mt-1 text-xs text-zinc-500">{t("botProfile.bannerHint")}</p>
+					<div className="mt-3 text-xs text-zinc-500">{t("botProfile.bannerColor")}</div>
+					<div className="mt-1.5 flex flex-wrap gap-2">
+						<ColorInput className="w-40" aria-label={t("botProfile.bannerColor")} value={color} onChange={setColor} disabled={busy} />
+						<Button size="sm" variant="outline" className="h-10" disabled={busy} onClick={() => void send({ banner: plainBanner(color) })}>
+							{t("botProfile.useColor")}
+						</Button>
+					</div>
 				</div>
 			)}
 		</div>

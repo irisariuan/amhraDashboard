@@ -31,6 +31,7 @@ import {
 } from "@/lib/api/settings"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { MaintenanceWindow } from "./maintenance-window"
 import { AdministrationSkeleton } from "./skeletons"
 
 /**
@@ -686,17 +687,40 @@ export function AdministrationView() {
 					title={t(section.title)}
 					description={t(section.description)}
 				>
-					{section.keys.map(key => (
-						<SettingField
-							key={key}
-							settingKey={key}
-							property={schema.properties[key]}
-							value={settings[key]}
-							required={required.has(key)}
-							error={errors[key]}
-							onChange={update}
-						/>
-					))}
+					{section.keys.map(key => {
+						// Its start and its length are one field, where the bot has both
+						const oneWindow = "MAINTENANCE_TIME" in schema.properties && "MAINTENANCE_MINUTES" in schema.properties
+						if (oneWindow && key === "MAINTENANCE_MINUTES") return null
+						if (oneWindow && key === "MAINTENANCE_TIME") {
+							const length = schema.properties.MAINTENANCE_MINUTES
+							return (
+								<MaintenanceWindow
+									key={key}
+									time={String(settings.MAINTENANCE_TIME ?? "")}
+									minutes={Number(settings.MAINTENANCE_MINUTES ?? length.default ?? 15)}
+									longest={length.maximum ?? 240}
+									usual={required.has("MAINTENANCE_MINUTES") ? undefined : (length.default as number | undefined)}
+									hint={[schema.properties.MAINTENANCE_TIME.description, length.description].filter(Boolean).join(" ")}
+									error={errors.MAINTENANCE_TIME ?? errors.MAINTENANCE_MINUTES}
+									onChange={change => {
+										if ("time" in change) update("MAINTENANCE_TIME", change.time)
+										if ("minutes" in change) update("MAINTENANCE_MINUTES", change.minutes)
+									}}
+								/>
+							)
+						}
+						return (
+							<SettingField
+								key={key}
+								settingKey={key}
+								property={schema.properties[key]}
+								value={settings[key]}
+								required={required.has(key)}
+								error={errors[key]}
+								onChange={update}
+							/>
+						)
+					})}
 				</SettingSection>
 			))}
 
@@ -723,6 +747,7 @@ export function AdministrationView() {
 						label={t("admin.terminateBot")}
 						title={t("admin.terminateTitle")}
 						body={t("admin.terminateBody")}
+						slide={{ label: t("admin.slideToTerminate"), done: t("admin.terminating") }}
 						onConfirm={() => void postAction("exit")}
 					/>
 				</div>

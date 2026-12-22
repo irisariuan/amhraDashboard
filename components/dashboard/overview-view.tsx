@@ -27,6 +27,7 @@ import {
 import { HelpersCard } from "./helpers-card"
 import { OverviewSkeleton } from "./skeletons"
 import { Card, Stat } from "@/components/ui/card"
+import { Dial } from "@/components/ui/dial"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { SongLink } from "@/components/dashboard/song/song-link"
@@ -236,6 +237,10 @@ export function describeRepeating(window: NonNullable<BotStatus["maintenance"]["
 	})
 }
 
+// The bot's bounds, in minutes: a week ahead, and four hours long
+const MOST_AHEAD = 10_080
+const LONGEST = 240
+
 function MaintenanceCard({
 	status,
 	now,
@@ -248,26 +253,18 @@ function MaintenanceCard({
 	const t = useT()
 	const { maintenance } = status
 	const next = maintenance.next
-	const [inMinutes, setInMinutes] = useState("30")
-	const [minutes, setMinutes] = useState("15")
+	const [inMinutes, setInMinutes] = useState(30)
+	const [minutes, setMinutes] = useState(15)
 	const [reason, setReason] = useState("")
 	const [busy, setBusy] = useState(false)
 
-	const inValue = Number(inMinutes)
-	const durValue = Number(minutes)
-	const valid =
-		inMinutes.trim() !== "" && minutes.trim() !== "" &&
-		Number.isInteger(inValue) && inValue >= 0 && inValue <= 10080 &&
-		Number.isInteger(durValue) && durValue >= 1 && durValue <= 240
-
 	async function schedule() {
-		if (!valid) return
 		// Nothing was planned that this one takes the place of, so it can be taken back
 		const first = !maintenance.oneOff
 		setBusy(true)
 		const result = await scheduleMaintenance({
-			inMinutes: inValue,
-			minutes: durValue,
+			inMinutes,
+			minutes,
 			reason: reason.trim() || undefined,
 		})
 		setBusy(false)
@@ -338,30 +335,28 @@ function MaintenanceCard({
 				}}
 				className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4"
 			>
-				<div className="space-y-1.5">
-					<Label htmlFor="mx-in">{t("overview.startIn")}</Label>
-					<Input
-						id="mx-in"
-						type="number"
-						numpad="calculator"
-						inputMode="numeric"
+				{/* One under the other where the card is too narrow for both */}
+				<div className="col-span-2 flex flex-wrap justify-around gap-3">
+					<Dial
+						size={148}
+						label={t("overview.startIn")}
+						// Once round is an hour
+						turn={60}
 						min={0}
-						max={10080}
+						max={MOST_AHEAD}
 						value={inMinutes}
-						onChange={e => setInMinutes(e.target.value)}
+						onChange={setInMinutes}
+						format={n => formatUptime(n * 60_000, t)}
 					/>
-				</div>
-				<div className="space-y-1.5">
-					<Label htmlFor="mx-len">{t("overview.offlineFor")}</Label>
-					<Input
-						id="mx-len"
-						type="number"
-						numpad="calculator"
-						inputMode="numeric"
+					<Dial
+						size={148}
+						label={t("overview.offlineFor")}
+						turn={60}
 						min={1}
-						max={240}
+						max={LONGEST}
 						value={minutes}
-						onChange={e => setMinutes(e.target.value)}
+						onChange={setMinutes}
+						format={n => formatUptime(n * 60_000, t)}
 					/>
 				</div>
 				<div className="col-span-2 space-y-1.5">
@@ -374,7 +369,7 @@ function MaintenanceCard({
 					/>
 				</div>
 				<div className="col-span-2 flex flex-wrap items-center gap-3">
-					<Button type="submit" size="sm" disabled={!valid || busy || !maintenance.available}>
+					<Button type="submit" size="sm" disabled={busy || !maintenance.available}>
 						{maintenance.oneOff ? t("overview.replaceOneOff") : t("overview.scheduleMx")}
 					</Button>
 					{!maintenance.available && (

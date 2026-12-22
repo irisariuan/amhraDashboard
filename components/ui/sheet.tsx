@@ -59,12 +59,14 @@ export const SheetClose = DialogPrimitive.Close
 export function SheetContent({
   title,
   description,
+  onOpenAutoFocus,
   onCloseAutoFocus,
   className,
   children,
 }: {
   title: React.ReactNode
   description?: React.ReactNode
+  onOpenAutoFocus?: (event: Event) => void
   onCloseAutoFocus?: (event: Event) => void
   className?: string
   children: React.ReactNode
@@ -74,7 +76,7 @@ export function SheetContent({
     <AnimatePresence>
       {open && (
         <DialogPrimitive.Portal forceMount>
-          <Panel title={title} description={description} onCloseAutoFocus={onCloseAutoFocus} className={className}>
+          <Panel title={title} description={description} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} className={className}>
             {children}
           </Panel>
         </DialogPrimitive.Portal>
@@ -83,7 +85,7 @@ export function SheetContent({
   )
 }
 
-function Panel({ title, description, onCloseAutoFocus, className, children }: React.ComponentProps<typeof SheetContent>) {
+function Panel({ title, description, onOpenAutoFocus, onCloseAutoFocus, className, children }: React.ComponentProps<typeof SheetContent>) {
   const t = useT()
   const reduce = useReducedMotion()
   const [here, gone] = usePresence()
@@ -212,16 +214,17 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
       <DialogPrimitive.Content
         forceMount
         asChild
+        onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
         // Without a description Radix would point at one that is not there
         {...(!description && { "aria-describedby": undefined })}
         onPointerDownOutside={(event) => {
-          // The menu of a right-click in here is not outside
-          if ((event.detail.originalEvent.target as Element).closest("[data-page-menu]")) event.preventDefault()
+          // The menu of a right-click in here is not outside, nor is a toast, with its Retry
+          if ((event.detail.originalEvent.target as Element).closest("[data-page-menu], [data-sonner-toast]")) event.preventDefault()
         }}
         onEscapeKeyDown={(event) => {
           // Escape first closes a menu or date picker inside
-          if ((event.target as Element).closest?.('[popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')) event.preventDefault()
+          if ((event.target as Element).closest?.('[data-own-escape], [popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')) event.preventDefault()
         }}
       >
         <motion.div
@@ -243,7 +246,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           </div>
           <div
             ref={body}
-            className="amhra-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
+            className="amhra-sheet-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
           >
             {children}
           </div>

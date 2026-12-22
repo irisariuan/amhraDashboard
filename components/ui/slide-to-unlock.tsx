@@ -335,6 +335,8 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
               onPointerCancel={(event) => letGo(event, false)}
               onLostPointerCapture={(event) => letGo(event, false)}
               onKeyDown={(event) => {
+                // A key held down since before is no answer
+                if (event.repeat && event.key !== "Tab") return event.preventDefault()
                 if (event.key !== "ArrowRight") return
                 event.preventDefault()
                 void finish()
