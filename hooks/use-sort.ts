@@ -19,6 +19,8 @@ const ASIDE = 10
 // This near (px) the top or bottom the page scrolls along, at most this fast (px a frame)
 const EDGE = 56
 const PACE = 14
+// It scrolls until this much (px) shows beyond the end of the list
+const BESIDE = 12
 
 interface Place {
 	x: number
@@ -83,6 +85,8 @@ export function useSort({
 	const places = useRef(new WeakMap<HTMLElement, Place & Moves>())
 	const drag = useRef<{ id: string; grabX: number; grabY: number; x: number; y: number; fromX: number } | null>(null)
 	const focus = useRef<{ id: string; el: HTMLElement } | null>(null)
+	// Not looked at while this was off, so the places known are of no use
+	const stale = useRef(false)
 
 	const items = () => Array.from(root.current?.querySelectorAll<HTMLElement>(ITEM) ?? [])
 	const boxOf = (el: HTMLElement) => {
@@ -137,7 +141,12 @@ export function useSort({
 	const settleNow = useEffectEvent(settle)
 	// After every render, as any may have moved them
 	useLayoutEffect(() => {
-		settle(false)
+		if (off) {
+			stale.current = true
+			return
+		}
+		settle(stale.current)
+		stale.current = false
 		// Moved to another place in the page, it has lost the focus
 		const was = focus.current
 		focus.current = null
@@ -145,7 +154,7 @@ export function useSort({
 	})
 	useEffect(() => {
 		const el = root.current
-		if (!el) return
+		if (!el || off) return
 		// One that was wiped off goes later, without a render here
 		const changes = new MutationObserver(() => settleNow(false))
 		changes.observe(el, { childList: true })
@@ -156,7 +165,7 @@ export function useSort({
 			changes.disconnect()
 			sizes.disconnect()
 		}
-	}, [root])
+	}, [root, off])
 
 	const say = (id: string, all: string[]) => setSaid(t("sort.place", { name: nameOf(id), place: all.indexOf(id) + 1, total: all.length }))
 	const tell = (next: string[]) => {
@@ -221,7 +230,8 @@ export function useSort({
 		}
 		setHeld(null)
 		setDraft(null)
-		if (!keep) return
+		// It may be gone by now
+		if (!keep || !ids.includes(now.id)) return
 		say(now.id, order)
 		tell(order)
 	}
@@ -231,7 +241,10 @@ export function useSort({
 	const onKey = useEffectEvent((event: KeyboardEvent) => {
 		const on = event.target as HTMLElement
 		const el = on.closest<HTMLElement>(ITEM)
-		if (!el || !(event.altKey || on.closest(GRIP)) || event.ctrlKey || event.metaKey) return
+		const grip = on.closest(GRIP)
+		if (!el || !(event.altKey || grip) || event.ctrlKey || event.metaKey) return
+		// There, Alt and an arrow move the caret
+		if (!grip && on.closest("input, textarea, select, [contenteditable]")) return
 		const at = ids.indexOf(idOf(el))
 		const to = { ArrowUp: at - 1, ArrowLeft: at - 1, ArrowDown: at + 1, ArrowRight: at + 1, Home: 0, End: ids.length - 1 }[event.key]
 		if (to === undefined || at < 0) return
@@ -251,15 +264,31 @@ export function useSort({
 		let frame = 0
 		let lifted = false
 
+		let top = 0
+
 		const along = () => {
 			const now = drag.current
 			if (!now) return
-			const seen = visibleScreen()
-			const into = now.y < seen.top + EDGE ? now.y - seen.top - EDGE : now.y > seen.bottom - EDGE ? now.y - seen.bottom + EDGE : 0
 			const page = scrollerOf(el)
-			const was = page.scrollTop
-			if (into) page.scrollBy({ top: Math.max(-1, Math.min(into / EDGE, 1)) * PACE, behavior: "instant" })
-			if (page.scrollTop !== was) onLook()
+			const seen = visibleScreen()
+			let [from, to] = [seen.top, seen.bottom]
+			if (page !== document.scrollingElement) {
+				const box = page.getBoundingClientRect()
+				from = Math.max(from, box.top)
+				to = Math.min(to, box.bottom)
+			}
+			const edge = Math.min(EDGE, (to - from) / 4)
+			const into = now.y < from + edge ? now.y - from - edge : now.y > to - edge ? now.y - to + edge : 0
+			// Only up to the list's ends: the held one sticks out and would make room to scroll for ever
+			const own = el.getBoundingClientRect()
+			const least = Math.min(own.top - BESIDE - from, 0)
+			const most = Math.max(own.bottom + BESIDE - to, 0)
+			const by = Math.min(Math.max(Math.max(-1, Math.min(into / edge, 1)) * PACE, least), most)
+			if (by) page.scrollBy({ top: by, behavior: "instant" })
+			// Also if it was a wheel that scrolled
+			const at = el.getBoundingClientRect().top
+			if (at !== top) onLook()
+			top = at
 			frame = requestAnimationFrame(along)
 		}
 		const over = (keep: boolean) => {
@@ -267,8 +296,9 @@ export function useSort({
 			cancelAnimationFrame(frame)
 			press?.item.removeAttribute("data-ready")
 			press = null
-			if (lifted) onFinish(keep)
+			const was = lifted
 			lifted = false
+			if (was) onFinish(keep)
 		}
 		el.addEventListener(
 			"pointerdown",
@@ -297,6 +327,7 @@ export function useSort({
 					if (Math.hypot(x - press.x, y - press.y) < START) return
 					if (!press.ready) return over(false)
 					lifted = true
+					top = el.getBoundingClientRect().top
 					onBegin(press.item, press.x, press.y)
 					frame = requestAnimationFrame(along)
 				}
@@ -312,9 +343,13 @@ export function useSort({
 			(event) => {
 				if (event.pointerId !== press?.id) return
 				if (lifted) {
-					// No click follows on what is under it
-					const hush = (click: MouseEvent) => (click.preventDefault(), click.stopPropagation())
-					window.addEventListener("click", hush, { capture: true, once: true })
+					// No click of the pointer follows on what is under it
+					const hush = (click: MouseEvent) => {
+						if (!click.isTrusted) return
+						click.preventDefault()
+						click.stopPropagation()
+					}
+					window.addEventListener("click", hush, true)
 					setTimeout(() => window.removeEventListener("click", hush, true), 60)
 				}
 				over(true)
@@ -323,8 +358,18 @@ export function useSort({
 		)
 		window.addEventListener("pointercancel", (event) => event.pointerId === press?.id && over(false), always)
 		window.addEventListener("blur", () => over(false), always)
-		// Once it is lifted, the finger no longer scrolls
-		window.addEventListener("touchmove", (event) => press?.ready && event.cancelable && event.preventDefault(), { ...always, passive: false })
+		// Once it is lifted, the finger no longer scrolls, nor pulls the sheet around the list
+		el.addEventListener(
+			"touchmove",
+			(event) => {
+				if (!press?.ready) return
+				event.stopPropagation()
+				if (event.cancelable) event.preventDefault()
+			},
+			{ ...always, passive: false },
+		)
+		// The browser would drag a picture by itself
+		el.addEventListener("dragstart", (event) => press && event.preventDefault(), always)
 		window.addEventListener(
 			"keydown",
 			(event) => {

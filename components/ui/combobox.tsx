@@ -431,7 +431,7 @@ export function MultiSelect({
                 <WipeAway
                   key={value}
                   tag={value}
-                  still={sortable}
+                  still={sortable && !disabled}
                   className={sortable ? sortedTag(held === value) : undefined}
                   inner={cn(
                     "h-7 cursor-default gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",

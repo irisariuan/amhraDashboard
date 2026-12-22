@@ -86,7 +86,7 @@ export function SortList<Item>({
                 key={id}
                 as="li"
                 tag={id}
-                still
+                still={!disabled}
                 className={cn("transition-[scale] duration-200 ease-out data-ready:z-20 data-ready:scale-[1.015] motion-reduce:transition-none", held === id && "z-20 scale-[1.025]")}
                 inner={cn(
                   "min-h-12 w-full select-none gap-2 rounded-xl border border-ink/10 bg-panel py-1.5 pl-1 pr-2 text-sm text-zinc-100 transition-[border-color,box-shadow] duration-200",

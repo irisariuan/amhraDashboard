@@ -95,7 +95,7 @@ export function TagsInput({
       <span ref={tags} className="contents">
         <AnimatePresence initial={false} mode="popLayout">
           {order.map((value) => (
-            <WipeAway key={value} tag={value} still={sortable} className={sortable ? sortedTag(held === value) : undefined} inner={cn("rounded-md bg-ink/[0.08] pl-2 text-sm text-zinc-100", held === value && HELD_TAG)}>
+            <WipeAway key={value} tag={value} still={sortable && !disabled} className={sortable ? sortedTag(held === value) : undefined} inner={cn("rounded-md bg-ink/[0.08] pl-2 text-sm text-zinc-100", held === value && HELD_TAG)}>
               <span className="min-w-0 truncate">{value}</span>
               <button
                 type="button"

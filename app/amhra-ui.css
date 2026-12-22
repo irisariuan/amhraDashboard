@@ -580,6 +580,7 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
 
 /* Sonner's own styles are in no layer, so these have to insist */
 .amhra-toast-close {
+  corner-shape: round;
   left: auto !important;
   right: 0 !important;
   transform: translate(35%, -35%) scale(0.6) !important;
