@@ -18,7 +18,7 @@ export function HelpersPlaying({ helpers }: { helpers: HelperPlaying[] }) {
 			<ul className="space-y-1.5">
 				{helpers.map((helper) => (
 					<li key={helper.botId} className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-						<Avatar name={helper.name ?? t("helpers.helperBot")} size="xs" />
+						<Avatar src={helper.avatarUrl} name={helper.name ?? t("helpers.helperBot")} size="xs" />
 						<span className="font-medium text-zinc-100">{helper.name ?? t("helpers.helperBot")}</span>
 						<span className="text-zinc-500">{t("player.inChannel", { channel: helper.channelName ?? helper.channelId })}</span>
 						<span className="min-w-0 truncate text-zinc-300">
