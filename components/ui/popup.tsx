@@ -31,7 +31,6 @@ export function Popup({
   children: React.ReactNode
 }) {
   const small = useSmallScreen()
-  // Kept here, so that it stays open as a turned phone goes from one to the other
   const [inner, setInner] = React.useState(false)
   const state = {
     open: openProp ?? inner,
@@ -40,13 +39,16 @@ export function Popup({
       onOpenChange?.(next)
     },
   }
+  // A phone turned while it is open keeps the sheet, with what was typed in it
+  const [sheet, setSheet] = React.useState(small)
+  if (!state.open && sheet !== small) setSheet(small)
   // Not in the first field, which would bring up a keyboard
   const onOpenAutoFocus = (event: Event) => {
     event.preventDefault()
     ;(event.target as HTMLElement).focus({ preventScroll: true })
   }
 
-  if (small) {
+  if (sheet) {
     return (
       <Sheet {...state}>
         {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}

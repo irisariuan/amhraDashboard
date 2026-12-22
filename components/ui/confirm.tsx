@@ -22,17 +22,27 @@ interface Question {
   slide?: { label: string; done: string }
 }
 
-function Ask({ title, body, label, danger, slide, onYes, close, asked }: Question & { onYes: () => void; close: () => void; asked?: boolean }) {
+function Ask({ title, body, label, danger, slide, onYes, open, close, asked }: Question & { onYes: () => void; open: boolean; close: () => void; asked?: boolean }) {
   const t = useT()
   const from = React.useRef<Element | null>(null)
+  const cancel = React.useRef<HTMLButtonElement>(null)
+  const closing = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // Closed by hand before that, it may be open again for another question
+  React.useEffect(() => {
+    if (open) return () => clearTimeout(closing.current)
+  }, [open])
   return (
     <DialogContent
       {...(!body && { "aria-describedby": undefined })}
+      onOpenAutoFocus={(event) => {
+        if (asked) from.current = document.activeElement
+        if (!slide) return
+        // Not on the bar, which the same key would open
+        event.preventDefault()
+        cancel.current?.focus()
+      }}
       // Radix gives the focus back to the button that opens a dialog, and here there is none
       {...(asked && {
-        onOpenAutoFocus: () => {
-          from.current = document.activeElement
-        },
         onCloseAutoFocus: (event: Event) => {
           event.preventDefault()
           if (from.current instanceof HTMLElement) from.current.focus({ preventScroll: true })
@@ -49,13 +59,13 @@ function Ask({ title, body, label, danger, slide, onYes, close, asked }: Questio
           doneLabel={slide.done}
           onUnlock={() => {
             onYes()
-            setTimeout(close, SEEN)
+            closing.current = setTimeout(close, SEEN)
           }}
         />
       )}
       <DialogFooter>
         <DialogClose asChild>
-          <Button variant="outline">{t("common.cancel")}</Button>
+          <Button ref={cancel} variant="outline">{t("common.cancel")}</Button>
         </DialogClose>
         {!slide && (
           <DialogClose asChild>
@@ -89,7 +99,7 @@ export function ConfirmButton({
           {icon ? <ShortLabel icon={icon}>{label}</ShortLabel> : label}
         </Button>
       </DialogTrigger>
-      <Ask title={title} body={body} label={label} danger={variant === "destructive"} slide={slide} onYes={onConfirm} close={() => setOpen(false)} />
+      <Ask title={title} body={body} label={label} danger={variant === "destructive"} slide={slide} onYes={onConfirm} open={open} close={() => setOpen(false)} />
     </Dialog>
   )
 }
@@ -107,7 +117,7 @@ export function useConfirm() {
   }, [])
   const box = (
     <Dialog open={open} onOpenChange={setOpen}>
-      {question && <Ask {...question} asked onYes={question.yes} close={() => setOpen(false)} />}
+      {question && <Ask {...question} asked onYes={question.yes} open={open} close={() => setOpen(false)} />}
     </Dialog>
   )
   return { ask, box }

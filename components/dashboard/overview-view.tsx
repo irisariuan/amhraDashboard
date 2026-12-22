@@ -335,25 +335,30 @@ function MaintenanceCard({
 				}}
 				className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4"
 			>
-				<Dial
-					className="justify-self-center"
-					size={148}
-					label={t("overview.startIn")}
-					// Once round is an hour
-					turn={60}
-					value={inMinutes}
-					onChange={n => setInMinutes(Math.min(Math.max(n, 0), MOST_AHEAD))}
-					format={n => formatUptime(n * 60_000, t)}
-				/>
-				<Dial
-					className="justify-self-center"
-					size={148}
-					label={t("overview.offlineFor")}
-					turn={60}
-					value={minutes}
-					onChange={n => setMinutes(Math.min(Math.max(n, 1), LONGEST))}
-					format={n => formatUptime(n * 60_000, t)}
-				/>
+				{/* One under the other where the card is too narrow for both */}
+				<div className="col-span-2 flex flex-wrap justify-around gap-3">
+					<Dial
+						size={148}
+						label={t("overview.startIn")}
+						// Once round is an hour
+						turn={60}
+						min={0}
+						max={MOST_AHEAD}
+						value={inMinutes}
+						onChange={setInMinutes}
+						format={n => formatUptime(n * 60_000, t)}
+					/>
+					<Dial
+						size={148}
+						label={t("overview.offlineFor")}
+						turn={60}
+						min={1}
+						max={LONGEST}
+						value={minutes}
+						onChange={setMinutes}
+						format={n => formatUptime(n * 60_000, t)}
+					/>
+				</div>
 				<div className="col-span-2 space-y-1.5">
 					<Label htmlFor="mx-reason">{t("overview.reasonShown")}</Label>
 					<Input

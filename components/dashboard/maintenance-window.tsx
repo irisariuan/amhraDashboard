@@ -1,4 +1,5 @@
 "use client"
+import { useEffect, useRef } from "react"
 import { Clock } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Button } from "@/components/ui/button"
@@ -11,9 +12,9 @@ const DAY = 24 * UNIT_MS.hour
 /** Where a new one starts: when the fewest people listen */
 const USUAL_START = 4 * UNIT_MS.hour
 
-/** "HH:MM" in ms from midnight, or null */
+/** "HH:MM" in ms from midnight, or null where the bot can't read it either */
 function readClock(time: string) {
-	const [, hours, minutes] = /^(\d{1,2}):(\d\d)$/.exec(time.trim()) ?? []
+	const [, hours, minutes] = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time.trim()) ?? []
 	return minutes === undefined ? null : Number(hours) * UNIT_MS.hour + Number(minutes) * MINUTE
 }
 
@@ -27,6 +28,8 @@ export function MaintenanceWindow({
 	time,
 	minutes,
 	longest,
+	usual,
+	hint,
 	error,
 	onChange,
 }: {
@@ -35,26 +38,57 @@ export function MaintenanceWindow({
 	minutes: number
 	/** The most minutes the bot allows */
 	longest: number
+	/** What the bot takes without a length of its own, if it says */
+	usual?: number
+	/** The bot's own words about it */
+	hint?: string
 	error?: string | null
-	/** What changed: a time of `undefined` turns it off */
-	onChange: (change: { time?: string | undefined; minutes?: number }) => void
+	/** What changed: a time of `undefined` turns it off, minutes of `undefined` are the usual ones */
+	onChange: (change: { time?: string; minutes?: number }) => void
 }) {
 	const t = useT()
 	const start = readClock(time)
 	const span = start === null ? null : { start, end: start + minutes * MINUTE }
 
+	const most = longest * MINUTE
+	const length = Math.min(minutes * MINUTE, most)
+
 	function pick(next: Span) {
 		if (!span) return
-		const most = longest * MINUTE
-		// Where it would get too long, it keeps its length and the other end comes along
-		const tooLong = next.end - next.start > most
-		const kept = Math.min(minutes * MINUTE, most)
-		const from = Math.min(tooLong && next.start === span.start ? next.end - kept : next.start, DAY - MINUTE)
-		const length = tooLong ? kept : Math.min(Math.max(next.end - from, MINUTE), most)
+		const picked = next.end - next.start
+		// Moved as a whole, or where it would get too long, it keeps its length
+		const keeps = picked === minutes * MINUTE || picked > most
+		const from = Math.min(keeps && next.start === span.start ? next.end - length : next.start, DAY - MINUTE)
+		const lasts = keeps ? length : Math.min(Math.max(next.end - from, MINUTE), most)
 		onChange({
 			...(from !== span.start && { time: writeClock(from) }),
-			...(length !== minutes * MINUTE && { minutes: length / MINUTE }),
+			...(lasts !== minutes * MINUTE && { minutes: lasts / MINUTE === usual ? undefined : lasts / MINUTE }),
 		})
+	}
+
+	/** On a clock: a typed start takes the length along, and an end before the start is the next day's */
+	function typed(part: "start" | "length" | "end", ms: number): Span {
+		const from = start ?? 0
+		if (part === "length") return { start: from, end: from + Math.min(Math.max(ms, MINUTE), most) }
+		if (part === "start") return { start: ms % DAY, end: (ms % DAY) + length }
+		const lasts = (((ms - from) % DAY) + DAY) % DAY
+		if (lasts && lasts <= most) return { start: from, end: from + lasts }
+		// Too far from the start, which comes along then
+		const begins = (((ms - length) % DAY) + DAY) % DAY
+		return { start: begins, end: begins + length }
+	}
+
+	// Its one button makes way for the other, which gets the focus
+	const turn = useRef<HTMLButtonElement>(null)
+	const turned = useRef(false)
+	const on = span !== null
+	useEffect(() => {
+		if (turned.current) turn.current?.focus({ preventScroll: true })
+		turned.current = false
+	}, [on])
+	const switchTo = (next: string | undefined) => {
+		turned.current = true
+		onChange({ time: next })
 	}
 
 	return (
@@ -62,15 +96,15 @@ export function MaintenanceWindow({
 			<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2">
 				<span className="text-sm font-medium leading-none text-zinc-200">{t("admin.window")}</span>
 				{span && (
-					<Button type="button" variant="ghost" size="sm" onClick={() => onChange({ time: undefined })}>
+					<Button ref={turn} type="button" variant="ghost" size="sm" onClick={() => switchTo(undefined)}>
 						{t("admin.windowOff")}
 					</Button>
 				)}
 			</div>
 			{span ? (
-				<TimeRange aria-label={t("admin.window")} unit="minute" max={DAY + longest * MINUTE} value={span} onChange={pick} />
+				<TimeRange aria-label={t("admin.window")} unit="minute" max={DAY + longest * MINUTE} value={span} onChange={pick} typed={typed} />
 			) : (
-				<Button type="button" variant="outline" onClick={() => onChange({ time: writeClock(USUAL_START) })}>
+				<Button ref={turn} type="button" variant="outline" onClick={() => switchTo(writeClock(USUAL_START))}>
 					<Clock aria-hidden className="h-4 w-4" />
 					{t("admin.windowSet")}
 				</Button>
@@ -88,6 +122,7 @@ export function MaintenanceWindow({
 						: t("admin.windowNone")}
 				</p>
 			)}
+			{hint && <p className="text-xs text-zinc-500">{hint}</p>}
 		</div>
 	)
 }

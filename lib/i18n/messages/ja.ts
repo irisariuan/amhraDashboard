@@ -640,7 +640,7 @@ export const ja: Messages = {
 	"overview.offlineUntil": "オフライン終了",
 	"overview.cancelOneOff": "1 回のみの時間帯をキャンセル",
 	"overview.startIn": "開始まで",
-	"overview.offlineFor": "停止時間",
+	"overview.offlineFor": "オフライン",
 	"overview.reasonShown": "サーバーに表示する理由（任意）",
 	"overview.replaceOneOff": "1 回のみの時間帯を置き換える",
 	"overview.scheduleMx": "メンテナンスを予約",

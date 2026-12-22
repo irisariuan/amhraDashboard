@@ -246,7 +246,7 @@ function Panel({ title, description, onOpenAutoFocus, onCloseAutoFocus, classNam
           </div>
           <div
             ref={body}
-            className="amhra-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
+            className="amhra-sheet-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
           >
             {children}
           </div>

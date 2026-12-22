@@ -306,8 +306,10 @@ export function OverviewSkeleton({ showHelpers }: { showHelpers: boolean }) {
 				<Card title={t("overview.maintenance")} action={pill}>
 					<Rows labels={[t("overview.nextWindow"), t("overview.repeatingSchedule")]} />
 					<div className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4">
-						<Bone className="size-[148px] justify-self-center rounded-full" />
-						<Bone className="size-[148px] justify-self-center rounded-full" />
+						<div className="col-span-2 flex flex-wrap justify-around gap-3">
+							<Bone className="size-[148px] rounded-full" />
+							<Bone className="size-[148px] rounded-full" />
+						</div>
 						<Field label={t("overview.reasonShown")} className="col-span-2" />
 						<Bone className="h-9 w-40" />
 					</div>

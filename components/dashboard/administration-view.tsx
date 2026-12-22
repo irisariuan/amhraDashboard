@@ -699,10 +699,12 @@ export function AdministrationView() {
 									time={String(settings.MAINTENANCE_TIME ?? "")}
 									minutes={Number(settings.MAINTENANCE_MINUTES ?? length.default ?? 15)}
 									longest={length.maximum ?? 240}
+									usual={required.has("MAINTENANCE_MINUTES") ? undefined : (length.default as number | undefined)}
+									hint={[schema.properties.MAINTENANCE_TIME.description, length.description].filter(Boolean).join(" ")}
 									error={errors.MAINTENANCE_TIME ?? errors.MAINTENANCE_MINUTES}
 									onChange={change => {
 										if ("time" in change) update("MAINTENANCE_TIME", change.time)
-										if (change.minutes !== undefined) update("MAINTENANCE_MINUTES", change.minutes)
+										if ("minutes" in change) update("MAINTENANCE_MINUTES", change.minutes)
 									}}
 								/>
 							)

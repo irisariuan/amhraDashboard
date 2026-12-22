@@ -640,7 +640,7 @@ export const ko: Messages = {
 	"overview.offlineUntil": "오프라인 종료",
 	"overview.cancelOneOff": "1회 점검 취소",
 	"overview.startIn": "시작까지",
-	"overview.offlineFor": "중단 시간",
+	"overview.offlineFor": "오프라인",
 	"overview.reasonShown": "서버에 보여 줄 사유(선택)",
 	"overview.replaceOneOff": "1회 점검 바꾸기",
 	"overview.scheduleMx": "점검 예약",

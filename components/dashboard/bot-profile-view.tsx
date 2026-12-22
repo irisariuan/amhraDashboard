@@ -447,7 +447,7 @@ function ProfileEditor({
 					</div>
 					<p className="mt-1 text-xs text-zinc-500">{t("botProfile.bannerHint")}</p>
 					<div className="mt-3 text-xs text-zinc-500">{t("botProfile.bannerColor")}</div>
-					<div className="mt-1.5 flex gap-2">
+					<div className="mt-1.5 flex flex-wrap gap-2">
 						<ColorInput className="w-40" aria-label={t("botProfile.bannerColor")} value={color} onChange={setColor} disabled={busy} />
 						<Button size="sm" variant="outline" className="h-10" disabled={busy} onClick={() => void send({ banner: plainBanner(color) })}>
 							{t("botProfile.useColor")}
