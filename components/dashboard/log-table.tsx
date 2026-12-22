@@ -4,6 +4,8 @@ import { useMemo } from "react"
 import { DataTable, type DataColumn } from "@/components/ui/data-table"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
+import { useMoreRows } from "@/hooks/use-more-rows"
+import { getLogs } from "@/lib/api/logs"
 import { LogAreas, LogLevels, type Log, type LogLevel } from "@/lib/api/types"
 import { formatLogTime } from "@/lib/format"
 import { LANG_TAGS } from "@/lib/i18n/config"
@@ -65,10 +67,16 @@ function Message({ row, t }: { row: LogRow; t: T }) {
 	)
 }
 
-const columnsFor = (t: T, rows: LogRow[]): DataColumn<LogRow>[] => {
-	// Only what is there is offered in the filters
-	const levels = new Set(rows.map(row => row.log.level))
-	const areas = new Map(rows.map(row => [row.log.area, row.area]))
+const areaName = (t: T, area: string) => (area in LogAreas ? t(LogAreas[area]) : area)
+
+function rowOf(t: T, log: Log, key = String(log.id)): LogRow {
+	return { key, log, area: areaName(t, log.area), server: log.guildName ?? log.guildId ?? "", time: formatLogTime(log.time, t.lang) }
+}
+
+const columnsFor = (t: T, rows: LogRow[], all: boolean): DataColumn<LogRow>[] => {
+	// Only what is there is offered in the filters, unless older lines may have more
+	const levels = new Set(all ? rows.map(row => row.log.level) : WORST_FIRST)
+	const areas = new Map([...rows.map(row => row.log.area), ...(all ? [] : Object.keys(LogAreas))].map(area => [area, areaName(t, area)]))
 	const servers = new Map(rows.filter(row => row.log.guildId).map(row => [row.log.guildId!, row.server]))
 	const options = (found: Map<string, string>) =>
 		[...found].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, LANG_TAGS[t.lang]))
@@ -123,8 +131,21 @@ const columnsFor = (t: T, rows: LogRow[]): DataColumn<LogRow>[] => {
 	]
 }
 
-/** Searchable, live table of the bot's log, newest lines first. */
-export function LogTable({ logs }: { logs: Log[] }) {
+/**
+ * Searchable, live table of the bot's log, newest lines first. Older ones are
+ * loaded once they are turned to; a search looks through all that are kept.
+ */
+export function LogTable({
+	logs,
+	next,
+	oldest,
+	addOlder,
+}: {
+	logs: Log[]
+	next: number | null
+	oldest: number | null
+	addOlder: (lines: Log[], next: number | null) => void
+}) {
 	const t = useT()
 	const rows = useMemo(() => {
 		// Lines from an older bot carry no id: time and text, counted when the same one repeats
@@ -137,21 +158,28 @@ export function LogTable({ logs }: { logs: Log[] }) {
 				seen.set(base, n + 1)
 				key = `${base}|${n}`
 			}
-			return {
-				key,
-				log,
-				area: log.area in LogAreas ? t(LogAreas[log.area]) : log.area,
-				server: log.guildName ?? log.guildId ?? "",
-				time: formatLogTime(log.time, t.lang),
-			}
+			return rowOf(t, log, key)
 		})
 	}, [logs, t])
-	const columns = useMemo(() => columnsFor(t, rows), [t, rows])
+	const columns = useMemo(() => columnsFor(t, rows, next === null), [t, rows, next])
+	const newest = logs[0]?.id
+	const more = useMoreRows<LogRow, number>({
+		next,
+		load: async (before, { text, picked }, signal) => {
+			const areaNames = Object.keys(LogAreas).map((area): [string, string] => [area, areaName(t, area)])
+			const page = await getLogs({ before, text, areaNames, level: picked.level, area: picked.area, guildId: picked.server }, signal)
+			return { rows: page.lines.map(log => rowOf(t, log)), next: page.next }
+		},
+		add: (older, place) => addOlder(older.map(row => row.log), place),
+		// Their ids are times
+		share: place => (!oldest || newest === undefined || newest <= oldest ? undefined : Math.min(Math.max((newest - place) / (newest - oldest), 0), 1)),
+	})
 
 	return (
 		<DataTable
 			live
 			rows={rows}
+			more={more}
 			columns={columns}
 			rowKey={row => row.key}
 			searchLabel={t("logs.search")}

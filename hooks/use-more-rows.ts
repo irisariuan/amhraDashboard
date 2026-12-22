@@ -7,22 +7,26 @@ const TYPING = 250
 
 const keyOf = (filter: TableFilter) => JSON.stringify([filter.text, Object.entries(filter.picked).sort()])
 const NONE = keyOf({ text: "", picked: {} })
+const NOTHING: never[] = []
 
 /**
  * Rows that come a part at a time, for `DataTable`'s `more`. `next` says where
  * the rows so far end, null once these are all. Without a search, what `load`
  * brings is handed to `add`, to go after the others. What a search finds
- * beyond them is only kept for that search, as `found`.
+ * beyond them is only kept for that search. Where `share` can tell how far
+ * into them a place is, a progress bar shows it.
  */
 export function useMoreRows<Row, Place>({
 	next,
 	load,
 	add,
+	share,
 }: {
 	next: Place | null
 	load: (from: Place, filter: TableFilter, signal: AbortSignal) => Promise<{ rows: Row[]; next: Place | null }>
 	add: (rows: Row[], next: Place | null) => void
-}): { found: Row[]; more: MoreRows } {
+	share?: (place: Place) => number | undefined
+}): MoreRows<Row> {
 	const [found, setFound] = useState<{ key: string; rows: Row[]; next: Place | null } | null>(null)
 	const [asked, setAsked] = useState<{ key: string; failed: boolean } | null>(null)
 	const asking = useRef<AbortController>(undefined)
@@ -51,14 +55,19 @@ export function useMoreRows<Row, Place>({
 	}
 
 	return {
-		found: found?.rows ?? [],
-		more: {
-			state(filter) {
-				const key = keyOf(filter)
-				if (asked?.key === key) return asked.failed ? "failed" : "loading"
-				return placeOf(key) === null ? "all" : "more"
-			},
-			load: filter => void ask(filter),
+		state(filter) {
+			const key = keyOf(filter)
+			if (asked?.key === key) return asked.failed ? "failed" : "loading"
+			return placeOf(key) === null ? "all" : "more"
 		},
+		found(filter) {
+			const key = keyOf(filter)
+			return key !== NONE && found?.key === key ? found.rows : NOTHING
+		},
+		share(filter) {
+			const place = placeOf(keyOf(filter))
+			return place === null ? 1 : share?.(place)
+		},
+		load: filter => void ask(filter),
 	}
 }

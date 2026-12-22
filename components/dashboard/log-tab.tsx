@@ -13,7 +13,7 @@ import { NumberDisplay } from "@/components/ui/number-display"
 /** A consolidated, live log stream for administrators. */
 export function LogView() {
 	const t = useT()
-	const { data, isLoading, error } = useLogs()
+	const { data, isLoading, error, oldest, addOlder } = useLogs()
 
 	// Not again each time a failed one is retried, nor once live lines are there
 	if (isLoading && !data && !error) return <LogsSkeleton />
@@ -22,10 +22,9 @@ export function LogView() {
 		return <Notice tone="critical">{t("logs.loadFailed")}</Notice>
 	}
 
-	const logs = data ?? []
+	const logs = data?.lines ?? []
 	const came = (level: LogLevel) => logs.reduce((n, log) => (log.level === level ? n + (log.count ?? 1) : n), 0)
-	const errors = came("error")
-	const warnings = came("warn")
+	const { lines, errors, warnings } = data?.counts ?? { lines: logs.length, errors: came("error"), warnings: came("warn") }
 	// A line further down may have been counted up since the top one came
 	const latest = logs.reduce((last, log) => Math.max(last, log.lastTime ?? log.time), 0)
 
@@ -42,7 +41,7 @@ export function LogView() {
 
 			<div className="grid grid-cols-3 gap-2 sm:gap-3">
 				<Stat label={t("logs.inMemory")}>
-					<NumberDisplay value={logs.length} />
+					<NumberDisplay value={lines} />
 				</Stat>
 				<Stat label={t("logs.errors")}>
 					<span className={errors ? "text-red-300" : undefined}>
@@ -57,7 +56,7 @@ export function LogView() {
 			</div>
 
 			<Card>
-				<LogTable logs={logs} />
+				<LogTable logs={logs} next={data?.next ?? null} oldest={oldest} addOlder={addOlder} />
 			</Card>
 		</div>
 	)

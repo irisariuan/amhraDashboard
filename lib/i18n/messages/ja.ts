@@ -398,7 +398,7 @@ export const ja: Messages = {
 	"logs.description": "ボットの動作と問題をリアルタイムで表示します。",
 	"logs.latest": "最新の記録 {when}",
 	"logs.none": "記録はありません",
-	"logs.inMemory": "読み込んだ行数",
+	"logs.inMemory": "最近の行数",
 	"logs.errors": "エラー",
 	"logs.warnings": "警告",
 	"logs.colLevel": "レベル",

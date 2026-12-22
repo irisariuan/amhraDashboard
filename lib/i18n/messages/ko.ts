@@ -398,7 +398,7 @@ export const ko: Messages = {
 	"logs.description": "봇이 한 일과 발생한 문제를 실시간으로 보여 줍니다.",
 	"logs.latest": "최근 기록 {when}",
 	"logs.none": "기록이 없습니다",
-	"logs.inMemory": "불러온 줄",
+	"logs.inMemory": "최근 줄 수",
 	"logs.errors": "오류",
 	"logs.warnings": "경고",
 	"logs.colLevel": "수준",

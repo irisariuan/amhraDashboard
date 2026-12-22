@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
 import {
   Select,
   SelectContent,
@@ -69,9 +70,13 @@ export interface TableFilter {
   picked: Record<string, string>
 }
 
-export interface MoreRows {
+export interface MoreRows<Row> {
   /** Whether there are more that fit this filter. The table itself still leaves out what does not */
   state: (filter: TableFilter) => "more" | "loading" | "failed" | "all"
+  /** What a search found beyond the rows so far. The same array until there is more */
+  found: (filter: TableFilter) => Row[]
+  /** How far this filter has got through all there is, 0 to 1, where that is known */
+  share: (filter: TableFilter) => number | undefined
   /** Brings some, to go after the others */
   load: (filter: TableFilter) => void
 }
@@ -119,7 +124,7 @@ export interface DataTableProps<Row> {
    * reader nears their end: see `useMoreRows`. What is searched for is looked
    * for in the rest too.
    */
-  more?: MoreRows
+  more?: MoreRows<Row>
   /** The key of a row that was just added: its page is shown once the row is there */
   reveal?: string
   className?: string
@@ -200,7 +205,7 @@ function choiceOf<Row>({ id, choices }: DataColumn<Row>, picked: Record<string, 
 
 /** Amhra's table and list: search, drop-down filters, pages and live rows. */
 export function DataTable<Row>({
-  rows,
+  rows: own,
   columns = NO_COLUMNS,
   item,
   rowKey,
@@ -246,6 +251,17 @@ export function DataTable<Row>({
     sizes.observe(table)
     return () => sizes.disconnect()
   }, [height, reduce])
+
+  const filter = React.useMemo<TableFilter>(
+    () => ({ text: query.trim(), picked: Object.fromEntries(Object.entries(picked).filter(([, value]) => value !== ALL)) }),
+    [query, picked]
+  )
+  const found = more?.found(filter)
+  const rows = React.useMemo(() => {
+    if (!found?.length) return own
+    const there = new Set(own.map(rowKey))
+    return [...own, ...found.filter((row) => !there.has(rowKey(row)))]
+  }, [own, found, rowKey])
 
   const paused = live && frozen !== null
   const given = React.useMemo(() => {
@@ -388,16 +404,16 @@ export function DataTable<Row>({
   }
 
   // The next page is there before it is turned to
-  const filter = React.useMemo<TableFilter>(
-    () => ({ text: query.trim(), picked: Object.fromEntries(Object.entries(picked).filter(([, value]) => value !== ALL)) }),
-    [query, picked]
-  )
   const rest = more?.state(filter) ?? "all"
   const wants = rest === "more" && start + pageSize * 2 > total
   const load = React.useEffectEvent(() => more?.load(filter))
   React.useEffect(() => {
     if (wants) load()
   }, [wants, total, filter])
+
+  // Between two parts it is still at it
+  const fetching = rest === "loading" || wants
+  const share = more?.share(filter)
 
   // The row whose words are all shown in a popup
   const [detail, setDetail] = React.useState<Row | null>(null)
@@ -665,7 +681,17 @@ export function DataTable<Row>({
                   {shown.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
-                        {rest === "more" || rest === "loading" ? t("table.searching") : (emptyMessage ?? t("common.noResults"))}
+                        {rest === "more" || rest === "loading" ? (
+                          <Progress
+                            value={share}
+                            max={1}
+                            label={t("table.searching")}
+                            detail={share === undefined ? undefined : `${Math.floor(share * 100)}%`}
+                            className="mx-auto max-w-60"
+                          />
+                        ) : (
+                          (emptyMessage ?? t("common.noResults"))
+                        )}
                       </TableCell>
                     </TableRow>
                   )}
@@ -674,6 +700,20 @@ export function DataTable<Row>({
             </table>
           </motion.div>
         </div>
+        {/* Along the lower edge while more rows are on their way, not for those that are there at once */}
+        <AnimatePresence>
+          {fetching && shown.length > 0 && (
+            <motion.div
+              className="pointer-events-none absolute inset-x-3 bottom-0 z-10"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { delay: 0.15, duration: 0.2 } }}
+              exit={{ opacity: 0, transition: { duration: 0.35 } }}
+            >
+              {/* Always enough of it to see that it moves */}
+              <Progress thin hideLabel value={share && Math.max(share, 0.06)} max={1} label={t("common.loading")} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {paged && (

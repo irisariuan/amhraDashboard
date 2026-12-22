@@ -411,7 +411,7 @@ export const en = {
 	"logs.description": "What the bot did and what went wrong, as it happens.",
 	"logs.latest": "Latest event {when}",
 	"logs.none": "No events recorded",
-	"logs.inMemory": "Lines loaded",
+	"logs.inMemory": "Recent lines",
 	"logs.errors": "Errors",
 	"logs.warnings": "Warnings",
 	"logs.colLevel": "Level",
