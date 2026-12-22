@@ -243,14 +243,18 @@ export function useToastSwipe() {
 			const size = Math.abs(by)
 			const sideways = size > Math.abs(event.deltaY)
 			if (!swipe && !sideways) return
-			// Or the browser goes a page back
-			event.preventDefault()
-			clearTimeout(quiet)
-			quiet = setTimeout(end, QUIET)
 			const fresh = swipe?.momentum.isNew(event, size, Math.sign(by))
 			if (swipe?.done && fresh) swipe = null
+			// A new swipe, on what the toast was lying on
+			if (!swipe && (!toast || !sideways)) return
+			// Or the browser goes a page back
+			event.preventDefault()
+			// Or a slider behind the toast moves by what is left of the swipe
+			event.stopPropagation()
+			clearTimeout(quiet)
+			quiet = setTimeout(end, QUIET)
 			if (!swipe) {
-				if (!toast || !sideways) return
+				if (!toast) return
 				const at = placeOf(toast).x
 				at.stop()
 				swipe = { toast, by: at.get(), done: false, momentum: new ScrollMomentum(event, size, Math.sign(by)) }
@@ -279,7 +283,8 @@ export function useToastSwipe() {
 		document.addEventListener("click", click, true)
 		document.addEventListener("focusin", focus)
 		document.addEventListener("focusout", focus)
-		document.addEventListener("wheel", wheel, { passive: false })
+		// Before anything on the page hears it
+		document.addEventListener("wheel", wheel, { passive: false, capture: true })
 		return () => {
 			clearTimeout(quiet)
 			document.removeEventListener("pointerdown", down)
@@ -292,7 +297,7 @@ export function useToastSwipe() {
 			document.removeEventListener("click", click, true)
 			document.removeEventListener("focusin", focus)
 			document.removeEventListener("focusout", focus)
-			document.removeEventListener("wheel", wheel)
+			document.removeEventListener("wheel", wheel, true)
 		}
 	}, [])
 }

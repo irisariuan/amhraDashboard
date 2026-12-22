@@ -9,6 +9,7 @@ import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { useT } from "@/components/i18n/i18n-provider"
+import { BOUNCE } from "@/hooks/use-tab-drag"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
@@ -16,14 +17,20 @@ import { cn } from "@/lib/utils"
 const DONE_AT = 0.9
 // A throw counts for where it would get to in this long (s)
 const THROW = 0.12
-// How much of a pull beyond its ends the knob follows
-const GIVE = 0.12
-// Locked, it gives at most this far (px), and less and less on the way there
+// The knob is rubber as well: where it can't follow the pointer, it gets this
+// much longer (px) at most, and this closely at first
+const LONGER = 12
+const GRIP = 0.3
+// A hand is never quite still (px)
+const SLIP = 4
+/** Follows less and less, the further (px) it is pulled */
+const longer = (by: number) => Math.sign(by) * LONGER * (1 - 1 / ((Math.max(Math.abs(by) - SLIP, 0) * GRIP) / LONGER + 1))
+// Locked, it gives at most this far (px) to the right, and less and less on the way there
 const STRETCH = 44
 const SNAP_BACK = { type: "spring", visualDuration: 0.3, bounce: 0.4 } as const
-const rubber = (to: number) => (to < 0 ? to * GIVE : STRETCH * (1 - 1 / ((to * 0.55) / STRETCH + 1)))
+const rubber = (to: number) => (to < 0 ? 0 : STRETCH * (1 - 1 / ((to * 0.55) / STRETCH + 1)))
 /** How far a pull has to go to get there */
-const pulled = (x: number) => (x < 0 ? x / GIVE : x / 0.55 / (1 - Math.min(x / STRETCH, 0.98)))
+const pulled = (x: number) => (x < 0 ? x : x / 0.55 / (1 - Math.min(x / STRETCH, 0.98)))
 /** The space around the knob (px), and its size */
 const EDGE = 4
 const KNOB = 48
@@ -120,8 +127,9 @@ export interface SlideToUnlockProps {
 
 /**
  * A bar to slide open, for a step that should not happen by accident. Let go
- * early, the knob springs back. While `locked` it only gives a little. The knob is a button too: Enter, Space or the
- * right arrow open it without sliding.
+ * early, the knob springs back. While `locked` it only gives a little. Pulled
+ * at where it can't follow, the knob stretches like rubber. It is a button too:
+ * Enter, Space or the right arrow open it without sliding.
  */
 export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sparks = true, className }: SlideToUnlockProps) {
   const t = useT()
@@ -131,12 +139,27 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
   const [size, setSize] = React.useState({ width: 0, height: 0 })
   const [held, setHeld] = React.useState(false)
   const [done, setDone] = React.useState(false)
-  const hold = React.useRef<{ id: number; from: number; x: number; stuck: boolean; moved: boolean } | null>(null)
+  const hold = React.useRef<{ id: number; from: number; x: number; y: number; stuck: boolean; moved: boolean } | null>(null)
   const x = useMotionValue(0)
   const room = Math.max(size.width - KNOB - (EDGE + STROKE) * 2, 1)
   const along = useTransform(x, (now) => Math.min(Math.max(now / room, 0), 1))
   const clipPath = useTransform(x, (now) => `inset(0 ${Math.max(room - now, 0)}px 0 0 round 9999px)`)
   const opacity = useTransform(along, (share) => Math.max(1 - share * 1.5, 0))
+  // How far the knob is pulled out of shape: longer that way, thinner across, its other side where it was
+  const pullX = useMotionValue(0)
+  const pullY = useMotionValue(0)
+  const shape = useTransform([pullX, pullY], ([px, py]: number[]) => {
+    const far = Math.hypot(px, py)
+    if (far < 0.05) return "none"
+    const turn = Math.atan2(py, px)
+    return `translate(${px / 2}px, ${py / 2}px) rotate(${turn}rad) scale(${1 + far / KNOB}, ${1 - (far / KNOB) * 0.45}) rotate(${-turn}rad)`
+  })
+  const pull = (byX: number, byY: number) => {
+    if (reduce) return
+    const spring = { type: "spring", stiffness: 1400, damping: 70 } as const
+    animate(pullX, longer(byX), spring)
+    animate(pullY, longer(byY), spring)
+  }
   const go = (to: number, velocity = x.getVelocity(), spring: typeof SPRING | typeof SNAP_BACK = SPRING) => {
     if (reduce) x.jump(to)
     else animate(x, to, { ...spring, velocity })
@@ -183,6 +206,8 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
     if (event.pointerId !== id) return
     hold.current = null
     setHeld(false)
+    animate(pullX, 0, BOUNCE)
+    animate(pullY, 0, BOUNCE)
     // Only pressed while locked, it shakes its head
     if (stuck) go(0, moved || !counts ? undefined : 420, SNAP_BACK)
     else if (counts && x.get() + x.getVelocity() * THROW >= room * DONE_AT) void finish()
@@ -225,7 +250,7 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
         </svg>
       )}
       {path && progress !== undefined && sparks && <Sparks moves={drawn} place={() => path.at(drawn.get())} />}
-      <div className="relative h-14 w-full overflow-hidden rounded-full bg-zinc-900 select-none" style={{ padding: EDGE }}>
+      <div className="relative h-14 w-full rounded-full bg-zinc-900 select-none" style={{ padding: EDGE }}>
         <motion.div
           aria-hidden
           className={cn("absolute overflow-hidden rounded-full transition-opacity duration-300", done ? "opacity-100" : "opacity-45", locked && "opacity-0")}
@@ -235,7 +260,7 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
         </motion.div>
         <motion.span
           aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-center pr-4 pl-14 text-center text-sm font-semibold sm:text-base"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden rounded-full pr-4 pl-14 text-center text-sm font-semibold sm:text-base"
           style={{ opacity }}
         >
           <AnimatePresence initial={false}>
@@ -258,7 +283,7 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
           </AnimatePresence>
         </motion.span>
         {/* Where the knob was, as that is at the other end now */}
-        <span role="status" className="pointer-events-none absolute inset-0">
+        <span role="status" className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
           <AnimatePresence>
             {done && (
               <motion.span
@@ -274,57 +299,60 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
           </AnimatePresence>
         </span>
         <Moving className="relative z-10 w-fit" style={{ x }}>
-          <button
-            data-no-rubber=""
-            data-no-hold=""
-            type="button"
-            aria-label={label}
-            // Still hears a press or a drag while locked, to answer it
-            aria-disabled={!!locked || done || undefined}
-            className={cn(
-              "relative block touch-none rounded-full bg-zinc-800 outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
-              locked
-                ? "cursor-not-allowed"
-                : "shadow-[0_2px_10px_rgb(0_0_0/0.4)] motion-safe:active:scale-[1.04]",
-              !locked && !done && "cursor-grab active:cursor-grabbing",
-            )}
-            style={{ width: KNOB, height: KNOB }}
-            onPointerDown={(event) => {
-              if (event.button !== 0 || done || hold.current) return
-              event.currentTarget.setPointerCapture(event.pointerId)
-              hold.current = { id: event.pointerId, from: event.clientX - (locked ? pulled(x.get()) : x.get()), x: event.clientX, stuck: !!locked, moved: false }
-              x.stop()
-              setHeld(true)
-            }}
-            onPointerMove={(event) => {
-              const drag = hold.current
-              if (event.pointerId !== drag?.id) return
-              const to = event.clientX - drag.from
-              if (Math.abs(event.clientX - drag.x) > 2) drag.moved = true
-              if (drag.stuck) return x.set(rubber(to))
-              x.set(to < 0 ? to * GIVE : to > room ? room + (to - room) * GIVE : to)
-            }}
-            onPointerUp={(event) => letGo(event, true)}
-            onPointerCancel={(event) => letGo(event, false)}
-            onLostPointerCapture={(event) => letGo(event, false)}
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowRight") return
-              event.preventDefault()
-              void finish()
-            }}
-            // Enter and Space click a button; a slide does not count as one
-            onClick={(event) => event.detail === 0 && void finish()}
-          >
-            {/* White, or dark in the light theme, floods it from the middle as it opens */}
-            <motion.span
-              aria-hidden
-              className="absolute inset-0 rounded-full bg-ink"
-              initial={false}
-              animate={{ clipPath: locked ? "circle(0% at 50% 50%)" : "circle(72% at 50% 50%)" }}
-              transition={reduce ? { duration: 0 } : { type: "spring", visualDuration: 0.4, bounce: 0, delay: locked ? 0 : 0.1 }}
-            />
-            <Face kind={locked ? "lock" : done ? "done" : "go"} reduce={reduce} />
-          </button>
+          <motion.div style={{ transform: shape }}>
+            <button
+              data-no-rubber=""
+              data-no-hold=""
+              type="button"
+              aria-label={label}
+              // Still hears a press or a drag while locked, to answer it
+              aria-disabled={!!locked || done || undefined}
+              className={cn(
+                "relative block touch-none rounded-full bg-zinc-800 outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
+                locked
+                  ? "cursor-not-allowed"
+                  : "shadow-[0_2px_10px_rgb(0_0_0/0.4)] motion-safe:active:scale-[1.04]",
+                !locked && !done && "cursor-grab active:cursor-grabbing",
+              )}
+              style={{ width: KNOB, height: KNOB }}
+              onPointerDown={(event) => {
+                if (event.button !== 0 || done || hold.current) return
+                event.currentTarget.setPointerCapture(event.pointerId)
+                hold.current = { id: event.pointerId, from: event.clientX - (locked ? pulled(x.get()) : x.get()), x: event.clientX, y: event.clientY, stuck: !!locked, moved: false }
+                x.stop()
+                setHeld(true)
+              }}
+              onPointerMove={(event) => {
+                const drag = hold.current
+                if (event.pointerId !== drag?.id) return
+                const to = event.clientX - drag.from
+                if (Math.abs(event.clientX - drag.x) > 2) drag.moved = true
+                const at = drag.stuck ? rubber(to) : Math.min(Math.max(to, 0), room)
+                x.set(at)
+                pull(to - at, event.clientY - drag.y)
+              }}
+              onPointerUp={(event) => letGo(event, true)}
+              onPointerCancel={(event) => letGo(event, false)}
+              onLostPointerCapture={(event) => letGo(event, false)}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowRight") return
+                event.preventDefault()
+                void finish()
+              }}
+              // Enter and Space click a button; a slide does not count as one
+              onClick={(event) => event.detail === 0 && void finish()}
+            >
+              {/* White, or dark in the light theme, floods it from the middle as it opens */}
+              <motion.span
+                aria-hidden
+                className="absolute inset-0 rounded-full bg-ink"
+                initial={false}
+                animate={{ clipPath: locked ? "circle(0% at 50% 50%)" : "circle(72% at 50% 50%)" }}
+                transition={reduce ? { duration: 0 } : { type: "spring", visualDuration: 0.4, bounce: 0, delay: locked ? 0 : 0.1 }}
+              />
+              <Face kind={locked ? "lock" : done ? "done" : "go"} reduce={reduce} />
+            </button>
+          </motion.div>
         </Moving>
       </div>
       {sparks && !locked && (

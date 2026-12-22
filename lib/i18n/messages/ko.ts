@@ -157,6 +157,7 @@ export const ko: Messages = {
 	"timeRange.zoomIn": "확대",
 	"timeRange.zoomOut": "축소",
 	"timeRange.whole": "전체 보기",
+	"timeline.playhead": "재생 위치",
 	"theme.label": "테마",
 	"theme.dark": "다크",
 	"theme.light": "라이트",

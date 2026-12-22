@@ -157,6 +157,7 @@ export const zhTw: Messages = {
 	"timeRange.zoomIn": "放大",
 	"timeRange.zoomOut": "縮小",
 	"timeRange.whole": "顯示全部",
+	"timeline.playhead": "播放位置",
 	"theme.label": "主題",
 	"theme.dark": "深色",
 	"theme.light": "淺色",

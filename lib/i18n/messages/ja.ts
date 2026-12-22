@@ -157,6 +157,7 @@ export const ja: Messages = {
 	"timeRange.zoomIn": "拡大",
 	"timeRange.zoomOut": "縮小",
 	"timeRange.whole": "全体を表示",
+	"timeline.playhead": "再生位置",
 	"theme.label": "テーマ",
 	"theme.dark": "ダーク",
 	"theme.light": "ライト",

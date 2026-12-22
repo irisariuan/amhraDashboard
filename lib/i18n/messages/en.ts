@@ -163,6 +163,7 @@ export const en = {
 	"timeRange.zoomIn": "Zoom in",
 	"timeRange.zoomOut": "Zoom out",
 	"timeRange.whole": "Show all of it",
+	"timeline.playhead": "Playhead",
 	// Navigation
 	"theme.label": "Theme",
 	"theme.dark": "Dark",

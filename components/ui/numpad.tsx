@@ -111,12 +111,13 @@ export function Numpad({
       >
         <Icon className="size-4" aria-hidden />
       </button>
-      <AnimatePresence>{open && <Pad key={opened} mode={mode} decimal={decimal} input={input} put={put} keep={keep} button={button} close={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <NumpadPanel key={opened} mode={mode} decimal={decimal} input={input} put={put} keep={keep} button={button} close={() => setOpen(false)} />}</AnimatePresence>
     </>
   )
 }
 
-function Pad({
+/** The pad itself, for a place that opens it some other way than with a button */
+export function NumpadPanel({
   mode,
   decimal,
   input,
@@ -132,7 +133,8 @@ function Pad({
   /** Writes a number into the field */
   put: (value: string) => void
   keep: React.RefObject<KeepPad | null>
-  button: React.RefObject<HTMLButtonElement | null>
+  /** What it sits at, and what gets the focus back */
+  button: React.RefObject<HTMLElement | null>
   close: () => void
 }) {
   const t = useT()

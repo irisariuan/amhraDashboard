@@ -6,7 +6,7 @@ import { Maximize2, ZoomIn, ZoomOut } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { smear } from "@/components/shared/motion-blur"
+import { RulerLabel, rulerSteps, RulerView } from "@/components/shared/ruler"
 import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
@@ -51,14 +51,6 @@ const HANDLE = 14
 const STRIP = 4
 // A handle can be taken from this far away (px)
 const REACH = 14
-
-// Distances between marks, in ms
-const STEPS = [
-  1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000,
-  1_800_000, 3_600_000, 7_200_000, 14_400_000, 21_600_000, 43_200_000, 86_400_000, 172_800_000, 604_800_000,
-]
-const LABEL_ROOM = 74
-const MARK_ROOM = 7
 
 const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, least), Math.max(most, least))
 
@@ -441,8 +433,7 @@ export function TimeRange({
     if (ms < from || ms > from + width * per) zoomTo(per, width / 2, clamp(ms, (width / 2) * per, max - (width / 2) * per))
   }
 
-  const step = STEPS.find((s) => s >= one && s / view.per >= LABEL_ROOM) ?? STEPS[STEPS.length - 1]
-  const small = STEPS.find((s) => s >= one && s / view.per >= MARK_ROOM && step % s === 0) ?? step
+  const { step, small } = rulerSteps(view.per, one)
   const parts = step >= 1000 ? 0 : step >= 100 ? 1 : step >= 10 ? 2 : 3
   const first = Math.ceil(view.from / small)
   const marks = width ? Math.max(Math.floor(Math.min(view.from + width * view.per, max) / small) - first + 1, 0) : 0
@@ -595,33 +586,6 @@ export function TimeRange({
         </Button>
       </div>
     </div>
-  )
-}
-
-// Also for labels on their way out, which get no new props any more
-const RulerView = React.createContext({ from: 0, per: 1, width: 0 })
-
-/** The time at a mark: it rises into its place and on out of it, blurred along the way */
-function RulerLabel({ ms, inside, children }: { ms: number; inside: boolean; children: React.ReactNode }) {
-  const { from, per, width } = React.useContext(RulerView)
-  const reduce = useReducedMotion()
-  const y = useMotionValue(0)
-  const filter = useTransform(y, (now) => (reduce ? "none" : smear(0, Math.abs(now) * 0.4, false) || "none"))
-  const away = reduce ? 0 : 12
-  return (
-    // The first and last stay inside
-    <span className="absolute bottom-6 left-0" style={{ transform: `translateX(${clamp((ms - from) / per, 18, width - 18)}px) translateX(-50%)` }}>
-      <motion.span
-        className={cn("block whitespace-nowrap text-[11px] tabular-nums transition-colors duration-200", inside ? "text-ink" : "text-zinc-400")}
-        style={{ y, filter }}
-        initial={{ y: away, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: -away, opacity: 0 }}
-        transition={SPRING}
-      >
-        {children}
-      </motion.span>
-    </span>
   )
 }
 
