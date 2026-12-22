@@ -278,10 +278,12 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
 /** The chosen option, or `children` in its place */
 function SelectValue({ placeholder, children }: { placeholder?: React.ReactNode; children?: React.ReactNode }) {
   const { value, setSlot } = useMenu()
-  if (value === "") return <span data-placeholder-text>{placeholder}</span>
-  if (children !== undefined) return <span>{children}</span>
+  // Keyed, so that each is an element of its own: the option's words sit in the
+  // last one from outside, and React must not write the placeholder over them
+  if (value === "") return <span key="placeholder" data-placeholder-text>{placeholder}</span>
+  if (children !== undefined) return <span key="given">{children}</span>
   // Filled by the option itself
-  return <span ref={setSlot} />
+  return <span key="option" ref={setSlot} />
 }
 
 function SelectContent({

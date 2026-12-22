@@ -10,13 +10,13 @@ import { getLyrics } from "@/lib/api/videos"
  * for a given track never change.
  */
 export function useLyrics(
-	guildId: string,
+	playerId: string,
 	link: string | null,
 	query: string | null,
 ) {
 	const { data, error, isLoading } = useSWR(
-		link || query ? ["lyrics", guildId, link, query] : null,
-		() => getLyrics(guildId, query ?? undefined),
+		link || query ? ["lyrics", playerId, link, query] : null,
+		() => getLyrics(playerId, query ?? undefined),
 		{ revalidateOnFocus: false, shouldRetryOnError: false },
 	)
 	return { data: data ?? null, error, isLoading }

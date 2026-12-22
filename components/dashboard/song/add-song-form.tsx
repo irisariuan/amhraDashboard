@@ -30,7 +30,7 @@ import { Spinner } from "@/components/shared/spinner"
  * A playlist link is previewed first, then queued whole. So is a Spotify or
  * Apple Music link, whose songs the bot finds on YouTube.
  */
-export function AddSongForm({ guildId }: { guildId: string }) {
+export function AddSongForm({ playerId }: { playerId: string }) {
 	const t = useT()
 	const [query, setQuery] = useState("")
 	const [busy, setBusy] = useState(false)
@@ -73,7 +73,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		setBusy(true)
 		search.setOpen(false)
 		try {
-			if (!(await addToQueue(t, guildId, url, title))) return
+			if (!(await addToQueue(t, playerId, url, title))) return
 			setQuery("")
 			search.clear()
 		} finally {
@@ -85,8 +85,8 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		const url = query.trim()
 		setBusy(true)
 		try {
-			if (await editSong(guildId, SongEditType.AddPlaylist, { url, next })) {
-				mutate(songKey(guildId))
+			if (await editSong(playerId, SongEditType.AddPlaylist, { url, next })) {
+				mutate(songKey(playerId))
 				setQuery("")
 				const icon = <ListPlus />
 				const cover = playlist?.videos[0] && thumbnailFor(playlist.videos[0].url)

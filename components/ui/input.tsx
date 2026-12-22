@@ -168,6 +168,13 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         {...props}
         // So an empty field does not look broken
         placeholder={props.placeholder?.trim() ? props.placeholder : "–"}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event)
+          // Where the browser's language writes a point, it would drop the comma: "1,5" became 15
+          if (event.key !== "," || event.defaultPrevented) return
+          event.preventDefault()
+          document.execCommand("insertText", false, ".")
+        }}
         onPointerDown={(event) => {
           props.onPointerDown?.(event)
           on.onPointerDown(event)

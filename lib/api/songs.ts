@@ -1,15 +1,17 @@
 import { apiFetch } from "./client"
+import { playerTarget } from "./players"
 import { type QueueItem, SongEditType, type SongReply } from "./types"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /** Why a player action was turned down, by the server's moderation or a web admin's lock, as newer bots say */
-export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "locked"
+export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel" | "locked"
 const REFUSALS: Record<Refusal, MessageKey> = {
 	blocked: "player.refused.blocked",
 	"dj-only": "player.refused.dj-only",
 	"queue-limit": "player.refused.queue-limit",
 	cooldown: "player.refused.cooldown",
 	"unknown-member": "player.refused.unknown-member",
+	"other-channel": "player.refused.other-channel",
 	locked: "player.refused.locked",
 }
 let lastRefusal: Refusal | null = null
@@ -23,7 +25,7 @@ async function noteRefusal(res: Response) {
 }
 
 /** Asking again changes nothing about these */
-const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "locked"])
+const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "other-channel", "locked"])
 
 /** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again, `known` when it surely did not happen */
 export function failure(t: T): { why: string; final: boolean; known: boolean } {
@@ -70,22 +72,22 @@ export type PlainSongAction = Exclude<
 >
 
 export async function editSong<A extends DetailAction>(
-	guildId: string,
+	playerId: string,
 	action: A,
 	detail: EditDetailMap[A],
 ): Promise<boolean>
 export async function editSong(
-	guildId: string,
+	playerId: string,
 	action: PlainSongAction,
 ): Promise<boolean>
 export async function editSong(
-	guildId: string,
+	playerId: string,
 	action: SongEditType,
 	detail?: EditDetailMap[DetailAction],
 ): Promise<boolean> {
 	const res = await apiFetch("/api/song/edit", {
 		method: "POST",
-		body: { action, guildId, ...(detail ? { detail } : {}) },
+		body: { action, ...playerTarget(playerId), ...(detail ? { detail } : {}) },
 	})
 	await noteRefusal(res)
 	return res.ok
@@ -96,12 +98,12 @@ export async function editSong(
  * premiere cannot be played yet, so it is set to cut in when it starts (202).
  */
 export async function addSong(
-	guildId: string,
+	playerId: string,
 	url: string,
 ): Promise<"queued" | "scheduled" | "failed"> {
 	const res = await apiFetch("/api/song/edit", {
 		method: "POST",
-		body: { action: SongEditType.AddSong, guildId, detail: { url } },
+		body: { action: SongEditType.AddSong, ...playerTarget(playerId), detail: { url } },
 	})
 	await noteRefusal(res)
 	if (res.status === 202) return "scheduled"
@@ -130,7 +132,7 @@ const MIX_ERRORS: Record<number, MixError> = {
  * Slow: the bot looks the video up before it answers.
  */
 export async function addMixSong(
-	guildId: string,
+	playerId: string,
 	url: string,
 	track?: string,
 ): Promise<{ ok: true } | { error: MixError }> {
@@ -138,7 +140,7 @@ export async function addMixSong(
 		method: "POST",
 		body: {
 			action: SongEditType.AddMixSong,
-			guildId,
+			...playerTarget(playerId),
 			detail: { url, ...(track ? { track } : {}) },
 		},
 	})
@@ -168,22 +170,26 @@ export interface MixPlace {
  * a song off the queue, which the bot looks up first.
  */
 export async function moveMixSong(
-	guildId: string,
+	playerId: string,
 	from: { track: string; index: number },
 	to: MixPlace,
 	url: string,
 ): Promise<{ ok: true } | { error: MixError }> {
 	const res = await apiFetch("/api/song/edit", {
 		method: "POST",
-		body: { action: SongEditType.MoveMixSong, guildId, detail: { from, to, url } },
+		body: { action: SongEditType.MoveMixSong, ...playerTarget(playerId), detail: { from, to, url } },
 	})
 	if (res.ok) return { ok: true }
 	return { error: MIX_ERRORS[res.status] ?? "failed" }
 }
 
-export async function getSong(guildId: string): Promise<SongReply | null> {
-	const res = await apiFetch(`/api/song/get/${guildId}`)
-	if (!res.ok) return null
+export async function getSong(playerId: string): Promise<SongReply | null> {
+	const res = await apiFetch(`/api/song/get/${playerId}`)
+	if (!res.ok) {
+		// For an Undo that looks first, and has no action of its own to be refused
+		await noteRefusal(res)
+		return null
+	}
 	return receiveSong(await res.json())
 }
 
@@ -202,6 +208,6 @@ export function receiveSong(reply: SongReply | null): SongReply | null {
 	return noted
 }
 
-export function songKey(guildId: string) {
-	return `/api/song/get/${guildId}`
+export function songKey(playerId: string) {
+	return `/api/song/get/${playerId}`
 }
