@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect } from "react"
 
 import { keyboardHeight } from "@/lib/keyboard"
-import { visibleScreen, watchScreen } from "@/lib/visible-screen"
+import { visibleScreen, watchScreen, windowOrigin } from "@/lib/visible-screen"
 
 /** Gap (px) a popup keeps to the edges of the screen; for Radix `collisionPadding` too */
 export const SCREEN_GAP = 12
@@ -84,10 +84,11 @@ export function useOnScreen({
 			el.style.setProperty("max-height", `${room}px`)
 
 			const height = el.offsetHeight
+			const from = windowOrigin()
 			const y = above ? at.top - NEAR - height : at.bottom + NEAR
-			el.style.setProperty("top", `${Math.max(Math.min(y, bottom - height), top)}px`)
+			el.style.setProperty("top", `${Math.max(Math.min(y, bottom - height), top) - from.top}px`)
 			const x = middle ? at.left + (at.width - el.offsetWidth) / 2 : end ? at.right - el.offsetWidth : at.left
-			el.style.setProperty("left", `${Math.max(Math.min(x, right - el.offsetWidth), left)}px`)
+			el.style.setProperty("left", `${Math.max(Math.min(x, right - el.offsetWidth), left) - from.left}px`)
 			el.style.setProperty("transform-origin", `${above ? "bottom" : "top"} ${middle ? "center" : end ? "right" : "left"}`)
 			// Not in sight yet: the browser is about to scroll to it
 			if (typing && (at.bottom > view.bottom || at.top < view.top)) above = undefined
