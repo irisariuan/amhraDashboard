@@ -1174,7 +1174,6 @@ export const ko: Messages = {
 	"songRules.lift": "금지 해제",
 	"songRules.liftN": "{name} 금지 해제",
 	"songRules.full": "목록이 가득 찼습니다 ({max}개). 먼저 몇 개를 해제하세요.",
-	"songRules.search": "금지 검색",
 	"songRules.aiTitle": "AI 곡 검토",
 	"songRules.aiIntro": "봇 자체 AI가 재생 중에 곡 이름을 규칙과 비교하고, 어기면 건너뜁니다. 곡이 검토를 기다리지 않으며, 결과를 기억하므로 같은 규칙에서는 곡마다 한 번만 검토합니다.",
 	"songRules.aiIntroAll": "서버가 AI 검토를 쓸 수 있게 하고, 모든 서버의 검토가 따를 규칙을 씁니다. 각 서버가 직접 켜야 합니다.",

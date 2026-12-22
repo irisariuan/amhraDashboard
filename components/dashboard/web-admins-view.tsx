@@ -92,6 +92,7 @@ export function WebAdminsView() {
 			<DataTable
 				rows={data.content}
 				rowKey={account => account.id}
+				searchText={account => [account.displayName, account.discordUsername, account.id].filter(Boolean).join(" ")}
 				item={account => {
 					const name = account.displayName ?? account.discordUsername ?? t("admins.accountN", { id: account.id })
 					const locked = account.self || account.flags.some(held => !mine.includes(held))

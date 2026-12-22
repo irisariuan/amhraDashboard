@@ -1174,7 +1174,6 @@ export const zhTw: Messages = {
 	"songRules.lift": "解除禁播",
 	"songRules.liftN": "解除 {name} 的禁播",
 	"songRules.full": "清單已滿（{max} 條），請先解除一些。",
-	"songRules.search": "搜尋禁播",
 	"songRules.aiTitle": "AI 歌曲審查",
 	"songRules.aiIntro": "機器人自己的 AI 會在播放時以規則檢查歌名，違反就跳過。歌曲不需等待審查，結果會被記住，同一套規則下每首歌只審查一次。",
 	"songRules.aiIntroAll": "讓伺服器可以使用 AI 審查，並撰寫所有伺服器審查都會遵守的規則。各伺服器仍需自行開啟。",

@@ -1198,7 +1198,6 @@ export const en = {
 	"songRules.lift": "Lift ban",
 	"songRules.liftN": "Lift the ban on {name}",
 	"songRules.full": "This list is full ({max} bans). Lift some first.",
-	"songRules.search": "Search bans",
 	"songRules.aiTitle": "AI song review",
 	"songRules.aiIntro": "The bot's own AI checks each song's name against your rules while it plays, and skips it if it breaks one. Songs never wait for the check, and each answer is remembered, so a song is only checked once per set of rules.",
 	"songRules.aiIntroAll": "Let servers use AI song review, and write rules every server's review follows. Each server still has to switch it on.",

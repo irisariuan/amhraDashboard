@@ -104,7 +104,7 @@ function TableSkeleton({
 	columns,
 	rows,
 	item,
-	search = true,
+	search = rows > 5,
 	filters = 0,
 	live,
 	pages = true,
@@ -120,18 +120,23 @@ function TableSkeleton({
 	const t = useT()
 	return (
 		<div className={cn("space-y-4", item && "@container")}>
-			{(search || filters > 0 || live) && (
-				<div className="flex flex-wrap items-center gap-2">
-					{search && <Bone className="h-10 min-w-0 flex-1 basis-56 sm:max-w-sm" />}
-					{times(filters).map(i => (
-						<Bone key={i} className="h-10 w-36" />
-					))}
-					{live && <Bone className="ml-auto h-9 w-20" />}
-				</div>
-			)}
-			{item && <ListSkeleton rows={rows} item={item} className="@2xl:hidden" />}
-			<div className={cn("overflow-hidden rounded-xl border border-ink/10 bg-panel", item && "hidden @2xl:block")}>
-				<table className="w-full text-sm">
+			<div className="overflow-hidden rounded-xl border border-ink/10 bg-panel">
+				{(search || filters > 0 || live) && (
+					<div className="flex flex-wrap items-center gap-1 border-b border-ink/10 p-1.5">
+						{search && (
+							<div className="flex h-9 min-w-0 flex-1 basis-56 items-center gap-2 px-3">
+								<Bone className="h-4 w-4 rounded-full" />
+								<BoneText className="w-20 text-sm" />
+							</div>
+						)}
+						{times(filters).map(i => (
+							<Bone key={i} className="h-9 w-32" />
+						))}
+						{live && <Bone className="ml-auto h-9 w-20" />}
+					</div>
+				)}
+				{item && <ListSkeleton rows={rows} item={item} className="rounded-none border-0 bg-transparent @2xl:hidden" />}
+				<table className={cn("w-full text-sm", item && "hidden @2xl:table")}>
 					<TableHeader>
 						<TableRow>
 							{columns.map(column => (
@@ -350,7 +355,7 @@ export function PipelineSkeleton() {
 		<Card title={t("pipeline.releases", { repo: t(repo) })} action={<BoneText className="w-8 text-xs" />}>
 			<TableSkeleton
 				rows={5}
-				search={false}
+				search
 				columns={[
 					{ header: t("table.colBuild"), className: "w-full", cell: i => <BoneText className={width(i)} /> },
 					{ header: t("table.colPublished"), cell: () => <BoneText className="w-14 text-xs" /> },
@@ -381,7 +386,6 @@ export function PipelineSkeleton() {
 				<Card title={t("pipeline.recentRuns")} className="md:col-span-2">
 					<TableSkeleton
 						rows={10}
-						search={false}
 						filters={2}
 						item={i => <LineItem i={i} />}
 						columns={[
@@ -398,7 +402,7 @@ export function PipelineSkeleton() {
 				<Card title={t("pipeline.history")} className="md:col-span-2">
 					<TableSkeleton
 						rows={5}
-						search={false}
+						search
 						filters={2}
 						item={i => <LineItem i={i} />}
 						columns={[
@@ -496,7 +500,6 @@ export function RulesSkeleton({
 				)}
 				<TableSkeleton
 					rows={log ? 10 : 2}
-					search={false}
 					filters={log ? 1 : 0}
 					pages={!!log}
 					item={i => (
@@ -694,7 +697,6 @@ export function TicketsSkeleton() {
 		<SkeletonView>
 			<TableSkeleton
 				rows={4}
-				search={false}
 				pages={false}
 				item={i => (
 					<div className="space-y-1.5 text-sm">

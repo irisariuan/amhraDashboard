@@ -51,8 +51,9 @@ export function readLog(log: Log & { type?: string }): Log {
 }
 
 /**
- * Puts what just came in on top of the lines so far, newest first. A line
- * already there was counted up, and takes its own place again.
+ * Puts what just came in in its place among the lines so far, newest first. A
+ * line already there was counted up. One from before the oldest here was too,
+ * and is left for when that part is loaded.
  */
 export function mergeLogs(now: LogPage, add: Log[], counts?: LogCounts): LogPage {
 	const changed = new Map(add.map(log => [log.id, log]))
@@ -61,12 +62,23 @@ export function mergeLogs(now: LogPage, add: Log[], counts?: LogCounts): LogPage
 		if (next) changed.delete(log.id)
 		return next ?? log
 	})
-	const lines = [...changed.values()].reverse().concat(kept)
+	const oldest = now.next === null ? undefined : now.lines.at(-1)?.id
+	const lines = [...changed.values()]
+		.reverse()
+		.filter(log => oldest === undefined || log.id === undefined || log.id > oldest)
+		.concat(kept)
+		.sort((a, b) => (a.id === undefined || b.id === undefined ? 0 : b.id - a.id))
 	const most = Math.max(MAX_LINES, now.lines.length)
 	if (lines.length <= most) return { lines, next: now.next, counts }
 	// What no longer fits can be loaded again, where the bot does that
 	const left = lines.slice(0, most)
 	return { lines: left, next: counts ? (left[most - 1].id ?? null) : null, counts }
+}
+
+/** Puts older lines after the ones so far. */
+export function addOlderLogs(now: LogPage, older: Log[], next: number | null): LogPage {
+	const there = new Set(now.lines.map(log => log.id))
+	return { ...now, lines: [...now.lines, ...older.filter(log => !there.has(log.id))], next }
 }
 
 /**

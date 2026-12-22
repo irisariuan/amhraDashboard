@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import useSWR, { useSWRConfig } from "swr"
-import { catchUp, getLogs, mergeLogs, readLog, type LogCounts, type LogPage } from "@/lib/api/logs"
+import { addOlderLogs, catchUp, getLogs, mergeLogs, readLog, type LogCounts, type LogPage } from "@/lib/api/logs"
 import type { Log } from "@/lib/api/types"
 import { useLive } from "./use-live"
 
@@ -30,6 +30,6 @@ export function useLogs() {
 		{ refreshInterval: live ? 0 : 3000 },
 	)
 	const addOlder = (lines: Log[], next: number | null) =>
-		void mutate<LogPage>(LOGS_KEY, now => now && { ...now, lines: [...now.lines, ...lines], next }, { revalidate: false })
+		void mutate<LogPage>(LOGS_KEY, now => now && addOlderLogs(now, lines, next), { revalidate: false })
 	return { data, isLoading, error, oldest, addOlder }
 }

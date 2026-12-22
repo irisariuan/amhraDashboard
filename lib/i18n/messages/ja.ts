@@ -1174,7 +1174,6 @@ export const ja: Messages = {
 	"songRules.lift": "禁止を解除",
 	"songRules.liftN": "{name} の禁止を解除",
 	"songRules.full": "リストがいっぱいです（{max} 件）。先にいくつか解除してください。",
-	"songRules.search": "禁止を検索",
 	"songRules.aiTitle": "AI による曲の審査",
 	"songRules.aiIntro": "ボット自身の AI が、再生中に曲名をルールと照らし合わせ、違反していればスキップします。曲が審査を待つことはなく、結果は記憶されるので、同じルールでは曲ごとに一度だけ審査します。",
 	"songRules.aiIntroAll": "サーバーが AI 審査を使えるようにし、全サーバーの審査に適用されるルールを書きます。各サーバーで有効にする必要があります。",
