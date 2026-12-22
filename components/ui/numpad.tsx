@@ -128,8 +128,6 @@ function Pad({
     min: input.current?.min ?? "",
     max: input.current?.max ?? "",
     step: input.current?.step ?? "",
-    // What the field says while it is empty. Without that, empty means 0
-    empty: input.current?.placeholder ?? "",
   }))
   const [sum, setSum] = React.useState(() => (input.current?.value ?? "").replace("-", "−"))
   // The number shown is a finished one, so typing starts a new sum
@@ -145,21 +143,17 @@ function Pad({
   const point = decimal ?? (!digits || limits.step === "any" || !Number.isInteger(Number(limits.step)))
   const keys = (digits ? DIGITS : KEYS).filter((key) => key !== "." || point)
 
-  // As it is shown, which is what goes into the field
-  const text = sum || (limits.empty ? "" : "0")
-  const result = calculate(text)
+  const result = calculate(sum)
   const fitted = result === null ? null : fit(result, limits)
   const plain = /^−?[\d.]*$/.test(sum)
   // A lone number has nothing to work out
   const ready = digits || sum === "" || (plain && fitted !== null && fitted === result)
 
   /** Puts the answer in the field, if there is one */
-  function save(confirmed = false) {
+  function save() {
     const el = input.current
-    if (!el || (text !== "" && fitted === null)) return
-    // Only looked at, an empty field stays empty
-    if (!el.value && !sum && whole && !confirmed) return
-    const value = fitted === null ? "" : String(fitted)
+    if (!el || (sum !== "" && fitted === null)) return
+    const value = fitted === null || sum === "" ? "" : String(fitted)
     if (value === el.value) return
     put(value)
     // Fields that save when they are left are not focused here. After the
@@ -177,7 +171,7 @@ function Pad({
   function press(key: Key) {
     if (key === "=") {
       if (ready) {
-        save(true)
+        save()
         close()
         button.current?.focus()
       } else if (fitted !== null) {
@@ -237,7 +231,7 @@ function Pad({
         {negative && face("sign", "±", "h-9 w-11 shrink-0")}
         <div className="relative min-w-0 flex-1 text-right tabular-nums">
           <div ref={line} className="overflow-x-auto whitespace-nowrap text-2xl font-semibold leading-8 [scrollbar-width:none]">
-            {sum || <span className={cn("text-zinc-500 transition-colors duration-200", gone && "text-transparent duration-0")}>{limits.empty || "0"}</span>}
+            {sum || <span className={cn("text-zinc-500 transition-colors duration-200", gone && "text-transparent duration-0")}>–</span>}
           </div>
           {gone && (
             <WipeOut key={gone.key} done={() => setGone(null)} className="bottom-auto right-0 h-8 max-w-full text-2xl font-semibold">

@@ -628,3 +628,42 @@ input[type="password"]:not(:placeholder-shown),
   }
 }
 }
+
+/*
+  Placeholders too long for their field, sliding to their end and back
+  (components/shared/placeholder-slide.tsx). Both ends fade out: the front one
+  only once it has moved.
+*/
+@property --amhra-slide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --amhra-slide-from {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+input[placeholder]::placeholder {
+  text-overflow: ellipsis;
+}
+input[data-placeholder-slides]::placeholder,
+span[data-placeholder-slides] {
+  text-indent: var(--amhra-slide);
+  text-overflow: clip;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-zinc-400) var(--amhra-slide-from),
+    var(--color-zinc-400) calc(100% - 14px),
+    transparent
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+span[data-placeholder-slides] {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}

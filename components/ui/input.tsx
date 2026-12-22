@@ -130,6 +130,8 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
           "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
         )}
         {...props}
+        // So an empty field does not look broken
+        placeholder={props.placeholder ?? "–"}
         onPointerDown={(event) => {
           props.onPointerDown?.(event)
           on.onPointerDown(event)
