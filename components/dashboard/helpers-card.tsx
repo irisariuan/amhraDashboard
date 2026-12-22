@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card"
 import { HelperRowsSkeleton } from "./skeletons"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
+import { SongLink } from "@/components/dashboard/song/song-link"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
@@ -177,7 +178,13 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 							{" · #"}
 							{seat.channelName ?? seat.channelId}
 							{" · "}
-							{seat.nowPlaying ?? (seat.ready ? t("player.helperIdle") : t("helpers.joining"))}
+							{seat.nowPlaying ? (
+								<SongLink url={seat.nowPlayingUrl}>{seat.nowPlaying}</SongLink>
+							) : seat.ready ? (
+								t("player.helperIdle")
+							) : (
+								t("helpers.joining")
+							)}
 						</li>
 					))}
 				</ul>
