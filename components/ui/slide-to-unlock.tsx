@@ -17,8 +17,9 @@ import { cn } from "@/lib/utils"
 const DONE_AT = 0.9
 // A throw counts for where it would get to in this long (s)
 const THROW = 0.12
-// How much of a pull to the left the locked knob follows
+// How much of a pull to the left the locked knob follows at first, and how far (px) it gets at most
 const GIVE = 0.12
+const LEFT = 5
 // The knob is rubber as well: where it can't follow the pointer, it gets this
 // much longer (px) at most, and this closely at first
 const LONGER = 12
@@ -30,9 +31,9 @@ const longer = (by: number) => Math.sign(by) * LONGER * (1 - 1 / ((Math.max(Math
 // Locked, it gives at most this far (px), and less and less on the way there
 const STRETCH = 44
 const SNAP_BACK = { type: "spring", visualDuration: 0.3, bounce: 0.4 } as const
-const rubber = (to: number) => (to < 0 ? to * GIVE : STRETCH * (1 - 1 / ((to * 0.55) / STRETCH + 1)))
+const rubber = (to: number) => (to < 0 ? -LEFT * (1 - 1 / ((-to * GIVE) / LEFT + 1)) : STRETCH * (1 - 1 / ((to * 0.55) / STRETCH + 1)))
 /** How far a pull has to go to get there */
-const pulled = (x: number) => (x < 0 ? x / GIVE : x / 0.55 / (1 - Math.min(x / STRETCH, 0.98)))
+const pulled = (x: number) => (x < 0 ? x / GIVE / (1 - Math.min(-x / LEFT, 0.98)) : x / 0.55 / (1 - Math.min(x / STRETCH, 0.98)))
 /** The space around the knob (px), and its size */
 const EDGE = 4
 const KNOB = 48
