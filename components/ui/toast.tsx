@@ -26,11 +26,15 @@ export interface ToastOptions {
   icon?: React.ReactNode
   /** A picture behind the icon, such as a song's cover */
   cover?: string | null
-  /** A button on it, such as `undo` or `retry` */
+  /** A button on it, such as `undo` or `retry`. Swiping the toast to the left does the same */
   action?: ToastAction
   /** How long it stays, in ms */
   duration?: number
-  /** What swiping it to the left or the right does. A side without one just swipes it away */
+  /**
+   * What swiping it to the left or the right does, the left one in place of
+   * `action`. A side without one just swipes it away: keep the right one for
+   * that where you can, so that nobody does more than they meant to
+   */
   onLeft?: ToastAction
   onRight?: ToastAction
   /** What a click or tap on it does */
@@ -87,7 +91,11 @@ function show(
           className="absolute inset-0 cursor-pointer rounded-xl outline-hidden transition-colors duration-150 hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-sky-300/60 active:bg-ink/[0.09]"
         />
       )}
-      {onLeft && <Side way="left" action={onLeft} run={run(onLeft)} />}
+      {onLeft ? (
+        <Side way="left" action={onLeft} run={run(onLeft)} />
+      ) : (
+        action && <Side way="left" action={action} run={run(action)} twice />
+      )}
       {onRight && <Side way="right" action={onRight} run={run(onRight)} />}
       <span className="line-clamp-2 font-semibold wrap-anywhere">{message}</span>
     </>,
@@ -132,11 +140,24 @@ function Sign({ kind, icon, cover }: { kind: Kind; icon?: React.ReactNode; cover
  * comes out from under it. `useToastSwipe` presses it. With the keyboard, the
  * focus moves the toast aside to show it.
  */
-function Side({ way, action, run }: { way: "left" | "right"; action: ToastAction; run: () => void }) {
+function Side({
+  way,
+  action,
+  run,
+  twice,
+}: {
+  way: "left" | "right"
+  action: ToastAction
+  run: () => void
+  /** The toast has a button for it too, which is the one for the keyboard and screen readers */
+  twice?: boolean
+}) {
   return (
     <button
       type="button"
       data-swipe={way}
+      tabIndex={twice ? -1 : undefined}
+      aria-hidden={twice}
       onClick={run}
       className={cn(
         "group/side absolute inset-y-0 w-[max(var(--amhra-swipe,0px)-0.5rem,0px)] overflow-hidden rounded-xl text-white outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
