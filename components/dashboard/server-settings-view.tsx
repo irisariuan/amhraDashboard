@@ -339,9 +339,9 @@ function ChoicesField({ entry, onSet }: { entry: ServerSettingEntry; onSet: (val
 	const chosen = Array.isArray(value) ? value : []
 	const gray = unset && draft === null
 	return (
-		<div id={`server-${entry.key}`} role="group" aria-label={settingLabel(t, entry)} className="grid gap-2 py-1">
+		<div id={`server-${entry.key}`} role="group" aria-label={settingLabel(t, entry)} className="grid">
 			{(entry.options ?? []).map(option => (
-				<label key={option} className="flex items-start gap-2.5 text-sm text-zinc-200">
+				<label key={option} className="flex items-start gap-2.5 py-1 text-sm text-zinc-200">
 					<Checkbox
 						className="mt-0.5"
 						disabled={!entry.editable}
