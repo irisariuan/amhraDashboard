@@ -338,13 +338,21 @@ html[data-loading-cursor] * {
   background-position: 30% 40%;
 }
 
-/* A colourful edge and a tint of the same colours inside; give it a border width */
+/*
+  A colourful edge and a tint of the same colours inside; give it a border
+  width. --amhra-cover is how much of the colours inside is covered.
+*/
+@property --amhra-cover {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 85%;
+}
 .amhra-tinted {
   border-color: transparent;
   background:
     linear-gradient(
-        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover, 85%), transparent),
-        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover, 85%), transparent)
+        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover), transparent),
+        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover), transparent)
       )
       padding-box,
     var(--amhra-rainbow) border-box;
