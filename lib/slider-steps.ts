@@ -11,17 +11,18 @@ export function nearestStep(share: number, shares: number[]) {
 	return shares.reduce((best, step) => (Math.abs(step - share) < Math.abs(best - share) ? step : best), shares[0] ?? share)
 }
 
+// A drag has to get this far to the next step (as a share of the way) to go over to it
+const HOLD = 0.6
+
 /**
- * Where a thumb dragged to `share` rests: each step holds on to it, and half
- * way it slips over to the next. `unit` is one step as a share of the whole;
- * the higher `hold`, the longer it holds on.
+ * The step a thumb dragged to `share` rests on: the one it is on (`now`) until
+ * the pointer is clearly nearer to another, so it does not flick between two.
+ * `unit` is one step as a share of the whole.
  */
-export function pullToStep(share: number, unit: number, hold = 2.4) {
+export function holdStep(share: number, unit: number, now: number) {
+	if (Math.abs(share - now) <= unit * HOLD) return now
 	const last = Math.floor(1 / unit + 1e-6)
-	const place = Math.min(Math.max(share / unit, 0), last)
-	const step = Math.round(place)
-	const off = place - step
-	return (step + Math.sign(off) * 0.5 * Math.abs(off * 2) ** hold) * unit
+	return Math.min(Math.min(Math.max(Math.round(share / unit), 0), last) * unit, 1)
 }
 
 // The least room (px) between two dots

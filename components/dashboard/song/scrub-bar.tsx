@@ -9,7 +9,7 @@ import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { nearestStep, pullToStep, stepShares } from "@/lib/slider-steps"
+import { holdStep, nearestStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -100,15 +100,12 @@ export function ScrubBar({
 		seen,
 		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
 	)
-	const free = dragging && !snapped && !!steps && !reduce
 	useEffect(() => {
-		// Between two steps, the pointer has it
-		if (free) return
 		// The small steps of a playing song need no spring
 		const step = Math.abs(shown - position.get())
 		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
-		else animate(position, shown, SPRING)
-	}, [shown, position, reduce, free])
+		else animate(position, shown, steps && dragging ? DAMPED_SPRING : SPRING)
+	}, [shown, position, reduce, steps, dragging])
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
@@ -144,8 +141,6 @@ export function ScrubBar({
 		track.setPointerCapture(event.pointerId)
 		setHover(null)
 		setHeld(at)
-		// With steps, the thumb is moved by hand (`free`), so also over to the press
-		if (steps && !reduce) animate(position, at, SPRING)
 		zoom.press(place)
 	}
 
@@ -169,13 +164,12 @@ export function ScrubBar({
 		const current = press.current
 		if (!current) return
 		const pointer = zoom.toShare(current.place)
-		const at = nearestStep(pointer, stops)
+		const at = steps ? holdStep(pointer, steps / totalValue, current.at) : pointer
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
 		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
 		if (!near) current.away = true
 		const snap = near && current.away
-		if (steps && !reduce && !snap) animate(position, pullToStep(pointer, steps / totalValue), DAMPED_SPRING)
 		if (at === current.at && snap === current.snapped) return
 		current.at = at
 		current.moved = true
@@ -211,7 +205,6 @@ export function ScrubBar({
 			scrolled.current = at
 			setHover(null)
 			setHeld(at)
-			if (steps && !reduce) animate(position, pullToStep(to, steps / totalValue), DAMPED_SPRING)
 		},
 		onEnd() {
 			const at = scrolled.current

@@ -9,7 +9,7 @@ import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { pullToStep, stepShares } from "@/lib/slider-steps"
+import { holdStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // The arc, in degrees clockwise from the right: open at the bottom
@@ -20,8 +20,6 @@ const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
 const GIVE = 0.025
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
 const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
-/** How long a step holds on to it; longer than on a straight slider, as turning is less exact */
-const CATCH = 3.4
 /** A pause this long (ms) between two typed digits starts a new number */
 const TYPING = 1000
 
@@ -103,7 +101,7 @@ export function Gauge({
 
   const go = (to: number) => {
     if (reduce) at.set(to)
-    else if (holdRef.current) animate(at, steps && to >= 0 && to <= 1 ? pullToStep(to, step / (max - min || 1), CATCH) : to, DIAL)
+    else if (holdRef.current) animate(at, to, DIAL)
     else animate(at, to, SPRING)
   }
   const settle = React.useEffectEvent(() => {
@@ -123,13 +121,19 @@ export function Gauge({
   }
   const sendShare = (to: number) => send(min + clamp(to, 0, 1) * (max - min))
 
+  // Turned by hand it rests on the value it snapped to, and only gives a little beyond the ends
+  const turn = (to: number) => {
+    const span = max - min || 1
+    const snapped = holdStep(clamp(to, 0, 1), step / span, (sentRef.current - min) / span)
+    sendShare(snapped)
+    go(to < 0 || to > 1 ? to : snapped)
+  }
+
   // The view moved along under a pointer held at an end
   const follow = () => {
     const hold = holdRef.current
     if (!hold || hold.way !== "turn") return
-    const to = zoom.toShare(hold.last)
-    go(to)
-    sendShare(to)
+    turn(zoom.toShare(hold.last))
   }
 
   const move = (hold: Hold, clientX: number, clientY: number) => {
@@ -154,8 +158,7 @@ export function Gauge({
       zoom.move(hold.last, Math.hypot(clientX - box.left - box.width / 2, clientY - box.top - box.height / 2) > size / 2 + AWAY)
       to = zoom.toShare(to)
     }
-    go(to)
-    sendShare(to)
+    turn(to)
   }
 
   const press = (event: React.PointerEvent<HTMLDivElement>) => {

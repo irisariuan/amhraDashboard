@@ -9,7 +9,7 @@ import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
-import { pullToStep } from "@/lib/slider-steps"
+import { holdStep } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // Half the thumb (px): all of it stays inside the track
@@ -76,19 +76,17 @@ export function Slider({
   const follow = () => {
     if (!holdRef.current) return
     const to = zoom.toShare(holdRef.current.at)
-    if (steps && !reduce) animate(at, pullToStep(to, step / range), DAMPED_SPRING)
-    put(to)
+    // It rests on the step it is on until the next one is clearly nearer
+    put(steps ? holdStep(to, step / range, (Number(inputRef.current!.value) - min) / range) : to)
   }
   const zoom = useSliderZoom({ length: trackRef, step: step / range, onPan: () => follow() })
 
   // The thumb springs over to the next step, and small changes stay right under the pointer
-  const free = held && !!steps && !reduce
   React.useEffect(() => {
-    // Between two steps, the pointer has it
-    if (free) return
-    if (reduce || (Math.abs(share - at.get()) < 0.02 && !at.isAnimating())) at.jump(share)
-    else animate(at, share, SPRING)
-  }, [share, at, reduce, free])
+    const close = !steps && Math.abs(share - at.get()) * zoom.view.get().zoom < 0.02
+    if (reduce || (close && !at.isAnimating())) at.jump(share)
+    else animate(at, share, held ? DAMPED_SPRING : SPRING)
+  }, [share, at, reduce, steps, held, zoom.view])
   const seen = useTransform(() => Math.min(Math.max(toView(at.get(), zoom.view.get()), 0), 1))
   const left = useTransform(seen, (now) => `${now * 100}%`)
   const clipPath = useTransform(seen, (now) => `inset(0 calc(${1 - now} * (100% - ${HALF * 2}px) + ${HALF}px) 0 0)`)
