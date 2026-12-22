@@ -111,7 +111,7 @@ function describe(
 	return String(value)
 }
 
-const SERVER_ID = /^\d{5,25}$/
+const DISCORD_ID = /^\d{5,25}$/
 
 function serverName(t: T, server: ManagedServer) {
 	const name = server.name ?? t("serverSet.serverN", { id: server.id })
@@ -490,6 +490,17 @@ function SettingRow({
 	)
 }
 
+/** In a role's colour, or gray where it has none */
+function RoleDot({ color }: { color?: string }) {
+	return (
+		<span
+			aria-hidden
+			className="h-2.5 w-2.5 shrink-0 rounded-full"
+			style={{ backgroundColor: color && color !== "#000000" ? color : "#71717a" }}
+		/>
+	)
+}
+
 /** Which roles may change which chunks, a flag at a time */
 function RolesSection({
 	view,
@@ -500,10 +511,8 @@ function RolesSection({
 	onSave: (changed: Record<string, string[]>) => void
 }) {
 	const t = useT()
-	const [adding, setAdding] = useState("")
 	const names = new Map(view.guildRoles.map(role => [role.id, role]))
 	const listed = Object.keys(view.roles)
-	const free = view.guildRoles.filter(role => !(role.id in view.roles))
 	const editable = view.canManageRoles
 
 	const toggle = (roleId: string, flag: string, on: boolean) => {
@@ -517,11 +526,10 @@ function RolesSection({
 	const [pending, setPending] = useState<string[]>([])
 	const [shownRole, setShownRole] = useState<string>()
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
+	const free = view.guildRoles.filter(role => !rows.includes(role.id))
 	const add = (roleId: string) => {
-		if (!/^\d{5,25}$/.test(roleId)) return notify.warning(t("toast.check"), { description: t("serverSet.notRoleId") })
 		if (!rows.includes(roleId)) setPending(current => [...current, roleId])
 		setShownRole(roleId)
-		setAdding("")
 	}
 
 	return (
@@ -540,11 +548,7 @@ function RolesSection({
 						return (
 							<>
 								<div className="mb-2 flex min-h-8 items-center gap-2">
-									<span
-										aria-hidden
-										className="h-2.5 w-2.5 shrink-0 rounded-full"
-										style={{ backgroundColor: role && role.color !== "#000000" ? role.color : "#71717a" }}
-									/>
+									<RoleDot color={role?.color} />
 									<span className="min-w-0 flex-1 break-words text-sm font-medium text-zinc-100">{label}</span>
 									{editable && (
 										<Button
@@ -580,50 +584,20 @@ function RolesSection({
 			)}
 
 			{editable && (
-				<div className="mt-4 flex flex-wrap items-center gap-2">
-					{view.joined ? (
-						<div className="w-full max-w-xs">
-							<Select
-								key={rows.length}
-								onValueChange={add}
-								disabled={free.filter(role => !pending.includes(role.id)).length === 0}
-							>
-								<SelectTrigger aria-label={t("serverSet.addRole")}>
-									<SelectValue placeholder={t("serverSet.addRolePlaceholder")} />
-								</SelectTrigger>
-								<SelectContent>
-									{free
-										.filter(role => !pending.includes(role.id))
-										.map(role => (
-											<SelectItem key={role.id} value={role.id}>
-												{role.name}
-											</SelectItem>
-										))}
-								</SelectContent>
-							</Select>
-						</div>
-					) : (
-						// Not joined, there is no list of roles to pick from
-						<form
-							className="flex w-full max-w-sm gap-2"
-							onSubmit={event => {
-								event.preventDefault()
-								add(adding.trim())
-							}}
-						>
-							<Input
-								aria-label={t("serverSet.roleId")}
-								placeholder={t("serverSet.roleId")}
-								inputMode="numeric"
-								value={adding}
-								onChange={event => setAdding(event.target.value)}
-							/>
-							<Button type="submit" variant="outline">
-								{t("common.add")}
-							</Button>
-						</form>
-					)}
-				</div>
+				<Combobox
+					className="mt-4 max-w-sm"
+					aria-label={t("serverSet.addRole")}
+					placeholder={t("serverSet.addRolePlaceholder")}
+					disabled={view.joined && !free.length}
+					options={free.map(role => ({ value: role.id, label: role.name, icon: <RoleDot color={role.color} /> }))}
+					value=""
+					onValueChange={add}
+					// Not joined, there is no list of roles to pick from
+					{...(!view.joined && {
+						own: typed => (DISCORD_ID.test(typed) ? { value: typed, label: t("serverSet.useAsId", { id: typed }) } : null),
+						tip: t("serverSet.roleTip"),
+					})}
+				/>
 			)}
 		</Card>
 	)
@@ -840,7 +814,7 @@ export function ServerSettingsView() {
 					}}
 					// A web admin may open any server, also one the bot does not list
 					{...(data.webAdmin && {
-						own: typed => (SERVER_ID.test(typed) ? { value: typed, label: t("serverSet.useAsId", { id: typed }) } : null),
+						own: typed => (DISCORD_ID.test(typed) ? { value: typed, label: t("serverSet.useAsId", { id: typed }) } : null),
 						tip: t("serverSet.serverTip"),
 					})}
 				/>

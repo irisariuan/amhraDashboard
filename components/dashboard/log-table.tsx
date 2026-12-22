@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import useSWR from "swr"
 import { DataTable, type DataColumn } from "@/components/ui/data-table"
+import { Fold } from "@/components/ui/fold"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useMoreRows } from "@/hooks/use-more-rows"
@@ -58,12 +59,9 @@ function Message({ row, t }: { row: LogRow; t: T }) {
 				)}
 			</p>
 			{log.detail && (
-				<details className="text-xs text-zinc-400">
-					<summary className="w-fit cursor-pointer rounded-sm hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60">
-						{t("logs.details")}
-					</summary>
-					<pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-ink/5 p-3 font-mono">{log.detail}</pre>
-				</details>
+				<Fold small title={t("logs.details")}>
+					<pre className="max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-ink/5 p-3 font-mono text-xs text-zinc-400">{log.detail}</pre>
+				</Fold>
 			)}
 		</div>
 	)

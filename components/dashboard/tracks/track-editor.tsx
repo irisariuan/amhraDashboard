@@ -524,7 +524,7 @@ function Toolbar({
 	// A queue that has gone falls back to queue 1
 	const target = chosen === "new" || lanes.some(lane => lane.id === chosen) ? chosen : "1"
 	const blocked = target === "new" && full
-	const search = useYoutubeSearch(input, containerRef, !isYoutubeVideoUrl(input))
+	const search = useYoutubeSearch(input, !isYoutubeVideoUrl(input))
 
 	/** A picked match, a link, or else the best match for what was typed */
 	async function add(hit?: SearchHit) {
@@ -575,6 +575,8 @@ function Toolbar({
 						disabled={adding}
 						autoComplete="off"
 						aria-expanded={search.open}
+						aria-controls={search.listId}
+						aria-activedescendant={search.activeId}
 						aria-autocomplete="list"
 						role="combobox"
 					/>
