@@ -10,6 +10,7 @@ import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
+import { usePadTaps } from "@/components/ui/pad"
 import { TimePad } from "@/components/ui/time-pad"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
 import { digitWorth, readTime, shapeOf, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
@@ -561,7 +562,7 @@ function Overview({ max, from, span, start, end, on, go }: { max: number; from: 
 
 /**
  * A time to type in, or to enter on its own pad, which a touch opens instead
- * of the phone's keyboard: that has no ":". Up and down change the digit at
+ * of the phone's keyboard; touched again, that one comes. Up and down change the digit at
  * the caret; swiping up and down changes the hours, minutes, seconds or
  * milliseconds under the finger.
  */
@@ -570,7 +571,6 @@ function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label:
   const box = React.useRef<HTMLSpanElement>(null)
   const [pad, setPad] = React.useState(false)
   const reduce = useReducedMotion()
-  const touched = React.useRef(false)
   const [draft, setDraft] = React.useState<string | null>(null)
   const [roll, setRoll] = React.useState<Roll & { left: number; width: number } | null>(null)
   const written = writeTime(ms, unit, hours)
@@ -601,6 +601,7 @@ function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label:
       swipe.current = { part: at, ms: draft === null ? ms : (readTime(draft, unit) ?? ms) }
       setPart(at)
       setDraft(null)
+      setPad(false)
     },
     step(times, speed) {
       const now = swipe.current
@@ -613,6 +614,9 @@ function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label:
       onChange(to)
     },
   })
+
+  // Only the whole keyboard of a phone has a ":"
+  const taps = usePadTaps({ input, open: pad, setOpen: setPad, keyboard: "text", off: disabled })
 
   function rollTo(from: string, to: number, way: 1 | -1) {
     const el = input.current
@@ -679,7 +683,7 @@ function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label:
         </span>
         <input
           ref={input}
-          inputMode="none"
+          enterKeyHint="done"
           autoComplete="off"
           disabled={disabled}
           value={draft ?? written}
@@ -689,10 +693,10 @@ function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label:
           }}
           {...on}
           onPointerDown={(event) => {
-            touched.current = event.pointerType === "touch"
+            taps.down(event)
             on.onPointerDown(event)
           }}
-          onClick={() => touched.current && !wasSwipe() && setPad(true)}
+          onClick={(event) => taps.click(event, wasSwipe())}
           onBlur={finish}
           onKeyDown={onKeyDown}
           className={cn(

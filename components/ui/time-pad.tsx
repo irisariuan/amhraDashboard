@@ -165,6 +165,7 @@ function Pad({
       label={t("numpad.dialogTime")}
       anchor={box}
       back={field}
+      field={field}
       save={save}
       close={close}
       onType={(pressed) => {

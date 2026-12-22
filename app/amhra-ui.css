@@ -371,13 +371,14 @@ body {
 /*
   In Safari and on iPhones, blurring the page behind a popup and drawing its
   shadows for every step of its animation costs most of the frames. It gets a
-  layer of its own, and no blur, which its nearly solid background hides anyway.
+  layer of its own, and a solid background in place of the blur.
 */
 @supports (font: -apple-system-body) {
   [popover] {
     will-change: transform, opacity;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+    background-color: var(--color-zinc-950) !important;
   }
 }
 

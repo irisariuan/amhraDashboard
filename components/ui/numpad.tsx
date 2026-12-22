@@ -204,6 +204,7 @@ function Pad({
       label={t(digits ? "numpad.dialogDigits" : "numpad.dialog")}
       anchor={button}
       back={button}
+      field={input}
       save={save}
       close={close}
       onType={(pressed) => {

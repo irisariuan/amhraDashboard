@@ -9,6 +9,43 @@ import { useOnScreen } from "@/hooks/use-on-screen"
 import { cn } from "@/lib/utils"
 
 /**
+ * Taps on a field that has a pad: with a finger the first one opens it, in
+ * place of the phone's keyboard, and one more swaps it for that keyboard.
+ */
+export function usePadTaps({
+  input,
+  open,
+  setOpen,
+  keyboard,
+  off,
+}: {
+  input: React.RefObject<HTMLInputElement | null>
+  open: boolean
+  setOpen: (open: boolean) => void
+  /** Which of the phone's keyboards */
+  keyboard: React.HTMLAttributes<HTMLElement>["inputMode"]
+  off?: boolean
+}) {
+  const wanted = React.useRef(false)
+  return {
+    /** On the way down, as the browser looks at `inputMode` when the field gets the focus */
+    down(event: React.PointerEvent) {
+      const el = input.current
+      if (!el) return
+      // Once the keyboard is up, taps only move the caret
+      const typing = document.activeElement === el && el.inputMode !== "none"
+      wanted.current = event.pointerType !== "mouse" && !open && !typing && !off
+      el.setAttribute("inputmode", wanted.current ? "none" : (keyboard ?? "text"))
+    },
+    /** `PadPanel` hears of the click too, and saves and closes */
+    click(event: React.MouseEvent, swiped: boolean) {
+      if (swiped) event.preventDefault()
+      else if (wanted.current) setOpen(true)
+    },
+  }
+}
+
+/**
  * The popup of a pad with keys, for a field. Leaving it any way but Escape
  * saves. It takes the focus, so a keyboard types on it too.
  */
@@ -16,6 +53,7 @@ export function PadPanel({
   label,
   anchor,
   back,
+  field,
   save,
   close,
   onType,
@@ -28,6 +66,8 @@ export function PadPanel({
   anchor: React.RefObject<HTMLElement | null>
   /** What gets the focus back */
   back: React.RefObject<HTMLElement | null>
+  /** What it types into. A click on it closes the pad, to type there instead */
+  field: React.RefObject<HTMLElement | null>
   save: () => void
   close: () => void
   /** A key of the keyboard; true if the pad has a use for it */
@@ -51,9 +91,19 @@ export function PadPanel({
       // The field's own box is not outside: a press there would open it again
       if (!panel.current?.contains(at) && !anchor.current?.parentElement?.contains(at)) leave()
     }
+    const opened = performance.now()
+    const click = (event: MouseEvent) => {
+      // Not the click that opened it, which may still be on its way up here
+      if (event.timeStamp < opened || event.defaultPrevented) return
+      if (field.current?.contains(event.target as Node)) leave()
+    }
     document.addEventListener("pointerdown", press)
-    return () => document.removeEventListener("pointerdown", press)
-  }, [anchor])
+    document.addEventListener("click", click)
+    return () => {
+      document.removeEventListener("pointerdown", press)
+      document.removeEventListener("click", click)
+    }
+  }, [anchor, field])
 
   return (
     <Moving

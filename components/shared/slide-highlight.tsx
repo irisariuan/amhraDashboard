@@ -34,6 +34,8 @@ function useTarget(self: React.RefObject<HTMLElement | null>, selector: string) 
 		if (!root) return
 		let gone: ReturnType<typeof setTimeout> | undefined
 		const measure = () => {
+			// Not on the page yet, as in a menu about to open: nothing has a place
+			if (!root.offsetWidth) return
 			const el = root.querySelector<HTMLElement>(selector)
 			if (!el) {
 				// Between two choices there can be none for a moment, as in a menu
@@ -49,13 +51,14 @@ function useTarget(self: React.RefObject<HTMLElement | null>, selector: string) 
 			// Measured against the container, so it scrolls along with it
 			const r = el.getBoundingClientRect()
 			const c = root.getBoundingClientRect()
-			// A menu still growing in is drawn smaller than it is
-			const scale = c.width / root.offsetWidth || 1
+			// A menu still growing in is drawn smaller than it is, and flatter
+			const across = c.width / root.offsetWidth || 1
+			const down = c.height / root.offsetHeight || 1
 			const next = {
-				x: (r.left - c.left) / scale + root.scrollLeft - root.clientLeft,
-				y: (r.top - c.top) / scale + root.scrollTop - root.clientTop,
-				width: r.width / scale,
-				height: r.height / scale,
+				x: (r.left - c.left) / across + root.scrollLeft - root.clientLeft,
+				y: (r.top - c.top) / down + root.scrollTop - root.clientTop,
+				width: r.width / across,
+				height: r.height / down,
 			}
 			setBox((prev) =>
 				prev &&

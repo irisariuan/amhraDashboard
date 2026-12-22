@@ -8,6 +8,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { BOX, FIELD, INNER, INSIDE_BUTTON, write } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
 import { Numpad, type NumpadMode } from "@/components/ui/numpad"
+import { usePadTaps } from "@/components/ui/pad"
 import { PasswordInput } from "@/components/ui/password-input"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
 import { cn } from "@/lib/utils"
@@ -52,7 +53,6 @@ const FASTEST = 40
 function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
   const input = useInner(ref)
   const [pad, setPad] = React.useState(false)
-  const touched = React.useRef(false)
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   React.useEffect(() => () => clearTimeout(timer.current), [])
   const reduce = useReducedMotion()
@@ -85,7 +85,8 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
     put(String(Number(Math.min(Math.max(from + times * by, min), max).toFixed(10))))
   }
 
-  const { on, swiping, wasSwipe } = useSwipeSteps({ input, off: props.disabled || props.readOnly, step, end: release })
+  const { on, swiping, wasSwipe } = useSwipeSteps({ input, off: props.disabled || props.readOnly, step, begin: () => setPad(false), end: release })
+  const taps = usePadTaps({ input, open: pad, setOpen: setPad, keyboard: props.inputMode ?? "decimal", off: props.readOnly })
 
   function press(event: React.PointerEvent, way: 1 | -1) {
     if (event.button !== 0) return
@@ -131,11 +132,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         onPointerDown={(event) => {
           props.onPointerDown?.(event)
           on.onPointerDown(event)
-          if (!numpad) return
-          // A finger gets the pad, and not the phone's keyboard as well
-          const touch = event.pointerType !== "mouse"
-          touched.current = touch
-          event.currentTarget.inputMode = touch ? "none" : (props.inputMode ?? "decimal")
+          if (numpad) taps.down(event)
         }}
         onPointerMove={(event) => {
           props.onPointerMove?.(event)
@@ -151,8 +148,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         }}
         onClick={(event) => {
           props.onClick?.(event)
-          if (wasSwipe()) return
-          if (numpad && touched.current && !props.readOnly) setPad(true)
+          if (numpad) taps.click(event, wasSwipe())
         }}
       />
       {roll && <NumberRoll roll={roll} left={roll.left} width={roll.width} done={() => setRoll(null)} />}
