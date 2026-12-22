@@ -179,10 +179,15 @@ export async function moveMixSong(
 export async function getSong(guildId: string): Promise<SongReply | null> {
 	const res = await apiFetch(`/api/song/get/${guildId}`)
 	if (!res.ok) return null
-	const reply: SongReply = await res.json()
-	// Times in the reply are as of when the bot made it; this is what they
-	// are counted on from.
-	return { ...reply, receivedAt: Date.now() }
+	return receiveSong(await res.json())
+}
+
+/**
+ * Times in a reply are as of when the bot made it; this notes when that was,
+ * for them to be counted on from.
+ */
+export function receiveSong(reply: SongReply | null): SongReply | null {
+	return reply && { ...reply, receivedAt: Date.now() }
 }
 
 export function songKey(guildId: string) {

@@ -20,24 +20,31 @@ export function formatClock(totalSeconds: number): string {
 
 /** Cached Intl formatters, one per language and style. */
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
-function dateFormatter(lang: Lang, style: "log" | "schedule") {
+function dateFormatter(lang: Lang, style: "log" | "line" | "schedule") {
 	const id = `${lang}:${style}`
 	let formatter = dateFormatters.get(id)
 	if (!formatter) {
 		formatter = new Intl.DateTimeFormat(
 			LANG_TAGS[lang],
-			style === "log"
-				? { dateStyle: "medium", timeStyle: "short" }
-				: { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+			{
+				log: { dateStyle: "medium", timeStyle: "short" },
+				line: { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" },
+				schedule: { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+			}[style] as Intl.DateTimeFormatOptions,
 		)
 		dateFormatters.set(id, formatter)
 	}
 	return formatter
 }
 
-/** Timestamp → `Jul 17, 2026, 2:30 PM` (log table), in the shown language. */
+/** Timestamp → `Jul 17, 2026, 2:30 PM`, in the shown language. */
 export function formatLogDate(time: string | number, lang: Lang): string {
 	return dateFormatter(lang, "log").format(new Date(time))
+}
+
+/** Timestamp → `Jul 17, 2:30:05 PM` (a line of the log, none of which is a year old). */
+export function formatLogTime(time: number, lang: Lang): string {
+	return dateFormatter(lang, "line").format(new Date(time))
 }
 
 /** `3d 4h` / `5h 12m` / `4m 05s` style spans: the two largest units. */

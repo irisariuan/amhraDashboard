@@ -3,6 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLogDate } from "@/lib/format"
 import { useLogs } from "@/hooks/use-logs"
+import type { LogLevel } from "@/lib/api/types"
 import { LogTable } from "./log-table"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Notice } from "@/components/ui/notice"
@@ -12,7 +13,7 @@ import { NumberDisplay } from "@/components/ui/number-display"
 /** A consolidated, live log stream for administrators. */
 export function LogView() {
 	const t = useT()
-	const { data, isLoading, error } = useLogs(true)
+	const { data, isLoading, error } = useLogs()
 
 	if (isLoading) {
 		return <Skeleton className="h-96 w-full rounded-xl" />
@@ -23,9 +24,10 @@ export function LogView() {
 	}
 
 	const logs = data ?? []
-	const warningCount = logs.filter(log => ["error", "errim", "errwn", "experr"].includes(log.type)).length
-	const serverCount = logs.filter(log => ["explog", "experr"].includes(log.type)).length
-	const latest = logs[0]?.time
+	const came = (level: LogLevel) => logs.reduce((n, log) => (log.level === level ? n + (log.count ?? 1) : n), 0)
+	const errors = came("error")
+	const warnings = came("warn")
+	const latest = logs[0]?.lastTime ?? logs[0]?.time
 
 	return (
 		<div className="mx-auto max-w-7xl space-y-6 pb-8">
@@ -38,14 +40,20 @@ export function LogView() {
 				<p className="text-xs text-zinc-500">{latest ? t("logs.latest", { when: formatLogDate(latest, t.lang) }) : t("logs.none")}</p>
 			</div>
 
-			<div className="grid gap-3 sm:grid-cols-3">
-				<Stat label={t("logs.inMemory")}>{logs.length}</Stat>
-				<Stat label={t("logs.warnings")}>
-					<span className={warningCount ? "text-amber-300" : undefined}>
-						<NumberDisplay value={warningCount} />
+			<div className="grid grid-cols-3 gap-2 sm:gap-3">
+				<Stat label={t("logs.inMemory")}>
+					<NumberDisplay value={logs.length} />
+				</Stat>
+				<Stat label={t("logs.errors")}>
+					<span className={errors ? "text-red-300" : undefined}>
+						<NumberDisplay value={errors} />
 					</span>
 				</Stat>
-				<Stat label={t("logs.serverEvents")}>{serverCount}</Stat>
+				<Stat label={t("logs.warnings")}>
+					<span className={warnings ? "text-amber-300" : undefined}>
+						<NumberDisplay value={warnings} />
+					</span>
+				</Stat>
 			</div>
 
 			<Card>
