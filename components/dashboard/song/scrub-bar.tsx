@@ -24,6 +24,9 @@ const GRAB = 9
 // A drag that comes back this close to where it began (px) snaps onto it
 const SNAP = 8
 
+// A finger has gone this far (px) before it counts as going along the bar or across it
+const DECIDE = 6
+
 const BUBBLE =
 	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
 
@@ -46,6 +49,7 @@ export function ScrubBar({
 	steps,
 	sparks,
 	seeks,
+	scrolls,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -60,6 +64,8 @@ export function ScrubBar({
 	sparks?: boolean
 	/** It is a place in a song: its end would end the song, so the menu offers only the start */
 	seeks?: boolean
+	/** In something that scrolls: a finger going up or down scrolls it, and changes nothing here */
+	scrolls?: boolean
 	formatter: (value: number) => string
 }) {
 	const t = useT()
@@ -74,6 +80,8 @@ export function ScrubBar({
 	const [hover, setHover] = useState<number | null>(null)
 	const press = useRef<{
 		pointer: number
+		/** Where a finger landed that may still turn out to be scrolling */
+		landed: { x: number; y: number } | null
 		/** Where on the shown part the pointer is, 0 to 1 */
 		place: number
 		offset: number
@@ -149,7 +157,8 @@ export function ScrubBar({
 		const offset = grabbed ? fromThumb : 0
 		const place = fractionAt(track, event.clientX - offset)
 		const at = nearestStep(zoom.toShare(place), stops)
-		press.current = { pointer: event.pointerId, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
+		const landed = scrolls && event.pointerType === "touch" ? { x: event.clientX, y: event.clientY } : null
+		press.current = { pointer: event.pointerId, landed, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
 		// Keeps the drag going when the pointer leaves the bar
 		track.setPointerCapture(event.pointerId)
 		setHover(null)
@@ -164,6 +173,14 @@ export function ScrubBar({
 			return
 		}
 		if (event.pointerId !== current.pointer) return
+		if (current.landed) {
+			const along = Math.abs(event.clientX - current.landed.x)
+			const across = Math.abs(event.clientY - current.landed.y)
+			if (Math.max(along, across) < DECIDE) return
+			// The browser takes over only where there is more to scroll to, so at the end this drops it
+			if (across > along) return cancel()
+			current.landed = null
+		}
 		const place = fractionAt(event.currentTarget, event.clientX - current.offset)
 		const box = event.currentTarget.getBoundingClientRect()
 		const off = Math.max(box.top - event.clientY, event.clientY - box.bottom, box.left - event.clientX, event.clientX - box.right)
@@ -274,10 +291,11 @@ export function ScrubBar({
 	return (
 		<div
 			ref={rootRef}
-			// touch-none: a sideways drag moves the bar, not the page. The box is
+			// A sideways drag moves the bar, not the page. The box is
 			// taller than the track, for an easy target
 			className={cn(
-				"group relative flex h-7.5 w-full touch-none select-none items-center focus-visible:outline-none",
+				"group relative flex h-7.5 w-full select-none items-center focus-visible:outline-none",
+				scrolls ? "touch-pan-y" : "touch-none",
 				enabled ? "cursor-pointer" : "opacity-60",
 			)}
 			data-dragging={dragging || undefined}

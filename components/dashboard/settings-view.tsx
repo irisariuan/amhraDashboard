@@ -120,9 +120,13 @@ function SettingsForm({
 	const isDefault = (key: PersonalKey) => !chosen.includes(key)
 	const defaults = data.defaults
 
-	async function update<K extends PersonalKey>(key: K, value: PersonalValues[K] | null) {
+	/** `before` is what Undo goes back to. By then, what is shown here is out of date */
+	async function update<K extends PersonalKey>(
+		key: K,
+		value: PersonalValues[K] | null,
+		before: PersonalValues[K] | null = isDefault(key) ? null : values[key],
+	) {
 		const unset = value === null
-		const before = isDefault(key) ? null : (values[key] as PersonalValues[K] | null)
 		const shown = unset ? (defaults?.[key] ?? null) : value
 		// From what is shown by then: Undo comes later, after other changes maybe
 		mutate(
@@ -153,7 +157,7 @@ function SettingsForm({
 			notify.success(say(unset ? "settings.backToDefault" : "settings.saved"), {
 				description: unset ? name : say("settings.oneValue", { name, value: valueText(say, key, value) }),
 				icon: <SlidersHorizontal />,
-				action: undo(say, () => void update(key, before)),
+				action: undo(say, () => void update(key, before, value)),
 			})
 		} else {
 			notify.error(t("settings.saveFailed"), {
@@ -161,7 +165,7 @@ function SettingsForm({
 				action:
 					next === "unlinked"
 						? { label: t("nav.account"), run: () => goTo("account") }
-						: retry(t, () => void update(key, value)),
+						: retry(t, () => void update(key, value, before)),
 			})
 			// Not saved, so the dashboard goes back to the last saved language,
 			// unless they have picked another one since

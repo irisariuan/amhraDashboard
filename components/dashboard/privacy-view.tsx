@@ -86,8 +86,8 @@ export function PrivacyView() {
 	// Older bots don't say which were chosen: everything then looks chosen
 	const isDefault = (id: PrivacyOption) => !!report.chosen && !report.chosen.includes(id)
 
-	async function toggle(id: PrivacyOption, value: boolean | null) {
-		const before = isDefault(id) ? null : report.choices[id]
+	/** `before` is what Undo goes back to. By then, what is shown here is out of date */
+	async function toggle(id: PrivacyOption, value: boolean | null, before: boolean | null = isDefault(id) ? null : report.choices[id]) {
 		const shown = value ?? report.defaults?.[id] ?? report.choices[id]
 		// From what is shown by then: Undo comes later, after other changes maybe
 		mutate(
@@ -106,7 +106,7 @@ export function PrivacyView() {
 			setSaving(false),
 		)
 		if (!next) {
-			notify.error(t("common.saveFailed"), { description: t("toast.refused"), action: retry(t, () => void toggle(id, value)) })
+			notify.error(t("common.saveFailed"), { description: t("toast.refused"), action: retry(t, () => void toggle(id, value, before)) })
 			mutate()
 			return
 		}
@@ -117,7 +117,7 @@ export function PrivacyView() {
 			description: deleted ? t("privacy.alsoDeleted", { what, count: deleted }) : what,
 			icon: <ShieldCheck />,
 			// What was deleted does not come back, so that is not offered as if it did
-			action: deleted ? undefined : undo(t, () => void toggle(id, before)),
+			action: deleted ? undefined : undo(t, () => void toggle(id, before, value)),
 		})
 	}
 
