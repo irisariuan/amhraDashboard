@@ -3,8 +3,10 @@
 import { useState } from "react"
 import { Bot, Check, Undo2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useConfirm } from "@/components/ui/confirm"
 import { Empty } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
+import { Notice } from "@/components/ui/notice"
 import { Pill } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import { formatLogDate } from "@/lib/format"
@@ -179,6 +181,7 @@ export function AiOverrides({
 	const t = useT()
 	const [link, setLink] = useState("")
 	const [all, setAll] = useState(false)
+	const { ask, box } = useConfirm()
 	// A bot from before this has no such lists
 	if (!data.overrides) return null
 
@@ -187,13 +190,39 @@ export function AiOverrides({
 	const decided = new Set([...data.overrides, ...global].map(entry => entry.videoId))
 	const recent = (data.recent ?? []).filter(review => !decided.has(review.videoId))
 
+	const off = isServer && !(data.enabled && data.effectiveAllowed)
+
+	/** Blocking in every server stops the song wherever it plays, so that is asked first */
+	const choose: Choose = async (video, allow) => {
+		const save = async () => {
+			const saved = await onChoose(video, allow)
+			if (saved) setLink(typed => (typed.trim() === video ? "" : typed))
+			return saved
+		}
+		if (isServer || allow) return save()
+		ask({
+			title: t("songRules.blockAllAsk"),
+			body: t("songRules.blockAllBody"),
+			label: t("songRules.alwaysBlock"),
+			danger: true,
+			yes: () => void save(),
+		})
+		return false
+	}
+
 	return (
 		<>
+			{box}
 			<section className="rounded-lg border border-ink/10 p-3">
 				<h4 className="text-sm font-medium text-zinc-100">{t("songRules.overridesTitle")}</h4>
 				<p className="mb-3 text-xs text-zinc-500">
 					{t(isServer ? "songRules.overridesHint" : "songRules.overridesHintAll")}
 				</p>
+				{off && (
+					<Notice tone="info" className="mb-3">
+						{t("songRules.overridesOff")}
+					</Notice>
+				)}
 				{editable && (
 					<div className="mb-3 flex flex-wrap items-center gap-2">
 						<Input
@@ -205,9 +234,7 @@ export function AiOverrides({
 						/>
 						<ChooseButtons
 							disabled={!link.trim()}
-							onChoose={async allow => {
-								if (await onChoose(link.trim(), allow)) setLink("")
-							}}
+							onChoose={allow => choose(link.trim(), allow)}
 						/>
 					</div>
 				)}
@@ -219,7 +246,7 @@ export function AiOverrides({
 							<OverrideRow
 								key={entry.videoId}
 								entry={entry}
-								onChoose={editable ? onChoose : undefined}
+								onChoose={editable ? choose : undefined}
 								onRemove={editable ? onRemove : undefined}
 							/>
 						))}
@@ -243,7 +270,7 @@ export function AiOverrides({
 					<p className="mb-3 text-xs text-zinc-500">{t("songRules.recentHint")}</p>
 					<ul className="space-y-2">
 						{recent.slice(0, all ? undefined : SHOWN).map(review => (
-							<RecentRow key={review.videoId} review={review} onChoose={editable ? onChoose : undefined} />
+							<RecentRow key={review.videoId} review={review} onChoose={editable ? choose : undefined} />
 						))}
 					</ul>
 					{!all && recent.length > SHOWN && (
