@@ -490,7 +490,7 @@ export const en = {
 	"settings.on": "On",
 	"settings.off": "Off",
 	"settings.startRadio": "Radio",
-	"settings.startRadioHint": "Add a related song when the queue runs out. Main bot only.",
+	"settings.startRadioHint": "Add a related song when the queue runs out.",
 	"settings.startLoop": "Loop",
 	"settings.startLoopHint": "Repeat the current song.",
 	"settings.startAutoSkip": "Auto skip non-music",
