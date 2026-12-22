@@ -1,4 +1,7 @@
 "use client"
+import { Music } from "lucide-react"
+import { Empty } from "@/components/ui/empty"
+import { useT } from "@/components/i18n/i18n-provider"
 import { usePlayer } from "@/hooks/use-player"
 import { NowPlaying } from "./now-playing"
 import { Panels } from "./panels"
@@ -12,10 +15,12 @@ import { HelpersPlaying } from "./helpers-playing"
  * the shell so it stays fixed to the bottom.
  */
 export function SongDashboard({ guildId }: { guildId: string }) {
+	const t = useT()
 	const { data, isLoading } = usePlayer(guildId)
 
-	if (!data || isLoading) {
-		return <PlayerSkeleton />
+	if (isLoading) return <PlayerSkeleton />
+	if (!data) {
+		return <Empty icon={<Music />} title={t("player.notInitialized")} className="h-full justify-center" />
 	}
 
 	return (

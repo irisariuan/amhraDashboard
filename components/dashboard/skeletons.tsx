@@ -291,9 +291,9 @@ export function ServersSkeleton() {
 }
 
 /** One of the cards under a server's settings: a form to add something, and what was added */
-export function RulesSkeleton({ icon, title, hint, form = true }: { icon: React.ReactNode; title: string; hint: string; form?: boolean }) {
+export function RulesSkeleton({ icon, title, hint, form = true, quiet }: { icon: React.ReactNode; title: string; hint: string; form?: boolean; quiet?: boolean }) {
 	return (
-		<SkeletonView>
+		<SkeletonView quiet={quiet}>
 			<Card icon={icon} title={title} hint={hint}>
 				{form && (
 					<div className="mb-5 space-y-2 rounded-lg border border-ink/10 p-3">
@@ -576,7 +576,7 @@ export function SettingsSkeleton() {
 /** The whole dashboard, before it is known who is signed in and what they may open */
 export function ShellSkeleton() {
 	return (
-		<SkeletonView className="flex h-full w-full bg-page pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+		<SkeletonView fill className="flex h-full w-full bg-page pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 			<div className="hidden w-16 shrink-0 flex-col gap-1 border-r border-ink/10 bg-zinc-950 px-3 py-4 sm:flex">
 				<Bone className="mx-0.5 mb-4 h-9 w-9" />
 				{times(6).map(i => (

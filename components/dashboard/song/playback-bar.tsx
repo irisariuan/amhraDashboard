@@ -33,15 +33,16 @@ const FRAME =
  */
 export function PlaybackBar({ guildId }: { guildId: string }) {
 	const t = useT()
-	const { data } = usePlayer(guildId)
+	const { data, isLoading } = usePlayer(guildId)
 	const time = usePlaybackTime(data)
-	if (!data) {
+	if (isLoading) {
 		return (
 			<div className={FRAME}>
 				<PlaybackBarSkeleton />
 			</div>
 		)
 	}
+	if (!data) return null
 
 	async function run(action: PlainSongAction) {
 		if (await editSong(guildId, action)) notify.message(t(FormatSongEditType[action]))

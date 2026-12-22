@@ -690,6 +690,7 @@ input[type="password"]:not(:placeholder-shown),
   .amhra-ring::before,
   .amhra-edge-focus.amhra-edge-focus.amhra-edge-focus,
   .amhra-shimmer,
+  .amhra-bone,
   .amhra-fresh {
     animation: none;
   }

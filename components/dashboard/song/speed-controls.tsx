@@ -25,6 +25,8 @@ const STEP = 0.01
 const PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 /** With the keys or by scrolling, it is sent this long (ms) after the last change */
 const PAUSE = 400
+/** After a typed digit it waits longer, past the time the gauge takes for the next one of the same number */
+const TYPING_PAUSE = 1100
 
 /** A speed on the bot's 0.01 step, within its bounds. */
 export function stepSpeed(speed: number) {
@@ -57,7 +59,9 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 	const picked = draft ?? speed
 	// Turned to, but not sent yet
 	const waiting = useRef<number | null>(null)
-	const held = useRef(false)
+	// The pointer that turns it by hand
+	const held = useRef<number | null>(null)
+	const closed = useRef(true)
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 	useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -79,21 +83,41 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 	}
 
 	function turn(next: number) {
+		// Still dragged while the closing dialog fades out
+		if (closed.current) return
 		setDraft(next)
 		setTyped(next.toFixed(2))
 		waiting.current = next
-		clearTimeout(timer.current)
 		// By hand, it is sent once let go of
-		if (!held.current) timer.current = setTimeout(() => set(next), PAUSE)
+		if (held.current === null) sendAfter(PAUSE)
 	}
 
-	function letGo() {
-		held.current = false
+	function sendAfter(pause: number) {
+		clearTimeout(timer.current)
+		timer.current = setTimeout(() => {
+			if (waiting.current !== null) set(waiting.current)
+		}, pause)
+	}
+
+	function letGo(event: React.PointerEvent) {
+		// Not another finger
+		if (event.pointerId !== held.current) return
+		held.current = null
 		if (waiting.current !== null) set(waiting.current)
 	}
 
+	function openChange(open: boolean) {
+		closed.current = !open
+		if (open || held.current === null) return
+		// Closed in the middle of a drag, which is dropped
+		held.current = null
+		waiting.current = null
+		setDraft(null)
+		setTyped(speed.toFixed(2))
+	}
+
 	return (
-		<Dialog>
+		<Dialog onOpenChange={openChange}>
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
@@ -115,12 +139,18 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 				</DialogHeader>
 				<div className="flex flex-col items-center gap-4 pt-2">
 					<div
-						onPointerDown={() => {
-							held.current = true
+						onPointerDown={event => {
+							if (event.button !== 0 || held.current !== null) return
+							held.current = event.pointerId
 							clearTimeout(timer.current)
 						}}
 						onPointerUp={letGo}
 						onPointerCancel={letGo}
+						// After the gauge has taken the key. A "." changes nothing yet, but more is to come
+						onKeyDown={event => {
+							if (event.metaKey || event.ctrlKey || event.altKey || held.current !== null) return
+							if (/^[\d.,-]$/.test(event.key) && waiting.current !== null) sendAfter(TYPING_PAUSE)
+						}}
 					>
 						<Gauge
 							label={t("speed.title")}

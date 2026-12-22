@@ -218,7 +218,7 @@ export function BlocksSection({ id }: { id: string }) {
 	const [date, setDate] = useState("")
 
 	const frame = { icon: <ShieldAlert aria-hidden />, title: t("moderation.blocksTitle"), hint: id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro") }
-	if (isLoading) return <RulesSkeleton {...frame} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.blocksFailed")}</Notice>
 
@@ -307,7 +307,7 @@ export function ModLogSection({ id }: { id: string }) {
 	const [shown, setShown] = useState(PAGE)
 
 	const frame = { icon: <ScrollText aria-hidden />, title: t("moderation.logTitle"), hint: t("moderation.logIntro") }
-	if (isLoading) return <RulesSkeleton {...frame} form={false} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} form={false} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.logFailed")}</Notice>
 

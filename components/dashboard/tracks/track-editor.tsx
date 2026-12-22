@@ -110,9 +110,10 @@ interface Landing {
  */
 export function TrackEditor({ guildId }: { guildId: string }) {
 	const t = useT()
-	const { data } = usePlayer(guildId, 1000)
+	const { data, isLoading } = usePlayer(guildId, 1000)
+	if (isLoading) return <EditorSkeleton />
 	if (!data) {
-		return <EditorSkeleton />
+		return <Empty icon={<AudioLines />} title={t("player.notInitialized")} className="h-full justify-center" />
 	}
 	if (!data.canMix) {
 		return <Empty icon={<AudioLines />} title={t(ERROR_TEXT.not_native)} className="h-full justify-center" />
@@ -128,7 +129,7 @@ function EditorSkeleton() {
 	const t = useT()
 	const side = "flex w-44 shrink-0 border-r border-ink/10 px-2.5 sm:w-60"
 	return (
-		<SkeletonView className="flex h-full min-h-0 flex-col gap-3">
+		<SkeletonView fill className="flex h-full min-h-0 flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<div className="flex min-w-0 flex-[1_1_24rem] flex-wrap items-center gap-2">
 					<Bone className="h-10 min-w-48 flex-1" />

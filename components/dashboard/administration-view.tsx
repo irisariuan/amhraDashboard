@@ -504,7 +504,7 @@ function SettingField({
 /** Global bot settings and operational controls, restricted to administrators. */
 export function AdministrationView() {
 	const t = useT()
-	const { data, isLoading, mutate } = useSWR(
+	const { data, error, isLoading, mutate } = useSWR(
 		"/api/admin/settings",
 		getAdminSettings,
 	)
@@ -614,6 +614,10 @@ export function AdministrationView() {
 		}
 	}
 
+	// Also while it is tried again. A form that is open already stays
+	if (!settings && (error || (!isLoading && !data))) {
+		return <Notice tone="critical">{t("admin.loadFailed")}</Notice>
+	}
 	if (isLoading || isSchemaLoading || !settings) {
 		return (
 			<AdministrationSkeleton

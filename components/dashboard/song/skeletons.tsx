@@ -31,7 +31,7 @@ function SongRows({ count, suggested }: { count: number; suggested?: boolean }) 
 /** The player: its cover in Amhra's colours, the search field, the tabs and the queue */
 export function PlayerSkeleton() {
 	return (
-		<SkeletonView icon={false} className="flex flex-col lg:h-full">
+		<SkeletonView fill icon={false} className="flex flex-col lg:h-full">
 			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
 				<div className="flex min-w-0 items-center justify-center">
 					<div className="flex w-full items-center gap-4 lg:w-auto lg:flex-col lg:gap-5">
@@ -108,7 +108,7 @@ export function VideoDetailsSkeleton() {
 /** The playback bar's controls. The loading animation is on the player above them */
 export function PlaybackBarSkeleton() {
 	return (
-		<SkeletonView icon={false} className="mx-auto flex max-w-5xl flex-col gap-1 sm:gap-2">
+		<SkeletonView quiet icon={false} className="mx-auto flex max-w-5xl flex-col gap-1 sm:gap-2">
 			<div className="flex items-center gap-3 text-xs">
 				<BoneText className="w-10" />
 				<div className="flex h-5 flex-1 items-center">

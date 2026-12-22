@@ -53,27 +53,34 @@ function Skeleton({
  * same frames and spacing, words that are known already, and a `Bone` for
  * everything else. Amhra's loading animation sits in the middle of the part
  * that shows, and the page flies in through it. Screen readers only hear
- * "Loading…".
+ * "Loading…", once: with several on one page, all but one are `quiet`.
  */
 function SkeletonView({
   className,
   icon = true,
+  fill,
+  quiet,
   children,
 }: {
   /** The layout of the content that comes */
   className?: string
   /** False when one of the children holds the loading animation itself */
   icon?: boolean
+  /** Exactly as high as what it is in, for a layout that fills it */
+  fill?: boolean
+  quiet?: boolean
   children: React.ReactNode
 }) {
   const t = useT()
   const view = useRef<HTMLDivElement>(null)
   useLoadingEnd(view)
   return (
-    <div ref={view} data-loading className="relative h-full min-w-0">
-      <span role="status" className="sr-only">
-        {t("common.loading")}
-      </span>
+    <div ref={view} data-loading className={cn("relative min-w-0", fill ? "h-full" : "min-h-full")}>
+      {!quiet && (
+        <span role="status" className="sr-only">
+          {t("common.loading")}
+        </span>
+      )}
       <div inert className={className}>
         {children}
       </div>

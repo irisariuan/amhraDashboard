@@ -331,7 +331,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 	})
 
 	const frame = { icon: <Timer aria-hidden />, title: t("playLimits.title"), hint: id === "global" ? t("playLimits.introAll") : t("playLimits.intro") }
-	if (isLoading) return <RulesSkeleton {...frame} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("playLimits.loadFailed")}</Notice>
 

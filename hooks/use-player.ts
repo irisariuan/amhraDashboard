@@ -11,12 +11,13 @@ export function usePlayer(guildId: string, refreshInterval = 2000) {
 	const live = useLive(`player:${guildId}`, reply => {
 		void mutate(songKey(guildId), receiveSong(reply as SongReply | null), { revalidate: false })
 	})
-	const { data, isLoading } = useSWR<SongReply | null>(
+	const { data, error, isLoading } = useSWR<SongReply | null>(
 		songKey(guildId),
 		() => getSong(guildId),
 		{ refreshInterval: live ? 0 : refreshInterval },
 	)
-	return { data: data ?? null, isLoading }
+	// Each retry after a dropped connection counts as loading again, which would bring the skeleton back every time
+	return { data: data ?? null, isLoading: isLoading && !error }
 }
 
 /**
