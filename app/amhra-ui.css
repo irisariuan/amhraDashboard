@@ -331,6 +331,20 @@ html[data-loading-cursor] * {
   animation: amhra-fresh 1.6s ease-out;
 }
 
+/* The rounded fonts of app/fonts.ts, the page's own language first */
+body {
+  font-family: var(--font-allo), var(--font-ja), var(--font-zh), var(--font-ko), system-ui, sans-serif;
+}
+:lang(zh) body {
+  font-family: var(--font-allo), var(--font-zh), var(--font-ja), var(--font-ko), system-ui, sans-serif;
+}
+:lang(ko) body {
+  font-family: var(--font-allo), var(--font-ko), var(--font-ja), var(--font-zh), system-ui, sans-serif;
+}
+[data-sonner-toaster] {
+  font-family: inherit !important;
+}
+
 /* Sonner's own styles are in no layer, so these have to insist */
 .amhra-toast-close {
   left: auto !important;
