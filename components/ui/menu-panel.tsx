@@ -97,8 +97,8 @@ function ScrollArrow({
       className={cn(
         "group/arrow absolute inset-x-px z-20 flex touch-none select-none items-center justify-center text-zinc-400 transition-[opacity,color] duration-150 hover:text-ink",
         way > 0
-          ? "bottom-px rounded-b-[11px] bg-linear-to-t from-zinc-950 from-45% to-transparent"
-          : "top-px rounded-t-[11px] bg-linear-to-b from-zinc-950 from-45% to-transparent",
+          ? "bottom-px rounded-b-[calc(var(--radius-xl)-1px)] bg-linear-to-t from-zinc-950 from-45% to-transparent"
+          : "top-px rounded-t-[calc(var(--radius-xl)-1px)] bg-linear-to-b from-zinc-950 from-45% to-transparent",
         !shown && "pointer-events-none opacity-0"
       )}
     >

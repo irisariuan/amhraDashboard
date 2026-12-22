@@ -39,13 +39,13 @@ export function Checkbox({ className, muted, indeterminate, ref, ...props }: Pro
         aria-hidden
         className={cn(
           MARK,
-          "rounded-[5px] peer-checked:[&>.empty]:opacity-0 peer-indeterminate:[&>.empty]:opacity-0",
+          "rounded-[calc(5px*var(--squircle))] peer-checked:[&>.empty]:opacity-0 peer-indeterminate:[&>.empty]:opacity-0",
           "peer-checked:[&>.fill]:scale-100 peer-checked:[&>.fill]:opacity-100 peer-indeterminate:[&>.fill]:scale-100 peer-indeterminate:[&>.fill]:opacity-100",
           "peer-checked:[&_.tick]:[stroke-dashoffset:0] peer-indeterminate:[&_.tick]:[stroke-dashoffset:1] peer-indeterminate:[&_.dash]:[stroke-dashoffset:0]",
           !gray && "peer-hover:[&>.empty]:[--amhra-cover:78%] peer-hover:shadow-[0_0_10px_-2px_rgba(104,189,234,0.6)] peer-checked:shadow-[0_0_14px_-2px_rgba(163,92,255,0.75)]",
         )}
       >
-        <span className={cn(EMPTY, gray ? EMPTY_GRAY : "[--amhra-cover:100%]")}>{!gray && <MeshEdge className="rounded-[4px]" />}</span>
+        <span className={cn(EMPTY, gray ? EMPTY_GRAY : "[--amhra-cover:100%]")}>{!gray && <MeshEdge className="rounded-[calc(5px*var(--squircle)-1px)]" />}</span>
         <span className={cn(FILL, gray && "bg-zinc-500")}>{!gray && <MeshCanvas />}</span>
         <svg
           viewBox="0 0 16 16"

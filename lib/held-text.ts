@@ -27,7 +27,7 @@ export function watchHeldText(tell: () => void) {
 
 // Pressed, moved or read as one, so a hold on it does not select its text
 const PARTS =
-	"button, a, label, select, input, textarea, [contenteditable], [role=button], [role=tab], [role=radio], [role=switch], [role=slider], [role=option], [role=menuitem], [role=gridcell], [role=spinbutton], [data-avatar], [data-hold], [data-badge], [data-page-menu], [data-sonner-toast], [draggable=true], script, style"
+	"button, a, label, select, input, textarea, [contenteditable], [role=button], [role=tab], [role=radio], [role=switch], [role=slider], [role=option], [role=menuitem], [role=gridcell], [role=spinbutton], [data-avatar], [data-hold], [data-badge], [data-tag], [data-page-menu], [data-sonner-toast], [draggable=true], script, style"
 // Left out also when a selection goes across it. Titles of sections and songs, links and labels are not
 const CROSSED =
 	"button:not([data-fold]), select, input, textarea, [contenteditable], [role=tab], [role=radio], [role=switch], [role=slider], [role=option], [role=menuitem], [role=gridcell], [role=spinbutton], [data-avatar], [data-page-menu], [data-sonner-toast], script, style"

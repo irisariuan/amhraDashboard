@@ -217,6 +217,7 @@ textarea {
 .amhra-caret,
 .amhra-caret::after {
   border-radius: 9999px;
+  corner-shape: round;
   background: linear-gradient(#5ce1ff, #7c6cff 55%, #ff6ac1);
 }
 .light :is(.amhra-caret, .amhra-caret::after) {
@@ -325,6 +326,7 @@ html[data-loading-cursor] * {
   z-index: -1;
   padding: 1px;
   border-radius: inherit;
+  corner-shape: inherit;
   --amhra-at-x: inherit;
   --amhra-at-y: inherit;
   --amhra-lit: inherit;
@@ -363,6 +365,7 @@ html[data-loading-cursor] * {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+  corner-shape: inherit;
   pointer-events: none;
   box-shadow:
     0 0 0 -10px rgb(var(--amhra-glow-a) / 0.22),
@@ -612,10 +615,12 @@ input[type="password"]:not(:placeholder-shown),
 .amhra-range::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;
+  corner-shape: round;
 }
 .amhra-range::-moz-range-track {
   height: 6px;
   border-radius: 9999px;
+  corner-shape: round;
   background: none;
 }
 .amhra-range::-webkit-slider-thumb {
@@ -626,6 +631,7 @@ input[type="password"]:not(:placeholder-shown),
   margin-top: -4px;
   border: 0;
   border-radius: 9999px;
+  corner-shape: round;
   background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
@@ -635,6 +641,7 @@ input[type="password"]:not(:placeholder-shown),
   height: 14px;
   border: 0;
   border-radius: 9999px;
+  corner-shape: round;
   background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;

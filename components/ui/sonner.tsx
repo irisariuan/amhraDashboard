@@ -42,7 +42,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "color-mix(in srgb, var(--color-zinc-950) 95%, transparent)",
           "--normal-border": "color-mix(in srgb, var(--color-ink) 10%, transparent)",
           "--normal-text": "var(--color-zinc-100)",
-          "--border-radius": "0.75rem",
+          "--border-radius": "var(--radius-xl)",
         } as React.CSSProperties
       }
       toastOptions={{

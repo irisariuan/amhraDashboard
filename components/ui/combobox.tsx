@@ -6,12 +6,16 @@ import { Check, ChevronDown, Copy, Trash2, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { Spinner } from "@/components/shared/spinner"
+import { sortActions } from "@/components/ui/sort-list"
+import { HELD_TAG, sortedTag } from "@/components/ui/tags-input"
+import type { Action } from "@/components/ui/action-menu"
 import { WipeAway, WipeOut } from "@/components/shared/wipe-out"
 import { BOX, FIELD, INSIDE_BUTTON } from "@/components/ui/field"
 import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { useSlidePick } from "@/hooks/use-slide-pick"
+import { useSort } from "@/hooks/use-sort"
 import { cn } from "@/lib/utils"
 
 /*
@@ -71,6 +75,7 @@ function Picker({
   onBackspace,
   onClear,
   onDrop,
+  more,
   nameOf,
   lead,
   placeholder,
@@ -91,6 +96,8 @@ function Picker({
   onClear?: () => void
   /** Takes one of several away, or without a value all of them */
   onDrop?: (value?: string) => void
+  /** More for the menu of one of several */
+  more?: (value: string) => Action[]
   /** What a chosen one is called */
   nameOf?: (value: string) => string
   /** In the field before the text */
@@ -155,6 +162,7 @@ function Picker({
       { label: t("menu.showOptions"), icon: <ChevronDown />, disabled: disabled || open, run: () => (input.current?.focus(), show()) },
       { label: t(multi ? "menu.copyAll" : "menu.copyText"), icon: <Copy />, disabled: !chosen.length, run: () => copyOut(names.join(", ")) },
       ...(tag !== undefined && onDrop ? [{ label: t("common.remove"), icon: <X />, disabled, run: () => onDrop(tag) }] : []),
+      ...(tag !== undefined && more ? more(tag) : []),
       ...(multi && onDrop ? [{ label: t("menu.removeAll"), icon: <Trash2 />, danger: true, disabled: disabled || !chosen.length, run: () => onDrop() }] : []),
     ]
   })
@@ -385,13 +393,17 @@ export function MultiSelect({
   onValuesChange,
   options,
   placeholder,
+  sortable,
   disabled,
   className,
   ...props
-}: Shared & { values: string[]; onValuesChange: (values: string[]) => void }) {
+}: Shared & { values: string[]; onValuesChange: (values: string[]) => void; /** The tags can be dragged into another order */ sortable?: boolean }) {
   const t = useT()
   const [known, setKnown] = React.useState<Record<string, Choice>>({})
   const drop = (value: string) => onValuesChange(values.filter((v) => v !== value))
+  const nameOf = (value: string) => options.find((o) => o.value === value)?.label ?? known[value]?.label ?? value
+  const tags = React.useRef<HTMLSpanElement>(null)
+  const { order, held, said, moveTo } = useSort({ root: tags, ids: values, onSort: onValuesChange, nameOf, off: disabled || !sortable })
   return (
     <Picker
       {...props}
@@ -407,37 +419,48 @@ export function MultiSelect({
         onValuesChange([...values, choice.value])
       }}
       onDrop={(value) => (value === undefined ? onValuesChange([]) : drop(value))}
-      nameOf={(value) => options.find((o) => o.value === value)?.label ?? known[value]?.label ?? value}
+      nameOf={nameOf}
+      more={sortable ? (value) => sortActions(t, values.indexOf(value), values.length, (to) => moveTo(value, to), disabled) : undefined}
       onBackspace={() => values.length && drop(values[values.length - 1])}
       lead={
-        <AnimatePresence initial={false}>
-          {values.map((value) => {
-            const choice = options.find((o) => o.value === value) ?? known[value] ?? { value, label: value }
-            return (
-              <WipeAway
-                key={value}
-                tag={value}
-                inner={cn(
-                  "h-7 cursor-default gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",
-                  disabled && "pr-2"
-                )}
-              >
-                {choice.icon}
-                <span className="truncate">{choice.label}</span>
-                {!disabled && (
-                  <button
-                    type="button"
-                    aria-label={t("common.removeName", { name: choice.label })}
-                    onClick={() => drop(value)}
-                    className={cn(INSIDE_BUTTON, "h-7 w-6")}
-                  >
-                    <X aria-hidden className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </WipeAway>
-            )
-          })}
-        </AnimatePresence>
+        <span ref={tags} className="contents">
+          <AnimatePresence initial={false}>
+            {order.map((value) => {
+              const choice = options.find((o) => o.value === value) ?? known[value] ?? { value, label: value }
+              return (
+                <WipeAway
+                  key={value}
+                  tag={value}
+                  still={sortable}
+                  className={sortable ? sortedTag(held === value) : undefined}
+                  inner={cn(
+                    "h-7 cursor-default gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",
+                    disabled && "pr-2",
+                    held === value && HELD_TAG
+                  )}
+                >
+                  {choice.icon}
+                  <span className="truncate">{choice.label}</span>
+                  {!disabled && (
+                    <button
+                      type="button"
+                      aria-label={t("common.removeName", { name: choice.label })}
+                      onClick={() => drop(value)}
+                      className={cn(INSIDE_BUTTON, "h-7 w-6")}
+                    >
+                      <X aria-hidden className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </WipeAway>
+              )
+            })}
+          </AnimatePresence>
+          {sortable && (
+            <span role="status" className="sr-only">
+              {said}
+            </span>
+          )}
+        </span>
       }
     />
   )
