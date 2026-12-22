@@ -1,7 +1,6 @@
 "use client"
 import { useLayoutEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
-import { useLoadingEnd } from "@/components/shared/loading-end"
 import "@/components/shared/loading-start"
 import { loadedShape, loadShape, takeOver, wearShape, type LoaderShape } from "@/components/shared/loader-shape"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
@@ -87,18 +86,5 @@ export function Spinner({
 		<span className="inline-grid shrink-0 [filter:drop-shadow(0_3px_8px_rgb(0_0_0/0.55))]">
 			{shape}
 		</span>
-	)
-}
-
-/** A loading animation centred in the space where content will appear. It flies in over what was there, and the page through it when loading is done */
-export function LoadingBlock({ className }: { className?: string }) {
-	const icon = useRef<HTMLSpanElement>(null)
-	useLoadingEnd(icon, "icon")
-	return (
-		<div data-loading className={cn("grid place-items-center py-10", className)}>
-			<span ref={icon} data-loading-icon className="grid">
-				<Spinner />
-			</span>
-		</div>
 	)
 }

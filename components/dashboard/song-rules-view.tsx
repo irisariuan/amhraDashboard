@@ -35,9 +35,12 @@ import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { RulesSkeleton } from "./skeletons"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
+import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
 
 /**
  * Two cards under a server's settings (or "All servers"):
@@ -279,7 +282,8 @@ export function SongBansSection({ id }: { id: string }) {
 	const [date, setDate] = useState("")
 	const [filter, setFilter] = useState("")
 
-	if (isLoading) return null
+	const frame = { icon: <Ban aria-hidden />, title: t("songRules.bansTitle"), hint: id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro") }
+	if (isLoading) return <RulesSkeleton {...frame} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("songRules.bansFailed")}</Notice>
 
@@ -314,11 +318,7 @@ export function SongBansSection({ id }: { id: string }) {
 	}
 
 	return (
-		<Card
-			icon={<Ban aria-hidden />}
-			title={t("songRules.bansTitle")}
-			hint={id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro")}
-		>
+		<Card {...frame}>
 
 			{data.canEdit && (
 				<form
@@ -427,8 +427,8 @@ export function AiReviewSection({ id }: { id: string }) {
 	const [testing, setTesting] = useState(false)
 	const [tested, setTested] = useState<{ verdict: AiVerdict; rules: string[] } | null>(null)
 
+	// Nothing while it loads either: many may not see it (403), and get no card, like those on older bots
 	if (isLoading) return null
-	// Older bots, and people who may not see it (403), get no card
 	if (error || !data) return null
 
 	const save = async (change: Parameters<typeof saveAiReview>[1]) => {
@@ -497,13 +497,13 @@ export function AiReviewSection({ id }: { id: string }) {
 								</Select>
 							</div>
 						) : (
-							<label className="mt-2 flex items-center gap-2 text-sm text-zinc-300">
+							<Label className="mt-2 flex items-center gap-2 font-normal leading-normal text-zinc-300">
 								<Checkbox
 									checked={data.allowedForAll}
 									onChange={event => void save({ allowed: event.target.checked })}
 								/>
 								{t("songRules.allowAll")}
-							</label>
+							</Label>
 						)
 					) : (
 						<p className="mt-1 text-sm text-zinc-400">
@@ -514,11 +514,11 @@ export function AiReviewSection({ id }: { id: string }) {
 
 				{/* Step 2: the server switches it on */}
 				{isServer && (
-					<label
-						className={
-							"flex items-start gap-3 rounded-lg border border-ink/10 p-3 " +
-							(data.effectiveAllowed ? "" : "opacity-50")
-						}
+					<Label
+						className={cn(
+							"flex items-start gap-3 rounded-lg border border-ink/10 p-3 leading-normal",
+							!data.effectiveAllowed && "opacity-50",
+						)}
 					>
 						<Checkbox
 							className="mt-1"
@@ -528,9 +528,9 @@ export function AiReviewSection({ id }: { id: string }) {
 						/>
 						<span>
 							<span className="block text-sm font-medium text-zinc-100">{t("songRules.step2")}</span>
-							<span className="block text-xs text-zinc-500">{t("songRules.step2Hint")}</span>
+							<span className="block text-xs font-normal text-zinc-500">{t("songRules.step2Hint")}</span>
 						</span>
-					</label>
+					</Label>
 				)}
 
 				{/* Step 3: the rules */}

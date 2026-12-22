@@ -1,5 +1,5 @@
 "use client"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { VideoDetailsSkeleton } from "./skeletons"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { useT } from "@/components/i18n/i18n-provider"
 import { thumbnailFor, VideoThumb } from "./video-card"
@@ -17,7 +17,7 @@ export function VideoDetails({ url }: { url: string }) {
 	}
 
 	if (isLoading || !data) {
-		return <LoadingBlock className="py-6" />
+		return <VideoDetailsSkeleton />
 	}
 
 	return (

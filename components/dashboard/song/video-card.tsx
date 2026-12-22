@@ -1,9 +1,11 @@
 "use client"
-import { useRef, useState } from "react"
+import { useRef } from "react"
 import { cn } from "@/lib/utils"
 import { formatClock } from "@/lib/format"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
+import { Picture } from "@/components/ui/picture"
+import { Pill, type Tone } from "@/components/ui/pill"
 import type { Action } from "@/components/ui/action-menu"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { VideoDetails } from "./video-details"
@@ -37,7 +39,6 @@ export function VideoThumb({
 	duration?: number
 	className?: string
 }) {
-	const [broken, setBroken] = useState(false)
 	return (
 		<span
 			className={cn(
@@ -45,19 +46,9 @@ export function VideoThumb({
 				className,
 			)}
 		>
-			{src && !broken ? (
-				// Remote YouTube thumbnails, so not next/image
-				// eslint-disable-next-line @next/next/no-img-element
-				<img
-					src={src}
-					alt=""
-					loading="lazy"
-					onError={() => setBroken(true)}
-					className="h-full w-full object-cover"
-				/>
-			) : (
+			<Picture src={src} lazy>
 				<MeshCanvas />
-			)}
+			</Picture>
 			{duration !== undefined && duration > 0 && (
 				<span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 text-[10px] font-medium leading-4 tabular-nums text-white">
 					{formatClock(duration)}
@@ -180,17 +171,10 @@ export function VideoCardFromUrl({
 }
 
 /** A small tag under a song's title */
-export function CardTag({ tone, children }: { tone: "amber" | "sky" | "violet"; children: React.ReactNode }) {
+export function CardTag({ tone, children }: { tone?: Tone; children: React.ReactNode }) {
 	return (
-		<span
-			className={cn(
-				"rounded-full px-1.5 text-[10px] font-semibold uppercase leading-4 tracking-wide",
-				tone === "amber" && "bg-amber-400/10 text-amber-300",
-				tone === "sky" && "bg-sky-400/10 text-sky-300",
-				tone === "violet" && "bg-violet-400/10 text-violet-300",
-			)}
-		>
+		<Pill plain tone={tone} className="gap-1 px-1.5 py-0 text-[10px] uppercase tracking-wide">
 			{children}
-		</span>
+		</Pill>
 	)
 }

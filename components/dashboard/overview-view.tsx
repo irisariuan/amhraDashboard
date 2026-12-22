@@ -6,7 +6,6 @@ import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useStatus } from "@/hooks/use-status"
 import { usePipeline } from "@/hooks/use-pipeline"
 import {
@@ -25,6 +24,7 @@ import {
 	formatUptime,
 } from "@/lib/format"
 import { HelpersCard } from "./helpers-card"
+import { OverviewSkeleton } from "./skeletons"
 import { Card, Stat } from "@/components/ui/card"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
@@ -566,19 +566,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	const t = useT()
 	const { data: status, error, isLoading, mutate } = useStatus()
 
-	if (isLoading && !status) {
-		return (
-			<div className="mx-auto max-w-7xl space-y-4">
-				<Skeleton className="h-20 w-full rounded-xl" />
-				<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-					{Array.from({ length: 6 }, (_, i) => (
-						<Skeleton key={i} aria-hidden className="h-24 rounded-xl" />
-					))}
-				</div>
-				<Skeleton aria-hidden className="h-72 w-full rounded-xl" />
-			</div>
-		)
-	}
+	if (isLoading && !status) return <OverviewSkeleton showHelpers={showHelpers} />
 
 	if (error instanceof StatusUnsupported) {
 		return (
@@ -605,10 +593,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
 			{/* Who and how */}
 			<div className="flex flex-wrap items-center gap-3 border-b border-ink/10 pb-4 sm:pb-6">
-				{bot.avatarUrl && (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={bot.avatarUrl} alt="" className="h-12 w-12 rounded-xl" />
-				)}
+				<Avatar src={bot.avatarUrl} name={bot.tag ?? "Amhra"} size="lg" square />
 				<div className="min-w-0 flex-1">
 					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
 					<h2 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">

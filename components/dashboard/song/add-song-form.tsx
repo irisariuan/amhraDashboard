@@ -16,6 +16,7 @@ import {
 import { getPlaylistDetails, searchYoutube } from "@/lib/api/videos"
 import { SearchResults, useYoutubeSearch } from "./search-results"
 import { useT } from "@/components/i18n/i18n-provider"
+import { Spinner } from "@/components/shared/spinner"
 
 /**
  * Adds a song by URL or free-text search.
@@ -159,19 +160,27 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 					aria-autocomplete="list"
 					role="combobox"
 				/>
-				<Button type="submit" disabled={busy} size="icon" aria-label={t("player.addToQueue")} title={t("player.addToQueue")}>
+				<Button type="submit" loading={busy} size="icon" aria-label={t("player.addToQueue")} title={t("player.addToQueue")}>
 					<PlusCircledIcon />
 				</Button>
 			</form>
 
 			{search.searching && !search.open && (
-				<p className="mt-1 text-xs text-zinc-500">{t("player.searching")}</p>
+				<p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
+					<Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />
+					{t("player.searching")}
+				</p>
 			)}
 
 			{isPlaylist && (
 				<div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg border border-ink/10 bg-ink/5 px-3 py-2 text-sm">
 					<span className="min-w-0 flex-1 truncate text-zinc-300">
-						{playlistState === "loading" && t("player.readingPlaylist")}
+						{playlistState === "loading" && (
+							<span className="flex items-center gap-2">
+								<Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />
+								{t("player.readingPlaylist")}
+							</span>
+						)}
 						{playlistState === "failed" && t("player.playlistFailed")}
 						{playlist &&
 							`${playlist.title} · ${t.plural("player.songCount", playlist.videos.length)}`}

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react"
 import useSWR from "swr"
-import { Check, Hash, Lock, LockOpen, Server, Trash2, UsersRound } from "lucide-react"
+import { Check, Hash, Lock, LockOpen, Server, Trash2, UsersRound, Volume2 } from "lucide-react"
 import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -30,7 +30,7 @@ import { ResetButton } from "@/components/shared/default-tick"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { ServerSettingsSkeleton, ServersSkeleton } from "./skeletons"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
@@ -41,6 +41,7 @@ import { Chip } from "@/components/ui/chip"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
 import { useConfirm } from "@/components/ui/confirm"
+import { Label } from "@/components/ui/label"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -88,7 +89,7 @@ function describe(
 	if (entry.type === "channel") {
 		if (value === null) return t("serverSet.anyChannel")
 		const channel = channels.find(c => c.id === value)
-		return channel ? `🔊 ${channel.name}` : t("serverSet.unknownChannel")
+		return channel ? channel.name : t("serverSet.unknownChannel")
 	}
 	if (value === null) {
 		if (entry.key === "language") return t("serverSet.eachMember")
@@ -233,15 +234,18 @@ function NumberField({
 	)
 }
 
-/** One text channel, or a set of them, picked from the server's list */
+/** One channel, or a set of text channels, picked from the server's list */
 function ChannelField({
 	entry,
 	channels,
+	placeholder = "",
 	onSet,
 	onUnset,
 }: {
 	entry: ServerSettingEntry
 	channels: { id: string; name: string }[]
+	/** For one channel, what stands there while none is picked */
+	placeholder?: string
 	onSet: (value: ServerSettingValue) => void | Promise<unknown>
 	onUnset: () => void | Promise<unknown>
 }) {
@@ -262,21 +266,23 @@ function ChannelField({
 	}
 	const chosen = draft ?? (Array.isArray(entry.value) ? entry.value : typeof entry.value === "string" ? [entry.value] : [])
 	const known = new Set(channels.map(channel => channel.id))
+	const voice = entry.type === "channel"
+	const Icon = voice ? Volume2 : Hash
 	const options = [
 		// Chosen before and gone from the server since
-		...chosen.filter(channelId => !known.has(channelId)).map(channelId => ({ id: channelId, name: channelId })),
+		...chosen.filter(channelId => !known.has(channelId)).map(channelId => ({ id: channelId, name: voice ? t("serverSet.unknownChannel") : channelId })),
 		...channels,
 	].map(channel => ({
 		value: channel.id,
 		label: channel.name,
-		icon: <Hash className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />,
+		icon: <Icon className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />,
 	}))
 	const shared = { id, options, disabled: !entry.editable }
-	return entry.type === "textChannel" ? (
+	return entry.type !== "textChannels" ? (
 		<Combobox
 			{...shared}
 			clearable
-			placeholder={t("serverSet.noChannel")}
+			placeholder={placeholder}
 			value={chosen[0] ?? ""}
 			onValueChange={value => (value ? onSet(value) : onUnset())}
 		/>
@@ -320,13 +326,13 @@ function SettingRow({
 	const listensEverywhere = scope === "global" && entry.key === "voiceCommands"
 	const header = (
 		<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-			<label
+			<Label
 				htmlFor={id}
-				className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-zinc-100"
+				className="flex flex-wrap items-center gap-x-2 gap-y-1 leading-normal text-zinc-100"
 			>
 				<span>{settingLabel(t, entry)}</span>
 				{unset && <DefaultTick label={sourceText(t, entry, scope, channels)} />}
-			</label>
+			</Label>
 			<span className="flex items-center gap-1">
 				{!unset && entry.editable && (
 					<ResetButton onReset={() => void onUnset()} />
@@ -378,28 +384,15 @@ function SettingRow({
 		<div className="space-y-1.5 rounded-lg border border-ink/10 p-3">
 			{header}
 			{entry.type === "textChannel" || entry.type === "textChannels" ? (
-				<ChannelField entry={entry} channels={textChannels} onSet={onSet} onUnset={onUnset} />
+				<ChannelField entry={entry} channels={textChannels} placeholder={t("serverSet.noChannel")} onSet={onSet} onUnset={onUnset} />
 			) : entry.type === "channel" ? (
-				<Select
-					// Radix keeps the last value shown when it goes back to none
-					key={String(entry.value)}
-					value={entry.value === null ? undefined : String(entry.value)}
-					onValueChange={onSet}
-					disabled={!entry.editable}
-				>
-					<SelectTrigger id={id}>
-						<SelectValue placeholder={describe(t, entry, entry.inherited, channels)}>
-							{entry.value === null ? undefined : describe(t, entry, entry.value, channels)}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{channels.map(channel => (
-							<SelectItem key={channel.id} value={channel.id}>
-								🔊 {channel.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				<ChannelField
+					entry={entry}
+					channels={channels}
+					placeholder={describe(t, entry, entry.inherited, channels)}
+					onSet={onSet}
+					onUnset={onUnset}
+				/>
 			) : entry.type === "enum" ? (
 				<Select
 					// Radix keeps the last value shown when it goes back to none
@@ -574,7 +567,7 @@ function ServerSettings({ id }: { id: string }) {
 
 	const { ask, box } = useConfirm()
 
-	if (isLoading) return <LoadingBlock />
+	if (isLoading) return <ServerSettingsSkeleton />
 	if (error || !view) {
 		return (
 			<Notice tone="critical">
@@ -720,7 +713,7 @@ export function ServerSettingsView() {
 	const [extra, setExtra] = useState<ManagedServer[]>([])
 	const [typedId, setTypedId] = useState("")
 
-	if (isLoading) return <LoadingBlock />
+	if (isLoading) return <ServersSkeleton />
 	if (error instanceof ServersUnsupported) {
 		return (
 			<Notice tone="critical">

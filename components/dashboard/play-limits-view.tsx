@@ -27,6 +27,7 @@ import { setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { RulesSkeleton } from "./skeletons"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
@@ -329,7 +330,8 @@ export function PlayLimitsSection({ id }: { id: string }) {
 		shouldRetryOnError: false,
 	})
 
-	if (isLoading) return null
+	const frame = { icon: <Timer aria-hidden />, title: t("playLimits.title"), hint: id === "global" ? t("playLimits.introAll") : t("playLimits.intro") }
+	if (isLoading) return <RulesSkeleton quiet {...frame} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("playLimits.loadFailed")}</Notice>
 
@@ -350,7 +352,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 	const hasTopics = [...data.limits, ...data.global].some(limit => limit.kind === "topic")
 
 	return (
-		<Card icon={<Timer aria-hidden />} title={t("playLimits.title")} hint={scope === "global" ? t("playLimits.introAll") : t("playLimits.intro")}>
+		<Card {...frame}>
 
 			{hasTopics && !data.modelReady && (
 				<Notice tone="warning" className="mb-4">

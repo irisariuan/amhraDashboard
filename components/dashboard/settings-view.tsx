@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react"
 import useSWR from "swr"
 import { notify } from "@/components/ui/toast"
-import { Skeleton } from "@/components/ui/skeleton"
+import { SettingsSkeleton } from "./skeletons"
 import {
 	Select,
 	SelectContent,
@@ -49,7 +49,13 @@ export function SettingsView() {
 	const t = useT()
 	const { data, isLoading, mutate } = useSWR("/api/setting", getSettings)
 
-	if (isLoading) return <Skeleton className="w-full h-40" />
+	if (isLoading) {
+		return (
+			<Page>
+				<SettingsSkeleton />
+			</Page>
+		)
+	}
 	if (!data) return <Notice tone="critical">{t("settings.loadFailed")}</Notice>
 	if (!data.values || !data.chosen) {
 		return (
