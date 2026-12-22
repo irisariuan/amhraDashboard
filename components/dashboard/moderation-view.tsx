@@ -377,6 +377,7 @@ function logColumns(t: T, present: LogKind[]): DataColumn<LogRow>[] {
 			header: t("table.colSong"),
 			className: "w-1/2",
 			cell: row => <LongText className="min-w-36">{row.entry.title ? <LogSong entry={row.entry} /> : "—"}</LongText>,
+			text: row => row.entry.title ?? "",
 		},
 		{ id: "member", header: t("moderation.member"), cell: row => <LongText className="text-zinc-300">{row.who ?? "—"}</LongText> },
 		{

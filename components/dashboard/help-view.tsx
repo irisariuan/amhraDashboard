@@ -47,13 +47,16 @@ function refusalText(t: T, refusal: TicketRefusal) {
 	return t(`help.refused.${refusal}` as MessageKey)
 }
 
+// The same state reads differently from each side
+const statusText = (t: T, status: TicketStatus, staff: boolean) =>
+	t((status === "open" ? (staff ? "help.status.waitingTeam" : "help.status.open") : `help.status.${status}`) as MessageKey)
+const categoryText = (t: T, category: TicketCategory) => t(`help.category.${category}` as MessageKey)
+
 function StatusBadge({ status, staff }: { status: TicketStatus; staff: boolean }) {
 	const t = useT()
-	// The same state reads differently from each side
-	const key = status === "open" ? (staff ? "help.status.waitingTeam" : "help.status.open") : `help.status.${status}`
 	return (
 		<Pill plain tone={STATUS_TONE[status]}>
-			{t(key as MessageKey)}
+			{statusText(t, status, staff)}
 		</Pill>
 	)
 }
@@ -61,7 +64,7 @@ function StatusBadge({ status, staff }: { status: TicketStatus; staff: boolean }
 function CategoryBadge({ category }: { category: TicketCategory }) {
 	const t = useT()
 	return (
-		<Pill plain>{t(`help.category.${category}` as MessageKey)}</Pill>
+		<Pill plain>{categoryText(t, category)}</Pill>
 	)
 }
 
@@ -215,6 +218,7 @@ function ticketColumns(t: T, staff: boolean, onOpen: (ticket: TicketSummary) => 
 			header: t("table.colTicket"),
 			className: "w-full",
 			cell: (ticket) => <TicketSubject ticket={ticket} staff={staff} onOpen={onOpen} />,
+			text: (ticket) => `${ticket.subject} ${ticket.preview}`,
 		},
 		...(staff
 			? [
@@ -225,8 +229,13 @@ function ticketColumns(t: T, staff: boolean, onOpen: (ticket: TicketSummary) => 
 					},
 				]
 			: []),
-		{ id: "type", header: t("table.colType"), cell: (ticket) => <CategoryBadge category={ticket.category} /> },
-		{ id: "state", header: t("overview.colState"), cell: (ticket) => <StatusBadge status={ticket.status} staff={staff} /> },
+		{ id: "type", header: t("table.colType"), cell: (ticket) => <CategoryBadge category={ticket.category} />, text: (ticket) => categoryText(t, ticket.category) },
+		{
+			id: "state",
+			header: t("overview.colState"),
+			cell: (ticket) => <StatusBadge status={ticket.status} staff={staff} />,
+			text: (ticket) => statusText(t, ticket.status, staff),
+		},
 		{
 			id: "updated",
 			header: t("table.colUpdated"),

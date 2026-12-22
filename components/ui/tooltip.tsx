@@ -149,7 +149,7 @@ export function Tooltips() {
 			if (event.timeStamp - start.at > SHORT || Math.hypot(event.clientX - start.x, event.clientY - start.y) > STILL) return
 			const what = find(event.target)
 			// A second tap on it closes it
-			if (!what || what.el === start.open || event.target.closest(ACTIVE)) return
+			if (!what || what.el === start.open || event.target.closest(`${ACTIVE}, tr[data-cut]`)) return
 			show(what)
 			timer = setTimeout(hide, STAY)
 		}

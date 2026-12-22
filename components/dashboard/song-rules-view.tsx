@@ -231,14 +231,11 @@ function BanEditor({
 
 function BanTable({
 	bans,
-	search,
 	added,
 	onEdit,
 	onRemove,
 }: {
 	bans: SongBan[]
-	/** What they were searched for */
-	search: string
 	/** The one to show, just added */
 	added?: string
 	/** Without these two they are only shown */
@@ -275,7 +272,7 @@ function BanTable({
 		/>
 	)
 	const columns: DataColumn<SongBan>[] = [
-		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: ban => <LongText className="min-w-40">{song(ban)}</LongText> },
+		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: ban => <LongText className="min-w-40">{song(ban)}</LongText>, text: ban => `${ban.title ?? ""} ${ban.value}` },
 		{ id: "type", header: t("table.colType"), cell: kindOf },
 		{
 			id: "ends",
@@ -292,7 +289,6 @@ function BanTable({
 			rows={bans}
 			columns={columns}
 			rowKey={ban => ban.id}
-			search={search}
 			reveal={added}
 			instead={ban => {
 				const draft = forms.draftOf(ban.id)
@@ -372,7 +368,6 @@ export function SongBansSection({ id }: { id: string }) {
 	const [reason, setReason] = useState("")
 	const [duration, setDuration] = useState<Duration>("forever")
 	const [date, setDate] = useState("")
-	const [filter, setFilter] = useState("")
 	const { added, showAdded } = useAdded(data?.bans.map(ban => ban.id) ?? [])
 
 	const frame = { icon: <Ban aria-hidden />, title: t("songRules.bansTitle"), hint: id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro") }
@@ -398,7 +393,6 @@ export function SongBansSection({ id }: { id: string }) {
 		if (!value.trim()) return
 		if (await apply(addSongBan(id, { kind, value, until: until ?? null, reason: reason || null }))) {
 			showAdded()
-			setFilter("")
 			setValue("")
 			setReason("")
 		}
@@ -413,17 +407,8 @@ export function SongBansSection({ id }: { id: string }) {
 		})
 	}
 
-	const shown = (bans: SongBan[]) => {
-		const words = filter.trim().toLowerCase()
-		if (!words) return bans
-		return bans.filter(ban =>
-			[ban.value, ban.title, ban.reason].some(text => text?.toLowerCase().includes(words)),
-		)
-	}
-
 	return (
 		<Card {...frame}>
-
 			{data.canEdit && (
 				<form
 					className="mb-5 space-y-2 rounded-lg border border-ink/10 p-3"
@@ -467,23 +452,11 @@ export function SongBansSection({ id }: { id: string }) {
 				</form>
 			)}
 
-			{data.bans.length + data.global.length > 5 && (
-				<Input
-					type="search"
-					className="mb-3 max-w-xs"
-					aria-label={t("songRules.search")}
-					placeholder={t("songRules.search")}
-					value={filter}
-					onChange={event => setFilter(event.target.value)}
-				/>
-			)}
-
 			{data.bans.length === 0 ? (
 				<Empty small icon={<Ban />} title={t("songRules.noBans")} />
 			) : (
 				<BanTable
-					bans={shown(data.bans)}
-					search={filter}
+					bans={data.bans}
 					added={added}
 					onEdit={data.canEdit ? (ban, change) => apply(editSongBan(id, ban.id, change)) : undefined}
 					onRemove={ban => void lift(ban)}
@@ -493,7 +466,7 @@ export function SongBansSection({ id }: { id: string }) {
 			{data.global.length > 0 && (
 				<div className="mt-5">
 					<h4 className="mb-2 text-sm font-medium text-zinc-300">{t("songRules.globalBans")}</h4>
-					<BanTable bans={shown(data.global)} search={filter} />
+					<BanTable bans={data.global} />
 				</div>
 			)}
 		</Card>

@@ -119,3 +119,14 @@
     text-size-adjust: 100%;
   }
 }
+
+/* Shows all of the words that a row of a table cuts off. In no layer, so it wins over the classes that cut */
+.amhra-whole :is(.truncate, [class*="line-clamp-"]) {
+  display: block;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: none;
+}
