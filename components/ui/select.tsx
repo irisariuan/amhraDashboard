@@ -2,9 +2,12 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { Check, ChevronDown } from "lucide-react"
+import { Check, ChevronDown, ChevronUp, Copy } from "lucide-react"
 
+import { useT } from "@/components/i18n/i18n-provider"
 import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useCopyOut } from "@/hooks/use-copy-out"
 import { useNoScroll, useSlidePick } from "@/hooks/use-slide-pick"
 import { cn } from "@/lib/utils"
 
@@ -112,6 +115,8 @@ function Select({
 }
 
 function SelectTrigger({ className, children, ...props }: React.ComponentProps<"button">) {
+  const t = useT()
+  const copyOut = useCopyOut()
   const menu = useMenu()
   const { id, value, open, active, disabled, trigger, list, pressedRef, sliding, setActive, show, hide, pick } = menu
   const typed = React.useRef({ word: "", at: 0 })
@@ -119,6 +124,17 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
   const handled = React.useRef(false)
 
   useNoScroll(trigger, sliding.slidingRef)
+  useContextActions(trigger, () => {
+    const all = Array.from(list.current?.querySelectorAll<HTMLElement>('[role=option]:not([aria-disabled="true"])') ?? [])
+    const at = all.findIndex((option) => option.dataset.value === value)
+    const off = disabled || props.disabled
+    const text = trigger.current!.innerText.trim()
+    return [
+      { label: t("common.previous"), icon: <ChevronUp />, disabled: off || at <= 0, run: () => pick(all[at - 1].dataset.value!) },
+      { label: t("common.next"), icon: <ChevronDown />, disabled: off || at + 1 >= all.length, run: () => pick(all[at + 1].dataset.value!) },
+      { label: t("menu.copyText"), icon: <Copy />, disabled: value === "" || !text, run: () => copyOut(text) },
+    ]
+  })
 
   // The menu goes away when its button scrolls out of view
   const away = React.useEffectEvent(hide)
@@ -209,6 +225,8 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
       )}
       {...props}
       ref={trigger}
+      // Held, it opens and can be slid over
+      data-no-hold=""
       disabled={disabled || props.disabled}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {

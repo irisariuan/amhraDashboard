@@ -14,6 +14,7 @@ export function Chip({
   return (
     <button
       type="button"
+      data-chip=""
       aria-pressed={on}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",

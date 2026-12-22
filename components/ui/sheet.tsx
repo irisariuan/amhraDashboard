@@ -245,6 +245,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           {/* For screen readers and keyboards, which cannot pull */}
           <DialogPrimitive.Close
             ref={closer}
+            data-dialog-close=""
             className="absolute right-3 top-3 rounded-lg px-3 py-1.5 text-sm text-sky-300 opacity-0 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
           >
             {t("common.close")}

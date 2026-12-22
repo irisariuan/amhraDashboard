@@ -85,7 +85,7 @@ export function Toggle({
 		})
 	}
 	return (
-		<div className="flex items-center justify-between gap-4 py-4">
+		<div data-switch-row="" className="flex items-center justify-between gap-4 py-4">
 			<div className="min-w-0">
 				{/* The words are a tap target too, as the switch is small on a phone */}
 				<label htmlFor={id} className="block cursor-pointer">

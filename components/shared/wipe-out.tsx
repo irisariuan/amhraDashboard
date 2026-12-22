@@ -86,12 +86,15 @@ export function WipeAway({
   as = "span",
   className,
   inner,
+  tag,
   children,
 }: {
   as?: "span" | "li"
   className?: string
   /** The look of it, which is wiped with the rest */
   inner?: string
+  /** Tells its menu which one it is */
+  tag?: string
   children: React.ReactNode
 }) {
   const reduce = useReducedMotion()
@@ -111,6 +114,7 @@ export function WipeAway({
     <Moving
       as={as}
       ref={box}
+      data-tag={tag}
       layout={reduce ? false : "position"}
       initial={{ opacity: 0, scale: reduce ? 1 : 0.8 }}
       animate={{ opacity: 1, scale: 1 }}

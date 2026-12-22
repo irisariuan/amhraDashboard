@@ -2,12 +2,13 @@
 
 import * as React from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
-import { Check, ChevronRight, Lock } from "lucide-react"
+import { Check, ChevronRight, Lock, LockOpen } from "lucide-react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
 /** Let go this far along (0 to 1), it counts */
@@ -140,6 +141,8 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
     else if (counts && x.get() + x.getVelocity() * THROW >= room * DONE_AT) void finish()
     else go(0)
   }
+
+  useContextActions(frame, () => [{ label, icon: <LockOpen />, disabled: !!locked || done, run: () => void finish() }])
 
   const Icon = locked ? Lock : done ? Check : ChevronRight
   return (
