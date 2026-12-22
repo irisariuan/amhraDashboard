@@ -86,15 +86,17 @@ export function PasswordInput({
         mark.style.setProperty("left", `${mix(0, (letters[i + 1] - letters[i] - dot) / 2, soft)}px`)
         letter.style.setProperty("scale", `${mix(0.3, 1, soft)}`)
         letter.style.setProperty("opacity", `${limit(soft * 1.8 - 0.8)}`)
-        letter.style.setProperty("filter", soft < 1 ? `blur(${(1 - soft) * 5}px)` : "none")
+        letter.style.setProperty("filter", soft < 0.7 ? `blur(${(0.7 - soft) * 7}px)` : "none")
       })
     }
     paint(turn.get())
     const stop = turn.on("change", paint)
-    const run = animate(turn, shown ? 1 : 0, {
-      type: "spring",
-      visualDuration: 0.45,
-      bounce: 0,
+    const to = shown ? 1 : 0
+    const run = animate(turn, to, {
+      // Not a spring: its slow end would leave the last letter blurred. Turned
+      // round half way, it has less far to go
+      duration: 0.12 + 0.26 * Math.abs(to - turn.get()),
+      ease: [0.3, 0.1, 0.6, 1],
       onComplete: () => setText(null),
     })
     return () => {
