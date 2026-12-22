@@ -34,6 +34,8 @@ interface Menu {
   list: React.RefObject<HTMLDivElement | null>
   /** The mouse button went down on the menu's button and is still held */
   pressedRef: React.RefObject<boolean>
+  /** When a finger last touched the menu */
+  touchedRef: React.RefObject<number>
   setActive: (value: string | null) => void
   show: () => void
   hide: () => void
@@ -71,6 +73,7 @@ function Select({
   const trigger = React.useRef<HTMLButtonElement>(null)
   const list = React.useRef<HTMLDivElement>(null)
   const pressedRef = React.useRef(false)
+  const touchedRef = React.useRef(-Infinity)
 
   const menu: Menu = {
     id,
@@ -83,6 +86,7 @@ function Select({
     trigger,
     list,
     pressedRef,
+    touchedRef,
     setActive,
     show: () => {
       if (disabled) return
@@ -104,6 +108,8 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
   const menu = useMenu()
   const { id, value, open, active, disabled, trigger, list, pressedRef, setActive, show, hide, pick } = menu
   const typed = React.useRef({ word: "", at: 0 })
+  // The press already opened or closed it, so the click after it does nothing
+  const handled = React.useRef(false)
 
   // The menu goes away when its button scrolls out of view
   const away = React.useEffectEvent(hide)
@@ -143,6 +149,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
       return
     }
     typed.current.word = ""
+    if (event.key === "Tab") return hide()
     if (!open) {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
         event.preventDefault()
@@ -197,22 +204,30 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         // A mouse opens it on press, so press, drag and let go picks in one go
-        if (event.pointerType !== "mouse" || event.button !== 0) return
+        const mouse = event.pointerType === "mouse" && event.button === 0
+        handled.current = mouse
+        if (!mouse) return
         pressedRef.current = true
         window.addEventListener("pointerup", () => setTimeout(() => (pressedRef.current = false)), { once: true })
         if (open) hide()
         else show()
       }}
       onClick={(event) => {
-        // A finger opens it on the tap, so the page can be scrolled from here.
-        // Screen readers click without any press
-        const { pointerType } = event.nativeEvent as PointerEvent
+        // A finger opens it on the tap, so the page can be scrolled from here;
+        // screen readers click without any press. The press is remembered, as
+        // the click itself does not say in every browser what made it
+        const done = handled.current
+        handled.current = false
+        if (done) return
         event.currentTarget.focus()
-        if (pointerType === "mouse") return
         if (open) hide()
         else show()
       }}
-      onBlur={hide}
+      onBlur={(event) => {
+        // Phones may take the focus away on a tap in the menu, which must stay
+        // open to be picked from. A press elsewhere closes it by itself
+        if (event.relatedTarget && !list.current?.contains(event.relatedTarget)) hide()
+      }}
     >
       {children}
       <ChevronDown
@@ -241,7 +256,7 @@ function SelectContent({
   children: React.ReactNode
   align?: "start" | "end"
 }) {
-  const { id, open, active, trigger, list, setActive, hide } = useMenu()
+  const { id, open, active, trigger, list, touchedRef, setActive, hide } = useMenu()
   const scroller = React.useRef<HTMLDivElement>(null)
   useOnScreen({ open, anchor: trigger, popup: list, clear: true, wide: "least", end: align === "end", tallest: 384 })
 
@@ -281,9 +296,12 @@ function SelectContent({
       role="listbox"
       popover="manual"
       // Keeps the focus on the button
-      onPointerDown={(event) => event.pointerType === "mouse" && event.preventDefault()}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse") event.preventDefault()
+        else touchedRef.current = event.timeStamp
+      }}
       onMouseDown={(event) => event.preventDefault()}
-      onPointerLeave={() => setActive(null)}
+      onPointerLeave={(event) => event.pointerType === "mouse" && setActive(null)}
       className={cn(
         "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5]",
         // It stays drawn (display, overlay) until it has shrunk away
@@ -309,7 +327,7 @@ function SelectItem({
   ...props
 }: Omit<React.ComponentProps<"div">, "value"> & { value: string; disabled?: boolean }) {
   const menu = useMenu()
-  const { id, open, active, slot, pressedRef, setActive, pick } = menu
+  const { id, open, active, slot, pressedRef, touchedRef, setActive, pick } = menu
   const chosen = menu.value === value
   return (
     <div
@@ -321,7 +339,10 @@ function SelectItem({
       aria-disabled={disabled || undefined}
       data-highlighted={(open && active === value) || undefined}
       onPointerMove={(event) => {
-        if (event.pointerType === "mouse" && active !== value) setActive(disabled ? null : value)
+        // Safari on phones reports a tap as a mouse move too, and drops the
+        // tap when something lights up under it
+        const mouse = event.pointerType === "mouse" && event.timeStamp - touchedRef.current > 1000
+        if (mouse && active !== value) setActive(disabled ? null : value)
       }}
       onPointerUp={() => {
         // Let go over an option after pressing the button and dragging here

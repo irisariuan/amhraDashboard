@@ -313,6 +313,13 @@ html[data-loading-cursor] * {
   animation: amhra-fresh 1.6s ease-out;
 }
 
+/* The still mesh behind something small, such as a key */
+.amhra-static-mesh {
+  background: var(--amhra-mesh-static);
+  background-size: 300px 200px;
+  background-position: 30% 40%;
+}
+
 /* Scrollbar thumb in the rainbow */
 .amhra-thumb {
   background: var(--amhra-mesh-static);

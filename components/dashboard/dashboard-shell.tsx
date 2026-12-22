@@ -291,7 +291,7 @@ export function DashboardShell({
 				</header>
 
 				{/* Main view */}
-				<main className="flex-1 overflow-auto overscroll-contain p-3 min-h-0 sm:p-5">
+				<main data-view={view} className="flex-1 overflow-auto overscroll-contain p-3 min-h-0 sm:p-5">
 					{view === "player" &&
 						(guildId ? (
 							<SongDashboard guildId={guildId} />

@@ -207,6 +207,7 @@ function NumberField({
 			<Input
 				id={`server-${entry.key}`}
 				type="number"
+				numpad
 				inputMode="decimal"
 				min={entry.min ?? undefined}
 				max={entry.max ?? undefined}

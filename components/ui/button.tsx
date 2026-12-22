@@ -3,6 +3,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { useLoadingEnd } from "@/components/shared/loading-end"
 import { Spinner } from "@/components/shared/spinner"
 
 // Amhra's button. The main one is dark glass with the icon's rainbow as its
@@ -38,6 +39,17 @@ const buttonVariants = cva(
   }
 )
 
+/** Zooms away when the button is done, with a last breath of colour around it */
+function ButtonSpinner() {
+  const icon = React.useRef<HTMLSpanElement>(null)
+  useLoadingEnd(icon, "button")
+  return (
+    <span ref={icon} className="grid">
+      <Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />
+    </span>
+  )
+}
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
@@ -63,7 +75,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {loading && !asChild ? (
           <>
-            <Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />
+            <ButtonSpinner />
             {size !== "icon" && children}
           </>
         ) : (

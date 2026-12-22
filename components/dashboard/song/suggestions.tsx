@@ -3,7 +3,7 @@ import { PlusIcon } from "@radix-ui/react-icons"
 import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/shared/spinner"
+import { LoadingBlock } from "@/components/shared/spinner"
 import { useSuggestions } from "@/hooks/use-suggestions"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
@@ -29,11 +29,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 	}
 
 	if (isLoading) {
-		return (
-			<div data-loading className="grid place-items-center py-8">
-				<Spinner />
-			</div>
-		)
+		return <LoadingBlock className="py-8" />
 	}
 	if (data.length === 0) {
 		return (

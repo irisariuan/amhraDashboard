@@ -363,6 +363,7 @@ function MaintenanceCard({
 					<Input
 						id="mx-in"
 						type="number"
+						numpad
 						inputMode="numeric"
 						min={0}
 						max={10080}
@@ -375,6 +376,7 @@ function MaintenanceCard({
 					<Input
 						id="mx-len"
 						type="number"
+						numpad
 						inputMode="numeric"
 						min={1}
 						max={240}

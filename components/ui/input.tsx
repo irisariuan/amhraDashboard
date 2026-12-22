@@ -1,30 +1,18 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDown, ChevronUp, Eye, EyeOff, X } from "lucide-react"
+import { ChevronDown, ChevronUp, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
+import { BOX, FIELD, INNER, INSIDE_BUTTON, write } from "@/components/ui/field"
+import { Numpad } from "@/components/ui/numpad"
+import { PasswordInput } from "@/components/ui/password-input"
 import { cn } from "@/lib/utils"
 
 export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {}
-
-// Dark field; on focus its edge turns into the icon's rainbow with a soft glow.
-// Phones get 16px text: iOS zooms the whole page into any smaller field on focus
-export const FIELD =
-  "amhra-edge-focus w-full rounded-lg border border-ink/10 bg-field px-3 py-2 text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:var(--color-field)] sm:text-sm placeholder:text-zinc-400 hover:border-ink/20 focus-visible:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
-
-// The same look on a box with the input and its buttons inside
-const BOX = "flex h-10 items-center has-[>input:focus-visible]:border-transparent has-[>input:disabled]:cursor-not-allowed has-[>input:disabled]:opacity-50"
-const INNER =
-  "h-full min-w-0 flex-1 bg-transparent outline-hidden [text-align:inherit] placeholder:text-zinc-400 disabled:cursor-not-allowed"
-const INSIDE_BUTTON =
-  "grid shrink-0 place-items-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none"
-
-/** Writes into a field the way typing does, so `onChange` hears of it */
-function write(input: HTMLInputElement, value: string) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
-  input.dispatchEvent(new Event("input", { bubbles: true }))
+  extends React.InputHTMLAttributes<HTMLInputElement> {
+  /** For `type="number"`: a calculator pad to type it on, in place of a phone's keyboard */
+  numpad?: boolean
 }
 
 /**
@@ -32,9 +20,9 @@ function write(input: HTMLInputElement, value: string) {
  * For the other kinds see checkbox, radio, slider, file-input, color-input,
  * date-time-picker and textarea.
  */
-const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, ...props }, ref) => {
-  if (type === "number") return <NumberInput ref={ref} className={className} {...props} />
-  if (type === "password") return <PasswordInput ref={ref} className={className} {...props} />
+const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, numpad, ...props }, ref) => {
+  if (type === "number") return <NumberInput ref={ref} className={className} numpad={numpad} {...props} />
+  if (type === "password") return <PasswordField ref={ref} className={className} {...props} />
   if (type === "search") return <SearchInput ref={ref} className={className} {...props} />
   return <input type={type} className={cn(FIELD, "flex h-10", className)} ref={ref} {...props} />
 })
@@ -53,8 +41,10 @@ function useInner(ref: React.ForwardedRef<HTMLInputElement>) {
 const PAUSE = 380
 const FASTEST = 40
 
-function NumberInput({ className, ref, ...props }: Inner) {
+function NumberInput({ className, ref, numpad, ...props }: Inner) {
   const input = useInner(ref)
+  const [pad, setPad] = React.useState(false)
+  const touched = React.useRef(false)
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   React.useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -99,7 +89,20 @@ function NumberInput({ className, ref, ...props }: Inner) {
         type="number"
         className={cn(INNER, "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none")}
         {...props}
+        onPointerDown={(event) => {
+          props.onPointerDown?.(event)
+          if (!numpad) return
+          // A finger gets the pad, and not the phone's keyboard as well
+          const touch = event.pointerType !== "mouse"
+          touched.current = touch
+          event.currentTarget.inputMode = touch ? "none" : (props.inputMode ?? "decimal")
+        }}
+        onClick={(event) => {
+          props.onClick?.(event)
+          if (numpad && touched.current && !props.readOnly) setPad(true)
+        }}
       />
+      {numpad && <Numpad input={input} open={pad} setOpen={setPad} disabled={props.disabled || props.readOnly} />}
       {/* The arrow keys do the same, so screen readers can leave these out */}
       <span aria-hidden className="ml-1 flex h-full shrink-0 flex-col py-1">
         {([1, -1] as const).map((way) => (
@@ -120,25 +123,8 @@ function NumberInput({ className, ref, ...props }: Inner) {
   )
 }
 
-function PasswordInput({ className, ref, ...props }: Inner) {
-  const t = useT()
-  const input = useInner(ref)
-  const [shown, setShown] = React.useState(false)
-  const Icon = shown ? EyeOff : Eye
-  return (
-    <div className={cn(FIELD, BOX, "py-0 pr-1", className)}>
-      <input ref={input} type={shown ? "text" : "password"} className={INNER} {...props} />
-      <button
-        type="button"
-        aria-label={t(shown ? "field.hidePassword" : "field.showPassword")}
-        disabled={props.disabled}
-        onClick={() => setShown(!shown)}
-        className={cn(INSIDE_BUTTON, "ml-1 size-8")}
-      >
-        <Icon className="size-4" aria-hidden />
-      </button>
-    </div>
-  )
+function PasswordField({ ref, ...props }: Inner) {
+  return <PasswordInput inputRef={useInner(ref)} {...props} />
 }
 
 function SearchInput({ className, ref, ...props }: Inner) {
@@ -174,4 +160,4 @@ function SearchInput({ className, ref, ...props }: Inner) {
   )
 }
 
-export { Input }
+export { FIELD, Input }

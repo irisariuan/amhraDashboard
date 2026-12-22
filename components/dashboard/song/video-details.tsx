@@ -1,5 +1,5 @@
 "use client"
-import { Spinner } from "@/components/shared/spinner"
+import { LoadingBlock } from "@/components/shared/spinner"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { useT } from "@/components/i18n/i18n-provider"
 import { thumbnailFor, VideoThumb } from "./video-card"
@@ -18,11 +18,7 @@ export function VideoDetails({ url }: { url: string }) {
 	}
 
 	if (isLoading || !data) {
-		return (
-			<div data-loading className="grid place-items-center py-6">
-				<Spinner />
-			</div>
-		)
+		return <LoadingBlock className="py-6" />
 	}
 
 	return (

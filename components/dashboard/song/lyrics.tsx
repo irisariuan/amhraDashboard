@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/shared/spinner"
+import { LoadingBlock } from "@/components/shared/spinner"
 import { useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
@@ -135,11 +135,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 		return <Empty>{t("lyrics.playSomething")}</Empty>
 	}
 	if (isLoading || (!error && !reply)) {
-		return (
-			<div data-loading className="grid place-items-center py-8">
-				<Spinner />
-			</div>
-		)
+		return <LoadingBlock className="py-8" />
 	}
 
 	let body: React.ReactNode

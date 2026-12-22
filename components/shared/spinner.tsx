@@ -1,6 +1,7 @@
 "use client"
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
+import { useLoadingEnd } from "@/components/shared/loading-end"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -98,11 +99,15 @@ export function Spinner({
 	)
 }
 
-/** A loading animation centred in the space where content will appear */
+/** A loading animation centred in the space where content will appear, and zooming away when it does */
 export function LoadingBlock({ className }: { className?: string }) {
+	const icon = useRef<HTMLSpanElement>(null)
+	useLoadingEnd(icon, "icon")
 	return (
 		<div data-loading className={cn("grid place-items-center py-10", className)}>
-			<Spinner />
+			<span ref={icon} className="grid">
+				<Spinner />
+			</span>
 		</div>
 	)
 }

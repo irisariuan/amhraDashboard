@@ -485,6 +485,7 @@ function SettingField({
 				<Input
 					id={settingKey}
 					type="number"
+					numpad
 					placeholder={placeholder}
 					step={property.type === "integer" ? 1 : "any"}
 					min={property.minimum ?? property.exclusiveMinimum}
