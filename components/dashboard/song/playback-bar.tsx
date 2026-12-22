@@ -27,6 +27,15 @@ import { useT } from "@/components/i18n/i18n-provider"
 const FRAME =
 	"border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3"
 
+/** The bar before it is known what plays, or on which server */
+export function LoadingBar() {
+	return (
+		<div className={FRAME}>
+			<PlaybackBarSkeleton />
+		</div>
+	)
+}
+
 /**
  * Persistent bottom playback bar: mini track info, transport controls, seek and
  * volume — the always-visible control surface of the player.
@@ -35,13 +44,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	const t = useT()
 	const { data, isLoading } = usePlayer(guildId)
 	const time = usePlaybackTime(data)
-	if (isLoading) {
-		return (
-			<div className={FRAME}>
-				<PlaybackBarSkeleton />
-			</div>
-		)
-	}
+	if (isLoading) return <LoadingBar />
 	if (!data) return null
 
 	async function run(action: PlainSongAction) {

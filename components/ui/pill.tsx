@@ -17,6 +17,8 @@ const TONES = {
 export function Pill({
   tone = "neutral",
   plain,
+  icon,
+  short,
   className,
   children,
   ...props
@@ -24,16 +26,21 @@ export function Pill({
   tone?: Tone
   /** A fact rather than a state: no icon */
   plain?: boolean
+  /** In place of the tone's own */
+  icon?: React.ReactNode
+  /** On small screens only its icon, with these words, the same as its own, as a tooltip */
+  short?: string
 }) {
   const { look, Icon } = TONES[tone]
   return (
     <span
       data-badge=""
-      className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium", look, className)}
+      {...(short && { "data-short": "", role: "img", "aria-label": short })}
+      className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium", look, short && "max-sm:px-1.5 max-sm:py-1.5", className)}
       {...props}
     >
-      {!plain && <Icon aria-hidden className="h-3.5 w-3.5" />}
-      {children}
+      {!plain && (icon || <Icon aria-hidden className="h-3.5 w-3.5" />)}
+      {short ? <span className="max-sm:hidden">{children}</span> : children}
     </span>
   )
 }

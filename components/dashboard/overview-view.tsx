@@ -566,7 +566,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	const t = useT()
 	const { data: status, error, isLoading, mutate } = useStatus()
 
-	if (isLoading && !status) return <OverviewSkeleton showHelpers={showHelpers} />
+	if (isLoading && !status && !error) return <OverviewSkeleton showHelpers={showHelpers} />
 
 	if (error instanceof StatusUnsupported) {
 		return (

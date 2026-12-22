@@ -2,7 +2,8 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { notify } from "@/components/ui/toast"
-import { Button } from "@/components/ui/button"
+import { Power, PowerOff, Trash2, UserPlus } from "lucide-react"
+import { Button, SHORT_BUTTON, ShortLabel } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -15,6 +16,7 @@ import {
 	setHelperEnabled,
 } from "@/lib/api/helpers"
 import { Card } from "@/components/ui/card"
+import { HelperRowsSkeleton } from "./skeletons"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -114,6 +116,9 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => void }) {
 	const t = useT()
 	const state = helperState(t, helper)
+	const toggleLabel = helper.enabled ? t("helpers.turnOff") : t("helpers.turnOn")
+	const servers = t("helpers.inServers", { servers: t.plural("common.servers", helper.serverCount) })
+	const about = helper.username && helper.label ? `${helper.username} · ${servers}` : servers
 	const name = helper.label ?? helper.username ?? t("helpers.helperBot")
 
 	async function toggle() {
@@ -129,29 +134,31 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 
 	return (
 		<li className="border-b border-ink/5 py-3 last:border-0">
-			<div className="flex flex-wrap items-center gap-3">
+			<div className="flex items-center gap-2 sm:gap-3">
 				<Avatar src={helper.avatarUrl} name={name} square />
 				<div className="min-w-0 flex-1">
-					<p className="truncate text-sm font-medium text-zinc-100">{name}</p>
-					<p className="truncate text-xs text-zinc-500">
-						{helper.username && helper.label ? `${helper.username} · ` : ""}
-						{t("helpers.inServers", { servers: t.plural("common.servers", helper.serverCount) })}
+					<p title={name} className="truncate text-sm font-medium text-zinc-100">{name}</p>
+					<p title={about} className="truncate text-xs text-zinc-500">
+						{about}
 					</p>
 				</div>
-				<Pill tone={state.tone}>{state.text}</Pill>
-				<div className="flex flex-wrap gap-2">
+				<Pill tone={state.tone} short={state.text} icon={!helper.enabled && <PowerOff aria-hidden className="h-3.5 w-3.5" />}>
+					{state.text}
+				</Pill>
+				<div className="flex shrink-0 gap-1.5 sm:gap-2">
 					{helper.inviteUrl && (
-						<Button asChild variant="outline" size="sm">
-							<a href={helper.inviteUrl} target="_blank" rel="noreferrer">
-								{t("helpers.invite")}
+						<Button asChild variant="outline" size="sm" className={SHORT_BUTTON}>
+							<a href={helper.inviteUrl} target="_blank" rel="noreferrer" aria-label={t("helpers.invite")}>
+								<ShortLabel icon={<UserPlus />}>{t("helpers.invite")}</ShortLabel>
 							</a>
 						</Button>
 					)}
-					<Button variant="outline" size="sm" onClick={toggle}>
-						{helper.enabled ? t("helpers.turnOff") : t("helpers.turnOn")}
+					<Button variant="outline" size="sm" onClick={toggle} aria-label={toggleLabel} className={SHORT_BUTTON}>
+						<ShortLabel icon={<Power />}>{toggleLabel}</ShortLabel>
 					</Button>
 					<ConfirmButton
 						label={t("common.remove")}
+						icon={<Trash2 />}
 						variant="destructive"
 						title={t("helpers.removeTitle", { name })}
 						body={t("helpers.removeBody")}
@@ -233,6 +240,7 @@ export function HelpersCard() {
 				</Notice>
 			)}
 			{error && !data && <Notice tone="critical" className="mt-3">{t("helpers.loadFailed")}</Notice>}
+			{!data && !error && <HelperRowsSkeleton />}
 			{helpers.length > 0 && (
 				<ul className="mt-3">
 					{helpers.map((helper) => (

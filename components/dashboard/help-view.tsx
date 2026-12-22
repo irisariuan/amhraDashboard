@@ -68,13 +68,13 @@ function CategoryBadge({ category }: { category: TicketCategory }) {
  * Help tickets: questions, bug reports and privacy or data requests, answered
  * by the team here. Web admins with the Tickets flag also see everyone's.
  */
-export function HelpView({ accountId }: { accountId: string }) {
+export function HelpView({ accountId, onTeam }: { accountId: string; /** Holds the Tickets flag, for before the bot has said so itself */ onTeam: boolean }) {
 	const t = useT()
 	const [screen, setScreen] = useState<Screen>({ kind: "list" })
 	const [scope, setScope] = useState<Scope>("mine")
 	const [filter, setFilter] = useState<Filter>("open")
 	const mine = useSWR("/api/tickets", getMyTickets, { refreshInterval: 30_000 })
-	const staff = !!mine.data?.staff
+	const staff = mine.data ? !!mine.data.staff : onTeam && mine.isLoading && !mine.error
 	const all = useSWR(staff && scope === "all" ? ["/api/admin/tickets", filter] : null, () =>
 		getAllTickets(filter === "any" ? null : filter),
 		{ refreshInterval: 30_000 },
