@@ -1,6 +1,8 @@
 "use client"
 import { useEffect } from "react"
 
+import { watchPointer } from "@/lib/pointer-place"
+
 // How far (px) the cursor lights a border up, as in app/amhra-ui.css
 const REACH = 150
 const EDGES = ".amhra-ring, .amhra-edge-focus"
@@ -10,8 +12,10 @@ const NEAR = ["--amhra-near-x", "--amhra-near-y"]
 /**
  * Tells every colourful border near the cursor, or a finger that is down,
  * where that is, so that its colours are brighter and more vivid there. The
- * button under the mouse also hears it as --amhra-near-x and -y from -1 to 1,
- * so that its colourful shadow (.amhra-ring-flow) is brighter on that side.
+ * button under it also hears it as --amhra-near-x and -y from -1 to 1,
+ * so that its colourful shadow (.amhra-ring-flow) is brighter on that side; under
+ * a finger, which does not hover, it is marked `data-touched`.
+ * The page is marked `data-finger` then, as phones keep `:hover` after a tap.
  */
 export function EdgeGlow() {
 	useEffect(() => {
@@ -46,41 +50,33 @@ export function EdgeGlow() {
 		}
 		const wake = () => void (frame ||= requestAnimationFrame(light))
 
-		const move = (event: PointerEvent) => {
-			Object.assign(cursor, { x: event.clientX, y: event.clientY, on: true })
+		const unwatch = watchPointer((place) => {
+			cursor.on = !!place
+			if (place) Object.assign(cursor, { x: place.x, y: place.y })
 			wake()
-			if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return
-			const over = event.target.closest<HTMLElement>(".amhra-ring-flow")
-			if (over !== button) drop(button, NEAR)
+			const over = (place && document.elementFromPoint(place.x, place.y)?.closest<HTMLElement>(".amhra-ring-flow")) ?? null
+			if (over !== button) {
+				drop(button, NEAR)
+				button?.removeAttribute("data-touched")
+			}
 			button = over
-			if (!button) return
+			if (place) document.documentElement.toggleAttribute("data-finger", place.finger)
+			if (!place || !button) return
 			const box = button.getBoundingClientRect()
-			button.style.setProperty(NEAR[0], (((event.clientX - box.left) / box.width) * 2 - 1).toFixed(2))
-			button.style.setProperty(NEAR[1], (((event.clientY - box.top) / box.height) * 2 - 1).toFixed(2))
-		}
-		const leave = () => {
-			cursor.on = false
-			wake()
-		}
-		const lift = (event: PointerEvent) => event.pointerType !== "mouse" && leave()
+			button.style.setProperty(NEAR[0], (((place.x - box.left) / box.width) * 2 - 1).toFixed(2))
+			button.style.setProperty(NEAR[1], (((place.y - box.top) / box.height) * 2 - 1).toFixed(2))
+			button.toggleAttribute("data-touched", place.finger)
+		})
 		const scroll = () => cursor.on && wake()
 		const passive = { passive: true, capture: true }
-		window.addEventListener("pointermove", move, passive)
-		window.addEventListener("pointerdown", move, passive)
-		window.addEventListener("pointerup", lift, passive)
-		window.addEventListener("pointercancel", lift, passive)
 		window.addEventListener("scroll", scroll, passive)
-		document.documentElement.addEventListener("pointerleave", leave)
 		return () => {
+			unwatch()
 			cancelAnimationFrame(frame)
-			window.removeEventListener("pointermove", move, passive)
-			window.removeEventListener("pointerdown", move, passive)
-			window.removeEventListener("pointerup", lift, passive)
-			window.removeEventListener("pointercancel", lift, passive)
 			window.removeEventListener("scroll", scroll, passive)
-			document.documentElement.removeEventListener("pointerleave", leave)
 			near.forEach((el) => drop(el, AT))
 			drop(button, NEAR)
+			button?.removeAttribute("data-touched")
 		}
 	}, [])
 	return null

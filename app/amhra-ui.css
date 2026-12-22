@@ -342,7 +342,7 @@ html[data-loading-cursor] * {
   opacity: var(--amhra-ring-opacity, 0.9);
   transition: opacity 150ms;
 }
-.amhra-ring-flow:hover::before,
+.amhra-ring-flow:is(:hover:not(html[data-finger] *), [data-touched])::before,
 .amhra-ring-flow:focus-visible::before {
   opacity: 1;
 }
@@ -350,7 +350,7 @@ html[data-loading-cursor] * {
   The glow comes out from behind the button and spreads outwards; on leaving
   it draws back in. Shadows, as those are never painted over the button's own
   background. It grows instead of fading, and turns around mid-way. The side
-  the mouse is on (components/shared/edge-glow.tsx) is brighter, and reaches
+  the mouse or a finger is on (components/shared/edge-glow.tsx) is brighter, and reaches
   a little further.
 */
 .amhra-ring-flow::after {
@@ -367,7 +367,7 @@ html[data-loading-cursor] * {
     0 0 0 -10px rgb(var(--amhra-glow-d) / 0.19);
   transition: box-shadow 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.amhra-ring-flow:hover:not([aria-busy])::after,
+.amhra-ring-flow:is(:hover:not(html[data-finger] *), [data-touched]):not([aria-busy])::after,
 .amhra-ring-flow:focus-visible::after {
   --x: var(--amhra-near-x, 0);
   --y: var(--amhra-near-y, 0);
