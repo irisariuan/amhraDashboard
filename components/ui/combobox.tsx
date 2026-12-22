@@ -1,0 +1,411 @@
+"use client"
+
+import * as React from "react"
+import { AnimatePresence, useReducedMotion } from "framer-motion"
+import { Check, ChevronDown, X } from "lucide-react"
+
+import { useT } from "@/components/i18n/i18n-provider"
+import { Moving } from "@/components/shared/motion-blur"
+import { SPRING } from "@/components/shared/slide-highlight"
+import { Spinner } from "@/components/shared/spinner"
+import { BOX, FIELD, INSIDE_BUTTON } from "@/components/ui/field"
+import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
+import { useSlidePick } from "@/hooks/use-slide-pick"
+import { cn } from "@/lib/utils"
+
+/*
+  Drop-downs you can type in, for long lists: `Combobox` picks one,
+  `MultiSelect` picks several and shows them as tags.
+*/
+
+// More lines than this are slow to draw and nobody reads them: typing narrows them down
+const MOST = 100
+
+export interface Choice {
+  value: string
+  label: string
+  /** Small text behind the label, which can be searched for too */
+  hint?: string
+  /** In front of the label: an avatar, a # or a colour */
+  icon?: React.ReactNode
+  disabled?: boolean
+}
+
+interface Shared {
+  options: Choice[]
+  placeholder?: string
+  /** For lists that are searched elsewhere: told what is typed, and shows `options` as they are */
+  onSearch?: (query: string) => void
+  /** Still looking */
+  loading?: boolean
+  disabled?: boolean
+  id?: string
+  className?: string
+  "aria-label"?: string
+}
+
+// Capital letters, accents and full-width letters make no difference
+const plain = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+/** The label with what was typed standing out in it */
+function Marked({ text, query }: { text: string; query: string }) {
+  const at = query ? plain(text).indexOf(query) : -1
+  // Letters that fall apart when made plain would shift the place
+  if (at < 0 || plain(text).length !== text.length) return text
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="font-semibold text-sky-300">{text.slice(at, at + query.length)}</span>
+      {text.slice(at + query.length)}
+    </>
+  )
+}
+
+function Picker({
+  options,
+  chosen,
+  multi,
+  shown = "",
+  onPick,
+  onBackspace,
+  onClear,
+  lead,
+  placeholder,
+  onSearch,
+  loading,
+  disabled,
+  id: inputId,
+  className,
+  "aria-label": label,
+}: Shared & {
+  chosen: string[]
+  multi?: boolean
+  /** What the field says while nothing is typed */
+  shown?: string
+  onPick: (choice: Choice) => void
+  /** Backspace in an empty field */
+  onBackspace?: () => void
+  onClear?: () => void
+  /** In the field before the text */
+  lead?: React.ReactNode
+}) {
+  const t = useT()
+  const id = React.useId()
+  const box = React.useRef<HTMLDivElement>(null)
+  const input = React.useRef<HTMLInputElement>(null)
+  const list = React.useRef<HTMLDivElement>(null)
+  const touchedRef = React.useRef(-Infinity)
+  const [open, setOpen] = React.useState(false)
+  // null while nothing has been typed since it opened
+  const [typed, setTyped] = React.useState<string | null>(null)
+  const [active, setActive] = React.useState<string | null>(null)
+
+  const query = plain(typed ?? "").trim()
+  const found = onSearch || !query ? options : options.filter((o) => plain(o.label).includes(query) || plain(o.hint ?? "").includes(query))
+  const lines = found.slice(0, MOST)
+  const usable = lines.filter((o) => !o.disabled)
+  // The options may have changed since: then the first one is next
+  const at = usable.some((o) => o.value === active) ? active : query ? (usable[0]?.value ?? null) : null
+  // With nothing typed, a list that is searched elsewhere may have nothing to show yet
+  const listed = open && (lines.length > 0 || !!query || !onSearch)
+  const lineId = (value: string) => `${id}-${encodeURIComponent(value)}`
+
+  const sliding = useSlidePick({ list, setActive, pick })
+
+  function pick(value: string) {
+    const choice = options.find((o) => o.value === value)
+    if (!choice || choice.disabled) return
+    onPick(choice)
+    if (multi) {
+      // Stays open for the next one
+      if (typed) search("")
+      setActive(value)
+    } else close()
+  }
+  function search(text: string) {
+    setTyped(text)
+    onSearch?.(text.trim())
+  }
+  function show() {
+    if (disabled || open) return
+    setActive(multi ? null : (chosen[0] ?? null))
+    setOpen(true)
+  }
+  function close() {
+    setOpen(false)
+    if (typed) onSearch?.("")
+    setTyped(null)
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    // Enter that ends a word in a Japanese, Korean or Chinese keyboard picks nothing
+    if (event.nativeEvent.isComposing) return
+    if (event.key === "Backspace" && !typed && onBackspace) return onBackspace()
+    if (event.key === "Tab") return close()
+    if (event.key === "Escape") {
+      if (!open) return
+      event.preventDefault()
+      event.stopPropagation()
+      return close()
+    }
+    if (event.key === "Enter") {
+      if (!open) return
+      event.preventDefault()
+      if (at !== null) pick(at)
+      return
+    }
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    if (!open) return show()
+    if (!usable.length) return
+    const now = usable.findIndex((o) => o.value === at)
+    const to = now < 0 ? (step > 0 ? 0 : usable.length - 1) : Math.min(Math.max(now + step, 0), usable.length - 1)
+    setActive(usable[to].value)
+  }
+
+  return (
+    <div
+      ref={box}
+      data-state={listed ? "open" : "closed"}
+      className={cn(
+        FIELD,
+        BOX,
+        "h-auto min-h-10 cursor-text gap-1.5 py-0 pr-1 data-[state=open]:border-transparent",
+        className
+      )}
+      // Anywhere in the box is the field
+      onMouseDown={(event) => {
+        if (event.target === input.current) return
+        event.preventDefault()
+      }}
+      onClick={(event) => {
+        if (disabled || (event.target as Element).closest("button, [popover]")) return
+        input.current?.focus()
+        if (!open && !multi) input.current?.select()
+        show()
+      }}
+    >
+      {/* What is typed is no longer the option chosen before */}
+      {(multi || typed === null) && lead}
+      <input
+        ref={input}
+        id={inputId}
+        role="combobox"
+        aria-label={label}
+        aria-autocomplete="list"
+        aria-haspopup="listbox"
+        aria-expanded={listed}
+        aria-controls={`${id}-list`}
+        aria-activedescendant={open && at !== null ? lineId(at) : undefined}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint={multi ? "enter" : "done"}
+        disabled={disabled}
+        placeholder={placeholder}
+        value={typed ?? shown}
+        onChange={(event) => {
+          show()
+          search(event.target.value)
+          setActive(null)
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={(event) => {
+          if (event.relatedTarget && !box.current?.contains(event.relatedTarget)) close()
+        }}
+        className="h-9 min-w-[5rem] flex-1 truncate bg-transparent outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed"
+      />
+      {loading && <Spinner decorative className="h-4 w-4 shrink-0 lg:h-4 lg:w-4" />}
+      {onClear && chosen.length > 0 && !disabled && (
+        <button
+          type="button"
+          aria-label={t("common.clear")}
+          onClick={() => {
+            onClear()
+            input.current?.focus()
+          }}
+          className={cn(INSIDE_BUTTON, "h-8 w-8")}
+        >
+          <X aria-hidden className="h-4 w-4" />
+        </button>
+      )}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        disabled={disabled}
+        onClick={() => {
+          input.current?.focus()
+          if (open) close()
+          else show()
+        }}
+        className={cn(INSIDE_BUTTON, "h-8 w-8")}
+      >
+        <ChevronDown
+          className={cn("h-4 w-4 opacity-60 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
+        />
+      </button>
+      <MenuPanel
+        open={listed}
+        anchor={box}
+        panel={list}
+        onClose={close}
+        slidingRef={sliding.slidingRef}
+        activeId={at === null ? undefined : lineId(at)}
+        id={`${id}-list`}
+        role="listbox"
+        aria-label={label}
+        aria-multiselectable={multi || undefined}
+        aria-busy={loading || undefined}
+        onPointerDown={(event) => {
+          if (event.pointerType !== "mouse") touchedRef.current = event.timeStamp
+          if (event.button === 0) sliding.slide(event)
+        }}
+        onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
+        className="cursor-default"
+      >
+        {lines.map((option) => {
+          const on = chosen.includes(option.value)
+          return (
+            <div
+              key={option.value}
+              id={lineId(option.value)}
+              role="option"
+              data-value={option.value}
+              aria-selected={on}
+              aria-disabled={option.disabled || undefined}
+              data-highlighted={at === option.value || undefined}
+              onPointerMove={(event) => {
+                // Safari on phones reports a tap as a mouse move too
+                const mouse = event.pointerType === "mouse" && event.timeStamp - touchedRef.current > 1000
+                if (mouse && active !== option.value) setActive(option.disabled ? null : option.value)
+              }}
+              onClick={() => !sliding.justSlid() && pick(option.value)}
+              className={cn(MENU_LINE, "gap-2")}
+            >
+              {on && <Check aria-hidden className="absolute left-2 h-4 w-4 text-sky-300" />}
+              {option.icon}
+              <span className="min-w-0 truncate">
+                <Marked text={option.label} query={query} />
+              </span>
+              {option.hint && (
+                <span className="ml-auto max-w-[45%] shrink-0 truncate pl-2 text-xs text-zinc-500">
+                  <Marked text={option.hint} query={query} />
+                </span>
+              )}
+            </div>
+          )
+        })}
+        {found.length > lines.length && (
+          <p className="relative px-3 py-2 text-xs text-zinc-500">{t.plural("common.keepTyping", found.length - lines.length)}</p>
+        )}
+        {lines.length === 0 && (
+          <p role="status" className="px-3 py-3 text-center text-sm text-zinc-500">
+            {loading ? t("common.loading") : t("common.noResults")}
+          </p>
+        )}
+      </MenuPanel>
+    </div>
+  )
+}
+
+/** A drop-down you can type in to find an option */
+export function Combobox({
+  value,
+  onValueChange,
+  clearable,
+  options,
+  ...props
+}: Shared & {
+  value: string
+  onValueChange: (value: string, choice?: Choice) => void
+  /** With a button to choose nothing again */
+  clearable?: boolean
+}) {
+  // Remembered, as a new search may no longer list it
+  const [picked, setPicked] = React.useState<Choice | null>(null)
+  const now = options.find((o) => o.value === value) ?? (picked?.value === value ? picked : null)
+  return (
+    <Picker
+      {...props}
+      options={options}
+      chosen={value ? [value] : []}
+      shown={now?.label ?? value}
+      lead={now?.icon}
+      onPick={(choice) => {
+        setPicked(choice)
+        if (choice.value !== value) onValueChange(choice.value, choice)
+      }}
+      onClear={clearable ? () => onValueChange("") : undefined}
+    />
+  )
+}
+
+/** A drop-down for several options, shown as tags in the field */
+export function MultiSelect({
+  values,
+  onValuesChange,
+  options,
+  placeholder,
+  disabled,
+  className,
+  ...props
+}: Shared & { values: string[]; onValuesChange: (values: string[]) => void }) {
+  const t = useT()
+  const reduce = useReducedMotion()
+  const [known, setKnown] = React.useState<Record<string, Choice>>({})
+  const drop = (value: string) => onValuesChange(values.filter((v) => v !== value))
+  return (
+    <Picker
+      {...props}
+      multi
+      options={options}
+      disabled={disabled}
+      placeholder={values.length ? undefined : placeholder}
+      chosen={values}
+      className={cn("flex-wrap py-1", !!values.length && "pl-1.5", className)}
+      onPick={(choice) => {
+        if (values.includes(choice.value)) return drop(choice.value)
+        setKnown({ ...known, [choice.value]: choice })
+        onValuesChange([...values, choice.value])
+      }}
+      onBackspace={() => values.length && drop(values[values.length - 1])}
+      lead={
+        <AnimatePresence initial={false} mode="popLayout">
+          {values.map((value) => {
+            const choice = options.find((o) => o.value === value) ?? known[value] ?? { value, label: value }
+            return (
+              <Moving
+                as="span"
+                key={value}
+                layout={reduce ? false : "position"}
+                initial={{ opacity: 0, scale: reduce ? 1 : 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: reduce ? 1 : 0.6 }}
+                transition={reduce ? { duration: 0 } : { ...SPRING, opacity: { duration: 0.12 } }}
+                className={cn(
+                  "inline-flex h-7 min-w-0 max-w-full cursor-default items-center gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",
+                  disabled && "pr-2"
+                )}
+              >
+                {choice.icon}
+                <span className="truncate">{choice.label}</span>
+                {!disabled && (
+                  <button
+                    type="button"
+                    aria-label={t("common.removeName", { name: choice.label })}
+                    onClick={() => drop(value)}
+                    className={cn(INSIDE_BUTTON, "h-7 w-6")}
+                  >
+                    <X aria-hidden className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </Moving>
+            )
+          })}
+        </AnimatePresence>
+      }
+    />
+  )
+}

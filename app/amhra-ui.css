@@ -300,6 +300,44 @@ html[data-loading-cursor] * {
   opacity: 0.9;
 }
 
+/* A light running along a progress bar while the work goes on */
+@keyframes amhra-progress-light {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+.amhra-progress-light {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: amhra-progress-light 1.8s cubic-bezier(0.4, 0, 0.4, 1) infinite;
+}
+/* How far it is is not known: a piece of the bar goes round and round */
+@keyframes amhra-progress-unknown {
+  from {
+    left: -45%;
+  }
+  to {
+    left: 100%;
+  }
+}
+.amhra-progress-unknown {
+  right: auto;
+  width: 45%;
+  animation: amhra-progress-unknown 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .amhra-progress-light {
+    display: none;
+  }
+  .amhra-progress-unknown {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
+}
+
 /* A soft rainbow light sweeping across a loading box */
 .amhra-shimmer {
   background:

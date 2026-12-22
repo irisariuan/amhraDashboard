@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import useSWR from "swr"
-import { Check, Lock, LockOpen, Trash2, X } from "lucide-react"
+import { Check, Hash, Lock, LockOpen, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -33,6 +33,7 @@ import { LoadingBlock } from "@/components/shared/spinner"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
+import { Combobox, MultiSelect } from "@/components/ui/combobox"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -236,84 +237,48 @@ function ChannelField({
 }: {
 	entry: ServerSettingEntry
 	channels: { id: string; name: string }[]
-	onSet: (value: ServerSettingValue) => void
-	onUnset: () => void
+	onSet: (value: ServerSettingValue) => void | Promise<unknown>
+	onUnset: () => void | Promise<unknown>
 }) {
 	const t = useT()
 	const id = `server-${entry.key}`
-	const names = new Map(channels.map(channel => [channel.id, channel.name]))
-	const label = (channelId: string) => `#${names.get(channelId) ?? channelId}`
-	if (entry.type === "textChannel") {
-		const NONE = "-"
-		return (
-			<Select
-				key={String(entry.value)}
-				value={typeof entry.value === "string" ? entry.value : NONE}
-				onValueChange={value => (value === NONE ? onUnset() : onSet(value))}
-				disabled={!entry.editable}
-			>
-				<SelectTrigger id={id}>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					<SelectItem value={NONE}>{t("serverSet.noChannel")}</SelectItem>
-					{typeof entry.value === "string" && !names.has(entry.value) && (
-						<SelectItem value={entry.value}>{label(entry.value)}</SelectItem>
-					)}
-					{channels.map(channel => (
-						<SelectItem key={channel.id} value={channel.id}>
-							#{channel.name}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-		)
+	// What was picked last, until every save is through: picks can come faster than answers
+	const [draft, setDraft] = useState<string[] | null>(null)
+	const saving = useRef(0)
+	const pickAll = async (values: string[]) => {
+		setDraft(values)
+		saving.current++
+		await (values.length ? onSet(values) : onUnset())
+		if (--saving.current === 0) setDraft(null)
 	}
-	const chosen = Array.isArray(entry.value) ? entry.value : []
-	const free = channels.filter(channel => !chosen.includes(channel.id))
-	return (
-		<div className="space-y-2">
-			{chosen.length > 0 && (
-				<ul className="flex flex-wrap gap-1.5">
-					{chosen.map(channelId => (
-						<li
-							key={channelId}
-							className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 py-0.5 pl-2 pr-1 text-xs text-violet-200"
-						>
-							{label(channelId)}
-							{entry.editable && (
-								<button
-									type="button"
-									aria-label={t("serverSet.removeChannel", { name: label(channelId) })}
-									onClick={() => {
-										const next = chosen.filter(other => other !== channelId)
-										if (next.length) onSet(next)
-										else onUnset()
-									}}
-									className="grid h-5 w-5 place-items-center rounded-full hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-								>
-									<X className="h-3 w-3" aria-hidden="true" />
-								</button>
-							)}
-						</li>
-					))}
-				</ul>
-			)}
-			{entry.editable && (
-				<Select key={chosen.join(",")} onValueChange={value => onSet([...chosen, value])} disabled={free.length === 0}>
-					<SelectTrigger id={id} aria-label={t("serverSet.addChannel")}>
-						<SelectValue placeholder={t("serverSet.addChannel")} />
-					</SelectTrigger>
-					<SelectContent>
-						{free.map(channel => (
-							<SelectItem key={channel.id} value={channel.id}>
-								#{channel.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			)}
-		</div>
+	const chosen = draft ?? (Array.isArray(entry.value) ? entry.value : typeof entry.value === "string" ? [entry.value] : [])
+	const known = new Set(channels.map(channel => channel.id))
+	const options = [
+		// Chosen before and gone from the server since
+		...chosen.filter(channelId => !known.has(channelId)).map(channelId => ({ id: channelId, name: channelId })),
+		...channels,
+	].map(channel => ({
+		value: channel.id,
+		label: channel.name,
+		icon: <Hash className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />,
+	}))
+	const shared = { id, options, disabled: !entry.editable }
+	return entry.type === "textChannel" ? (
+		<Combobox
+			{...shared}
+			clearable
+			placeholder={t("serverSet.noChannel")}
+			value={chosen[0] ?? ""}
+			onValueChange={value => (value ? onSet(value) : onUnset())}
+		/>
+	) : (
+		<MultiSelect
+			{...shared}
+			aria-label={t("serverSet.addChannel")}
+			placeholder={t("serverSet.addChannel")}
+			values={chosen}
+			onValuesChange={pickAll}
+		/>
 	)
 }
 
@@ -334,8 +299,8 @@ function SettingRow({
 	textChannels: { id: string; name: string }[]
 	/** The server's voice channels, for a setting that picks one (24/7 mode) */
 	channels?: VoiceChannel[]
-	onSet: (value: ServerSettingValue) => void
-	onUnset: () => void
+	onSet: (value: ServerSettingValue) => void | Promise<unknown>
+	onUnset: () => void | Promise<unknown>
 	onToggleLock: () => void
 }) {
 	const t = useT()
@@ -743,7 +708,7 @@ function ServerSettings({ id }: { id: string }) {
 											value === true &&
 											entry.effective !== true
 										if (everywhere && !window.confirm(`${t("serverSet.listenEverywhere")} ${t("serverSet.turnOnAsk")}`)) return
-										void save({ values: { [entry.key]: value } })
+										return save({ values: { [entry.key]: value } })
 									}}
 									onUnset={() => save({ $unset: [entry.key] })}
 									onToggleLock={() => toggleLock(entry.key)}

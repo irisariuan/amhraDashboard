@@ -29,6 +29,8 @@ import { FeatureUnsupported } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
+import { Avatar } from "@/components/ui/avatar"
+import { Combobox } from "@/components/ui/combobox"
 
 /**
  * Two cards under a server's settings:
@@ -151,80 +153,44 @@ function MemberPicker({
 	const t = useT()
 	const [query, setQuery] = useState("")
 	const [found, setFound] = useState<{ query: string; hits: MemberHit[] }>({ query: "", hits: [] })
-	const typed = query.trim()
-	const searchable = !!typed && !SNOWFLAKE.test(typed) && id !== "global"
+	const isId = SNOWFLAKE.test(query)
+	const searchable = !!query && !isId && id !== "global"
 	// Only the answer for what is typed now is shown
-	const hits = searchable && found.query === typed ? found.hits : []
+	const answered = searchable && found.query === query
 	useEffect(() => {
 		if (!searchable) return
 		let live = true
 		const timer = setTimeout(() => {
-			void searchMembers(id, typed).then(members => live && setFound({ query: typed, hits: members }))
+			void searchMembers(id, query).then(members => live && setFound({ query, hits: members }))
 		}, 250)
 		return () => {
 			live = false
 			clearTimeout(timer)
 		}
-	}, [id, typed, searchable])
+	}, [id, query, searchable])
 
-	if (picked) {
-		return (
-			<div className="flex items-center gap-2 rounded-lg border border-ink/10 px-3 py-2 text-sm">
-				{/* eslint-disable-next-line @next/next/no-img-element */}
-				{picked.avatar && <img src={picked.avatar} alt="" className="h-6 w-6 rounded-full" />}
-				<span className="min-w-0 flex-1 truncate text-zinc-100">
-					{picked.name} <span className="text-xs text-zinc-500">{picked.username || picked.id}</span>
-				</span>
-				<button
-					type="button"
-					onClick={() => onPick(null)}
-					className="text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline"
-				>
-					{t("moderation.change")}
-				</button>
-			</div>
-		)
-	}
+	const hits: MemberHit[] = isId ? [{ id: query, name: query, username: "", avatar: "" }] : answered ? found.hits : []
+	const options = (hits.length || query || !picked ? hits : [picked]).map(hit => ({
+		value: hit.id,
+		label: hit.name,
+		hint: hit.username,
+		icon: <Avatar src={hit.avatar} name={hit.name} size="sm" />,
+	}))
 	return (
-		<div className="relative">
-			<Input
-				aria-label={t("moderation.member")}
-				placeholder={id === "global" ? t("moderation.userIdPlaceholder") : t("moderation.memberPlaceholder")}
-				value={query}
-				onChange={event => setQuery(event.target.value)}
-				onKeyDown={event => {
-					if (event.key === "Enter" && SNOWFLAKE.test(typed)) {
-						event.preventDefault()
-						onPick({ id: typed, name: typed, username: "", avatar: "" })
-					}
-				}}
-				onBlur={() => {
-					if (SNOWFLAKE.test(typed)) onPick({ id: typed, name: typed, username: "", avatar: "" })
-				}}
-			/>
-			{hits.length > 0 && (
-				<ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-ink/10 bg-zinc-900 shadow-lg">
-					{hits.map(hit => (
-						<li key={hit.id}>
-							<button
-								type="button"
-								onMouseDown={event => event.preventDefault()}
-								onClick={() => {
-									onPick(hit)
-									setQuery("")
-								}}
-								className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-ink/10 focus-visible:bg-ink/10 focus-visible:outline-none"
-							>
-								{/* eslint-disable-next-line @next/next/no-img-element */}
-								<img src={hit.avatar} alt="" className="h-6 w-6 rounded-full" />
-								<span className="truncate text-zinc-100">{hit.name}</span>
-								<span className="truncate text-xs text-zinc-500">{hit.username}</span>
-							</button>
-						</li>
-					))}
-				</ul>
-			)}
-		</div>
+		<Combobox
+			clearable
+			aria-label={t("moderation.member")}
+			placeholder={id === "global" ? t("moderation.userIdPlaceholder") : t("moderation.memberPlaceholder")}
+			options={options}
+			value={picked?.id ?? ""}
+			onSearch={text => {
+				setQuery(text)
+				// Someone else is being looked for; a whole ID needs no picking
+				if (text) onPick(SNOWFLAKE.test(text) ? { id: text, name: text, username: "", avatar: "" } : null)
+			}}
+			loading={searchable && !answered}
+			onValueChange={value => onPick(hits.find(hit => hit.id === value) ?? null)}
+		/>
 	)
 }
 

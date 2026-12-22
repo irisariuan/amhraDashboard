@@ -35,6 +35,7 @@ import { hasMessage, type T } from "@/lib/i18n/translate"
 import { Card } from "./overview-parts"
 import { LoadingBlock } from "@/components/shared/spinner"
 import { SlideHighlight } from "@/components/shared/slide-highlight"
+import { Avatar } from "@/components/ui/avatar"
 
 /**
  * Bot profile: how the main bot and its helpers show in Discord. The dot by
@@ -87,27 +88,15 @@ function PresencePreview({
 	const t = useT()
 	const status = presence?.status ?? "online"
 	const line = activityLine(t, presence)
-	const box = size === "sm" ? "h-9 w-9" : "h-12 w-12"
 	return (
 		<div className="flex min-w-0 items-center gap-3">
-			<div className={cn("relative shrink-0", box)}>
-				{avatarUrl ? (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={avatarUrl} alt="" className={cn("rounded-full object-cover", box)} />
-				) : (
-					<div className={cn("grid place-items-center rounded-full bg-zinc-700 text-sm font-semibold", box)}>
-						{name.slice(0, 1).toUpperCase()}
-					</div>
-				)}
-				<span
-					aria-label={t(`botProfile.status.${status}`)}
-					title={t(`botProfile.status.${status}`)}
-					className={cn(
-						"absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-[3px] ring-zinc-900",
-						STATUS_DOT[status],
-					)}
-				/>
-			</div>
+			<Avatar
+				src={avatarUrl}
+				name={name}
+				size={size === "sm" ? "md" : "lg"}
+				status={status}
+				statusLabel={t(`botProfile.status.${status}`)}
+			/>
 			<div className="min-w-0">
 				<div className="truncate text-sm font-medium text-zinc-100">{name}</div>
 				{line && <div className="truncate text-xs text-zinc-400">{line}</div>}

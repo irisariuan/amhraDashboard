@@ -28,6 +28,8 @@ import {
 	type TicketStatus,
 	type TicketSummary,
 } from "@/lib/api/tickets"
+import { Empty } from "@/components/ui/empty"
+import { Inbox } from "lucide-react"
 
 type Screen = { kind: "list" } | { kind: "new" } | { kind: "ticket"; id: string }
 type Scope = "mine" | "all"
@@ -162,9 +164,7 @@ export function HelpView({ accountId }: { accountId: string }) {
 			) : failed ? (
 				<p className="text-zinc-400">{t("help.loadFailed")}</p>
 			) : !list?.length ? (
-				<div className="rounded-xl border border-dashed border-ink/10 p-8 text-center text-sm text-zinc-500">
-					{scope === "all" ? t("help.emptyAll") : t("help.empty")}
-				</div>
+				<Empty icon={<Inbox />} title={scope === "all" ? t("help.emptyAll") : t("help.empty")} />
 			) : (
 				<ul className="flex flex-col gap-2">
 					{list.map((ticket) => (

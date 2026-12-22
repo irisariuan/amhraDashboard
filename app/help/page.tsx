@@ -8,6 +8,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { Spinner } from "@/components/shared/spinner"
 import { Button } from "@/components/ui/button"
 import { useAccount } from "@/hooks/use-account"
+import { Notice } from "@/components/ui/notice"
 
 /**
  * The help page, linked from the privacy policy and the sign-in page.
@@ -47,7 +48,7 @@ export default function HelpPage() {
 						<li>{t("helpPage.what.privacy")}</li>
 					</ul>
 					{account?.type === "anonymous" && (
-						<p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200">{t("helpPage.visitor")}</p>
+						<Notice tone="warning">{t("helpPage.visitor")}</Notice>
 					)}
 					<Button asChild className="h-11">
 						<Link href="/login?next=/help">{t("helpPage.signIn")}</Link>

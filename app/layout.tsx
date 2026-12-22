@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { LoadingCursor } from "@/components/shared/loading-cursor"
 import { GlowCaret } from "@/components/shared/glow-caret"
-import { TapTitle } from "@/components/shared/tap-title"
+import { Tooltips } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
 import { FONTS } from "./fonts"
 import "./globals.css"
@@ -59,7 +59,7 @@ export default async function RootLayout({
 					</I18nProvider>
 				</ThemeProvider>
 				<GlowCaret />
-				<TapTitle />
+				<Tooltips />
 			</body>
 		</html>
 	)

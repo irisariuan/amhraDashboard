@@ -28,6 +28,7 @@ import { MeshFill } from "@/components/shared/mesh-seed"
 import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { translate } from "@/lib/i18n/translate"
+import { Notice } from "@/components/ui/notice"
 
 const BOT_LANGUAGES: Record<BotLanguage, string> = LANG_NAMES
 
@@ -147,9 +148,9 @@ function SettingsForm({
 		<Page>
 			<p className="text-sm text-zinc-500 mb-4">{t("settings.intro")}</p>
 			{!linked && (
-				<p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+				<Notice tone="warning" className="mb-4">
 					{t("settings.unlinked")}
-				</p>
+				</Notice>
 			)}
 
 			<Section title={t("settings.startTitle")} intro={t("settings.startIntro")}>

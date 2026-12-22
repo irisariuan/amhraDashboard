@@ -2,11 +2,10 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { motion, useReducedMotion } from "framer-motion"
 import { Check, ChevronDown } from "lucide-react"
 
-import { SlideHighlight, SPRING } from "@/components/shared/slide-highlight"
-import { useOnScreen } from "@/hooks/use-on-screen"
+import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
+import { useNoScroll, useSlidePick } from "@/hooks/use-slide-pick"
 import { cn } from "@/lib/utils"
 
 /*
@@ -22,14 +21,6 @@ import { cn } from "@/lib/utils"
 
 // Letters typed within this long (ms) of each other make one word
 const TYPING = 700
-// Held still this long (ms), a finger slides over the options instead of
-// scrolling; moved further than this (px), it is no longer still
-const HOLD = 220
-const STILL = 6
-// This near the top or bottom of a long menu (px), sliding scrolls it, at most
-// this fast (px a frame)
-const EDGE = 30
-const SCROLL = 9
 
 interface Menu {
   id: string
@@ -47,12 +38,7 @@ interface Menu {
   pressedRef: React.RefObject<boolean>
   /** When a finger last touched the menu */
   touchedRef: React.RefObject<number>
-  /** A finger or held mouse slides over the options, so nothing may scroll */
-  slidingRef: React.RefObject<boolean>
-  /** When a slide last picked an option; the click after it does nothing */
-  slidRef: React.RefObject<number>
-  /** Follows a press until it is let go. `opens` is for one on the button, which opens the menu when held */
-  slide: (event: React.PointerEvent, opens?: () => void) => void
+  sliding: ReturnType<typeof useSlidePick>
   setActive: (value: string | null) => void
   show: () => void
   hide: () => void
@@ -91,85 +77,7 @@ function Select({
   const list = React.useRef<HTMLDivElement>(null)
   const pressedRef = React.useRef(false)
   const touchedRef = React.useRef(-Infinity)
-  const slidingRef = React.useRef(false)
-  const slidRef = React.useRef(-Infinity)
-  const endSlide = React.useRef<() => void>(undefined)
-  React.useEffect(() => () => endSlide.current?.(), [])
-
-  function slide(event: React.PointerEvent, opens?: () => void) {
-    endSlide.current?.()
-    const { pointerId, pointerType, clientX, clientY } = event
-    let at = { x: clientX, y: clientY }
-    let moved = false
-    let frame = 0
-    const scroller = () => list.current?.firstElementChild as HTMLElement | null | undefined
-    const box = scroller()
-    // In a menu that fits there is nothing to scroll, so no need to hold first
-    let on = !opens && (pointerType === "mouse" || !box || box.scrollHeight <= box.clientHeight + 1)
-    slidingRef.current = on
-    const timer = on
-      ? undefined
-      : setTimeout(() => {
-          on = true
-          slidingRef.current = true
-          opens?.()
-          // In the menu, the option held lights up to say that it can be moved now
-          if (!opens) follow()
-        }, HOLD)
-
-    const option = () => {
-      const el = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[role="option"]:not([aria-disabled="true"])')
-      return el && list.current?.contains(el) ? el.dataset.value! : null
-    }
-    const follow = () => setActive(option())
-    const along = () => {
-      const el = scroller()
-      if (el) {
-        const { top, bottom } = el.getBoundingClientRect()
-        const into = at.y < top + EDGE ? at.y - top - EDGE : at.y > bottom - EDGE ? at.y - bottom + EDGE : 0
-        const was = el.scrollTop
-        el.scrollBy(0, Math.min(Math.max(into / EDGE, -1), 1) * SCROLL)
-        if (el.scrollTop !== was) follow()
-      }
-      frame = requestAnimationFrame(along)
-    }
-    const move = (next: PointerEvent) => {
-      if (next.pointerId !== pointerId) return
-      at = { x: next.clientX, y: next.clientY }
-      const far = Math.hypot(at.x - clientX, at.y - clientY) > STILL
-      // Moved before it was held long enough: it scrolls
-      if (!on) return far ? end() : undefined
-      if (!moved && !far) return
-      if (!moved) {
-        moved = true
-        frame = requestAnimationFrame(along)
-      }
-      follow()
-    }
-    const up = (next: PointerEvent) => {
-      if (next.pointerId !== pointerId) return
-      const to = option()
-      // Without a move it is a click, which the option hears of by itself
-      const picks = on && moved && next.type === "pointerup"
-      end()
-      if (!picks) return
-      slidRef.current = performance.now()
-      if (to !== null) pick(to)
-    }
-    function end() {
-      clearTimeout(timer)
-      cancelAnimationFrame(frame)
-      slidingRef.current = false
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", up)
-      window.removeEventListener("pointercancel", up)
-      endSlide.current = undefined
-    }
-    endSlide.current = end
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", up)
-    window.addEventListener("pointercancel", up)
-  }
+  const sliding = useSlidePick({ list, setActive, pick })
 
   function pick(next: string) {
     setOpen(false)
@@ -190,9 +98,7 @@ function Select({
     list,
     pressedRef,
     touchedRef,
-    slidingRef,
-    slidRef,
-    slide,
+    sliding,
     setActive,
     show: () => {
       if (disabled) return
@@ -205,27 +111,14 @@ function Select({
   return <MenuContext.Provider value={menu}>{children}</MenuContext.Provider>
 }
 
-/** While a finger slides over the options, the page and the menu stay where they are */
-function useNoScroll(ref: React.RefObject<HTMLElement | null>, slidingRef: React.RefObject<boolean>) {
-  React.useEffect(() => {
-    const el = ref.current
-    // React's own listener cannot hold the page still
-    const still = (event: TouchEvent) => {
-      if (slidingRef.current && event.cancelable) event.preventDefault()
-    }
-    el?.addEventListener("touchmove", still, { passive: false })
-    return () => el?.removeEventListener("touchmove", still)
-  }, [ref, slidingRef])
-}
-
 function SelectTrigger({ className, children, ...props }: React.ComponentProps<"button">) {
   const menu = useMenu()
-  const { id, value, open, active, disabled, trigger, list, pressedRef, slidingRef, slide, setActive, show, hide, pick } = menu
+  const { id, value, open, active, disabled, trigger, list, pressedRef, sliding, setActive, show, hide, pick } = menu
   const typed = React.useRef({ word: "", at: 0 })
   // The press already opened or closed it, so the click after it does nothing
   const handled = React.useRef(false)
 
-  useNoScroll(trigger, slidingRef)
+  useNoScroll(trigger, sliding.slidingRef)
 
   // The menu goes away when its button scrolls out of view
   const away = React.useEffectEvent(hide)
@@ -326,7 +219,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
           // Held, a finger opens it too, and can slide on to an option
           const button = event.currentTarget
           if (!open && !disabled && !props.disabled)
-            slide(event, () => {
+            sliding.slide(event, () => {
               handled.current = true
               button.focus()
               show()
@@ -344,7 +237,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
         // the click itself does not say in every browser what made it
         const done = handled.current
         handled.current = false
-        if (done) return
+        if (done && event.detail > 0) return
         event.currentTarget.focus()
         if (open) hide()
         else show()
@@ -382,79 +275,29 @@ function SelectContent({
   children: React.ReactNode
   align?: "start" | "end"
 }) {
-  const { id, open, active, trigger, list, touchedRef, slidingRef, slide, setActive, hide } = useMenu()
-  const scroller = React.useRef<HTMLDivElement>(null)
-  useOnScreen({ open, anchor: trigger, popup: list, clear: true, wide: "least", end: align === "end", tallest: 384 })
-
-  // On the page from opening until it has shrunk away again. Left to CSS,
-  // Safari takes a closing popover away at once
-  const reduce = useReducedMotion()
-  const [shown, setShown] = React.useState(false)
-  if (open && !shown) setShown(true)
-  function rest() {
-    if (open) return
-    if (list.current?.matches(":popover-open")) list.current.hidePopover()
-    setShown(false)
-  }
-
-  useNoScroll(list, slidingRef)
-
-  // Keeps the option the keys are on in view, without moving the page
-  React.useLayoutEffect(() => {
-    const box = scroller.current
-    if (!open || active === null || !box) return
-    const option = box.querySelector<HTMLElement>(`[id="${CSS.escape(optionId(id, active))}"]`)
-    if (!option) return
-    const top = option.offsetTop - 4
-    const bottom = option.offsetTop + option.offsetHeight + 4
-    if (top < box.scrollTop) box.scrollTop = top
-    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight
-  }, [open, active, id])
-
-  // A press anywhere else closes it, and still does what it does there
-  const close = React.useEffectEvent(hide)
-  React.useEffect(() => {
-    if (!open) return
-    const press = (event: PointerEvent) => {
-      const on = event.target as Node
-      if (!list.current?.contains(on) && !trigger.current?.contains(on)) close()
-    }
-    document.addEventListener("pointerdown", press, true)
-    return () => document.removeEventListener("pointerdown", press, true)
-  }, [open, list, trigger])
-
+  const { id, open, active, trigger, list, touchedRef, sliding, setActive, hide } = useMenu()
   return (
-    <motion.div
-      ref={list}
+    <MenuPanel
+      open={open}
+      anchor={trigger}
+      panel={list}
+      onClose={hide}
+      slidingRef={sliding.slidingRef}
+      activeId={active === null ? undefined : optionId(id, active)}
+      end={align === "end"}
       id={`${id}-list`}
       role="listbox"
-      popover="manual"
       // Keeps the focus on the button
       onPointerDown={(event) => {
         if (event.pointerType === "mouse") event.preventDefault()
         else touchedRef.current = event.timeStamp
-        if (event.button === 0) slide(event)
+        if (event.button === 0) sliding.slide(event)
       }}
-      onMouseDown={(event) => event.preventDefault()}
       onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
-      initial={false}
-      // Out of its button and back into it. As one `transform`, it runs on the graphics chip
-      animate={{ opacity: open ? 1 : 0, transform: open || reduce ? "scale(1, 1)" : "scale(0.92, 0.7)" }}
-      transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: open ? 0.12 : 0.16 } }}
-      onAnimationComplete={rest}
-      className={cn(
-        "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_40px_-18px_rgba(92,225,255,0.4)] backdrop-blur-md [--amhra-ring-opacity:0.5]",
-        "will-change-transform open:flex",
-        !open && "pointer-events-none",
-        className
-      )}
+      className={className}
     >
-      <div ref={scroller} role="presentation" className="relative min-h-0 overflow-y-auto overscroll-contain p-1">
-        {/* The lighter background glides to the option under the pointer or keys */}
-        {shown && <SlideHighlight selector="[data-highlighted]" />}
-        {children}
-      </div>
-    </motion.div>
+      {children}
+    </MenuPanel>
   )
 }
 
@@ -466,7 +309,7 @@ function SelectItem({
   ...props
 }: Omit<React.ComponentProps<"div">, "value"> & { value: string; disabled?: boolean }) {
   const menu = useMenu()
-  const { id, active, slot, pressedRef, touchedRef, slidRef, setActive, pick } = menu
+  const { id, active, slot, pressedRef, touchedRef, sliding, setActive, pick } = menu
   const chosen = menu.value === value
   return (
     <div
@@ -487,11 +330,8 @@ function SelectItem({
         // Let go over an option after pressing the button and dragging here
         if (pressedRef.current && !disabled) pick(value)
       }}
-      onClick={() => !disabled && performance.now() - slidRef.current > 400 && pick(value)}
-      className={cn(
-        "relative z-10 flex w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-sm text-zinc-300 transition-colors data-highlighted:text-ink aria-selected:text-ink aria-disabled:pointer-events-none aria-disabled:opacity-50",
-        className
-      )}
+      onClick={() => !disabled && !sliding.justSlid() && pick(value)}
+      className={cn(MENU_LINE, className)}
     >
       {chosen && (
         <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">

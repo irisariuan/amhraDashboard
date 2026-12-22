@@ -101,6 +101,16 @@ export function Queue({
 		}
 	}
 
+	/** Plays a song next, or after all others */
+	function move(item: QueueItem, to: "first" | "last") {
+		const rest = queueRef.current.filter(queued => queued !== item)
+		const order = to === "first" ? [item, ...rest] : [...rest, item]
+		setBusy(true)
+		queueRef.current = order
+		setQueue(order)
+		commitReorder()
+	}
+
 	useEffect(
 		() => () => {
 			if (listening.current) window.removeEventListener("pointerup", listening.current)
@@ -128,6 +138,8 @@ export function Queue({
 					guildId={guildId}
 					index={index}
 					value={item}
+					onPlayNext={index > 0 ? () => move(item, "first") : undefined}
+					onPlayLast={index < queue.length - 1 ? () => move(item, "last") : undefined}
 					key={keys.get(item) ?? item.url}
 					onSplit={data?.canMix ? () => split(item, index) : undefined}
 				/>

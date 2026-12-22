@@ -17,6 +17,8 @@ import {
 import { Card, ConfirmButton, Pill, type Tone } from "./overview-parts"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Notice } from "@/components/ui/notice"
+import { Avatar } from "@/components/ui/avatar"
 
 /**
  * Helper bots on the admin Overview: each one, whether it is logged in, where
@@ -126,12 +128,7 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 	return (
 		<li className="border-b border-ink/5 py-3 last:border-0">
 			<div className="flex flex-wrap items-center gap-3">
-				{helper.avatarUrl ? (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={helper.avatarUrl} alt="" className="h-9 w-9 rounded-lg" />
-				) : (
-					<div className="h-9 w-9 rounded-lg bg-ink/5" />
-				)}
+				<Avatar src={helper.avatarUrl} name={name} square />
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-sm font-medium text-zinc-100">{name}</p>
 					<p className="truncate text-xs text-zinc-500">
@@ -229,9 +226,9 @@ export function HelpersCard() {
 				{t("helpers.introBefore")}<code>/addbots</code>{t("helpers.introAfter")}
 			</p>
 			{problem && (
-				<p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
+				<Notice tone="warning" className="mt-3">
 					{problem}
-				</p>
+				</Notice>
 			)}
 			{error && !data && <p className="mt-3 text-sm text-red-300">{t("helpers.loadFailed")}</p>}
 			{helpers.length > 0 && (

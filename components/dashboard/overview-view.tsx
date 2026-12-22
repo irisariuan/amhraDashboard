@@ -29,6 +29,8 @@ import { Card, ConfirmButton, Pill, type Tone } from "./overview-parts"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Avatar } from "@/components/ui/avatar"
+import { Progress } from "@/components/ui/progress"
 
 /**
  * The admin landing page: is the bot healthy, who is using it, and what is
@@ -75,35 +77,6 @@ export function Row({ label, children }: { label: string; children: React.ReactN
 		<div className="flex items-baseline justify-between gap-3 border-b border-ink/5 py-2 last:border-0">
 			<dt className="shrink-0 text-sm text-zinc-400">{label}</dt>
 			<dd className="min-w-0 truncate text-right text-sm text-zinc-100">{children}</dd>
-		</div>
-	)
-}
-
-/** How full something is, as a thin bar with the numbers written beside it. */
-function Meter({ used, max, label }: { used: number; max: number; label: string }) {
-	const t = useT()
-	const share = Math.min(1, used / max)
-	return (
-		<div>
-			<div className="flex justify-between text-sm">
-				<span className="text-zinc-400">{label}</span>
-				<span className="tabular-nums text-zinc-100">
-					{t("overview.usedOf", { used: formatBytes(used), max: formatBytes(max) })}
-				</span>
-			</div>
-			<div
-				className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10"
-				role="meter"
-				aria-label={label}
-				aria-valuemin={0}
-				aria-valuemax={max}
-				aria-valuenow={used}
-			>
-				<div
-					className="h-full rounded-full bg-violet-400"
-					style={{ width: `${share * 100}%` }}
-				/>
-			</div>
 		</div>
 	)
 }
@@ -431,7 +404,13 @@ function SystemCard({ status }: { status: BotStatus }) {
 			{cache.bytes !== null && (
 				<div className="mt-4">
 					{cache.maxBytes ? (
-						<Meter used={cache.bytes} max={cache.maxBytes} label={t("overview.songCache")} />
+						<Progress
+							meter
+							value={cache.bytes}
+							max={cache.maxBytes}
+							label={t("overview.songCache")}
+							detail={t("overview.usedOf", { used: formatBytes(cache.bytes), max: formatBytes(cache.maxBytes) })}
+						/>
 					) : (
 						<Row label={t("overview.songCache")}>{formatBytes(cache.bytes)}</Row>
 					)}
@@ -446,17 +425,6 @@ function serverState(t: T, s: ServerStatus): { tone: Tone; text: string } {
 	if (s.playing && s.paused) return { tone: "neutral", text: t("overview.sPaused") }
 	if (s.voiceChannel) return { tone: "neutral", text: t("overview.sInVoice") }
 	return { tone: "neutral", text: t("overview.sIdle") }
-}
-
-function ServerIcon({ server }: { server: ServerStatus }) {
-	return server.iconUrl ? (
-		// eslint-disable-next-line @next/next/no-img-element
-		<img src={server.iconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg" />
-	) : (
-		<div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/10 text-xs font-semibold text-zinc-300">
-			{server.name.slice(0, 2).toUpperCase()}
-		</div>
-	)
 }
 
 function ServersCard({ servers }: { servers: ServerStatus[] }) {
@@ -497,7 +465,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 							return (
 								<li key={s.id} className="rounded-lg border border-ink/10 p-3">
 									<div className="flex items-center gap-3">
-										<ServerIcon server={s} />
+										<Avatar src={s.iconUrl} name={s.name} square />
 										<div className="min-w-0 flex-1">
 											<p className="truncate text-sm font-medium">{s.name}</p>
 											<p className="truncate text-xs text-zinc-500">
@@ -540,7 +508,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 										<tr key={s.id} className="border-b border-ink/5 last:border-0 hover:bg-ink/[0.02]">
 											<td className="py-2 pr-3">
 												<div className="flex items-center gap-2">
-													<ServerIcon server={s} />
+													<Avatar src={s.iconUrl} name={s.name} square />
 													<div className="min-w-0">
 														<p className="max-w-48 truncate font-medium">{s.name}</p>
 														<p className="text-xs text-zinc-500">{t("overview.members", { count: s.members ?? "?" })}</p>

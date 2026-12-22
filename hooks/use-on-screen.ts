@@ -21,6 +21,8 @@ export function useOnScreen({
 	clear,
 	wide,
 	end,
+	middle,
+	over,
 	tallest = Infinity,
 }: {
 	open: boolean
@@ -31,6 +33,10 @@ export function useOnScreen({
 	wide?: "same" | "least"
 	/** Line up with the right edge of the anchor instead of the left */
 	end?: boolean
+	/** Centred on the anchor */
+	middle?: boolean
+	/** Above the anchor, unless there is no room */
+	over?: boolean
 	/** Height (px) after which it scrolls even where there is more room */
 	tallest?: number
 }) {
@@ -55,17 +61,18 @@ export function useOnScreen({
 			if (wide) el.style.setProperty(wide === "same" ? "width" : "min-width", `${Math.min(at.width, right - left)}px`)
 			const whole = Math.min(bottom - top, tallest)
 			if (above === undefined) el.style.setProperty("max-height", `${whole}px`)
-			const over = at.top - NEAR - top
+			const upper = at.top - NEAR - top
 			const under = bottom - at.bottom - NEAR
-			above ??= under < el.offsetHeight && over > under
-			const room = clear ? Math.min(Math.max(above ? over : under, 96), whole) : whole
+			above ??= over ? upper >= el.offsetHeight : under < el.offsetHeight && upper > under
+			const room = clear ? Math.min(Math.max(above ? upper : under, 96), whole) : whole
 			el.style.setProperty("max-height", `${room}px`)
 
 			const height = el.offsetHeight
 			const y = above ? at.top - NEAR - height : at.bottom + NEAR
 			el.style.setProperty("top", `${Math.max(Math.min(y, bottom - height), top)}px`)
-			el.style.setProperty("left", `${Math.max(Math.min(end ? at.right - el.offsetWidth : at.left, right - el.offsetWidth), left)}px`)
-			el.style.setProperty("transform-origin", `${above ? "bottom" : "top"} ${end ? "right" : "left"}`)
+			const x = middle ? at.left + (at.width - el.offsetWidth) / 2 : end ? at.right - el.offsetWidth : at.left
+			el.style.setProperty("left", `${Math.max(Math.min(x, right - el.offsetWidth), left)}px`)
+			el.style.setProperty("transform-origin", `${above ? "bottom" : "top"} ${middle ? "center" : end ? "right" : "left"}`)
 		}
 		place()
 		const sizes = new ResizeObserver(place)
@@ -83,5 +90,5 @@ export function useOnScreen({
 			view?.removeEventListener("resize", place)
 			view?.removeEventListener("scroll", place)
 		}
-	}, [open, anchor, popup, clear, wide, end, tallest])
+	}, [open, anchor, popup, clear, wide, end, middle, over, tallest])
 }

@@ -21,6 +21,9 @@ import { formatCountdown, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Notice } from "@/components/ui/notice"
+import { Empty } from "@/components/ui/empty"
+import { CalendarClock } from "lucide-react"
 
 const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 	not_connected: "schedule.error.notConnected",
@@ -147,9 +150,7 @@ export function Schedules({
 			</form>
 
 			{schedules.length === 0 ? (
-				<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-					{t("schedule.empty")}
-				</p>
+				<Empty small icon={<CalendarClock />} title={t("schedule.empty")} />
 			) : (
 				<div className="flex flex-col gap-1">
 					{schedules.map(entry => (
@@ -240,28 +241,27 @@ export function ScheduleBanner({
 	if (!entry) return null
 
 	return (
-		<div
-			role="alert"
-			className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3"
-		>
-			<ClockIcon className="h-5 w-5 flex-none text-amber-300" />
-			<p className="min-w-0 flex-1 text-sm">
-				<span className="font-medium text-amber-100">{entry.title}</span>{" "}
-				<span className="text-amber-200/80">
-					{isPlaying ? t("schedule.cutsIn") : t("schedule.starts")}{" "}
-					<span className="tabular-nums">{formatCountdown(entry.fireAt - now, t)}</span>
-				</span>
-			</p>
-			<div className="flex gap-2">
-				{isPlaying && (
-					<Button size="sm" variant="secondary" onClick={() => respond(t, guildId, entry, "queue")}>
-						{t("schedule.playNextInstead")}
+		<Notice
+			live
+			tone="warning"
+			className="mb-4"
+			icon={<ClockIcon />}
+			title={entry.title}
+			action={
+				<>
+					{isPlaying && (
+						<Button size="sm" variant="secondary" onClick={() => respond(t, guildId, entry, "queue")}>
+							{t("schedule.playNextInstead")}
+						</Button>
+					)}
+					<Button size="sm" variant="destructive" onClick={() => respond(t, guildId, entry, "cancel")}>
+						{isPlaying ? t("schedule.dontCutIn") : t("common.cancel")}
 					</Button>
-				)}
-				<Button size="sm" variant="destructive" onClick={() => respond(t, guildId, entry, "cancel")}>
-					{isPlaying ? t("schedule.dontCutIn") : t("common.cancel")}
-				</Button>
-			</div>
-		</div>
+				</>
+			}
+		>
+			{isPlaying ? t("schedule.cutsIn") : t("schedule.starts")}{" "}
+			<span className="tabular-nums">{formatCountdown(entry.fireAt - now, t)}</span>
+		</Notice>
 	)
 }

@@ -25,6 +25,7 @@ import {
 import { useT } from "@/components/i18n/i18n-provider"
 import { setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Notice } from "@/components/ui/notice"
 
 /**
  * Play limits under a server's settings (or "All servers"): "at most N plays
@@ -363,9 +364,9 @@ export function PlayLimitsSection({ id }: { id: string }) {
 			</div>
 
 			{hasTopics && !data.modelReady && (
-				<p className="mb-4 rounded-lg border border-amber-400/20 bg-amber-500/5 p-3 text-sm text-amber-300/90">
+				<Notice tone="warning" className="mb-4">
 					{t("playLimits.noModel")}
-				</p>
+				</Notice>
 			)}
 
 			{data.canEdit && (

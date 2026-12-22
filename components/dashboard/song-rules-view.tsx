@@ -33,6 +33,7 @@ import {
 import { useT } from "@/components/i18n/i18n-provider"
 import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Notice } from "@/components/ui/notice"
 
 /**
  * Two cards under a server's settings (or "All servers"):
@@ -476,9 +477,9 @@ export function AiReviewSection({ id }: { id: string }) {
 			</div>
 
 			{!data.modelReady && (
-				<p className="mb-4 rounded-lg border border-amber-400/20 bg-amber-500/5 p-3 text-sm text-amber-300/90">
+				<Notice tone="warning" className="mb-4">
 					{t("songRules.noModel")}
-				</p>
+				</Notice>
 			)}
 
 			<div className="space-y-3">
