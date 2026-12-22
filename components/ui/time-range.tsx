@@ -10,7 +10,9 @@ import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
-import { digitWorth, readSpan, writeSpan } from "@/lib/time-span"
+import { TimePad } from "@/components/ui/time-pad"
+import { useSwipeSteps } from "@/hooks/use-swipe-steps"
+import { digitWorth, readTime, shapeOf, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
 import { cn } from "@/lib/utils"
 
 export interface Span {
@@ -21,8 +23,17 @@ export interface Span {
 
 type Held = "start" | "end" | "both" | "view"
 
-// Closest look: ms for each px
+// Closest look: how much of a unit there is for each px
 const CLOSEST = 0.25
+// What the arrow keys, those with Shift, and Page up and down change
+const KEY_STEPS: Record<TimeUnit, [number, number, number]> = {
+  ms: [1, 100, 1000],
+  second: [1000, 10_000, 60_000],
+  minute: [60_000, 600_000, 3_600_000],
+  hour: [3_600_000, 21_600_000, 86_400_000],
+}
+// Wider than this (px), a unit is a step the handles spring over
+const COARSE = 6
 // One press of a zoom button, and holding a handle still, look this much closer
 const ZOOM = 3
 const HOLD_ZOOM = 8
@@ -38,7 +49,7 @@ const REACH = 14
 // Distances between marks, in ms
 const STEPS = [
   1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000,
-  1_800_000, 3_600_000, 7_200_000, 14_400_000,
+  1_800_000, 3_600_000, 7_200_000, 14_400_000, 21_600_000, 43_200_000, 86_400_000, 172_800_000, 604_800_000,
 ]
 const LABEL_ROOM = 74
 const MARK_ROOM = 7
@@ -46,7 +57,7 @@ const MARK_ROOM = 7
 const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, least), Math.max(most, least))
 
 /**
- * Picks a part of something `max` ms long, exact to the millisecond. Drag the
+ * Picks a part of something `max` ms long, exact to one `unit`. Drag the
  * start, the end or all of it; hold a handle still and the ruler zooms in
  * under it, and back out on letting go. Pinch, Ctrl + scroll or the buttons
  * zoom too, a sideways scroll moves the view. The times can also be typed,
@@ -54,8 +65,9 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
  */
 export function TimeRange({
   value,
-  max,
-  shortest = 1,
+  max: length,
+  unit = "ms",
+  shortest = UNIT_MS[unit],
   onChange,
   disabled,
   className,
@@ -63,6 +75,8 @@ export function TimeRange({
 }: {
   value: Span
   max: number
+  /** The smallest step. Values are still in ms */
+  unit?: TimeUnit
   /** The least there has to be between start and end */
   shortest?: number
   onChange: (value: Span) => void
@@ -76,7 +90,10 @@ export function TimeRange({
   const startRef = React.useRef<HTMLDivElement>(null)
   const endRef = React.useRef<HTMLDivElement>(null)
   const { start, end } = value
+  const one = UNIT_MS[unit]
+  const max = Math.floor(length / one) * one
   const hours = max >= 3_600_000
+  const write = (ms: number) => writeTime(ms, unit, hours)
 
   // The view: `at` ms is shown at `anchor` px, with e^zoom ms for each px
   const [width, setWidth] = React.useState(0)
@@ -84,7 +101,8 @@ export function TimeRange({
   const at = useMotionValue(0)
   const anchor = React.useRef(0)
   const [view, setView] = React.useState({ from: 0, per: 1 })
-  const widest = width ? Math.max(max / width, CLOSEST) : 1
+  const widest = width ? max / width : 1
+  const closest = Math.min(CLOSEST * one, widest)
 
   // The handles run after the value on a spring, except under a finger
   const startAt = useMotionValue(start)
@@ -108,7 +126,7 @@ export function TimeRange({
   const holding = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const look = () => {
-    const per = clamp(Math.exp(zoom.get()), Math.min(CLOSEST, widest), widest)
+    const per = clamp(Math.exp(zoom.get()), closest, widest)
     return { per, from: clamp(at.get() - anchor.current * per, 0, max - width * per) }
   }
   const see = () => {
@@ -124,7 +142,7 @@ export function TimeRange({
   const resize = React.useEffectEvent((next: number) => {
     const whole = !width || view.per >= widest * 0.999
     setWidth(next)
-    const per = clamp(whole ? max / next : view.per, CLOSEST, max / next)
+    const per = whole ? max / next : Math.min(view.per, max / next)
     zoom.jump(Math.log(per))
     anchor.current = 0
     at.jump(whole ? 0 : view.from)
@@ -138,21 +156,22 @@ export function TimeRange({
     return () => sizes.disconnect()
   }, [max])
 
+  const coarse = one / view.per > COARSE
   React.useEffect(() => {
-    const own = held && held !== "view"
+    const own = held && held !== "view" && !coarse
     for (const [motion, ms] of [[startAt, start], [endAt, end]] as const) {
       if (motion.get() === ms) continue
       if (own || reduce) motion.jump(ms)
       else animate(motion, ms, SPRING)
     }
-  }, [start, end, held, startAt, endAt, reduce])
+  }, [start, end, held, coarse, startAt, endAt, reduce])
 
   /** Zooms to `per` ms a px; what is at `x` px stays there, or `ms` goes there */
   function zoomTo(per: number, x: number, ms?: number, jump = false) {
     const now = look()
     anchor.current = x
     at.jump(now.from + x * now.per)
-    const to = Math.log(clamp(per, Math.min(CLOSEST, widest), widest))
+    const to = Math.log(clamp(per, closest, widest))
     zoom.jump(Math.log(now.per))
     if (jump || reduce) {
       zoom.jump(to)
@@ -171,8 +190,8 @@ export function TimeRange({
   }
 
   function change(next: Span) {
-    const s = clamp(Math.round(next.start), 0, max - shortest)
-    const e = clamp(Math.round(next.end), s + shortest, max)
+    const s = clamp(Math.round(next.start / one) * one, 0, max - shortest)
+    const e = clamp(Math.round(next.end / one) * one, s + shortest, max)
     if (s !== start || e !== end) onChange({ start: s, end: e })
   }
   const setStart = (ms: number) => change({ start: clamp(ms, 0, end - shortest), end })
@@ -187,7 +206,7 @@ export function TimeRange({
     if (now.what === "start") setStart(ms)
     else if (now.what === "end") setEnd(ms)
     else {
-      const s = clamp(Math.round(ms), 0, max - now.length)
+      const s = clamp(Math.round(ms / one) * one, 0, max - now.length)
       change({ start: s, end: s + now.length })
     }
   }
@@ -196,7 +215,7 @@ export function TimeRange({
   const closer = React.useEffectEvent(() => {
     const now = drag.current
     const { per } = look()
-    if (!now || (now.what !== "start" && now.what !== "end") || per <= CLOSEST * 1.01) return
+    if (!now || (now.what !== "start" && now.what !== "end") || per <= closest * 1.01) return
     now.before ??= per
     const ms = now.what === "start" ? start : end
     // Where the pointer is, so nothing under it moves
@@ -339,14 +358,15 @@ export function TimeRange({
 
   function onKey(event: React.KeyboardEvent, which: "start" | "end") {
     const ms = which === "start" ? start : end
-    const step = event.shiftKey ? 100 : 1
+    const [small, large, page] = KEY_STEPS[unit]
+    const step = event.shiftKey ? large : small
     const to: Record<string, number> = {
       ArrowLeft: ms - step,
       ArrowDown: ms - step,
       ArrowRight: ms + step,
       ArrowUp: ms + step,
-      PageDown: ms - 1000,
-      PageUp: ms + 1000,
+      PageDown: ms - page,
+      PageUp: ms + page,
       Home: which === "start" ? 0 : start + shortest,
       End: which === "start" ? end - shortest : max,
     }
@@ -364,8 +384,8 @@ export function TimeRange({
     if (ms < from || ms > from + width * per) zoomTo(per, width / 2, clamp(ms, (width / 2) * per, max - (width / 2) * per))
   }
 
-  const step = STEPS.find((s) => s / view.per >= LABEL_ROOM) ?? STEPS[STEPS.length - 1]
-  const small = STEPS.find((s) => s / view.per >= MARK_ROOM && step % s === 0) ?? step
+  const step = STEPS.find((s) => s >= one && s / view.per >= LABEL_ROOM) ?? STEPS[STEPS.length - 1]
+  const small = STEPS.find((s) => s >= one && s / view.per >= MARK_ROOM && step % s === 0) ?? step
   const parts = step >= 1000 ? 0 : step >= 100 ? 1 : step >= 10 ? 2 : 3
   const first = Math.ceil(view.from / small)
   const marks = width ? Math.max(Math.floor(Math.min(view.from + width * view.per, max) / small) - first + 1, 0) : 0
@@ -388,7 +408,7 @@ export function TimeRange({
         aria-valuemin={which === "start" ? 0 : start + shortest}
         aria-valuemax={which === "start" ? end - shortest : max}
         aria-valuenow={ms}
-        aria-valuetext={writeSpan(ms, 3, hours)}
+        aria-valuetext={write(ms)}
         aria-disabled={disabled || undefined}
         onKeyDown={(event) => onKey(event, which)}
         data-no-pull
@@ -417,7 +437,7 @@ export function TimeRange({
           )}
           style={{ marginLeft: clamp(x, 34, width - 34) - x }}
         >
-          {writeSpan(ms, 3, hours)}
+          {write(ms)}
         </span>
       </div>
     )
@@ -426,9 +446,9 @@ export function TimeRange({
   return (
     <div role="group" aria-label={ariaLabel} className={cn("grid gap-3", disabled && "opacity-50", className)}>
       <div className="grid grid-cols-3 gap-2">
-        <TimeField label={t("dateTime.start")} ms={start} max={end - shortest} hours={hours} disabled={disabled} onChange={(ms) => { setStart(ms); show(ms) }} />
-        <TimeField label={t("timeRange.length")} ms={end - start} max={max - start} hours={hours} disabled={disabled} onChange={(ms) => { setEnd(start + ms); show(start + ms) }} />
-        <TimeField label={t("dateTime.end")} ms={end} max={max} hours={hours} disabled={disabled} onChange={(ms) => { setEnd(ms); show(ms) }} />
+        <TimeField label={t("dateTime.start")} ms={start} max={end - shortest} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => { setStart(ms); show(ms) }} />
+        <TimeField label={t("timeRange.length")} ms={end - start} max={max - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => { setEnd(start + ms); show(start + ms) }} />
+        <TimeField label={t("dateTime.end")} ms={end} max={max} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => { setEnd(ms); show(ms) }} />
       </div>
 
       {/* Room at the sides for the handles at the very start and end */}
@@ -474,7 +494,7 @@ export function TimeRange({
                         // The first and last stay inside
                         style={{ marginLeft: clamp(xOf(n * small), 18, width - 18) - xOf(n * small) }}
                       >
-                        {writeSpan(n * small, parts, hours)}
+                        {unit === "ms" ? writeSpan(n * small, parts, hours) : write(n * small)}
                       </span>
                     )}
                   </span>
@@ -494,7 +514,7 @@ export function TimeRange({
         </Button>
         <Button
           type="button" variant="ghost" size="icon" className="size-8"
-          disabled={disabled || view.per <= CLOSEST * 1.01}
+          disabled={disabled || view.per <= closest * 1.01}
           aria-label={t("timeRange.zoomIn")}
           onClick={() => {
             // Towards what is picked: all of it while that still fits, then its start
@@ -539,12 +559,21 @@ function Overview({ max, from, span, start, end, on, go }: { max: number; from: 
   )
 }
 
-/** A time to type in. Up and down change the digit at the caret */
-function TimeField({ label, ms, max, hours, disabled, onChange }: { label: string; ms: number; max: number; hours: boolean; disabled?: boolean; onChange: (ms: number) => void }) {
+/**
+ * A time to type in, or to enter on its own pad, which a touch opens instead
+ * of the phone's keyboard: that has no ":". Up and down change the digit at
+ * the caret; swiping up and down changes the hours, minutes, seconds or
+ * milliseconds under the finger.
+ */
+function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label: string; ms: number; max: number; hours: boolean; unit: TimeUnit; disabled?: boolean; onChange: (ms: number) => void }) {
   const input = React.useRef<HTMLInputElement>(null)
+  const box = React.useRef<HTMLSpanElement>(null)
+  const [pad, setPad] = React.useState(false)
+  const reduce = useReducedMotion()
+  const touched = React.useRef(false)
   const [draft, setDraft] = React.useState<string | null>(null)
   const [roll, setRoll] = React.useState<Roll & { left: number; width: number } | null>(null)
-  const written = writeSpan(ms, 3, hours)
+  const written = writeTime(ms, unit, hours)
   // The digit to stay on, counted from the end as the front can grow
   const digit = React.useRef<number | null>(null)
 
@@ -555,10 +584,46 @@ function TimeField({ label, ms, max, hours, disabled, onChange }: { label: strin
     digit.current = null
   }, [written])
 
+  // The part being swiped, counted from the end, and where the time has got to:
+  // a throw can be faster than the page is drawn
+  const parts = React.useRef<HTMLSpanElement>(null)
+  const [part, setPart] = React.useState(0)
+  const swipe = React.useRef({ part: 0, ms: 0 })
+  const { on, swiping, wasSwipe } = useSwipeSteps({
+    input,
+    off: disabled,
+    begin(x) {
+      const middles = Array.from(parts.current!.querySelectorAll("[data-part]"), (el) => {
+        const { left, width } = el.getBoundingClientRect()
+        return Math.abs(left + width / 2 - x)
+      }).reverse()
+      const at = middles.indexOf(Math.min(...middles))
+      swipe.current = { part: at, ms: draft === null ? ms : (readTime(draft, unit) ?? ms) }
+      setPart(at)
+      setDraft(null)
+    },
+    step(times, speed) {
+      const now = swipe.current
+      // Slowly to the single millisecond
+      const worth = [speed > 0.35 ? 10 : 1, 1000, 60_000, 3_600_000][now.part + ["ms", "second", "minute", "hour"].indexOf(unit)]
+      const to = clamp(now.ms + times * worth, 0, max)
+      if (to === now.ms) return
+      rollTo(writeTime(now.ms, unit, hours), to, to > now.ms ? 1 : -1)
+      now.ms = to
+      onChange(to)
+    },
+  })
+
+  function rollTo(from: string, to: number, way: 1 | -1) {
+    const el = input.current
+    if (!el || reduce) return
+    setRoll({ from, to: writeTime(to, unit, hours), way, left: el.offsetLeft, width: el.offsetWidth })
+  }
+
   function finish() {
     if (draft === null) return
     setDraft(null)
-    const read = readSpan(draft)
+    const read = readTime(draft, unit)
     if (read !== null && read !== ms) onChange(clamp(read, 0, max))
   }
 
@@ -573,28 +638,48 @@ function TimeField({ label, ms, max, hours, disabled, onChange }: { label: strin
     const way = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0
     if (!way) return
     event.preventDefault()
-    const now = draft === null ? ms : (readSpan(draft) ?? ms)
-    const text = writeSpan(now, 3, hours)
+    const now = draft === null ? ms : (readTime(draft, unit) ?? ms)
+    const text = writeTime(now, unit, hours)
     const caret = draft === null ? (el.selectionStart ?? text.length) : text.length
     let index = Math.min(caret, text.length - 1)
-    if (!digitWorth(text, index)) index -= 1
-    const to = clamp(now + way * digitWorth(text, index), 0, max)
+    if (!digitWorth(text, index, unit)) index -= 1
+    const to = clamp(now + way * digitWorth(text, index, unit), 0, max)
     setDraft(null)
     if (to === ms) return
     digit.current = text.length - index
-    const style = getComputedStyle(el)
-    const inset = parseFloat(style.paddingLeft)
-    setRoll({ from: text, to: writeSpan(to, 3, hours), way, left: el.offsetLeft + inset, width: el.offsetWidth - inset * 2 })
+    rollTo(text, to, way)
     onChange(to)
   }
 
   return (
     <label className="grid min-w-0 gap-1 text-xs text-zinc-400">
-      {label}
-      <span className={cn(FIELD, BOX, "px-2 tabular-nums sm:px-3")}>
+      <span className="flex justify-between gap-1">
+        {label}
+        {/* "1:30" alone could be minutes or hours */}
+        {unit !== "ms" && <span className="text-zinc-500">{shapeOf(unit, hours)}</span>}
+      </span>
+      <span ref={box} className={cn(FIELD, BOX, "px-2 tabular-nums sm:pl-3 sm:pr-1")}>
+        {/* The same text unseen, to find the part under a finger and light it up */}
+        <span ref={parts} aria-hidden className="pointer-events-none absolute left-2 whitespace-pre text-transparent sm:left-3">
+          {written.split(/([:.])/).map((text, i, all) =>
+            i % 2 ? (
+              text
+            ) : (
+              <span key={all.length - i} data-part className="relative">
+                <span
+                  className={cn(
+                    "absolute -inset-x-0.5 -inset-y-1 rounded-md bg-ink/[0.14] shadow-[0_0_14px_-3px_rgba(92,225,255,0.7)] transition-[opacity,scale] duration-150 motion-reduce:transition-none",
+                    swiping && part === (all.length - 1 - i) / 2 ? "opacity-100" : "scale-75 opacity-0",
+                  )}
+                />
+                {text}
+              </span>
+            ),
+          )}
+        </span>
         <input
           ref={input}
-          inputMode="decimal"
+          inputMode="none"
           autoComplete="off"
           disabled={disabled}
           value={draft ?? written}
@@ -602,11 +687,23 @@ function TimeField({ label, ms, max, hours, disabled, onChange }: { label: strin
             setRoll(null)
             setDraft(event.target.value)
           }}
+          {...on}
+          onPointerDown={(event) => {
+            touched.current = event.pointerType === "touch"
+            on.onPointerDown(event)
+          }}
+          onClick={() => touched.current && !wasSwipe() && setPad(true)}
           onBlur={finish}
           onKeyDown={onKeyDown}
-          className={cn(INNER, "w-full", roll && "text-transparent")}
+          className={cn(
+            INNER,
+            "w-full touch-pan-x",
+            swiping && "cursor-ns-resize selection:bg-transparent",
+            roll && "[-webkit-text-fill-color:transparent]",
+          )}
         />
         {roll && <NumberRoll roll={roll} left={roll.left} width={roll.width} done={() => setRoll(null)} />}
+        <TimePad ms={ms} max={max} hours={hours} unit={unit} field={input} box={box} open={pad} setOpen={setPad} disabled={disabled} onChange={onChange} />
       </span>
     </label>
   )

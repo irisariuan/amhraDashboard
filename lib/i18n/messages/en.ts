@@ -68,6 +68,8 @@ export const en = {
 	"numpad.dialog": "Calculator",
 	"numpad.openDigits": "Open number pad",
 	"numpad.dialogDigits": "Number pad",
+	"numpad.openTime": "Open time pad",
+	"numpad.dialogTime": "Time pad",
 	"numpad.sign": "Plus or minus",
 	"numpad.back": "Delete last",
 	"numpad.clear": "Clear all",

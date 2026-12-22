@@ -62,6 +62,8 @@ export const zhTw: Messages = {
 	"numpad.dialog": "計算機",
 	"numpad.openDigits": "開啟數字鍵盤",
 	"numpad.dialogDigits": "數字鍵盤",
+	"numpad.openTime": "開啟時間鍵盤",
+	"numpad.dialogTime": "時間鍵盤",
 	"numpad.sign": "切換正負號",
 	"numpad.back": "刪除一個字",
 	"numpad.clear": "全部清除",

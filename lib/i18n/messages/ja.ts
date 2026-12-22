@@ -62,6 +62,8 @@ export const ja: Messages = {
 	"numpad.dialog": "電卓",
 	"numpad.openDigits": "テンキーを開く",
 	"numpad.dialogDigits": "テンキー",
+	"numpad.openTime": "時間用テンキーを開く",
+	"numpad.dialogTime": "時間用テンキー",
 	"numpad.sign": "プラス・マイナスの切り替え",
 	"numpad.back": "1文字消す",
 	"numpad.clear": "すべて消す",

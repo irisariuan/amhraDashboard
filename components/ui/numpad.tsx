@@ -5,10 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { Calculator, Check, Delete, Grip } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
-import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { INSIDE_BUTTON } from "@/components/ui/field"
-import { useOnScreen } from "@/hooks/use-on-screen"
+import { PadKey, PadPanel } from "@/components/ui/pad"
 import { calculate, fit } from "@/lib/calculate"
 import { cn } from "@/lib/utils"
 
@@ -123,7 +122,6 @@ function Pad({
 }) {
   const t = useT()
   const reduce = useReducedMotion()
-  const panel = React.useRef<HTMLDivElement>(null)
   const line = React.useRef<HTMLDivElement>(null)
   const [limits] = React.useState(() => ({
     min: input.current?.min ?? "",
@@ -148,8 +146,6 @@ function Pad({
   // A lone number has nothing to work out
   const ready = digits || sum === "" || (plain && fitted !== null && fitted === result)
 
-  useOnScreen({ open: true, anchor: button, popup: panel, end: true })
-
   /** Puts the answer in the field, if there is one */
   function save() {
     const el = input.current
@@ -163,21 +159,6 @@ function Pad({
       if (document.activeElement !== el) el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
     })
   }
-
-  const leave = React.useEffectEvent(() => {
-    save()
-    close()
-  })
-  React.useEffect(() => {
-    panel.current?.focus({ preventScroll: true })
-    const press = (event: PointerEvent) => {
-      const at = event.target as Node
-      // The field's own box is not outside: a press there would open it again
-      if (!panel.current?.contains(at) && !button.current?.parentElement?.contains(at)) leave()
-    }
-    document.addEventListener("pointerdown", press)
-    return () => document.removeEventListener("pointerdown", press)
-  }, [button])
 
   // The end of a long sum stays in view
   React.useLayoutEffect(() => {
@@ -204,72 +185,37 @@ function Pad({
   }
 
   const face = (key: Key, label: React.ReactNode, className?: string) => (
-    <motion.button
+    <PadKey
       key={key}
-      type="button"
-      aria-label={
+      label={
         key === "back" ? t("numpad.back") : key === "clear" ? t("numpad.clear") : key === "sign" ? t("numpad.sign") : key === "=" ? t(ready ? "numpad.done" : "numpad.equals") : undefined
       }
-      // The pad keeps the focus, so the keyboard goes on working
-      onPointerDown={(event) => event.pointerType === "mouse" && event.preventDefault()}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={() => press(key)}
-      animate={{ scale: lit === key && !reduce ? 0.88 : 1 }}
-      whileTap={reduce ? undefined : { scale: 0.88 }}
-      transition={SPRING}
-      className={cn(
-        "grid h-11 touch-manipulation select-none place-items-center rounded-xl text-lg font-medium tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
-        /[\d.]/.test(key) ? "bg-ink/[0.07] text-zinc-100 hover:bg-ink/[0.13]" : "bg-ink/[0.03] text-sky-300 hover:bg-ink/[0.1]",
-        className,
-      )}
+      strong={/[\d.]/.test(key)}
+      lit={lit === key}
+      onPress={() => press(key)}
+      className={className}
     >
       {label}
-    </motion.button>
+    </PadKey>
   )
 
   return (
-    <Moving
-      ref={panel}
-      popover="manual"
-      role="dialog"
-      aria-label={t(digits ? "numpad.dialogDigits" : "numpad.dialog")}
-      tabIndex={-1}
-      // A label around the field must not pass presses here on to it
-      onClick={(event) => event.preventDefault()}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault()
-          event.stopPropagation()
-          close()
-          button.current?.focus()
-          return
-        }
-        if (event.metaKey || event.ctrlKey || event.altKey) return
-        // A key reached with Tab is pressed as any button is
-        if (event.target !== event.currentTarget && event.key === "Enter") return
-        const typed = TYPED[event.key] ?? event.key
+    <PadPanel
+      label={t(digits ? "numpad.dialogDigits" : "numpad.dialog")}
+      anchor={button}
+      back={button}
+      save={save}
+      close={close}
+      onType={(pressed) => {
+        const typed = TYPED[pressed] ?? pressed
         const key = negative && typed === "−" ? "sign" : ["clear", ...keys].find((k) => k === typed)
-        if (!key) return
-        event.preventDefault()
+        if (!key) return false
         setLit(key as Key)
         press(key as Key)
+        return true
       }}
-      onKeyUp={() => setLit(null)}
-      onBlur={(event) => {
-        const to = event.relatedTarget as Node | null
-        if (to && !event.currentTarget.contains(to) && !button.current?.parentElement?.contains(to)) {
-          save()
-          close()
-        }
-      }}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-      transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-      className={cn(
-        "fixed inset-auto z-50 m-0 cursor-default overflow-y-auto overscroll-contain rounded-2xl border border-ink/10 bg-zinc-950/95 p-3 text-left text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] outline-hidden backdrop-blur-md",
-        digits ? "w-56" : "w-64",
-      )}
+      onTyped={() => setLit(null)}
+      className={digits ? "w-56" : "w-64"}
     >
       <div className="mb-3 flex items-end gap-2">
         {face("clear", "AC", "h-9 w-11 shrink-0 text-sm")}
@@ -313,6 +259,6 @@ function Pad({
               : face(key, key, key === "0" && !point ? "col-span-2" : undefined),
         )}
       </div>
-    </Moving>
+    </PadPanel>
   )
 }

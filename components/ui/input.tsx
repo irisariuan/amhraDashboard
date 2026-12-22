@@ -9,6 +9,7 @@ import { BOX, FIELD, INNER, INSIDE_BUTTON, write } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
 import { Numpad, type NumpadMode } from "@/components/ui/numpad"
 import { PasswordInput } from "@/components/ui/password-input"
+import { useSwipeSteps } from "@/hooks/use-swipe-steps"
 import { cn } from "@/lib/utils"
 
 export interface InputProps
@@ -47,31 +48,17 @@ function useInner(ref: React.ForwardedRef<HTMLInputElement>) {
 // Held down, a step repeats: after a pause (ms), then faster and faster
 const PAUSE = 380
 const FASTEST = 40
-// Swiped: px for one step, and px before it counts as a swipe
-const SWIPE_STEP = 14
-const SWIPE_START = 6
 
 function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
   const input = useInner(ref)
   const [pad, setPad] = React.useState(false)
   const touched = React.useRef(false)
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
-  const glide = React.useRef<{ stop: () => void }>(undefined)
-  React.useEffect(
-    () => () => {
-      clearTimeout(timer.current)
-      glide.current?.stop()
-    },
-    [],
-  )
+  React.useEffect(() => () => clearTimeout(timer.current), [])
   const reduce = useReducedMotion()
   // The number rolling to a new one; not while it is typed
   const [roll, setRoll] = React.useState<(Roll & { left: number; width: number }) | null>(null)
   const writing = React.useRef(false)
-  // A finger or mouse on the field: a swipe once it went up or down enough
-  const swipe = React.useRef<{ id: number; x: number; y: number; at: number; going: boolean; speed: number; left: number } | null>(null)
-  const swiped = React.useRef(false)
-  const [swiping, setSwiping] = React.useState(false)
 
   /** Puts a new number in, and rolls the digits to it */
   function put(value: string) {
@@ -98,82 +85,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
     put(String(Number(Math.min(Math.max(from + times * by, min), max).toFixed(10))))
   }
 
-  /** Turns a way in px into whole steps, and keeps the rest for later */
-  function travel(state: { left: number }, px: number) {
-    state.left += px / SWIPE_STEP
-    const whole = Math.trunc(state.left)
-    state.left -= whole
-    step(whole)
-  }
-
-  function swipeDown(event: React.PointerEvent<HTMLInputElement>) {
-    glide.current?.stop()
-    swiped.current = false
-    if (!event.isPrimary || event.button !== 0 || props.disabled || props.readOnly) return
-    swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, going: false, speed: 0, left: 0 }
-  }
-
-  function swipeMove(event: React.PointerEvent<HTMLInputElement>) {
-    const now = swipe.current
-    if (!now || now.id !== event.pointerId) return
-    const up = now.y - event.clientY
-    if (!now.going) {
-      if (Math.abs(up) < SWIPE_START && Math.abs(event.clientX - now.x) < SWIPE_START) return
-      // Sideways is marking text
-      if (Math.abs(up) <= Math.abs(event.clientX - now.x)) {
-        swipe.current = null
-        return
-      }
-      now.going = true
-      swiped.current = true
-      setSwiping(true)
-      event.currentTarget.setPointerCapture(event.pointerId)
-    }
-    const time = Math.max(event.timeStamp - now.at, 1)
-    now.speed = now.speed * 0.6 + (up / time) * 0.4
-    now.y = event.clientY
-    now.at = event.timeStamp
-    // A quick swipe goes further than a slow one
-    travel(now, up * (1 + Math.min(Math.abs(now.speed), 3)))
-  }
-
-  function swipeEnd(event: React.PointerEvent) {
-    const now = swipe.current
-    if (!now || now.id !== event.pointerId) return
-    swipe.current = null
-    if (!now.going) return
-    setSwiping(false)
-    const speed = event.timeStamp - now.at > 60 ? 0 : now.speed
-    if (Math.abs(speed) < 0.4 || reduce) return release()
-    // Thrown, it runs on for a moment and slows down
-    let last = 0
-    glide.current = animate(0, Math.sign(speed) * Math.min(Math.abs(speed), 4) * 110, {
-      duration: 0.7,
-      ease: [0.1, 0.7, 0.3, 1],
-      onUpdate: (at) => {
-        travel(now, at - last)
-        last = at
-      },
-      onComplete: release,
-    })
-  }
-
-  // Two fingers on a touchpad, or a wheel, once the field is in use
-  const wheel = React.useEffectEvent((event: WheelEvent) => {
-    if (document.activeElement !== input.current || event.ctrlKey || props.disabled || props.readOnly) return
-    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
-    event.preventDefault()
-    rolled.current ??= { left: 0 }
-    travel(rolled.current, event.deltaMode === 1 ? -Math.sign(event.deltaY) * SWIPE_STEP : -event.deltaY * 0.5)
-  })
-  const rolled = React.useRef<{ left: number } | null>(null)
-  React.useEffect(() => {
-    const el = input.current
-    // React's own wheel listener cannot hold the page still
-    const listen = (event: WheelEvent) => wheel(event)
-    el?.addEventListener("wheel", listen, { passive: false })
-    return () => el?.removeEventListener("wheel", listen)
-  }, [input])
+  const { on, swiping, wasSwipe } = useSwipeSteps({ input, off: props.disabled || props.readOnly, step, end: release })
 
   function press(event: React.PointerEvent, way: 1 | -1) {
     if (event.button !== 0) return
@@ -218,7 +130,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         {...props}
         onPointerDown={(event) => {
           props.onPointerDown?.(event)
-          swipeDown(event)
+          on.onPointerDown(event)
           if (!numpad) return
           // A finger gets the pad, and not the phone's keyboard as well
           const touch = event.pointerType !== "mouse"
@@ -227,19 +139,19 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         }}
         onPointerMove={(event) => {
           props.onPointerMove?.(event)
-          swipeMove(event)
+          on.onPointerMove(event)
         }}
         onPointerUp={(event) => {
           props.onPointerUp?.(event)
-          swipeEnd(event)
+          on.onPointerUp(event)
         }}
         onPointerCancel={(event) => {
           props.onPointerCancel?.(event)
-          swipeEnd(event)
+          on.onPointerUp(event)
         }}
         onClick={(event) => {
           props.onClick?.(event)
-          if (swiped.current) return
+          if (wasSwipe()) return
           if (numpad && touched.current && !props.readOnly) setPad(true)
         }}
       />

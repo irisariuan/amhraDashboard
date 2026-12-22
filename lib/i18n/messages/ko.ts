@@ -62,6 +62,8 @@ export const ko: Messages = {
 	"numpad.dialog": "계산기",
 	"numpad.openDigits": "숫자 패드 열기",
 	"numpad.dialogDigits": "숫자 패드",
+	"numpad.openTime": "시간 입력 패드 열기",
+	"numpad.dialogTime": "시간 입력 패드",
 	"numpad.sign": "플러스 마이너스 전환",
 	"numpad.back": "한 글자 지우기",
 	"numpad.clear": "모두 지우기",
