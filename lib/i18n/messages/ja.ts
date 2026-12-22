@@ -59,7 +59,6 @@ export const ja: Messages = {
 	"common.loading": "読み込み中…",
 	"common.cancel": "キャンセル",
 	"common.close": "閉じる",
-	"common.set": "設定",
 	"common.add": "追加",
 	"common.adding": "追加中…",
 	"common.remove": "削除",

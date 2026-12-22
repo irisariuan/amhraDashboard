@@ -65,7 +65,6 @@ export const en = {
 	"common.loading": "Loading…",
 	"common.cancel": "Cancel",
 	"common.close": "Close",
-	"common.set": "Set",
 	"common.add": "Add",
 	"common.adding": "Adding…",
 	"common.remove": "Remove",
