@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
+import { TicketSkeleton, TicketsSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
 import { formatAgo, formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
@@ -157,7 +157,7 @@ export function HelpView({ accountId }: { accountId: string }) {
 			)}
 
 			{loading ? (
-				<Skeleton className="h-40 w-full" />
+				<TicketsSkeleton />
 			) : failed ? (
 				<Notice tone="critical">{t("help.loadFailed")}</Notice>
 			) : !list?.length ? (
@@ -320,7 +320,14 @@ function TicketThread({
 	const [reply, setReply] = useState("")
 	const [busy, setBusy] = useState(false)
 
-	if (isLoading) return <Skeleton className="mx-auto h-60 w-full max-w-2xl" />
+	if (isLoading) {
+		return (
+			<div className="mx-auto max-w-2xl">
+				<BackButton onBack={onBack} />
+				<TicketSkeleton />
+			</div>
+		)
+	}
 	if (!data) {
 		return (
 			<div className="mx-auto max-w-2xl">

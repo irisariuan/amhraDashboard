@@ -48,4 +48,59 @@ function Skeleton({
   )
 }
 
-export { Skeleton }
+/**
+ * Holds the page while it loads, drawn in the shape of what will come: the
+ * same frames and spacing, words that are known already, and a `Bone` for
+ * everything else. Amhra's loading animation sits in the middle of the part
+ * that shows, and the page flies in through it. Screen readers only hear
+ * "Loading…".
+ */
+function SkeletonView({
+  className,
+  icon = true,
+  children,
+}: {
+  /** The layout of the content that comes */
+  className?: string
+  /** False when one of the children holds the loading animation itself */
+  icon?: boolean
+  children: React.ReactNode
+}) {
+  const t = useT()
+  const view = useRef<HTMLDivElement>(null)
+  useLoadingEnd(view)
+  return (
+    <div ref={view} data-loading className="relative h-full min-w-0">
+      <span role="status" className="sr-only">
+        {t("common.loading")}
+      </span>
+      <div inert className={className}>
+        {children}
+      </div>
+      {icon && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          {/* In view on a long page too, wherever it is scrolled to */}
+          <span data-loading-icon className="sticky bottom-[40%] top-[40%] grid">
+            <Spinner decorative />
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One thing that is not known yet, in the size and corners that `className` gives it */
+function Bone({ className }: { className?: string }) {
+  return <span className={cn("amhra-bone block shrink-0 rounded-lg", className)} />
+}
+
+/** A line of text that is not known yet: as tall as a real line of the text size in `className` */
+function BoneText({ className }: { className?: string }) {
+  return (
+    <span className={cn("flex h-[1lh] max-w-full items-center", className)}>
+      <span className="amhra-bone h-[0.7em] w-full rounded" />
+    </span>
+  )
+}
+
+export { Bone, BoneText, Skeleton, SkeletonView }

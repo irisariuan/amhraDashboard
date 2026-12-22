@@ -3,7 +3,7 @@ import { PlusIcon } from "@radix-ui/react-icons"
 import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { SuggestionsSkeleton } from "./skeletons"
 import { useSuggestions } from "@/hooks/use-suggestions"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
@@ -31,7 +31,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 	}
 
 	if (isLoading) {
-		return <LoadingBlock className="py-8" />
+		return <SuggestionsSkeleton />
 	}
 	if (data.length === 0) {
 		return <Empty small icon={<Sparkles />} title={t("player.suggestionsEmpty")} />

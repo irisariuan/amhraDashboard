@@ -5,7 +5,7 @@ import useSWR from "swr"
 import { Download } from "lucide-react"
 import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PrivacySkeleton } from "./skeletons"
 import { Card, PageHeader } from "@/components/ui/card"
 import { useConfirm } from "@/components/ui/confirm"
 import { Notice } from "@/components/ui/notice"
@@ -58,7 +58,16 @@ export function PrivacyView() {
 	const [busy, setBusy] = useState(false)
 	const [saving, setSaving] = useState(false)
 
-	if (isLoading) return <Skeleton className="w-full h-60" />
+	if (isLoading) {
+		return (
+			<PrivacySkeleton
+				options={OPTIONS.map(id => ({
+					label: t(`privacy.option.${id}` as MessageKey),
+					description: t(`privacy.desc.${id}` as MessageKey),
+				}))}
+			/>
+		)
+	}
 	if (data === "unlinked") {
 		return (
 			<div className="mx-auto w-full max-w-2xl">

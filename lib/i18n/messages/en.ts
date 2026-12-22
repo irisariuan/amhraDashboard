@@ -212,7 +212,6 @@ export const en = {
 	"mix.error.failed": "Couldn't move that song",
 	"mix.movingToNew": "Moving to a new queue…",
 	"mix.movedToOwn": "Moved to a queue of its own — see Tracks",
-	"player.notInitialized": "The music player may not be set up yet. Check that it is running.",
 	"player.alsoPlaying": "Also playing in this server",
 	"player.inChannel": "in #{channel}",
 	"player.helperIdle": "nothing playing",

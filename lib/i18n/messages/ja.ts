@@ -204,7 +204,6 @@ export const ja: Messages = {
 	"mix.error.failed": "その曲を移動できませんでした",
 	"mix.movingToNew": "新しいキューに移動中…",
 	"mix.movedToOwn": "専用のキューに移動しました。トラックで確認できます",
-	"player.notInitialized": "音楽プレイヤーがまだ準備できていない可能性があります。起動しているか確認してください。",
 	"player.alsoPlaying": "このサーバーで他にも再生中",
 	"player.inChannel": "#{channel} で",
 	"player.helperIdle": "再生なし",

@@ -5,7 +5,7 @@ import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { LyricsSkeleton } from "./skeletons"
 import { useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
@@ -138,12 +138,11 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	if (!link && !query) {
 		return <Empty small icon={<MicVocal />} title={t("lyrics.playSomething")} />
 	}
-	if (isLoading || (!error && !reply)) {
-		return <LoadingBlock className="py-8" />
-	}
-
 	let body: React.ReactNode
-	if (error) {
+	if (isLoading || (!error && !reply)) {
+		// The search field stays, so another song can be searched for at once
+		body = <LyricsSkeleton />
+	} else if (error) {
 		body = <Empty small icon={<MicVocal />} title={t("lyrics.unavailable")} />
 	} else if (!lyrics) {
 		body = <Empty small icon={<MicVocal />} title={query ? t("lyrics.notFoundFor", { query }) : t("lyrics.notFoundSong")} />

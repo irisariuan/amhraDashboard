@@ -30,7 +30,7 @@ import { ResetButton } from "@/components/shared/default-tick"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { ServerSettingsSkeleton, ServersSkeleton } from "./skeletons"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
@@ -567,7 +567,7 @@ function ServerSettings({ id }: { id: string }) {
 
 	const { ask, box } = useConfirm()
 
-	if (isLoading) return <LoadingBlock />
+	if (isLoading) return <ServerSettingsSkeleton />
 	if (error || !view) {
 		return (
 			<Notice tone="critical">
@@ -713,7 +713,7 @@ export function ServerSettingsView() {
 	const [extra, setExtra] = useState<ManagedServer[]>([])
 	const [typedId, setTypedId] = useState("")
 
-	if (isLoading) return <LoadingBlock />
+	if (isLoading) return <ServersSkeleton />
 	if (error instanceof ServersUnsupported) {
 		return (
 			<Notice tone="critical">

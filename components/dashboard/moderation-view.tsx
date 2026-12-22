@@ -33,6 +33,7 @@ import { Avatar } from "@/components/ui/avatar"
 import { Combobox } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { RulesSkeleton } from "./skeletons"
 import { Empty } from "@/components/ui/empty"
 import { Pill, type Tone } from "@/components/ui/pill"
 
@@ -216,7 +217,8 @@ export function BlocksSection({ id }: { id: string }) {
 	const [duration, setDuration] = useState<Duration>("1d")
 	const [date, setDate] = useState("")
 
-	if (isLoading) return null
+	const frame = { icon: <ShieldAlert aria-hidden />, title: t("moderation.blocksTitle"), hint: id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro") }
+	if (isLoading) return <RulesSkeleton {...frame} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.blocksFailed")}</Notice>
 
@@ -243,11 +245,7 @@ export function BlocksSection({ id }: { id: string }) {
 	}
 
 	return (
-		<Card
-			icon={<ShieldAlert aria-hidden />}
-			title={t("moderation.blocksTitle")}
-			hint={id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro")}
-		>
+		<Card {...frame}>
 
 			{data.canEdit && (
 				<div className="mb-4 space-y-2 rounded-lg border border-ink/10 p-3">
@@ -308,7 +306,8 @@ export function ModLogSection({ id }: { id: string }) {
 	const [kind, setKind] = useState<string>("all")
 	const [shown, setShown] = useState(PAGE)
 
-	if (isLoading) return null
+	const frame = { icon: <ScrollText aria-hidden />, title: t("moderation.logTitle"), hint: t("moderation.logIntro") }
+	if (isLoading) return <RulesSkeleton {...frame} form={false} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.logFailed")}</Notice>
 
@@ -317,9 +316,7 @@ export function ModLogSection({ id }: { id: string }) {
 
 	return (
 		<Card
-			icon={<ScrollText aria-hidden />}
-			title={t("moderation.logTitle")}
-			hint={t("moderation.logIntro")}
+			{...frame}
 			action={
 				<div className="w-full sm:w-56">
 					<Select

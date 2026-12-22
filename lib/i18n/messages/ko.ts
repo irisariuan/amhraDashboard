@@ -204,7 +204,6 @@ export const ko: Messages = {
 	"mix.error.failed": "그 곡을 옮기지 못했습니다",
 	"mix.movingToNew": "새 대기열로 옮기는 중…",
 	"mix.movedToOwn": "전용 대기열로 옮겼습니다. 트랙에서 확인하세요",
-	"player.notInitialized": "음악 플레이어가 아직 준비되지 않았을 수 있습니다. 실행 중인지 확인하세요.",
 	"player.alsoPlaying": "이 서버에서 함께 재생 중",
 	"player.inChannel": "#{channel}에서",
 	"player.helperIdle": "재생 없음",

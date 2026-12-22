@@ -16,7 +16,7 @@ import { Empty } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { Slider } from "@/components/ui/slider"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { Bone, SkeletonView } from "@/components/ui/skeleton"
 import { AudioLines } from "lucide-react"
 import {
 	Select,
@@ -52,6 +52,7 @@ import {
 	Fader,
 	GapInput,
 	GhostClip,
+	LANE_CLASS,
 	LaneButton,
 	LaneRow,
 	Playhead,
@@ -111,7 +112,7 @@ export function TrackEditor({ guildId }: { guildId: string }) {
 	const t = useT()
 	const { data } = usePlayer(guildId, 1000)
 	if (!data) {
-		return <LoadingBlock className="h-full" />
+		return <EditorSkeleton />
 	}
 	if (!data.canMix) {
 		return <Empty icon={<AudioLines />} title={t(ERROR_TEXT.not_native)} className="h-full justify-center" />
@@ -120,6 +121,53 @@ export function TrackEditor({ guildId }: { guildId: string }) {
 		return <Empty icon={<AudioLines />} title={t("tracks.tooOld")} className="h-full justify-center" />
 	}
 	return <Editor key={guildId} data={data} lanes={data.queues} guildId={guildId} />
+}
+
+/** The editor before it is known what is queued: the toolbar, a ruler and two lanes with songs */
+function EditorSkeleton() {
+	const t = useT()
+	const side = "flex w-44 shrink-0 border-r border-ink/10 px-2.5 sm:w-60"
+	return (
+		<SkeletonView className="flex h-full min-h-0 flex-col gap-3">
+			<div className="flex flex-wrap items-center gap-2">
+				<div className="flex min-w-0 flex-[1_1_24rem] flex-wrap items-center gap-2">
+					<Bone className="h-10 min-w-48 flex-1" />
+					<Bone className="h-10 w-36" />
+					<Bone className="h-10 w-10" />
+				</div>
+				<Bone className="h-8 w-52" />
+			</div>
+			<div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-ink/10 bg-zinc-950">
+				<div className={cn(side, "h-7 w-full items-center border-b border-r-0 bg-zinc-900 text-[11px] text-zinc-500 sm:w-full")}>
+					{t("tracks.lanes")}
+				</div>
+				{[["w-52", "w-72", "w-40"], ["w-64", "w-44"]].map((songs, lane) => (
+					<div key={lane} className={cn("flex border-b border-ink/5", LANE_CLASS)}>
+						<div className={cn(side, "flex-col justify-center gap-1.5")}>
+							<div className="flex items-center gap-1.5">
+								<Bone className="h-2.5 w-2.5 rounded-full" />
+								<Bone className="h-3.5 w-14 rounded" />
+								<Bone className="ml-auto h-6 w-[4.5rem] rounded-md" />
+							</div>
+							<Bone className="h-4 w-full rounded" />
+							<Bone className="h-6 w-24 rounded" />
+						</div>
+						<div className="flex min-w-0 gap-2 overflow-hidden py-2" style={{ paddingLeft: PAST_PX }}>
+							{songs.map(width => (
+								<Bone key={width} className={cn("h-full rounded-md", width)} />
+							))}
+						</div>
+					</div>
+				))}
+				<div className="flex h-16">
+					<div className={cn(side, "items-center")}>
+						<Bone className="h-9 w-28" />
+					</div>
+					<div className="m-2 flex-1 rounded-md border border-dashed border-ink/10" />
+				</div>
+			</div>
+		</SkeletonView>
+	)
 }
 
 function Editor({

@@ -6,7 +6,6 @@ import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useStatus } from "@/hooks/use-status"
 import { usePipeline } from "@/hooks/use-pipeline"
 import {
@@ -25,6 +24,7 @@ import {
 	formatUptime,
 } from "@/lib/format"
 import { HelpersCard } from "./helpers-card"
+import { OverviewSkeleton } from "./skeletons"
 import { Card, Stat } from "@/components/ui/card"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
@@ -566,19 +566,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	const t = useT()
 	const { data: status, error, isLoading, mutate } = useStatus()
 
-	if (isLoading && !status) {
-		return (
-			<div className="mx-auto max-w-7xl space-y-4">
-				<Skeleton className="h-20 w-full rounded-xl" />
-				<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-					{Array.from({ length: 6 }, (_, i) => (
-						<Skeleton key={i} aria-hidden className="h-24 rounded-xl" />
-					))}
-				</div>
-				<Skeleton aria-hidden className="h-72 w-full rounded-xl" />
-			</div>
-		)
-	}
+	if (isLoading && !status) return <OverviewSkeleton showHelpers={showHelpers} />
 
 	if (error instanceof StatusUnsupported) {
 		return (

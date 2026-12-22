@@ -35,6 +35,7 @@ import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { RulesSkeleton } from "./skeletons"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
@@ -281,7 +282,8 @@ export function SongBansSection({ id }: { id: string }) {
 	const [date, setDate] = useState("")
 	const [filter, setFilter] = useState("")
 
-	if (isLoading) return null
+	const frame = { icon: <Ban aria-hidden />, title: t("songRules.bansTitle"), hint: id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro") }
+	if (isLoading) return <RulesSkeleton {...frame} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("songRules.bansFailed")}</Notice>
 
@@ -316,11 +318,7 @@ export function SongBansSection({ id }: { id: string }) {
 	}
 
 	return (
-		<Card
-			icon={<Ban aria-hidden />}
-			title={t("songRules.bansTitle")}
-			hint={id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro")}
-		>
+		<Card {...frame}>
 
 			{data.canEdit && (
 				<form
@@ -429,8 +427,8 @@ export function AiReviewSection({ id }: { id: string }) {
 	const [testing, setTesting] = useState(false)
 	const [tested, setTested] = useState<{ verdict: AiVerdict; rules: string[] } | null>(null)
 
+	// Nothing while it loads either: many may not see it (403), and get no card, like those on older bots
 	if (isLoading) return null
-	// Older bots, and people who may not see it (403), get no card
 	if (error || !data) return null
 
 	const save = async (change: Parameters<typeof saveAiReview>[1]) => {

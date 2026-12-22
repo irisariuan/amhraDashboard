@@ -2,7 +2,7 @@
 import { usePlayer } from "@/hooks/use-player"
 import { NowPlaying } from "./now-playing"
 import { Panels } from "./panels"
-import { PlayerPlaceholder } from "./placeholder"
+import { PlayerSkeleton } from "./skeletons"
 import { ScheduleBanner } from "./schedule"
 import { HelpersPlaying } from "./helpers-playing"
 
@@ -15,7 +15,7 @@ export function SongDashboard({ guildId }: { guildId: string }) {
 	const { data, isLoading } = usePlayer(guildId)
 
 	if (!data || isLoading) {
-		return <PlayerPlaceholder showWaitedMessage={false} />
+		return <PlayerSkeleton />
 	}
 
 	return (

@@ -30,7 +30,7 @@ import {
 } from "@/lib/api/settings"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { AdministrationSkeleton } from "./skeletons"
 
 /**
  * Which section a setting belongs to, and what to call it.
@@ -616,7 +616,21 @@ export function AdministrationView() {
 	}
 
 	if (isLoading || isSchemaLoading || !settings) {
-		return <LoadingBlock />
+		return (
+			<AdministrationSkeleton
+				groups={GROUPS}
+				intro={
+					<>
+						<p>
+							{t("admin.introBefore")}<code>data/setting.json</code>{t("admin.introAfter")}
+						</p>
+						<p className="mt-2 text-zinc-500">
+							<DefaultTick legend /> {t("admin.defaultLegend")}
+						</p>
+					</>
+				}
+			/>
+		)
 	}
 
 	if (!schema) {

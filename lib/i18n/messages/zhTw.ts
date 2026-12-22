@@ -204,7 +204,6 @@ export const zhTw: Messages = {
 	"mix.error.failed": "無法移動那首歌",
 	"mix.movingToNew": "正在移到新的播放清單…",
 	"mix.movedToOwn": "已移到獨立的播放清單，請到音軌查看",
-	"player.notInitialized": "音樂播放器可能還沒準備好，請確認它正在運作。",
 	"player.alsoPlaying": "這個伺服器中也在播放",
 	"player.inChannel": "在 #{channel}",
 	"player.helperIdle": "沒有播放",

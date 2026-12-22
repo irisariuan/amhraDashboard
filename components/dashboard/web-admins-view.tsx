@@ -12,7 +12,7 @@ import { Notice } from "@/components/ui/notice"
 import { getWebAccounts, saveAdminFlags, type AdminFlag } from "@/lib/api/servers"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
-import { LoadingBlock } from "@/components/shared/spinner"
+import { WebAdminsSkeleton } from "./skeletons"
 
 /**
  * Who is a web admin, and of what. Web admin comes in pieces, so someone can
@@ -36,7 +36,14 @@ export function WebAdminsView() {
 	const t = useT()
 	const { data, error, isLoading, mutate } = useSWR("/api/admin/accounts", getWebAccounts)
 
-	if (isLoading) return <LoadingBlock />
+	const frame = { icon: <ShieldCheck aria-hidden />, title: t("admins.title"), hint: t("admins.intro"), className: "mx-auto max-w-5xl" }
+	if (isLoading) {
+		return (
+			<Card {...frame}>
+				<WebAdminsSkeleton flags={Object.values(FLAGS).map(flag => t(flag.label))} />
+			</Card>
+		)
+	}
 	if (error || !data) {
 		return <Notice tone="critical">{t("admins.loadFailed")}</Notice>
 	}
@@ -63,7 +70,7 @@ export function WebAdminsView() {
 	}
 
 	return (
-		<Card icon={<ShieldCheck aria-hidden />} title={t("admins.title")} hint={t("admins.intro")} className="mx-auto max-w-5xl">
+		<Card {...frame}>
 			<Fold title={t("admins.whatEach")} className="mb-4">
 				<dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
 					{flags.map(flag => (
