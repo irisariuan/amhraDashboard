@@ -7,6 +7,7 @@ import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
 import { pullToStep } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
@@ -29,7 +30,8 @@ export function useFadedEnds(view: MotionValue<SliderView>) {
  * A native range in Amhra's look, over a track that is filled with the flowing
  * mesh up to the value. Holding it still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots, which hold on to
- * the thumb as it is dragged past. The browser's
+ * the thumb as it is dragged past. Scrolling sideways changes it too, and up and
+ * down once it has the focus. The browser's
  * range underneath is for the keyboard, forms and screen readers. `className`
  * sets its place and size.
  */
@@ -55,6 +57,7 @@ export function Slider({
   const step = steps ?? finest
   const range = max > min ? max - min : 1
   const share = Math.min(Math.max((value - min) / range, 0), 1)
+  const rootRef = React.useRef<HTMLSpanElement>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
   const trackRef = React.useRef<HTMLSpanElement>(null)
   const holdRef = React.useRef<{ id: number; off: number; at: number } | null>(null)
@@ -90,6 +93,16 @@ export function Slider({
   const left = useTransform(seen, (now) => `${now * 100}%`)
   const clipPath = useTransform(seen, (now) => `inset(0 calc(${1 - now} * (100% - ${HALF * 2}px) + ${HALF}px) 0 0)`)
   const maskImage = useFadedEnds(zoom.view)
+
+  useSliderWheel({
+    root: rootRef,
+    length: () => trackRef.current?.offsetWidth ?? 0,
+    step: step / range,
+    share,
+    disabled: props.disabled,
+    onTurn: put,
+    onEnd: onPointerUp,
+  })
 
   const place = (event: React.PointerEvent) => {
     const box = trackRef.current!.getBoundingClientRect()
@@ -129,6 +142,7 @@ export function Slider({
 
   return (
     <span
+      ref={rootRef}
       data-held={held || undefined}
       onPointerDown={down}
       onPointerMove={move}

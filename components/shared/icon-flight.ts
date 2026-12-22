@@ -18,11 +18,18 @@ const ROOM = 22
 const OPEN = 0.34
 // Part of the way in which the shadow under the icon fades
 const SHADOW = 0.3
-// How often each frame is drawn for its blur, and how long (s) the blur's shutter is open
-const LAYERS = 9
-const SHUTTER = 0.022
+/** How long (s) it takes to fly out, and to fly in */
+export const FLY_OUT = 0.2
+export const FLY_IN = 0.26
+// The part of the way that blurs together in one frame: the faster it seems, the more
+const BLUR = 0.36
+// For that, each frame is drawn at most this often, each a share of its size larger than the last
+const LAYERS = 36
+const APART = 0.042
+// In between, the shape itself is worked out this often
+const SHAPES = 6
 // The most pixels a canvas gets; past that it is drawn coarser
-const PIXELS = 1.2e6
+const PIXELS = 0.9e6
 
 /** How far through each icon is flown right now, for an end that comes before the start is over */
 const reached = new WeakMap<Element, number>()
@@ -32,7 +39,7 @@ export const flownTo = (icon: Element) => reached.get(icon) ?? 0
  * Sets up a flight in `place`, which cuts it off. `at` is where the icon lies in it.
  * Returns what draws it: 0 is the icon at its size, 1 is past the edges.
  */
-export function iconFlight(place: HTMLElement, icon: HTMLElement, at: { x: number; y: number; size: number }, seconds: number) {
+export function iconFlight(place: HTMLElement, icon: HTMLElement, at: { x: number; y: number; size: number }) {
 	const width = place.clientWidth
 	const height = place.clientHeight
 	const canvas = document.createElement("canvas")
@@ -59,9 +66,8 @@ export function iconFlight(place: HTMLElement, icon: HTMLElement, at: { x: numbe
 		const { shape, since } = (loader && shownBy(loader)) ?? { shape: restingShape(), since: 0 }
 		const now = ((performance.now() - since) / 1000 / shape.seconds) % 1
 		const open = Math.min(Math.max(way / OPEN, 0), 1)
-		// On to the end of the round, or back when it has only just begun
-		const to = now < 0.3 ? 0 : 1
-		const at = now + (to - now) * open * open * (3 - 2 * open)
+		// Always on to the end of the round: turning back would look like a reset
+		const at = now + (1 - now) * open * open * (3 - 2 * open)
 		return canvasPath(at >= 1 ? shape.frames[0] : shapeAt(shape, at * shape.seconds), shape.lines)
 	}
 
@@ -75,33 +81,33 @@ export function iconFlight(place: HTMLElement, icon: HTMLElement, at: { x: numbe
 			pen.globalAlpha = 1
 			pen.clearRect(0, 0, canvas.width, canvas.height)
 			if (way <= 0 || way >= 1) return
-			const shape = shapeNow(way)
+			// The front of the blur is ahead, so that its end is past the edges at 1
+			const front = way * (1 + BLUR)
+			const back = Math.max(front - BLUR, 0)
+			const shapes = back < OPEN ? Array.from({ length: SHAPES }, (_, i) => shapeNow(back + ((front - back) * i) / (SHAPES - 1))) : [shapeNow(1)]
 			const draw = (size: number, shape: Path2D) => {
 				const scale = size * unit * fine
 				pen.setTransform(scale, 0, 0, scale, x * fine - HOLE.x * scale, y * fine - HOLE.y * scale)
 				pen.fill(shape)
 			}
-			const now = sizeAt(way)
-			const start = way - SHUTTER / seconds
-			const before = sizeAt(start)
 			if (!colours && way < SHADOW) {
 				// The shadow the white icon has (spinner.tsx), alone: the icon itself is cut out again
 				pen.shadowColor = `rgb(0 0 0 / ${0.55 * (1 - way / SHADOW)})`
 				pen.shadowBlur = 16 * fine
 				pen.shadowOffsetY = 3 * fine
-				draw(now, shape)
+				draw(sizeAt(back), shapes[0])
 				pen.shadowColor = "transparent"
 				pen.globalCompositeOperation = "destination-out"
-				draw(now, shape)
+				draw(sizeAt(back), shapes[0])
 			}
 			// Adding up layers of a share each gives their average
 			pen.globalCompositeOperation = "lighter"
-			pen.globalAlpha = 1 / LAYERS
+			const layers = Math.min(Math.max(Math.ceil(Math.log(sizeAt(front) / sizeAt(back)) / APART), SHAPES), LAYERS)
+			pen.globalAlpha = 1 / layers
 			pen.fillStyle = "#fff"
-			for (let i = 0; i < LAYERS; i++) {
-				const part = i / (LAYERS - 1)
+			for (let i = 0; i < layers; i++) {
 				// While it opens, its turning blurs as well
-				draw(before + (now - before) * part, start < OPEN ? shapeNow(start + (way - start) * part) : shape)
+				draw(sizeAt(back + ((front - back) * i) / (layers - 1)), shapes[Math.floor((i / layers) * shapes.length)])
 			}
 			if (!colours) return
 			pen.setTransform(1, 0, 0, 1, 0, 0)

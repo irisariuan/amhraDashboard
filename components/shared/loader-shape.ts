@@ -56,6 +56,9 @@ export function restingShape(): LoaderShape {
 }
 
 const files = new Map<string, Promise<LoaderShape>>()
+const ready = new Map<string, LoaderShape>()
+/** The same, if it is there already */
+export const loadedShape = (src: string) => ready.get(src)
 /** The shape in one of the loader files, fetched once */
 export function loadShape(src: string): Promise<LoaderShape> {
 	let file = files.get(src)
@@ -71,7 +74,9 @@ export function loadShape(src: string): Promise<LoaderShape> {
 					.map((frame, i) => points(frame, i === 0 ? lines : undefined))
 				const times = of("keyTimes").split(";").map(Number)
 				if (!frames.length || frames.length !== times.length) throw new Error("loader not understood")
-				return { seconds: parseFloat(of("dur")), times, frames, lines }
+				const shape = { seconds: parseFloat(of("dur")), times, frames, lines }
+				ready.set(src, shape)
+				return shape
 			})
 		// Asked for again next time if it could not be had
 		file.catch(() => files.delete(src))
@@ -132,27 +137,42 @@ export function canvasPath(shape: Float32Array, lines: number[]): Path2D {
 const shown = new WeakMap<Element, { shape: LoaderShape; since: number }>()
 export const shownBy = (icon: Element) => shown.get(icon)
 
+// Icons that have just gone. When React puts a new one in the place of an old
+// one, as with a change of page while loading, it goes on where that was
+const HANDOVER = 700
+let gone: { src: string; since: number; at: number }[] = []
+export function takeOver(src?: string) {
+	const now = performance.now()
+	gone = gone.filter(({ at }) => now - at < HANDOVER)
+	const i = gone.findIndex((each) => !src || each.src === src)
+	return i < 0 ? null : gone.splice(i, 1)[0]
+}
+
 const moving = new Map<HTMLElement, number>()
 let frame = 0
 function loop() {
 	frame = requestAnimationFrame(loop)
-	const now = performance.now()
-	for (const [el, width] of moving) {
-		const { shape, since } = shown.get(el)!
-		if (width) el.style.clipPath = clipPath(shapeAt(shape, (now - since) / 1000), shape.lines, width)
-	}
+	for (const [el, width] of moving) cut(el, width)
+}
+function cut(el: HTMLElement, width: number) {
+	const { shape, since } = shown.get(el)!
+	if (width) el.style.clipPath = clipPath(shapeAt(shape, (performance.now() - since) / 1000), shape.lines, width)
 }
 
-/** Gives `el` the moving shape, until what it returns is called */
-export function wearShape(el: HTMLElement, shape: LoaderShape): () => void {
-	shown.set(el, { shape, since: performance.now() })
+/** Gives `el` the moving shape of `src` that began at `since`, until what it returns is called */
+export function wearShape(el: HTMLElement, shape: LoaderShape, src: string, since = performance.now()): () => void {
+	shown.set(el, { shape, since })
+	// In place of the logo that stands in until now
+	el.style.maskImage = el.style.webkitMaskImage = "none"
 	const sized = new ResizeObserver(() => moving.set(el, el.clientWidth))
 	sized.observe(el)
 	moving.set(el, el.clientWidth)
+	cut(el, el.clientWidth)
 	frame ||= requestAnimationFrame(loop)
 	return () => {
 		sized.disconnect()
 		moving.delete(el)
+		gone.push({ src, since, at: performance.now() })
 		if (moving.size > 0) return
 		cancelAnimationFrame(frame)
 		frame = 0

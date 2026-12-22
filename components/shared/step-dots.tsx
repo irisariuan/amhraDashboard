@@ -1,103 +1,96 @@
 "use client"
-import { AnimatePresence, motion, useMotionValueEvent, useTransform, type MotionValue } from "framer-motion"
-import { useEffect, useRef, useState } from "react"
-import { SPRING } from "@/components/shared/slide-highlight"
+import { motion, useTransform, type MotionValue } from "framer-motion"
+import { useEffect, useEffectEvent, useRef } from "react"
 import { toView, type SliderView } from "@/hooks/use-slider-zoom"
-import { dotsEvery } from "@/lib/slider-steps"
+import { dotGrowth, dotTiers } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
-// Those at the very ends stay inside the track
-const straight = (at: number) => ({ left: `clamp(3px, ${at * 100}%, 100% - 3px)`, top: "50%" })
-type Place = (at: number) => { left: number | string; top: number | string }
+// Half as wide (px) as the dots that always show, and as those that only join them zoomed in
+const OUTER = 2.5
+const DEEP = 1.5
+// Where there is more beyond an end, they grow over this many px from it
+const RISE = 10
+
+const circle = (x: number, y: number, r: number) =>
+	`M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(r * 2).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-r * 2).toFixed(2)} 0`
 
 /**
  * A slider's steps as white dots over its track, as many as there is room
- * for; the others appear as it zooms in, smaller and dimmer. With `zoomedOnly` they are its finest
- * changes, which only show then.
+ * for; the others grow in between as it zooms in, smaller and dimmer. With
+ * `zoomedOnly` they are its finest changes, which only show then. All of them
+ * are one drawing: as elements they would each jump from pixel to pixel.
  */
 export function StepDots({
 	unit,
 	view,
 	length,
-	place = straight,
+	place,
 	zoomedOnly,
 	className,
-	style,
 }: {
 	/** One step, as a share of the whole */
 	unit: number
 	view: MotionValue<SliderView>
 	/** In px. Left out, it is as long as this element */
 	length?: number
-	/** Where a place on the shown part (0 to 1) is */
-	place?: Place
+	/** Where, in px, a place on the shown part (0 to 1) is. Left out, on a line from side to side */
+	place?: (at: number) => readonly [number, number]
 	zoomedOnly?: boolean
 	className?: string
-	style?: React.CSSProperties
 }) {
-	const ref = useRef<HTMLSpanElement>(null)
-	const [measured, setMeasured] = useState(0)
-	const long = length ?? measured
-	useEffect(() => {
-		if (length !== undefined) return
-		const sizes = new ResizeObserver(([entry]) => setMeasured(entry.contentRect.width))
-		sizes.observe(ref.current!)
-		return () => sizes.disconnect()
-	}, [length])
+	const svg = useRef<SVGSVGElement>(null)
+	const outer = useRef<SVGPathElement>(null)
+	const deep = useRef<SVGPathElement>(null)
 
-	// Only a different set of dots needs a render: they place themselves
-	const [shown, setShown] = useState({ first: 0, last: -1, every: 1 })
-	const pick = (now: SliderView) => {
-		if (!long || (zoomedOnly && now.zoom < 1.3)) return { first: 0, last: -1, every: 1 }
-		const every = dotsEvery(unit, long, now.zoom)
-		const share = every * unit
-		return {
-			every,
-			first: Math.ceil((now.from - 1e-6) / share),
-			last: Math.floor((Math.min(now.from + 1 / now.zoom, 1) + 1e-6) / share),
+	const draw = useEffectEvent(() => {
+		const el = svg.current
+		if (!el || !outer.current || !deep.current) return
+		const now = view.get()
+		const box = length === undefined ? { width: el.clientWidth, height: el.clientHeight } : null
+		const long = length ?? box!.width
+		const into = Math.min(Math.max((now.zoom - 1) / 0.4, 0), 1)
+		const shown = zoomedOnly ? into : 1
+		const drawn = ["", ""]
+		if (long && shown) {
+			const tiers = dotTiers(unit, long).map(every => ({ every, grown: into * dotGrowth(every * unit * long * now.zoom) }))
+			tiers[0].grown = 1
+			const seen = tiers.filter(tier => tier.grown > 0)
+			const finest = seen[seen.length - 1].every
+			const last = Math.floor(Math.min(now.from + 1 / now.zoom, 1) / unit + 1e-6)
+			for (let n = Math.ceil(now.from / unit / finest - 1e-6) * finest; n <= last; n += finest) {
+				const at = toView(n * unit, now)
+				const tier = seen.findIndex(({ every }) => n % every === 0)
+				const start = now.from > 0.0001 ? Math.min((at * long) / RISE, 1) : 1
+				const end = now.from + 1 / now.zoom < 0.9999 ? Math.min(((1 - at) * long) / RISE, 1) : 1
+				const r = (tier ? DEEP : OUTER) * seen[tier].grown * shown * Math.max(Math.min(start, end), 0)
+				if (r < 0.1) continue
+				// Those at the very ends stay inside the track
+				const [x, y] = place ? place(at) : [Math.min(Math.max(at * long, 3), long - 3), box!.height / 2]
+				drawn[tier ? 1 : 0] += circle(x, y, r)
+			}
 		}
-	}
-	const update = (now: SliderView) => {
-		const next = pick(now)
-		setShown(was => (was.first === next.first && was.last === next.last && was.every === next.every ? was : next))
-	}
-	useMotionValueEvent(view, "change", update)
-	const [made, setMade] = useState<string>()
-	const key = `${long} ${unit} ${zoomedOnly}`
-	if (made !== key) {
-		setMade(key)
-		update(view.get())
-	}
+		outer.current.setAttribute("d", drawn[0])
+		deep.current.setAttribute("d", drawn[1])
+	})
+	useEffect(() => {
+		const stop = view.on("change", () => draw())
+		const sizes = new ResizeObserver(() => draw())
+		sizes.observe(svg.current!)
+		return () => {
+			stop()
+			sizes.disconnect()
+		}
+	}, [view])
+	useEffect(() => draw(), [unit, length, zoomedOnly])
 
-	// The ones that show without zooming in
-	const outer = long ? dotsEvery(unit, long, 1) : 1
-	const steps = Array.from({ length: Math.max(shown.last - shown.first + 1, 0) }, (_, i) => (shown.first + i) * shown.every)
 	return (
-		<span ref={ref} aria-hidden className={cn("pointer-events-none absolute inset-0", className)} style={style}>
-			<AnimatePresence>
-				{steps.map(n => (
-					<Dot key={n} deep={n % outer !== 0} share={Math.min(n * unit, 1)} view={view} place={place} />
-				))}
-			</AnimatePresence>
-		</span>
-	)
-}
-
-function Dot({ share, deep, view, place }: { share: number; deep: boolean; view: MotionValue<SliderView>; place: Place }) {
-	const left = useTransform(view, now => place(toView(share, now)).left)
-	const top = useTransform(view, now => place(toView(share, now)).top)
-	// Zoomed out of the shown part, also while it is on its way out
-	const opacity = useTransform(view, now => (Math.abs(toView(share, now) - 0.5) > 0.5001 ? 0 : deep ? 0.6 : 1))
-	return (
-		<motion.span
-			// The shadow is for the light theme, where the track is nearly as bright
-			className={cn("absolute -translate-1/2 rounded-full bg-white shadow-[0_0_2px_rgb(0_0_0/0.6)]", deep ? "size-[3px]" : "size-[5px]")}
-			style={{ left, top, opacity }}
-			initial={{ scale: 0 }}
-			animate={{ scale: 1 }}
-			exit={{ scale: 0 }}
-			transition={SPRING}
-		/>
+		<svg ref={svg} aria-hidden className={cn("pointer-events-none absolute inset-0 size-full overflow-visible", className)}>
+			{/* The dark edge is for the light theme, where the track is nearly as bright */}
+			<g fill="#fff" stroke="#000" strokeOpacity={0.22} strokeWidth={0.75} paintOrder="stroke">
+				<path ref={deep} opacity={0.65} />
+				<path ref={outer} />
+			</g>
+		</svg>
 	)
 }
 

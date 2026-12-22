@@ -20,6 +20,7 @@ export const ko: Messages = {
 	"common.unknown": "알 수 없음",
 	"common.listSeparator": ", ",
 	"common.amhraIcon": "Amhra 아이콘",
+	"common.resize": "드래그하여 높이 조절, 두 번 클릭하면 자동으로",
 	"common.clear": "지우기",
 	"common.removeName": "{name} 빼기",
 	"common.moreActions": "더 보기",

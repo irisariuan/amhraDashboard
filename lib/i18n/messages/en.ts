@@ -26,6 +26,7 @@ export const en = {
 	"common.unknown": "Unknown",
 	"common.listSeparator": ", ",
 	"common.amhraIcon": "Amhra icon",
+	"common.resize": "Drag to resize, double-click for automatic height",
 	"common.clear": "Clear",
 	"common.removeName": "Remove {name}",
 	"common.moreActions": "More actions",

@@ -25,6 +25,10 @@
     #ffe66d
   );
   --amhra-surface: #0c0c10;
+  /* What the cursor does to the colours of a border near it: brighter and more vivid */
+  --amhra-edge-blend: color-dodge;
+  --amhra-edge-plain: #000;
+  --amhra-edge-lit: #636363;
   /* The four lights of a button's glow */
   --amhra-glow-a: 71 84 229;
   --amhra-glow-b: 225 105 50;
@@ -57,6 +61,9 @@
   --color-scrim: rgb(38 28 82 / 0.32);
   --color-shade: rgb(38 28 82 / 0.16);
   --amhra-surface: #fff;
+  --amhra-edge-blend: color-burn;
+  --amhra-edge-plain: #fff;
+  --amhra-edge-lit: #8c8c8c;
   --amhra-shade: rgb(38 28 82 / 0.28);
   --amhra-track: #dfdbee;
   --amhra-handle: #fff;
@@ -116,13 +123,51 @@
   --color-violet-400: oklch(54.1% 0.281 293.009);
 }
 
+/*
+  Where the cursor is in an element with a colourful border, in px, and how
+  much it counts (components/shared/edge-glow.tsx). Not handed down, so that
+  what is inside need not be worked out again at each move.
+*/
+@property --amhra-at-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -999px;
+}
+@property --amhra-at-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -999px;
+}
+@property --amhra-lit {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer components {
-@keyframes amhra-rainbow-flow {
+.amhra-ring::before,
+.amhra-edge-focus {
+  --amhra-edge-light: radial-gradient(
+    circle 150px at var(--amhra-at-x) var(--amhra-at-y),
+    color-mix(in srgb, var(--amhra-edge-lit) calc(var(--amhra-lit) * 100%), var(--amhra-edge-plain)),
+    var(--amhra-edge-plain)
+  );
+}
+/* The colours of a border run along it; the light of the cursor, the layer before them, stays */
+@keyframes amhra-edge-flow {
   from {
-    background-position: 0% 50%;
+    background-position: 0 0, 0 0;
   }
   to {
-    background-position: 200% 50%;
+    background-position: 0 0, 200% 0;
+  }
+}
+@keyframes amhra-edge-flow-filled {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 0 0, 200% 0;
   }
 }
 
@@ -141,12 +186,16 @@
   --amhra-fill sets the inside colour. Shown only while focused (fields).
 */
 .amhra-edge-focus:focus-visible,
-.amhra-edge-focus:has(> input:focus-visible),
+.amhra-edge-focus:has(> :is(input, textarea):focus-visible),
 .amhra-edge-focus[data-state="open"] {
   border-color: transparent;
   background:
     linear-gradient(var(--amhra-fill, var(--amhra-surface)), var(--amhra-fill, var(--amhra-surface))) padding-box,
-    var(--amhra-rainbow) border-box;
+    var(--amhra-edge-light) border-box,
+    var(--amhra-rainbow-loop) border-box;
+  background-size: 100% 100%, 100% 100%, 200% 100%;
+  background-blend-mode: normal, var(--amhra-edge-blend), normal;
+  animation: amhra-edge-flow-filled 7s linear infinite;
   box-shadow: 0 0 0 3px rgb(92 225 255 / 0.12), 0 0 18px -4px rgb(163 92 255 / 0.45);
 }
 
@@ -272,13 +321,21 @@ html[data-loading-cursor] * {
   z-index: -1;
   padding: 1px;
   border-radius: inherit;
-  background: var(--amhra-rainbow-loop);
-  background-size: 200% 100%;
+  --amhra-at-x: inherit;
+  --amhra-at-y: inherit;
+  --amhra-lit: inherit;
+  background: var(--amhra-edge-light), var(--amhra-rainbow-loop);
+  background-size: 100% 100%, 200% 100%;
+  background-blend-mode: var(--amhra-edge-blend), normal;
+  animation: amhra-edge-flow 7s linear infinite;
+  /* Away from the cursor it is a little fainter */
   -webkit-mask:
+    radial-gradient(circle 150px at var(--amhra-at-x) var(--amhra-at-y), rgb(0 0 0 / calc(0.72 + 0.28 * var(--amhra-lit))), rgb(0 0 0 / 0.72)),
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
+  -webkit-mask-composite: source-in, xor;
   mask:
+    radial-gradient(circle 150px at var(--amhra-at-x) var(--amhra-at-y), rgb(0 0 0 / calc(0.72 + 0.28 * var(--amhra-lit))), rgb(0 0 0 / 0.72)) intersect,
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
   pointer-events: none;
@@ -287,14 +344,13 @@ html[data-loading-cursor] * {
 }
 .amhra-ring-flow:hover::before,
 .amhra-ring-flow:focus-visible::before {
-  animation: amhra-rainbow-flow 4s linear infinite;
   opacity: 1;
 }
 /*
   The glow comes out from behind the button and spreads outwards; on leaving
   it draws back in. Shadows, as those are never painted over the button's own
   background. It grows instead of fading, and turns around mid-way. The side
-  the mouse is on (components/shared/button-glow.tsx) is brighter, and reaches
+  the mouse is on (components/shared/edge-glow.tsx) is brighter, and reaches
   a little further.
 */
 .amhra-ring-flow::after {
@@ -328,11 +384,13 @@ html[data-loading-cursor] * {
 /* Quiet edge that lights up only on focus or when open */
 .amhra-ring-quiet::before {
   opacity: 0;
+  animation-play-state: paused;
 }
 .amhra-ring-quiet:focus-visible::before,
 .amhra-ring-quiet[data-state="open"]::before,
 .amhra-ring-quiet[data-state="active"]::before {
   opacity: 0.9;
+  animation-play-state: running;
 }
 
 /* A light running along a progress bar while the work goes on */
@@ -598,8 +656,8 @@ input[type="password"]:not(:placeholder-shown),
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .amhra-ring-flow:hover::before,
-  .amhra-ring-flow:focus-visible::before,
+  .amhra-ring::before,
+  .amhra-edge-focus.amhra-edge-focus,
   .amhra-shimmer,
   .amhra-fresh {
     animation: none;
@@ -681,14 +739,14 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   layer, to win over the edge of a focused field.
 */
 .amhra-edge-focus:is(:not([data-no-invalid]):user-invalid, [aria-invalid="true"]:not([data-no-invalid], :focus, [data-state="open"])),
-.amhra-edge-focus:has(> input:not([data-no-invalid]):is(:user-invalid, [aria-invalid="true"]:not(:focus))) {
+.amhra-edge-focus:has(> :is(input, textarea):not([data-no-invalid]):is(:user-invalid, [aria-invalid="true"]:not(:focus))) {
   --amhra-verdict: var(--amhra-wrong);
   border-color: var(--amhra-verdict);
   background: var(--amhra-fill);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--amhra-verdict) 14%, transparent), 0 0 16px -6px var(--amhra-verdict);
 }
 .amhra-edge-focus:user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid], [type="email"], [type="url"]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus),
-.amhra-edge-focus:has(> input:user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus)) {
+.amhra-edge-focus:has(> :is(input, textarea):user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus)) {
   --amhra-verdict: var(--amhra-right);
   border-color: var(--amhra-verdict);
   background: var(--amhra-fill);

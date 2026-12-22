@@ -1,7 +1,7 @@
 import { animate, cubicBezier } from "framer-motion"
 import { useLayoutEffect, type RefObject } from "react"
 
-import { flownTo, iconFlight } from "@/components/shared/icon-flight"
+import { FLY_OUT, flownTo, iconFlight } from "@/components/shared/icon-flight"
 
 /*
   How loading ends: the colours run from the middle out to the border of the
@@ -106,7 +106,7 @@ export function playLoadingEnd({
 		Object.assign(el.style, { position: "absolute", inset: "0", width: "100%", height: "100%", margin: "0", overflow: "hidden" })
 		place.append(el)
 	}
-	const seconds = el ? 0.42 : 0.32
+	const seconds = el ? 0.42 : FLY_OUT
 	// Loading may have only just started (loading-start.ts), so this goes on from there
 	const wide = Number(canvas?.style.scale || 1)
 	const flown = icon ? flownTo(icon) : 0
@@ -116,7 +116,7 @@ export function playLoadingEnd({
 		const top = iconBox.top - over.top
 		const live = layer(place, { left, top, width: iconBox.width, height: iconBox.height })
 		live.append(icon)
-		flight = iconFlight(place, icon, { x: left + iconBox.width / 2, y: top + iconBox.height / 2, size: iconBox.width }, seconds)
+		flight = iconFlight(place, icon, { x: left + iconBox.width / 2, y: top + iconBox.height / 2, size: iconBox.width })
 	}
 
 	const from = anchor.getBoundingClientRect()
@@ -135,7 +135,7 @@ export function playLoadingEnd({
 			if (canvas) canvas.style.scale = `${wide + (1.5 - wide) * at}`
 		}
 		// Flown at a steady pace: it is the growing that speeds up
-		flight?.paint(flown + (1 - flown) * time)
+		flight?.paint(flown + (1 - flown) * Math.min((time * seconds) / FLY_OUT, 1))
 	}
 	paint(0)
 	animate(0, 1, {
@@ -149,6 +149,8 @@ export function playLoadingEnd({
 // Everything loading now, and where it all was just before a change of the page.
 // React takes things out one by one, and each one gone moves the next
 const loading = new Set<HTMLElement>()
+// What began to load with that same change
+const fresh = new Set<HTMLElement>()
 let places: Map<HTMLElement, DOMRect> | null = null
 
 function placeOf(el: HTMLElement) {
@@ -174,6 +176,8 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 		const view = at?.dataset.view
 		const parts = [el, icon, button].filter((each) => each !== null)
 		for (const each of parts) loading.add(each)
+		fresh.add(el)
+		queueMicrotask(() => fresh.delete(el))
 		return () => {
 			const box = placeOf(el)
 			const iconBox = icon && placeOf(icon)
@@ -188,6 +192,8 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 				// The nearest thing around it that stayed
 				const anchor = around.find((up) => up.isConnected)
 				if (!anchor) return
+				// Other loading boxes took its place: it is not over yet
+				if ([...fresh].some((each) => each.isConnected && anchor.contains(each))) return
 				if (kind === "icon") playLoadingEnd({ el: null, box: buttonBox, icon, iconBox, round: button ? round : "", anchor })
 				else playLoadingEnd({ el, box, icon, iconBox, round, anchor })
 			})

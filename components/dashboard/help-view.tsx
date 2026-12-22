@@ -269,6 +269,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 				<label className="flex flex-col gap-2">
 					<span className="text-sm font-medium">{t("help.message")}</span>
 					<Textarea
+						resizable
 						value={body}
 						maxLength={BODY_MAX}
 						rows={8}
@@ -426,6 +427,7 @@ function TicketThread({
 					{!mine ? t("help.answer") : t("help.addMessage")}
 				</label>
 				<Textarea
+					resizable
 					id="ticket-reply"
 					value={reply}
 					maxLength={BODY_MAX}

@@ -51,8 +51,10 @@ export function useOnScreen({
 		if (el.showPopover && !el.matches(":popover-open")) el.showPopover()
 
 		// The side is picked once, so it does not jump over while you scroll, and
-		// again when a keyboard comes or goes
+		// again when a keyboard comes or goes, or the browser moves what it leaves
+		// free over to the field that is typed in
 		let above: boolean | undefined
+		let free = ""
 		let typing = keyboardHeight() > 0
 		const place = () => {
 			if (typing !== keyboardHeight() > 0) {
@@ -67,6 +69,9 @@ export function useOnScreen({
 			const left = view.left + SCREEN_GAP
 			const right = view.right - SCREEN_GAP
 			const at = by.getBoundingClientRect()
+			const now = `${Math.round(view.top)} ${Math.round(view.bottom)}`
+			if (typing && now !== free) above = undefined
+			free = now
 
 			el.style.setProperty("max-width", `${right - left}px`)
 			if (wide) el.style.setProperty(wide === "same" ? "width" : "min-width", `${Math.min(at.width, right - left)}px`)
@@ -84,6 +89,8 @@ export function useOnScreen({
 			const x = middle ? at.left + (at.width - el.offsetWidth) / 2 : end ? at.right - el.offsetWidth : at.left
 			el.style.setProperty("left", `${Math.max(Math.min(x, right - el.offsetWidth), left)}px`)
 			el.style.setProperty("transform-origin", `${above ? "bottom" : "top"} ${middle ? "center" : end ? "right" : "left"}`)
+			// Not in sight yet: the browser is about to scroll to it
+			if (typing && (at.bottom > view.bottom || at.top < view.top)) above = undefined
 		}
 		place()
 		const sizes = new ResizeObserver(place)

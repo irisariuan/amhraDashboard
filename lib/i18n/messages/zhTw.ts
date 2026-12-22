@@ -20,6 +20,7 @@ export const zhTw: Messages = {
 	"common.unknown": "不明",
 	"common.listSeparator": "、",
 	"common.amhraIcon": "Amhra 圖示",
+	"common.resize": "拖曳調整高度，按兩下恢復自動",
 	"common.clear": "清除",
 	"common.removeName": "移除 {name}",
 	"common.moreActions": "更多動作",

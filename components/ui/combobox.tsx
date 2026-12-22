@@ -257,7 +257,7 @@ function Picker({
           if (open) close()
           else show()
         }}
-        className={cn(INSIDE_BUTTON, "h-8 w-8")}
+        className={cn(INSIDE_BUTTON, "ml-auto h-8 w-8")}
       >
         <ChevronDown
           className={cn("h-4 w-4 opacity-60 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}

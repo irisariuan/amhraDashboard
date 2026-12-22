@@ -3,7 +3,8 @@
   the keyboard has slid in, which is too late for a popup that opens together
   with it. So from the tap on a text field until then, it is taken to be as high
   as it was last time. A tap after which no keyboard comes, as with a real one
-  attached, stops the guessing until one is seen.
+  attached, stops the guessing until one is seen. Going from one field to the
+  next, as with the arrows above an iPhone's keyboard, counts as a tap too.
 */
 
 const STORE = "amhra-keyboard"
@@ -11,6 +12,8 @@ const STORE = "amhra-keyboard"
 const LEAST = 120
 // A focus this soon (ms) after a tap belongs to it
 const TAP = 120
+// Between two fields the focus may be nowhere for this long (ms)
+const BETWEEN = 100
 // By then (ms) the keyboard has slid in, if there is one
 const SLIDE = 900
 // Fields that bring no keyboard for letters or digits
@@ -44,6 +47,8 @@ function brings(el: EventTarget | null) {
 	return el instanceof HTMLTextAreaElement ? !el.readOnly : el.isContentEditable
 }
 
+const isField = (el: EventTarget | null) => el instanceof HTMLElement && el.matches("input, textarea, select, [contenteditable]")
+
 /** For what stands at the bottom or in the middle of the screen (sheet, dialog, toasts) */
 function tell() {
 	const view = window.visualViewport
@@ -69,18 +74,26 @@ function start() {
 		// Private windows may refuse, and then it is guessed
 	}
 	let tapped = -Infinity
+	let touched = false
+	let left = -Infinity
 	let late = 0
+	let gone = 0
 	let roomAtFocus = 0
 
 	const tap = (event: PointerEvent) => {
-		tapped = event.pointerType === "mouse" ? -Infinity : performance.now()
+		touched = event.pointerType !== "mouse"
+		tapped = touched ? performance.now() : -Infinity
 	}
 	document.addEventListener("pointerdown", tap, true)
 	document.addEventListener("pointerup", tap, true)
 	document.addEventListener("click", () => tapped > -Infinity && (tapped = performance.now()), true)
 
 	document.addEventListener("focusin", (event) => {
-		if (!comes || seen() || !brings(event.target) || performance.now() - tapped > TAP) return
+		if (!brings(event.target)) return
+		clearTimeout(gone)
+		const now = performance.now()
+		const moved = touched && (isField(event.relatedTarget) || now - left < BETWEEN)
+		if (!comes || seen() || (now - tapped > TAP && !moved)) return
 		roomAtFocus = window.innerHeight
 		guess = Math.round(shares[way()] * window.innerHeight)
 		tell()
@@ -95,10 +108,18 @@ function start() {
 		}, SLIDE)
 	})
 	document.addEventListener("focusout", (event) => {
+		if (isField(event.target)) left = performance.now()
 		if (!guess || brings(event.relatedTarget)) return
 		clearTimeout(late)
-		guess = 0
-		tell()
+		clearTimeout(gone)
+		// The next field may be about to get it
+		gone = window.setTimeout(
+			() => {
+				guess = 0
+				tell()
+			},
+			event.relatedTarget ? 0 : BETWEEN,
+		)
 	})
 
 	const change = () => {

@@ -7,6 +7,7 @@ import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { NumberDisplay } from "@/components/ui/number-display"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
 import { pullToStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
@@ -50,8 +51,8 @@ type Hold = { way: "turn" | "lift"; x: number; y: number; from: number; last: nu
 
 /**
  * A number set on a dial. Press or drag along the arc, or drag up and down (or
- * sideways) in the middle; with the focus on it, scroll, use the arrow keys or
- * type the number. Holding the arc still zooms in for a finer choice. With
+ * sideways) in the middle; scroll sideways, or up and down once it has the
+ * focus; use the arrow keys or type the number. Holding the arc still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots. `format` writes the value, `label` names it under the arc.
  */
 export function Gauge({
@@ -210,24 +211,7 @@ export function Gauge({
     if (!Number.isNaN(number)) send(number)
   }
 
-  // Only with the focus on it, so the page still scrolls past
-  const wheel = React.useEffectEvent((event: WheelEvent, left: number) => {
-    if (disabled || document.activeElement !== rootRef.current || event.ctrlKey) return left
-    event.preventDefault()
-    const total = left + (event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY)
-    const steps = Math.trunc(total / 12)
-    if (steps) send(sentRef.current - steps * step)
-    return total - steps * 12
-  })
-  React.useEffect(() => {
-    const root = rootRef.current!
-    let left = 0
-    const turn = (event: WheelEvent) => {
-      left = wheel(event, left)
-    }
-    root.addEventListener("wheel", turn, { passive: false })
-    return () => root.removeEventListener("wheel", turn)
-  }, [])
+  useSliderWheel({ root: rootRef, length: () => arc, step: step / (max - min || 1), share, disabled, onTurn: sendShare })
 
   const text = format ? format(value) : undefined
   return (
@@ -278,10 +262,7 @@ export function Gauge({
         view={zoom.view}
         length={arc}
         zoomedOnly={!steps}
-        place={(where) => {
-          const [left, top] = point(size, where, middle)
-          return { left, top }
-        }}
+        place={(where) => point(size, where, middle)}
       />
       <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
         <span
@@ -296,7 +277,7 @@ export function Gauge({
       </span>
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-[29%] bottom-[8%] truncate text-center text-xs text-zinc-400"
+        className="pointer-events-none absolute inset-x-[18%] bottom-[2%] truncate text-center text-xs text-zinc-400"
       >
         {label}
       </span>

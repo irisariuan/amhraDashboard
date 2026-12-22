@@ -7,6 +7,7 @@ import { NumberDisplay } from "@/components/ui/number-display"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
 import { nearestStep, pullToStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
@@ -30,6 +31,7 @@ const BUBBLE =
  * until `onRelease` settles, so it never flicks back to the old value. With
  * `steps`, it only stops at every so many, shown as white dots, which
  * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
+ * Scrolling sideways moves it too, and up and down once it has the focus.
  */
 export function ScrubBar({
 	label,
@@ -71,6 +73,9 @@ export function ScrubBar({
 		snapped: boolean
 	} | null>(null)
 	const sends = useRef(0)
+	const rootRef = useRef<HTMLDivElement>(null)
+	// Where scrolling has brought it, until that is sent
+	const scrolled = useRef<number | null>(null)
 
 	const dragging = held !== null && enabled
 	// The value a drag can go back to
@@ -139,6 +144,8 @@ export function ScrubBar({
 		track.setPointerCapture(event.pointerId)
 		setHover(null)
 		setHeld(at)
+		// With steps, the thumb is moved by hand (`free`), so also over to the press
+		if (steps && !reduce) animate(position, at, SPRING)
 		zoom.press(place)
 	}
 
@@ -192,6 +199,29 @@ export function ScrubBar({
 		setHeld(null)
 	}
 
+	useSliderWheel({
+		root: rootRef,
+		length: () => trackRef.current?.offsetWidth ?? 0,
+		step: steps && steps / (totalValue || 1),
+		share: shown,
+		disabled: !enabled,
+		onTurn(to) {
+			if (press.current) return
+			const at = nearestStep(to, stops)
+			scrolled.current = at
+			setHover(null)
+			setHeld(at)
+			if (steps && !reduce) animate(position, pullToStep(to, steps / totalValue), DAMPED_SPRING)
+		},
+		onEnd() {
+			const at = scrolled.current
+			scrolled.current = null
+			if (at === null || press.current) return
+			setHeld(null)
+			if (at !== mark) send(at)
+		},
+	})
+
 	// Arrow keys move a twentieth of the way, Page keys a fifth. Steps start
 	// (or are its own) from what is shown, so quick presses add up before the server answers
 	function key(event: React.KeyboardEvent) {
@@ -223,6 +253,7 @@ export function ScrubBar({
 
 	return (
 		<div
+			ref={rootRef}
 			// touch-none: a sideways drag moves the bar, not the page. The box is
 			// taller than the track, for an easy target
 			className={cn(

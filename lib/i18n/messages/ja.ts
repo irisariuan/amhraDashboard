@@ -20,6 +20,7 @@ export const ja: Messages = {
 	"common.unknown": "不明",
 	"common.listSeparator": "、",
 	"common.amhraIcon": "Amhra のアイコン",
+	"common.resize": "ドラッグで高さを変更、ダブルクリックで自動に戻す",
 	"common.clear": "クリア",
 	"common.removeName": "{name} を外す",
 	"common.moreActions": "その他の操作",
