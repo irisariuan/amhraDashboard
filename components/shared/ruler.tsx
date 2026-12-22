@@ -34,9 +34,10 @@ export function RulerLabel({ ms, inside, children }: { ms: number; inside: boole
   const y = useMotionValue(0)
   const filter = useTransform(y, (now) => (reduce ? "none" : smear(0, Math.abs(now) * 0.4, false) || "none"))
   const away = reduce ? 0 : 12
+  const half = typeof children === "string" && children.length > 5 ? 28 : 18
   return (
     // The first and last stay inside
-    <span className="absolute bottom-6 left-0" style={{ transform: `translateX(${clamp((ms - from) / per, 18, width - 18)}px) translateX(-50%)` }}>
+    <span className="absolute bottom-6 left-0" style={{ transform: `translateX(${clamp((ms - from) / per, half, width - half)}px) translateX(-50%)` }}>
       <motion.span
         className={cn("block whitespace-nowrap text-[11px] tabular-nums transition-colors duration-200", inside ? "text-ink" : "text-zinc-400")}
         style={{ y, filter }}

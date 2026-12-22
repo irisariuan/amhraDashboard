@@ -1,5 +1,5 @@
 "use client"
-import { MagnifyingGlassIcon, MinusIcon, PlusIcon, ResetIcon } from "@radix-ui/react-icons"
+import { MagnifyingGlassIcon, ResetIcon } from "@radix-ui/react-icons"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { notify, retry } from "@/components/ui/toast"
 import { songFailed } from "./song-toasts"
@@ -16,15 +16,13 @@ import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Empty } from "@/components/ui/empty"
 import { MicVocal } from "lucide-react"
-import { NumberDisplay } from "@/components/ui/number-display"
+import { LyricsTiming } from "./lyrics-timing"
 
 /** After a manual scroll, leave the user in charge for this long */
 const MANUAL_SCROLL_HOLD_MS = 4000
-/** One press of the delay buttons; shift-click moves ten times as far */
-const DELAY_STEP_MS = 100
 /** The bot refuses delays beyond this either way */
 const MAX_DELAY_MS = 10_000
-/** Presses this close together are sent as one change */
+/** Changes this close together are sent as one change */
 const DELAY_SAVE_MS = 500
 
 /** Index of the line showing at `ms`, or -1 before the first one. */
@@ -56,6 +54,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	const [search, setSearch] = useState<{ query: string; link: string | null } | null>(null)
 	const query = search && search.link === link ? search.query : null
 	const [draft, setDraft] = useState("")
+	const [timing, setTiming] = useState(false)
 
 	const { data: reply, error, isLoading } = useLyrics(playerId, link, query)
 	// Without a search, an answer for another track is stale
@@ -83,13 +82,12 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 			setDraftDelay(null)
 			return
 		}
-		// A nudge already shows its value, and may have been followed by another
+		// A change already shows its value, and may have been followed by another
 		if (ms === null) setDraftDelay({ ms: saved.delayMs, link })
 		await mutate(["lyrics", playerId, link, query])
 	}
 
-	function nudgeDelay(by: number) {
-		const ms = Math.max(-MAX_DELAY_MS, Math.min(MAX_DELAY_MS, delayMs + by))
+	function changeDelay(ms: number) {
 		setDraftDelay({ ms, link })
 		clearTimeout(saveTimer.current)
 		saveTimer.current = setTimeout(() => saveDelay(ms), DELAY_SAVE_MS)
@@ -167,14 +165,10 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 					</span>
 				</div>
 				{canFollow && synced && (
-					<DelayControl
-						delayMs={delayMs}
-						onNudge={nudgeDelay}
-						onReset={resetDelay}
-					/>
+					<LyricsTiming lines={synced} data={data} delayMs={delayMs} maxMs={MAX_DELAY_MS} onChange={changeDelay} onReset={resetDelay} open={timing} onOpenChange={setTiming} />
 				)}
 				{canFollow && synced ? (
-					<SyncedLyrics lines={synced} data={data} playerId={playerId} />
+					<SyncedLyrics lines={synced} data={data} playerId={playerId} still={timing} />
 				) : (
 					<p className="whitespace-pre-line px-2 text-sm leading-7 text-zinc-300">
 						{lyrics.plain ?? lyrics.synced?.map(line => line.text).join("\n")}
@@ -192,65 +186,17 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	)
 }
 
-function DelayControl({
-	delayMs,
-	onNudge,
-	onReset,
-}: {
-	delayMs: number
-	onNudge: (by: number) => void
-	onReset: () => void
-}) {
-	const t = useT()
-	const step = (sign: number) => (event: React.MouseEvent) =>
-		onNudge(sign * DELAY_STEP_MS * (event.shiftKey ? 10 : 1))
-	return (
-		<div className="flex items-center gap-1 px-2 text-xs text-zinc-400">
-			<span className="mr-auto">{t("lyrics.timing")}</span>
-			<Button
-				size="icon"
-				variant="ghost"
-				className="h-7 w-7"
-				title={t("lyrics.sooner")}
-				disabled={delayMs <= -MAX_DELAY_MS}
-				onClick={step(-1)}
-			>
-				<MinusIcon />
-			</Button>
-			<span className="w-14 text-center" aria-live="polite">
-				<NumberDisplay value={delayMs} format={ms => `${ms > 0 ? "+" : ""}${(ms / 1000).toFixed(1)} s`} />
-			</span>
-			<Button
-				size="icon"
-				variant="ghost"
-				className="h-7 w-7"
-				title={t("lyrics.later")}
-				disabled={delayMs >= MAX_DELAY_MS}
-				onClick={step(1)}
-			>
-				<PlusIcon />
-			</Button>
-			<Button
-				size="icon"
-				variant="ghost"
-				className="h-7 w-7"
-				title={t("lyrics.resetTiming")}
-				onClick={onReset}
-			>
-				<ResetIcon />
-			</Button>
-		</div>
-	)
-}
-
 function SyncedLyrics({
 	lines,
 	data,
 	playerId,
+	still,
 }: {
 	lines: LyricLine[]
 	data: SongReply
 	playerId: string
+	/** Does not scroll along: the timing above it is being set */
+	still: boolean
 }) {
 	const t = useT()
 	const time = usePlaybackTime(data)
@@ -261,7 +207,7 @@ function SyncedLyrics({
 	// Scroll the panel's own viewport, not the page: scrollIntoView would move
 	// every scrollable ancestor, including the window on a phone
 	useEffect(() => {
-		if (Date.now() < manualUntil.current) return
+		if (still || Date.now() < manualUntil.current) return
 		const container = containerRef.current
 		const viewport = container?.closest<HTMLElement>("[data-radix-scroll-area-viewport]")
 		const line = container?.querySelector<HTMLElement>(`[data-line="${Math.max(current, 0)}"]`)
@@ -271,7 +217,7 @@ function SyncedLyrics({
 			top: viewport.scrollTop + lineTop - viewport.clientHeight / 3,
 			behavior: "smooth",
 		})
-	}, [current])
+	}, [current, still])
 
 	function holdScroll() {
 		manualUntil.current = Date.now() + MANUAL_SCROLL_HOLD_MS
