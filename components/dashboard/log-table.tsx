@@ -1,80 +1,152 @@
 "use client"
 
 import { useMemo } from "react"
-import { Pill } from "@/components/ui/pill"
 import { DataTable, type DataColumn } from "@/components/ui/data-table"
-import { LogFormatted, type Log, type LogType } from "@/lib/api/types"
-import { formatLogDate } from "@/lib/format"
+import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
+import { LogAreas, LogLevels, type Log, type LogLevel } from "@/lib/api/types"
+import { formatLogTime } from "@/lib/format"
+import { LANG_TAGS } from "@/lib/i18n/config"
 import type { T } from "@/lib/i18n/translate"
 
 interface LogRow {
 	key: string
-	type: LogType
-	typeLabel: string
-	extraType: string
+	log: Log
+	area: string
+	server: string
 	time: string
-	message: string
-	isError: boolean
 }
 
-const ERROR_TYPES: LogType[] = ["error", "errim", "errwn", "experr"]
+const TONES: Record<LogLevel, Tone> = { debug: "neutral", info: "neutral", warn: "warning", error: "critical" }
+const WORST_FIRST: LogLevel[] = ["error", "warn", "info", "debug"]
 
-const columnsFor = (t: T, types: LogType[]): DataColumn<LogRow>[] => [
-	{
-		id: "type",
-		header: t("logs.colType"),
-		cell: row => <Pill plain={!row.isError} tone={row.isError ? "critical" : "neutral"}>{row.typeLabel}</Pill>,
-		text: row => row.typeLabel,
-		choices: {
-			label: t("logs.colType"),
-			value: row => row.type,
-			options: types.map(type => ({ value: type, label: t(LogFormatted[type]) })),
+/** Lines differ in height: each cell starts at its top. Not the header's. */
+const TOP = "[&:is(td)]:align-top"
+
+function Level({ level, t }: { level: LogLevel; t: T }) {
+	const tone = TONES[level]
+	return (
+		<Pill plain={tone === "neutral"} tone={tone}>
+			{t(LogLevels[level])}
+		</Pill>
+	)
+}
+
+function Message({ row, t }: { row: LogRow; t: T }) {
+	const { log } = row
+	return (
+		<div className="space-y-1 md:min-w-56">
+			{/* The other columns, which a phone has no room for */}
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 md:hidden">
+				<Level level={log.level} t={t} />
+				<span>{row.server ? `${row.area} · ${row.server}` : row.area}</span>
+				<span className="font-mono">{row.time}</span>
+			</div>
+			<p className="text-zinc-200 [overflow-wrap:anywhere]">
+				{log.message}
+				{log.count !== undefined && log.count > 1 && (
+					<span
+						title={t("logs.repeated", { n: log.count, when: formatLogTime(log.lastTime ?? log.time, t.lang) })}
+						className="ml-2 inline-block rounded-full bg-ink/10 px-2 text-xs tabular-nums text-zinc-300"
+					>
+						×{log.count}
+					</span>
+				)}
+			</p>
+			{log.detail && (
+				<details className="text-xs text-zinc-400">
+					<summary className="w-fit cursor-pointer rounded-sm hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60">
+						{t("logs.details")}
+					</summary>
+					<pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-ink/5 p-3 font-mono">{log.detail}</pre>
+				</details>
+			)}
+		</div>
+	)
+}
+
+const columnsFor = (t: T, rows: LogRow[]): DataColumn<LogRow>[] => {
+	// Only what is there is offered in the filters
+	const levels = new Set(rows.map(row => row.log.level))
+	const areas = new Map(rows.map(row => [row.log.area, row.area]))
+	const servers = new Map(rows.filter(row => row.log.guildId).map(row => [row.log.guildId!, row.server]))
+	const options = (found: Map<string, string>) =>
+		[...found].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, LANG_TAGS[t.lang]))
+	return [
+		{
+			id: "time",
+			header: t("logs.colTime"),
+			cell: row => <span className="whitespace-nowrap font-mono text-xs text-zinc-400">{row.time}</span>,
+			className: `hidden md:table-cell ${TOP}`,
 		},
-	},
-	{
-		id: "context",
-		header: t("logs.colContext"),
-		cell: row => row.extraType || <span className="text-zinc-600">—</span>,
-		text: row => row.extraType,
-	},
-	{
-		id: "time",
-		header: t("logs.colTime"),
-		cell: row => <span className="whitespace-nowrap font-mono text-xs text-zinc-400">{row.time}</span>,
-	},
-	{
-		id: "message",
-		header: t("logs.colMessage"),
-		cell: row => <span className="break-words text-zinc-200">{row.message}</span>,
-		text: row => row.message,
-	},
-]
+		{
+			id: "level",
+			header: t("logs.colLevel"),
+			cell: row => <Level level={row.log.level} t={t} />,
+			choices: {
+				label: t("logs.colLevel"),
+				value: row => row.log.level,
+				options: WORST_FIRST.filter(level => levels.has(level)).map(level => ({ value: level, label: t(LogLevels[level]) })),
+			},
+			className: `hidden md:table-cell ${TOP}`,
+		},
+		{
+			id: "area",
+			header: t("logs.colArea"),
+			cell: row => <span className="whitespace-nowrap text-zinc-300">{row.area}</span>,
+			text: row => row.area,
+			choices: { label: t("logs.colArea"), value: row => row.log.area, options: options(areas) },
+			className: `hidden md:table-cell ${TOP}`,
+		},
+		{
+			id: "server",
+			header: t("logs.colServer"),
+			cell: row =>
+				row.server ? (
+					<span title={row.server} className="block max-w-44 truncate">{row.server}</span>
+				) : (
+					<span className="text-zinc-600">—</span>
+				),
+			text: row => `${row.server} ${row.log.guildId ?? ""}`,
+			choices: servers.size
+				? { label: t("logs.colServer"), value: row => row.log.guildId ?? "", options: options(servers) }
+				: undefined,
+			className: `hidden md:table-cell ${TOP}`,
+		},
+		{
+			id: "message",
+			header: t("logs.colMessage"),
+			cell: row => <Message row={row} t={t} />,
+			text: row => `${row.log.message} ${row.log.detail ?? ""}`,
+			className: `w-full ${TOP}`,
+		},
+	]
+}
 
-/** Searchable, live table of every log type, newest entries first. */
+/** Searchable, live table of the bot's log, newest lines first. */
 export function LogTable({ logs }: { logs: Log[] }) {
 	const t = useT()
 	const rows = useMemo(() => {
-		// Logs carry no id: time, type and text, counted when the same line repeats
+		// Lines from an older bot carry no id: time and text, counted when the same one repeats
 		const seen = new Map<string, number>()
 		return logs.map((log): LogRow => {
-			const base = `${log.time}|${log.type}|${log.extraType ?? ""}|${log.message}`
-			const n = seen.get(base) ?? 0
-			seen.set(base, n + 1)
+			let key = String(log.id)
+			if (log.id === undefined) {
+				const base = `${log.time}|${log.message}`
+				const n = seen.get(base) ?? 0
+				seen.set(base, n + 1)
+				key = `${base}|${n}`
+			}
 			return {
-				key: `${base}|${n}`,
-				type: log.type,
-				typeLabel: t(LogFormatted[log.type]),
-				message: log.message,
-				time: formatLogDate(log.time, t.lang),
-				extraType: log.extraType ? t(LogFormatted[log.extraType]) : "",
-				isError: ERROR_TYPES.includes(log.type),
+				key,
+				log,
+				area: log.area in LogAreas ? t(LogAreas[log.area]) : log.area,
+				server: log.guildName ?? log.guildId ?? "",
+				time: formatLogTime(log.time, t.lang),
 			}
 		})
 	}, [logs, t])
-	// Only the types present are offered in the filter
-	const types = useMemo(() => Array.from(new Set(logs.map(log => log.type))).sort(), [logs])
-	const columns = useMemo(() => columnsFor(t, types), [t, types])
+	const columns = useMemo(() => columnsFor(t, rows), [t, rows])
 
 	return (
 		<DataTable

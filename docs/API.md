@@ -113,10 +113,21 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
 - **Overview (admin):** `GET /api/admin/status` returns the bot's version, uptime, memory, Discord
   latency, every server with its voice channel, listeners, now playing and queue, what a staged
   update waits on, the next maintenance window, cache use, and errors in the last 24 hours. The
-  page polls it every 10 seconds. `POST /api/admin/maintenance` (`{ inMinutes, minutes?, reason? }`)
+  page gets it live (below), or polls it every 10 seconds. `POST /api/admin/maintenance` (`{ inMinutes, minutes?, reason? }`)
   schedules a one-off window, and `DELETE` cancels it. `/api/action` also takes
   `applyUpdate` and `restart`. The ones that make the bot exit answer `409` when it
   is not running under its supervisor.
+- **Live updates:** `GET /api/stream?topics=player:<guildId>,logs,status` is one connection per page
+  (`lib/api/live.ts`) on which the bot sends what changed, as server-sent events whose `data` is
+  `{ topic, data }`: a player as `/api/song/get/:guildId` has it (`null` without one), the status as
+  `/api/admin/status` has it, and the log as `{ all }` first and `{ add }` after, where a line with an
+  id already sent replaces that line. `ping` comes every 15 seconds. While it is down, or the bot is
+  too old to have it, `useLive` answers `false` and the hooks poll. `app/api/stream/route.ts` passes it
+  on; a proxy in front of the dashboard must not buffer it (`x-accel-buffering: no` tells nginx).
+- **Logs (admin):** `GET /api/log` returns `{ content }`, oldest first. A line is `{ id, time, level,
+  area, message }`, with `guildId` and `guildName` when it is about a server, `detail` for an error's
+  stack, and `count` and `lastTime` when it repeated. Older bots send only a `type`, which
+  `lib/api/logs.ts` turns into a level and an area.
 - **Administration:** the settings form is generated from `/api/admin/settings/schema`, so new
   bot settings appear without a dashboard release.
 

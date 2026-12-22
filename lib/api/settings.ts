@@ -68,7 +68,6 @@ export interface GlobalSettings {
 	PREFIX?: string
 	CLIENT_ID: string
 	REDIRECT_URI: string
-	PRELOAD?: ("errim" | "error" | "errwn" | "express" | "main")[]
 	RATE_LIMIT?: number
 	DETAIL_LOGGING?: boolean
 	QUEUE_SIZE?: number

@@ -257,37 +257,46 @@ export interface SearchHit {
 	thumbnail: string | null
 }
 
-export type LogType =
-	| "dcblog"
-	| "dcbmsg"
-	| "explog"
-	| "experr"
-	| "error"
-	| "errim"
-	| "errwn"
+export type LogLevel = "debug" | "info" | "warn" | "error"
 
-export type LogExtraType = "voice" | "delete" | "edit"
-
+/** A line of the bot's log (amhra lib/log/entry.ts). */
 export interface Log {
-	message: string
-	type: LogType
-	extraType?: LogExtraType
+	/** Goes up with every line. Missing from older bots */
+	id?: number
 	/** Epoch milliseconds */
 	time: number
+	level: LogLevel
+	/** Which part of the bot it is about: a key of LogAreas, or one newer than this dashboard */
+	area: string
+	message: string
+	guildId?: string
+	guildName?: string
+	/** An error's stack, or the rest of a long message */
+	detail?: string
+	/** How often the line came, when more than once */
+	count?: number
+	/** When it last came, with `count` */
+	lastTime?: number
 }
 
-/** Each log type's label, as an i18n key; `null` (no context) shows nothing. */
-export const LogFormatted: Record<LogType | LogExtraType, MessageKey> = {
-	dcblog: "log.type.dcblog",
-	dcbmsg: "log.type.dcbmsg",
-	errim: "log.type.errim",
-	error: "log.type.error",
-	errwn: "log.type.errwn",
-	experr: "log.type.experr",
-	explog: "log.type.explog",
-	voice: "log.type.voice",
-	delete: "log.type.delete",
-	edit: "log.type.edit",
+export const LogLevels: Record<LogLevel, MessageKey> = {
+	debug: "log.level.debug",
+	info: "log.level.info",
+	warn: "log.level.warn",
+	error: "log.level.error",
+}
+
+export const LogAreas: Record<string, MessageKey> = {
+	bot: "log.area.bot",
+	commands: "log.area.commands",
+	player: "log.area.player",
+	download: "log.area.download",
+	voice: "log.area.voice",
+	assistant: "log.area.assistant",
+	helpers: "log.area.helpers",
+	dashboard: "log.area.dashboard",
+	update: "log.area.update",
+	data: "log.area.data",
 }
 
 export interface Guild {

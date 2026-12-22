@@ -41,7 +41,7 @@ import { DataTable, type DataColumn } from "@/components/ui/data-table"
 /**
  * The admin landing page: is the bot healthy, who is using it, and what is
  * about to change (a staged update, a maintenance window). Everything comes
- * from one call, GET /api/admin/status, refreshed every 10 seconds.
+ * from one call, GET /api/admin/status, kept up live.
  *
  * Laid out as a single column on phones and widens to a grid from `md` up.
  */
@@ -596,7 +596,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 		)
 	}
 
-	// The page refreshes every 10 s, so the time it was made is close enough to now
+	// The status comes in every few seconds, so the time it was made is close enough to now
 	const now = Date.parse(status.generatedAt)
 	const { activity, bot, logs } = status
 	const refresh = () => void mutate()

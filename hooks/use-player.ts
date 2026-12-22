@@ -1,15 +1,20 @@
 "use client"
 import { useEffect, useState } from "react"
-import useSWR from "swr"
-import { getSong, songKey } from "@/lib/api/songs"
+import useSWR, { useSWRConfig } from "swr"
+import { getSong, receiveSong, songKey } from "@/lib/api/songs"
 import type { SongReply } from "@/lib/api/types"
+import { useLive } from "./use-live"
 
-/** Live player state for a guild, polled from the bot. */
+/** Live player state for a guild: sent by the bot as it changes, or polled while that is down. */
 export function usePlayer(guildId: string, refreshInterval = 2000) {
+	const { mutate } = useSWRConfig()
+	const live = useLive(`player:${guildId}`, reply => {
+		void mutate(songKey(guildId), receiveSong(reply as SongReply | null), { revalidate: false })
+	})
 	const { data, isLoading } = useSWR<SongReply | null>(
 		songKey(guildId),
 		() => getSong(guildId),
-		{ refreshInterval },
+		{ refreshInterval: live ? 0 : refreshInterval },
 	)
 	return { data: data ?? null, isLoading }
 }
