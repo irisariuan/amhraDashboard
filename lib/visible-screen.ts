@@ -1,3 +1,5 @@
+import { keyboardHeight, watchKeyboard } from "@/lib/keyboard"
+
 /*
   The part of the window that can really be seen and used. Two things take away
   from it: an iPhone's notch and home bar, and, when the page is shown inside
@@ -53,7 +55,7 @@ export function screenInsets(): Box {
 	}
 }
 
-/** The usable part itself, above a phone's keyboard as well */
+/** The usable part itself, above a phone's keyboard as well, also one that is on its way */
 export function visibleScreen(): Box {
 	const all = watch().getBoundingClientRect()
 	const off = screenInsets()
@@ -63,7 +65,7 @@ export function visibleScreen(): Box {
 	return {
 		top: Math.max(all.top + off.top, top),
 		right: Math.min(all.right - off.right, left + (view?.width ?? Infinity)),
-		bottom: Math.min(all.bottom - off.bottom, top + (view?.height ?? Infinity)),
+		bottom: Math.min(all.bottom - off.bottom, top + (view?.height ?? Infinity), top + all.height - keyboardHeight()),
 		left: Math.max(all.left + off.left, left),
 	}
 }
@@ -71,6 +73,10 @@ export function visibleScreen(): Box {
 /** Starts watching early, so the answer is there once something opens; `tell` hears of changes */
 export function watchScreen(tell: () => void) {
 	watch()
+	const unwatch = watchKeyboard(tell)
 	listeners.add(tell)
-	return () => void listeners.delete(tell)
+	return () => {
+		unwatch()
+		listeners.delete(tell)
+	}
 }

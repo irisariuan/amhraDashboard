@@ -1,6 +1,6 @@
 "use client"
 import { PlusIcon } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
@@ -13,9 +13,9 @@ export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
 	const t = useT()
 	async function addToQueue() {
 		if (await editSong(guildId, SongEditType.AddSong, { url })) {
-			toast(t("player.addedToQueue"))
+			notify.success(t("player.addedToQueue"))
 		} else {
-			toast(failureText(t, "player.addToQueueFailed"))
+			notify.error(failureText(t, "player.addToQueueFailed"))
 		}
 		mutate(songKey(guildId))
 	}

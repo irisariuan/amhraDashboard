@@ -1,7 +1,7 @@
 "use client"
 import { PlusCircledIcon } from "@radix-ui/react-icons"
 import { useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -71,7 +71,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		try {
 			const result = await addSong(guildId, url)
 			if (result === "failed") {
-				toast(failureText(t, "player.addFailed"))
+				notify.error(failureText(t, "player.addFailed"))
 				return
 			}
 			mutate(songKey(guildId))
@@ -79,9 +79,9 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			search.clear()
 			if (result === "scheduled") {
 				// Premieres cannot play until they start, so the bot schedules them
-				toast(t("player.premiereScheduled"))
+				notify.success(t("player.premiereScheduled"))
 			} else {
-				toast(title ? t("player.addedTitle", { title }) : t("player.added"))
+				notify.success(title ? t("player.addedTitle", { title }) : t("player.added"))
 			}
 		} finally {
 			setBusy(false)
@@ -95,7 +95,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			if (await editSong(guildId, SongEditType.AddPlaylist, { url, next })) {
 				mutate(songKey(guildId))
 				setQuery("")
-				toast(
+				notify.success(
 					!playlist
 						? t("player.addedPlaylistUnknown")
 						: isMusicLink && playlist.videos.length === 1
@@ -111,7 +111,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 									}),
 				)
 			} else {
-				toast(failureText(t, "player.addPlaylistFailed"))
+				notify.error(failureText(t, "player.addPlaylistFailed"))
 			}
 		} finally {
 			setBusy(false)
@@ -134,7 +134,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 			const result = await searchYoutube(value)
 			await add(result.url, result.title)
 		} catch {
-			toast(t("player.searchFailed"))
+			notify.error(t("player.searchFailed"))
 		} finally {
 			setBusy(false)
 		}

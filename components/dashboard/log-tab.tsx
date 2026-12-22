@@ -5,6 +5,8 @@ import { formatLogDate } from "@/lib/format"
 import { useLogs } from "@/hooks/use-logs"
 import { LogTable } from "./log-table"
 import { useT } from "@/components/i18n/i18n-provider"
+import { Notice } from "@/components/ui/notice"
+import { Card, Stat } from "@/components/ui/card"
 
 /** A consolidated, live log stream for administrators. */
 export function LogView() {
@@ -16,7 +18,7 @@ export function LogView() {
 	}
 
 	if (error) {
-		return <div className="rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-sm text-red-200">{t("logs.loadFailed")}</div>
+		return <Notice tone="critical">{t("logs.loadFailed")}</Notice>
 	}
 
 	const logs = data ?? []
@@ -36,23 +38,16 @@ export function LogView() {
 			</div>
 
 			<div className="grid gap-3 sm:grid-cols-3">
-				<LogStat label={t("logs.inMemory")} value={logs.length} />
-				<LogStat label={t("logs.warnings")} value={warningCount} tone={warningCount ? "warning" : undefined} />
-				<LogStat label={t("logs.serverEvents")} value={serverCount} />
+				<Stat label={t("logs.inMemory")}>{logs.length}</Stat>
+				<Stat label={t("logs.warnings")}>
+					<span className={warningCount ? "text-amber-300" : undefined}>{warningCount}</span>
+				</Stat>
+				<Stat label={t("logs.serverEvents")}>{serverCount}</Stat>
 			</div>
 
-			<section className="rounded-xl border border-ink/10 bg-panel p-3 sm:p-5">
+			<Card>
 				<LogTable logs={logs} />
-			</section>
-		</div>
-	)
-}
-
-function LogStat({ label, value, tone }: { label: string; value: number; tone?: "warning" }) {
-	return (
-		<div className="rounded-xl border border-ink/10 bg-panel p-4">
-			<p className="text-sm text-zinc-400">{label}</p>
-			<p className={tone ? "mt-1 text-2xl font-semibold text-amber-300" : "mt-1 text-2xl font-semibold"}>{value}</p>
+			</Card>
 		</div>
 	)
 }

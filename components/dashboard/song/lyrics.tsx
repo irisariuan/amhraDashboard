@@ -1,7 +1,7 @@
 "use client"
 import { MagnifyingGlassIcon, MinusIcon, PlusIcon, ResetIcon } from "@radix-ui/react-icons"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,6 +13,8 @@ import { type LyricLine, SongEditType, type SongReply } from "@/lib/api/types"
 import { setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
+import { Empty } from "@/components/ui/empty"
+import { MicVocal } from "lucide-react"
 
 /** After a manual scroll, leave the user in charge for this long */
 const MANUAL_SCROLL_HOLD_MS = 4000
@@ -75,7 +77,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 		if (!link) return
 		const saved = await setLyricsDelay(guildId, link, ms)
 		if (!saved) {
-			toast(t("lyrics.delayFailed"))
+			notify.error(t("lyrics.delayFailed"))
 			setDraftDelay(null)
 			return
 		}
@@ -133,7 +135,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	)
 
 	if (!link && !query) {
-		return <Empty>{t("lyrics.playSomething")}</Empty>
+		return <Empty small icon={<MicVocal />} title={t("lyrics.playSomething")} />
 	}
 	if (isLoading || (!error && !reply)) {
 		return <LoadingBlock className="py-8" />
@@ -141,11 +143,11 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 
 	let body: React.ReactNode
 	if (error) {
-		body = <Empty>{t("lyrics.unavailable")}</Empty>
+		body = <Empty small icon={<MicVocal />} title={t("lyrics.unavailable")} />
 	} else if (!lyrics) {
-		body = <Empty>{query ? t("lyrics.notFoundFor", { query }) : t("lyrics.notFoundSong")}</Empty>
+		body = <Empty small icon={<MicVocal />} title={query ? t("lyrics.notFoundFor", { query }) : t("lyrics.notFoundSong")} />
 	} else if (!lyrics.synced && !lyrics.plain) {
-		body = <Empty>{lyrics.instrumental ? t("lyrics.instrumental") : t("lyrics.notFound")}</Empty>
+		body = <Empty small icon={<MicVocal />} title={lyrics.instrumental ? t("lyrics.instrumental") : t("lyrics.notFound")} />
 	} else {
 		// A search is nearly always for the playing song, so it follows too
 		const canFollow = Boolean(lyrics.synced && data.song)
@@ -281,7 +283,7 @@ function SyncedLyrics({
 		async (line: LyricLine) => {
 			if (!canSeek) return
 			if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
-				toast(failureText(t, "player.seekFailed"))
+				notify.error(failureText(t, "player.seekFailed"))
 			}
 			manualUntil.current = 0
 			mutate(songKey(guildId))
@@ -327,8 +329,8 @@ const Line = memo(function Line({
 	const className = useMemo(
 		() =>
 			cn(
-				"rounded-md px-2 py-1 text-left leading-snug transition-[color,font-size] duration-300",
-				state === "current" && "text-base font-semibold text-indigo-200",
+				"rounded-md px-2 py-1 text-left leading-snug focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 transition-[color,font-size] duration-300",
+				state === "current" && "text-base font-semibold text-sky-200",
 				state === "past" && "text-sm text-zinc-500",
 				state === "future" && "text-sm text-zinc-300",
 				seekable && "hover:bg-ink/5 active:bg-ink/5",
@@ -348,7 +350,3 @@ const Line = memo(function Line({
 		</button>
 	)
 })
-
-function Empty({ children }: { children: React.ReactNode }) {
-	return <p className="text-zinc-500 italic text-sm px-2 py-6 text-center">{children}</p>
-}

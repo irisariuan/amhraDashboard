@@ -50,6 +50,8 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-picker";
 import { SlideHighlight } from "@/components/shared/slide-highlight";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
+import { Empty } from "@/components/ui/empty"
+import { AudioLines, Music } from "lucide-react"
 
 type View =
 	| "overview"
@@ -218,7 +220,7 @@ export function DashboardShell({
 								aria-current={view === n.id ? "page" : undefined}
 								onClick={() => setView(n.id)}
 								className={cn(
-									"relative z-10 flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/40",
+									"relative z-10 flex h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-xl text-sm text-zinc-400 outline-none transition-colors hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-sky-300/60",
 									view === n.id && "text-ink hover:bg-transparent",
 								)}
 							>
@@ -296,17 +298,13 @@ export function DashboardShell({
 						(guildId ? (
 							<SongDashboard guildId={guildId} />
 						) : (
-							<div className="grid place-items-center h-full text-zinc-500">
-								{t("shell.selectToPlay")}
-							</div>
+							<Empty icon={<Music />} title={t("shell.selectToPlay")} className="h-full justify-center" />
 						))}
 					{view === "tracks" &&
 						(guildId ? (
 							<TrackEditor guildId={guildId} />
 						) : (
-							<div className="grid place-items-center h-full text-zinc-500">
-								{t("shell.selectToEdit")}
-							</div>
+							<Empty icon={<AudioLines />} title={t("shell.selectToEdit")} className="h-full justify-center" />
 						))}
 					{view === "overview" && anyAdmin && (
 						<OverviewView showHelpers={can("operate")} />

@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import useSWR from "swr"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +14,9 @@ import {
 	removeHelper,
 	setHelperEnabled,
 } from "@/lib/api/helpers"
-import { Card, ConfirmButton, Pill, type Tone } from "./overview-parts"
+import { Card } from "@/components/ui/card"
+import { ConfirmButton } from "@/components/ui/confirm"
+import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
@@ -66,7 +68,7 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 		}
 		setToken("")
 		setLabel("")
-		toast(t("helpers.added"))
+		notify.success(t("helpers.added"))
 		onAdded()
 	}
 
@@ -96,7 +98,7 @@ function AddHelperForm({ onAdded }: { onAdded: () => void }) {
 					/>
 				</div>
 			</div>
-			{error && <p className="text-sm text-red-300">{error}</p>}
+			{error && <Notice tone="critical">{error}</Notice>}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-xs text-zinc-500">
 					{t("helpers.addHint")}
@@ -115,13 +117,13 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 	const name = helper.label ?? helper.username ?? t("helpers.helperBot")
 
 	async function toggle() {
-		if (!(await setHelperEnabled(helper.id, !helper.enabled))) toast(t("helpers.changeFailed"))
+		if (!(await setHelperEnabled(helper.id, !helper.enabled))) notify.error(t("helpers.changeFailed"))
 		onChanged()
 	}
 
 	async function remove() {
-		if (!(await removeHelper(helper.id))) toast(t("helpers.removeFailed"))
-		else toast(t("helpers.removed", { name }))
+		if (!(await removeHelper(helper.id))) notify.error(t("helpers.removeFailed"))
+		else notify.success(t("helpers.removed", { name }))
 		onChanged()
 	}
 
@@ -230,7 +232,7 @@ export function HelpersCard() {
 					{problem}
 				</Notice>
 			)}
-			{error && !data && <p className="mt-3 text-sm text-red-300">{t("helpers.loadFailed")}</p>}
+			{error && !data && <Notice tone="critical" className="mt-3">{t("helpers.loadFailed")}</Notice>}
 			{helpers.length > 0 && (
 				<ul className="mt-3">
 					{helpers.map((helper) => (

@@ -1,6 +1,6 @@
 "use client";
 import { DoubleArrowRightIcon } from "@radix-ui/react-icons";
-import { toast } from "sonner";
+import { notify } from "@/components/ui/toast";
 import { mutate } from "swr";
 import { Button } from "@/components/ui/button";
 import { useVideoDetails } from "@/hooks/use-video-details";
@@ -24,7 +24,7 @@ export function NowPlaying({
 
 	async function skipSegment() {
 		if (await editSong(guildId, SongEditType.SkipSegment)) {
-			toast(t("player.skippedNonMusic"));
+			notify.message(t("player.skippedNonMusic"));
 		}
 		mutate(songKey(guildId));
 	}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { FaCheck, FaDiscord, FaLock } from "react-icons/fa";
-import { toast } from "sonner";
+import { notify } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -44,7 +44,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	useEffect(() => {
 		if (searchParams?.error === "bot-offline" && !offlineShown.current) {
 			offlineShown.current = true;
-			toast(t("auth.botOffline"));
+			notify.error(t("auth.botOffline"));
 		}
 	}, [searchParams?.error, t]);
 
@@ -60,9 +60,9 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 		setBusy(true);
 		try {
 			if (await fn()) router.push(next);
-			else toast(t("auth.tryAgain"));
+			else notify.error(t("auth.tryAgain"));
 		} catch {
-			toast(cancelMsg);
+			notify.message(cancelMsg);
 		} finally {
 			setBusy(false);
 		}
@@ -75,7 +75,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 				<ThemeSwitch />
 				<LanguagePicker />
 			</div>
-			<div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-ink/10 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
+			<div className="w-full max-w-sm amhra-ring rounded-2xl bg-zinc-950 p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
 				<div className="text-center">
 					{/* The Amhra banner (no text), edge to edge across the top of the card */}
 					<Image
@@ -105,11 +105,11 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 					/>
 					<span>
 						{t("auth.agreeBefore")}
-						<Link href="/terms" className="text-indigo-400 underline">
+						<Link href="/terms" className="text-sky-300 underline">
 							{t("auth.terms")}
 						</Link>
 						{t("auth.agreeMiddle")}
-						<Link href="/privacy" className="text-indigo-400 underline">
+						<Link href="/privacy" className="text-sky-300 underline">
 							{t("auth.privacy")}
 						</Link>
 						{t("auth.agreeAfter")}
@@ -130,7 +130,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 								<li key={doc.href}>
 									<Link
 										href={doc.href}
-										className="flex min-h-11 items-center justify-between gap-3 text-indigo-400"
+										className="flex min-h-11 items-center justify-between gap-3 text-sky-300"
 									>
 										<span className="underline">{doc.name}</span>
 										{doc.read ? (

@@ -1,6 +1,6 @@
 "use client"
 import { PlusIcon } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { LoadingBlock } from "@/components/shared/spinner"
@@ -21,9 +21,9 @@ export function Suggestions({ guildId }: { guildId: string }) {
 
 	async function add(url: string, title: string) {
 		if (await editSong(guildId, SongEditType.AddSong, { url })) {
-			toast(t("player.queuedTitle", { title }))
+			notify.success(t("player.queuedTitle", { title }))
 		} else {
-			toast(failureText(t, "player.addSongFailed"))
+			notify.error(failureText(t, "player.addSongFailed"))
 		}
 		mutate(songKey(guildId))
 	}

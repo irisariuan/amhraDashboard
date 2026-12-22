@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -30,6 +32,8 @@ const buttonVariants = cva(
         sm: "h-9 px-3",
         lg: "h-11 px-8",
         icon: "h-10 w-10",
+        // In a row or on a card, among other small things
+        "icon-sm": "h-8 w-8 [&_svg]:h-4 [&_svg]:w-4",
       },
     },
     defaultVariants: {
@@ -76,7 +80,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {loading && !asChild ? (
           <>
             <ButtonSpinner />
-            {size !== "icon" && children}
+            {!size?.startsWith("icon") && children}
           </>
         ) : (
           children

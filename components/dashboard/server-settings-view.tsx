@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react"
 import useSWR from "swr"
-import { Check, Hash, Lock, LockOpen, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { Check, Hash, Lock, LockOpen, Server, Trash2, UsersRound } from "lucide-react"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -26,6 +26,7 @@ import {
 	type ServerSettingValue,
 } from "@/lib/api/servers"
 import { cn } from "@/lib/utils"
+import { ResetButton } from "@/components/shared/default-tick"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
@@ -34,6 +35,12 @@ import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
 import { Combobox, MultiSelect } from "@/components/ui/combobox"
+import { Notice } from "@/components/ui/notice"
+import { Card } from "@/components/ui/card"
+import { Chip } from "@/components/ui/chip"
+import { Empty } from "@/components/ui/empty"
+import { Pill } from "@/components/ui/pill"
+import { useConfirm } from "@/components/ui/confirm"
 
 /**
  * Settings a server sets for itself, in chunks, and who in it may change them.
@@ -137,33 +144,29 @@ function LockControl({
 	if (!canLock || fromAbove) {
 		if (!entry.locked) return null
 		return (
-			<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">
+			<Pill plain tone="warning">
 				<Lock className="h-3 w-3" aria-hidden="true" />
 				{fromAbove ? t("serverSet.lockedAll") : t("serverSet.lockedAdmin")}
-			</span>
+			</Pill>
 		)
 	}
 	const locked = entry.locked !== null
 	return (
-		<button
+		<Button
 			type="button"
+			variant="ghost"
+			size="icon-sm"
 			aria-pressed={locked}
 			aria-label={t(locked ? "serverSet.unlockN" : "serverSet.lockN", { label: settingLabel(t, entry) })}
 			title={locked ? t("serverSet.lockedHint") : t("serverSet.lockHint")}
 			onClick={onToggle}
 			className={cn(
-				"grid h-7 w-7 shrink-0 place-items-center rounded-md border outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-sky-300/60",
-				locked
-					? "border-amber-400/30 bg-amber-500/15 text-amber-300 shadow-[0_0_14px_-6px_rgba(251,191,36,0.6)] hover:bg-amber-500/25 hover:text-amber-200"
-					: "border-transparent text-zinc-500 hover:bg-ink/[0.06] hover:text-zinc-200",
+				"shrink-0",
+				locked && "bg-amber-500/15 text-amber-300 shadow-[0_0_14px_-6px_rgba(251,191,36,0.6)] hover:bg-amber-500/25 hover:text-amber-200",
 			)}
 		>
-			{locked ? (
-				<Lock className="h-3.5 w-3.5" aria-hidden="true" />
-			) : (
-				<LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
-			)}
-		</button>
+			{locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+		</Button>
 	)
 }
 
@@ -200,7 +203,9 @@ function NumberField({
 							? t("admin.mustBe", { range: t("admin.atMost", { n: entry.max }) })
 							: null
 	const commit = () => {
-		if (draft === "" || error) return setDraft(saved)
+		if (draft === "") return setDraft(saved)
+		// Stays as it is, with a red edge, to be put right
+		if (error) return
 		if (draft !== saved) onCommit(n)
 	}
 	return (
@@ -320,13 +325,7 @@ function SettingRow({
 			</label>
 			<span className="flex items-center gap-1">
 				{!unset && entry.editable && (
-					<button
-						type="button"
-						onClick={onUnset}
-						className="shrink-0 rounded px-1.5 py-1 text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-					>
-						{t("admin.useDefault")}
-					</button>
+					<ResetButton onReset={() => void onUnset()} />
 				)}
 				<LockControl entry={entry} scope={scope} canLock={canLock} onToggle={onToggleLock} />
 			</span>
@@ -455,89 +454,61 @@ function RolesSection({
 	const [pending, setPending] = useState<string[]>([])
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
 	const add = (roleId: string) => {
-		if (!/^\d{5,25}$/.test(roleId)) return toast(t("serverSet.notRoleId"))
+		if (!/^\d{5,25}$/.test(roleId)) return notify.error(t("serverSet.notRoleId"))
 		if (!rows.includes(roleId)) setPending(current => [...current, roleId])
 		setAdding("")
 	}
 
 	return (
-		<section className="rounded-xl border border-ink/10 bg-panel p-5">
-			<div className="mb-5">
-				<h3 className="text-base font-semibold text-zinc-100">{t("serverSet.rolesTitle")}</h3>
-				<p className="mt-1 text-sm text-zinc-400">
-					{t("serverSet.rolesIntro")}
-				</p>
-			</div>
+		<Card icon={<UsersRound aria-hidden />} title={t("serverSet.rolesTitle")} hint={t("serverSet.rolesIntro")}>
 
 			{rows.length === 0 ? (
-				<p className="text-sm text-zinc-500">
-					{t("serverSet.noRoles")}
-				</p>
+				<Empty small icon={<UsersRound />} title={t("serverSet.noRoles")} />
 			) : (
-				<div className="-mx-2 overflow-x-auto">
-					<table className="w-full min-w-[34rem] text-sm">
-						<thead>
-							<tr className="text-left text-xs text-zinc-500">
-								<th className="px-2 py-2 font-medium">{t("serverSet.role")}</th>
-								{view.roleFlags.map(flag => (
-									<th key={flag} className="px-2 py-2 text-center font-medium">
-										{flagLabel(t, flag)}
-									</th>
-								))}
-								<th className="w-10" />
-							</tr>
-						</thead>
-						<tbody>
-							{rows.map(roleId => {
-								const role = names.get(roleId)
-								const label = role?.name ?? t("serverSet.roleN", { id: roleId })
-								return (
-									<tr key={roleId} className="border-t border-ink/5">
-										<td className="px-2 py-2">
-											<span className="inline-flex items-center gap-2">
-												<span
-													aria-hidden="true"
-													className="h-2.5 w-2.5 shrink-0 rounded-full"
-													style={{
-														backgroundColor:
-															role && role.color !== "#000000" ? role.color : "#71717a",
-													}}
-												/>
-												<span className="break-all">{label}</span>
-											</span>
-										</td>
-										{view.roleFlags.map(flag => (
-											<td key={flag} className="px-2 py-2 text-center">
-												<Checkbox
-													aria-label={`${label}: ${flagLabel(t, flag)}`}
-													disabled={!editable}
-													checked={view.roles[roleId]?.includes(flag) ?? false}
-													onChange={event => toggle(roleId, flag, event.target.checked)}
-												/>
-											</td>
-										))}
-										<td className="px-2 py-2 text-right">
-											{editable && (
-												<button
-													type="button"
-													aria-label={t("tracks.removeTitle", { title: label })}
-													title={t("common.remove")}
-													onClick={() => {
-														setPending(current => current.filter(id => id !== roleId))
-														if (roleId in view.roles) remove(roleId)
-													}}
-													className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
-												>
-													<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-												</button>
-											)}
-										</td>
-									</tr>
-								)
-							})}
-						</tbody>
-					</table>
-				</div>
+				<ul className="space-y-2">
+					{rows.map(roleId => {
+						const role = names.get(roleId)
+						const label = role?.name ?? t("serverSet.roleN", { id: roleId })
+						return (
+							<li key={roleId} className="rounded-lg border border-ink/10 p-3">
+								<div className="mb-2 flex min-h-8 items-center gap-2">
+									<span
+										aria-hidden
+										className="h-2.5 w-2.5 shrink-0 rounded-full"
+										style={{ backgroundColor: role && role.color !== "#000000" ? role.color : "#71717a" }}
+									/>
+									<span className="min-w-0 flex-1 break-words text-sm font-medium text-zinc-100">{label}</span>
+									{editable && (
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											aria-label={t("tracks.removeTitle", { title: label })}
+											title={t("common.remove")}
+											onClick={() => {
+												setPending(current => current.filter(id => id !== roleId))
+												if (roleId in view.roles) remove(roleId)
+											}}
+											className="shrink-0 text-zinc-400 hover:text-red-300"
+										>
+											<Trash2 aria-hidden />
+										</Button>
+									)}
+								</div>
+								<div role="group" aria-label={label} className="flex flex-wrap gap-2">
+									{view.roleFlags.map(flag => {
+										const on = view.roles[roleId]?.includes(flag) ?? false
+										return (
+											<Chip key={flag} on={on} disabled={!editable} onClick={() => toggle(roleId, flag, !on)}>
+												{flagLabel(t, flag)}
+											</Chip>
+										)
+									})}
+								</div>
+							</li>
+						)
+					})}
+				</ul>
 			)}
 
 			{editable && (
@@ -579,14 +550,14 @@ function RolesSection({
 								value={adding}
 								onChange={event => setAdding(event.target.value)}
 							/>
-							<Button type="submit" variant="secondary">
+							<Button type="submit" variant="outline">
 								{t("common.add")}
 							</Button>
 						</form>
 					)}
 				</div>
 			)}
-		</section>
+		</Card>
 	)
 }
 
@@ -597,19 +568,21 @@ function ServerSettings({ id }: { id: string }) {
 		() => getServerSettings(id),
 	)
 
+	const { ask, box } = useConfirm()
+
 	if (isLoading) return <LoadingBlock />
 	if (error || !view) {
 		return (
-			<p className="text-sm text-red-400">
+			<Notice tone="critical">
 				{t("serverSet.loadFailed")}
-			</p>
+			</Notice>
 		)
 	}
 
 	const save = async (patch: ServerSettingsPatch) => {
 		const result = await saveServerSettings(id, patch)
 		if ("error" in result) {
-			toast(result.error)
+			notify.error(result.error)
 			// Shows what the bot still holds, where a control moved ahead of it
 			void mutate()
 			return
@@ -621,7 +594,7 @@ function ServerSettings({ id }: { id: string }) {
 	const saveRoles = async (changed: Record<string, string[]>) => {
 		const result = await saveServerSettings(id, { rolePatch: changed })
 		if ("error" in result) {
-			toast(result.error)
+			notify.error(result.error)
 			void mutate()
 			return
 		}
@@ -646,17 +619,16 @@ function ServerSettings({ id }: { id: string }) {
 			view.scope === "global" &&
 			key === "voiceCommands" &&
 			view.settings.find(e => e.key === key)?.effective === true
-		const ask = t("serverSet.lockListenAsk")
-		if (listenAll && !window.confirm(ask)) return
-		void save({ locked: locking ? [...locked, key] : locked.filter(k => k !== key) })
+		const go = () => void save({ locked: locking ? [...locked, key] : locked.filter(k => k !== key) })
+		if (!listenAll) return go()
+		ask({ title: t("serverSet.lockListenTitle"), body: t("serverSet.lockListenAsk"), label: t("serverSet.lock"), yes: go })
 	}
 
 	return (
 		<div className="space-y-6">
+			{box}
 			{view.scope === "server" && !view.joined && (
-				<p className="rounded-lg border border-ink/10 bg-panel p-3 text-sm text-zinc-400">
-					{t("serverSet.notInServer")}
-				</p>
+				<Notice>{t("serverSet.notInServer")}</Notice>
 			)}
 
 			{view.chunks.map(chunk => {
@@ -671,21 +643,12 @@ function ServerSettings({ id }: { id: string }) {
 				)
 				if (entries.length === 0) return null
 				return (
-					<section
+					<Card
 						key={chunk.id}
-						className="rounded-xl border border-ink/10 bg-panel p-5"
+						title={botText(t, `serverSet.chunkLabel.${chunk.id}`, chunk.label)}
+						hint={botText(t, `serverSet.chunkDesc.${chunk.id}`, chunk.description)}
+						action={!chunk.editable && <Pill plain>{t("serverSet.viewOnly")}</Pill>}
 					>
-						<div className="mb-5 flex flex-wrap items-start justify-between gap-2">
-							<div>
-								<h3 className="text-base font-semibold text-zinc-100">{botText(t, `serverSet.chunkLabel.${chunk.id}`, chunk.label)}</h3>
-								<p className="mt-1 text-sm text-zinc-400">{botText(t, `serverSet.chunkDesc.${chunk.id}`, chunk.description)}</p>
-							</div>
-							{!chunk.editable && (
-								<span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs text-zinc-400">
-									{t("serverSet.viewOnly")}
-								</span>
-							)}
-						</div>
 						<div className="grid gap-4 md:grid-cols-2">
 							{entries.map(entry => (
 								<SettingRow
@@ -707,15 +670,21 @@ function ServerSettings({ id }: { id: string }) {
 											entry.key === "voiceCommands" &&
 											value === true &&
 											entry.effective !== true
-										if (everywhere && !window.confirm(`${t("serverSet.listenEverywhere")} ${t("serverSet.turnOnAsk")}`)) return
-										return save({ values: { [entry.key]: value } })
+										const go = () => save({ values: { [entry.key]: value } })
+										if (!everywhere) return go()
+										ask({
+											title: t("serverSet.turnOnAsk"),
+											body: t("serverSet.listenEverywhere"),
+											label: t("serverSet.turnOn"),
+											yes: () => void go(),
+										})
 									}}
 									onUnset={() => save({ $unset: [entry.key] })}
 									onToggleLock={() => toggleLock(entry.key)}
 								/>
 							))}
 						</div>
-					</section>
+					</Card>
 				)
 			})}
 
@@ -750,13 +719,13 @@ export function ServerSettingsView() {
 	if (isLoading) return <LoadingBlock />
 	if (error instanceof ServersUnsupported) {
 		return (
-			<p className="text-sm text-red-400">
+			<Notice tone="critical">
 				{t("serverSet.tooOld")}
-			</p>
+			</Notice>
 		)
 	}
 	if (error || !data) {
-		return <p className="text-sm text-red-400">{t("serverSet.serversFailed")}</p>
+		return <Notice tone="critical">{t("serverSet.serversFailed")}</Notice>
 	}
 
 	const servers = [
@@ -767,7 +736,7 @@ export function ServerSettingsView() {
 
 	const openTyped = () => {
 		const typed = typedId.trim()
-		if (!/^\d{5,25}$/.test(typed)) return toast(t("serverSet.badServerId"))
+		if (!/^\d{5,25}$/.test(typed)) return notify.error(t("serverSet.badServerId"))
 		if (!servers.some(server => server.id === typed)) {
 			setExtra(current => [...current, { id: typed, name: null, joined: false }])
 		}
@@ -826,7 +795,7 @@ export function ServerSettingsView() {
 								value={typedId}
 								onChange={event => setTypedId(event.target.value)}
 							/>
-							<Button type="submit" variant="secondary">
+							<Button type="submit" variant="outline">
 								{t("serverSet.open")}
 							</Button>
 						</form>
@@ -837,9 +806,7 @@ export function ServerSettingsView() {
 			{id ? (
 				<ServerSettings key={id} id={id} />
 			) : (
-				<p className="text-sm text-zinc-500">
-					{t("serverSet.noManaged")}
-				</p>
+				<Empty icon={<Server />} title={t("serverSet.noManaged")} />
 			)}
 		</div>
 	)

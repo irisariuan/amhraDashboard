@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePipeline } from "@/hooks/use-pipeline"
@@ -19,10 +19,12 @@ import {
 } from "@/lib/api/pipeline"
 import { formatAgo, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Card, Pill, type Tone } from "./overview-parts"
+import { Card } from "@/components/ui/card"
+import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Row, short } from "./overview-view"
+import { Notice } from "@/components/ui/notice"
 
 /**
  * The admin CI/CD page: what CI did lately in both repositories, which
@@ -108,16 +110,16 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			const result = await checkForRelease()
 			if (result.ok) {
 				onChecked(result.pipeline)
-				toast(t("pipeline.asked"))
+				notify.success(t("pipeline.asked"))
 			} else {
-				toast(
+				notify.error(
 					result.reason === "not-supervised"
 						? t("pipeline.noSupervisorCheck")
 						: t("overview.refused"),
 				)
 			}
 		} catch {
-			toast(t("pipeline.unreachable"))
+			notify.error(t("pipeline.unreachable"))
 		} finally {
 			setChecking(false)
 		}
@@ -512,18 +514,18 @@ export function PipelineView() {
 
 	if (error instanceof PipelineUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-ink/10 bg-panel p-5 text-sm text-zinc-400">
+			<Notice tone="warning" className="mx-auto max-w-3xl">
 				{t("overview.tooOldBefore")}<code>/api/admin/pipeline</code>{t("pipeline.tooOldAfter")}
-			</div>
+			</Notice>
 		)
 	}
 	if (isLoading || !data) {
 		return (
 			<div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-2">
 				{error ? (
-					<p className="rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-sm text-red-200 md:col-span-2">
+					<Notice tone="critical" className="md:col-span-2">
 						{t("pipeline.unreachable")}
-					</p>
+					</Notice>
 				) : (
 					[0, 1, 2, 3].map((i) => <Skeleton key={i} aria-hidden={i > 0} className="h-48 rounded-xl" />)
 				)}

@@ -8,6 +8,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 
 import { Moving } from "@/components/shared/motion-blur"
 import { cn } from "@/lib/utils"
+import { watchScreen } from "@/lib/visible-screen"
 import { SPRING } from "@/components/shared/slide-highlight"
 
 // Whether the dialog is open, so its content can stay on screen while it
@@ -67,6 +68,7 @@ const DialogContent = React.forwardRef<
 >(({ className, children, onEscapeKeyDown, ...props }, ref) => {
   const open = React.useContext(OpenContext)
   const reduce = useReducedMotion()
+  React.useEffect(() => watchScreen(() => {}), [])
   const spring = reduce ? { duration: 0 } : SPRING
   return (
     <AnimatePresence>
@@ -95,7 +97,7 @@ const DialogContent = React.forwardRef<
           >
             <Moving
               className={cn(
-                "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",
+                "fixed left-[50%] top-[calc((100%+var(--keyboard-top,0px)-var(--keyboard,0px))/2)] z-50 grid transition-[top,max-height] duration-300 ease-out motion-reduce:transition-none max-h-[calc(100dvh-var(--keyboard,0px)-var(--keyboard-top,0px)-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",
                 className
               )}
               initial={{ opacity: 0, scale: 0.94, y: 8 }}

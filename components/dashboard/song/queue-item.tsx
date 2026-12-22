@@ -2,7 +2,7 @@
 import { DragHandleDots2Icon, MixIcon, TrashIcon } from "@radix-ui/react-icons"
 import { Reorder, useDragControls, useReducedMotion, type PanInfo } from "framer-motion"
 import { useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { editSong, failureText, songKey } from "@/lib/api/songs"
@@ -54,9 +54,9 @@ export function QueueEntry({
 
 	async function remove() {
 		if (await editSong(guildId, SongEditType.RemoveSong, { index })) {
-			toast(t("player.removedFromQueue"))
+			notify.success(t("player.removedFromQueue"))
 		} else {
-			toast(failureText(t, "player.removeFromQueueFailed"))
+			notify.error(failureText(t, "player.removeFromQueueFailed"))
 		}
 		mutate(songKey(guildId))
 	}

@@ -391,6 +391,9 @@ input[type="password"]:not(:placeholder-shown),
 }
 [data-sonner-toaster] {
   font-family: inherit !important;
+  /* Above a phone's keyboard (lib/keyboard.ts) */
+  translate: 0 calc(-1 * var(--keyboard, 0px));
+  transition: translate 0.3s ease-out;
 }
 
 /* Sonner's own styles are in no layer, so these have to insist */
@@ -606,4 +609,51 @@ span[data-placeholder-slides] {
   display: block;
   overflow: hidden;
   white-space: nowrap;
+}
+
+/*
+  An emptied number field's placeholder coming in from blurred to sharp
+  (components/ui/input.tsx). A placeholder takes no filter, so its shadow is the
+  blurred text. Its own fill shows while the field's digits are unseen.
+*/
+@property --amhra-unsharp {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+input[type="number"]:not([data-placeholder-slides])::placeholder {
+  -webkit-text-fill-color: color-mix(in srgb, var(--color-zinc-400) calc((1 - var(--amhra-unsharp)) * 100%), transparent);
+  text-shadow: 0 0 calc(var(--amhra-unsharp) * 10px)
+    color-mix(in srgb, var(--color-zinc-400) calc(var(--amhra-unsharp) * (1 - var(--amhra-unsharp)) * 400%), transparent);
+}
+
+/*
+  Red for a field with something wrong in it, green for a right one. Each can be
+  turned off (`showInvalid`, `showValid`). :user-invalid and :user-valid only
+  count after the field was changed and left or the form was sent. Callers that
+  check a value themselves say so with `aria-invalid`, which waits until the
+  field is left. Fields in which nothing can be wrong never turn green. In no
+  layer, to win over the edge of a focused field.
+*/
+.amhra-edge-focus:is(:not([data-no-invalid]):user-invalid, [aria-invalid="true"]:not([data-no-invalid], :focus, [data-state="open"])),
+.amhra-edge-focus:has(> input:not([data-no-invalid]):is(:user-invalid, [aria-invalid="true"]:not(:focus))) {
+  --amhra-verdict: var(--amhra-wrong);
+  border-color: var(--amhra-verdict);
+  background: var(--amhra-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amhra-verdict) 14%, transparent), 0 0 16px -6px var(--amhra-verdict);
+}
+.amhra-edge-focus:user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid], [type="email"], [type="url"]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus),
+.amhra-edge-focus:has(> input:user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus)) {
+  --amhra-verdict: var(--amhra-right);
+  border-color: var(--amhra-verdict);
+  background: var(--amhra-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amhra-verdict) 14%, transparent), 0 0 16px -6px var(--amhra-verdict);
+}
+:root {
+  --amhra-wrong: #f87171;
+  --amhra-right: #34d399;
+}
+.light {
+  --amhra-wrong: #dc2626;
+  --amhra-right: #059669;
 }

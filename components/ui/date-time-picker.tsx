@@ -14,6 +14,7 @@ import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/tim
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { WipeOut } from "@/components/shared/wipe-out"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
 // Values use the same "YYYY-MM-DDTHH:mm" local format as <input type="datetime-local">,
@@ -828,32 +829,21 @@ function Picker({
           >
             {/* Which end is being picked */}
             {range && (
-              <div className="relative mb-3 grid grid-cols-2 rounded-lg bg-ink/[0.05] p-0.5">
-                <SlideHighlight selector='[aria-pressed="true"]' className="rounded-md bg-ink/[0.14]" />
-                {endNames.map((name, i) => {
-                  const d = dates[i]
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-pressed={active === i}
-                      onClick={() => showEnd(i)}
-                      className="group relative z-10 min-w-0 rounded-md px-2.5 py-1.5 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
-                    >
-                      <span className="block text-[11px] text-zinc-400">{name}</span>
-                      <span
-                        className={cn(
-                          "block truncate text-xs font-medium tabular-nums transition-colors duration-150",
-                          active === i ? "text-ink" : "text-zinc-300 group-hover:text-ink",
-                          !d && "text-zinc-500",
-                        )}
-                      >
-                        {d ? fmt.end.format(d) : <><span aria-hidden>–</span><span className="sr-only">{t("dateTime.notPicked")}</span></>}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+              <Tabs value={String(active)} onValueChange={(end) => showEnd(Number(end))} className="mb-3">
+                <TabsList className="grid h-auto w-full grid-cols-2">
+                  {endNames.map((name, i) => {
+                    const d = dates[i]
+                    return (
+                      <TabsTrigger key={i} value={String(i)} aria-controls={panelId} className="block min-w-0 px-2.5 text-left">
+                        <span className="block text-[11px] font-normal text-zinc-400">{name}</span>
+                        <span className={cn("block truncate text-xs tabular-nums", !d && "text-zinc-500")}>
+                          {d ? fmt.end.format(d) : <><span aria-hidden>–</span><span className="sr-only">{t("dateTime.notPicked")}</span></>}
+                        </span>
+                      </TabsTrigger>
+                    )
+                  })}
+                </TabsList>
+              </Tabs>
             )}
 
             {kind !== "time" && (

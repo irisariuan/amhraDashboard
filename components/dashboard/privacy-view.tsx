@@ -2,9 +2,14 @@
 import Link from "next/link"
 import { useState } from "react"
 import useSWR from "swr"
-import { toast } from "sonner"
+import { Download } from "lucide-react"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Card, PageHeader } from "@/components/ui/card"
+import { useConfirm } from "@/components/ui/confirm"
+import { Notice } from "@/components/ui/notice"
+import { Progress } from "@/components/ui/progress"
 import { Toggle } from "@/components/shared/toggle"
 import {
 	downloadPrivacyExport,
@@ -49,23 +54,23 @@ function storedText(t: T, id: PrivacyOption, report: PrivacyReport) {
 export function PrivacyView() {
 	const t = useT()
 	const { data, isLoading, mutate } = useSWR("/api/privacy", getPrivacy)
-	const [confirming, setConfirming] = useState<ForgetTarget | null>(null)
+	const { ask, box } = useConfirm()
 	const [busy, setBusy] = useState(false)
 	const [saving, setSaving] = useState(false)
 
 	if (isLoading) return <Skeleton className="w-full h-60" />
 	if (data === "unlinked") {
 		return (
-			<div className="max-w-lg">
-				<h2 className="text-2xl font-bold mb-4">{t("nav.privacy")}</h2>
-				<p className="text-zinc-400">
+			<div className="mx-auto w-full max-w-2xl">
+				<PageHeader title={t("nav.privacy")} />
+				<Notice>
 					{t("privacy.unlinkedBefore")}<code>/privacy</code>{t("privacy.unlinkedAfter")}
-				</p>
+				</Notice>
 			</div>
 		)
 	}
 	if (!data) {
-		return <p className="text-zinc-400">{t("privacy.loadFailed")}</p>
+		return <Notice tone="critical">{t("privacy.loadFailed")}</Notice>
 	}
 	const report = data
 
@@ -87,13 +92,13 @@ export function PrivacyView() {
 			setSaving(false),
 		)
 		if (!next) {
-			toast(t("common.saveFailed"))
+			notify.error(t("common.saveFailed"))
 			mutate()
 			return
 		}
 		mutate(next, { revalidate: false })
 		const deleted = next.deleted ? next.deleted.listens + next.deleted.uses + next.deleted.clips : 0
-		toast(
+		notify.success(
 			value === null
 				? t("privacy.backToDefault")
 				: value
@@ -105,33 +110,28 @@ export function PrivacyView() {
 	}
 
 	async function forget(what: ForgetTarget) {
-		if (confirming !== what) {
-			setConfirming(what)
-			return
-		}
-		setConfirming(null)
 		setBusy(true)
 		const next = await forgetPrivacy(what)
 		setBusy(false)
 		if (!next) {
-			toast(t("privacy.deleteFailed"))
+			notify.error(t("privacy.deleteFailed"))
 			return
 		}
 		mutate(next, { revalidate: false })
 		const d = next.deleted ?? { listens: 0, uses: 0, clips: 0 }
-		toast(t("privacy.deleted", { listens: d.listens, uses: d.uses, clips: d.clips }))
+		notify.success(t("privacy.deleted", { listens: d.listens, uses: d.uses, clips: d.clips }))
 	}
 
 	return (
-		<div className="max-w-lg">
-			<h2 className="text-2xl font-bold mb-2">{t("nav.privacy")}</h2>
-			<p className="text-sm text-zinc-500 mb-4">
+		<div className="mx-auto w-full max-w-2xl">
+			{box}
+			<PageHeader title={t("nav.privacy")}>
 				{t("privacy.intro")}{" "}
-				<Link href="/privacy" className="text-indigo-400 underline">
+				<Link href="/privacy" className="text-sky-300 underline underline-offset-2">
 					{t("privacy.policyLink")}
 				</Link>
-			</p>
-			<div className="flex flex-col divide-y divide-ink/5">
+			</PageHeader>
+			<Card className="flex flex-col divide-y divide-ink/5 py-1 sm:py-1">
 				{/* A bot from before a choice existed does not report it */}
 				{OPTIONS.filter(id => id in report.choices).map(id => {
 					const label = t(`privacy.option.${id}` as MessageKey)
@@ -160,57 +160,56 @@ export function PrivacyView() {
 						/>
 					)
 				})}
-			</div>
+			</Card>
 
 			{report.topCommands.length > 0 && (
-				<section className="mt-8">
-					<h3 className="font-semibold mb-3">{t("privacy.topCommands")}</h3>
-					<ul className="flex flex-col gap-2">
-						{report.topCommands.map(({ name, count }) => {
-							const most = report.topCommands[0]?.count ?? 1
-							return (
-								<li key={name} className="flex items-center gap-3 text-sm">
-									<span className="w-28 shrink-0 font-mono text-zinc-300">/{name}</span>
-									<span
-										className="h-2 rounded-full bg-indigo-500"
-										style={{ width: `${Math.max(4, (count / most) * 100)}%` }}
-									/>
-									<span className="text-zinc-500">{count}</span>
-								</li>
-							)
-						})}
+				<Card className="mt-6" title={t("privacy.topCommands")}>
+					<ul className="flex flex-col gap-3">
+						{report.topCommands.map(({ name, count }) => (
+							<li key={name}>
+								<Progress meter label={`/${name}`} detail={count} value={count} max={report.topCommands[0]?.count ?? 1} />
+							</li>
+						))}
 					</ul>
-				</section>
+				</Card>
 			)}
 
-			<section className="mt-8">
-				<h3 className="font-semibold mb-1">{t("privacy.deleteTitle")}</h3>
-				<p className="text-sm text-zinc-500 mb-3">{t("privacy.deleteHint")}</p>
-				<div className="grid grid-cols-2 gap-2">
-					{FORGET.map(id => (
-						<Button
-							key={id}
-							variant={id === "all" || confirming === id ? "destructive" : "secondary"}
-							disabled={busy}
-							onClick={() => forget(id)}
-						>
-							{confirming === id ? t("privacy.tapAgain") : t(`privacy.forget.${id}` as MessageKey)}
-						</Button>
-					))}
+			<Card className="mt-6" title={t("privacy.deleteTitle")} hint={t("privacy.deleteHint")}>
+				<div className="grid gap-2 sm:grid-cols-2">
+					{FORGET.map(id => {
+						const what = t(`privacy.forget.${id}` as MessageKey)
+						return (
+							<Button
+								key={id}
+								variant={id === "all" ? "destructive" : "outline"}
+								disabled={busy}
+								onClick={() =>
+									ask({
+										title: t("privacy.deleteAsk", { what }),
+										body: t("privacy.deleteFinal"),
+										label: t("privacy.delete"),
+										danger: true,
+										yes: () => void forget(id),
+									})
+								}
+							>
+								{what}
+							</Button>
+						)
+					})}
 				</div>
-			</section>
+			</Card>
 
-			<section className="mt-8">
-				<Button
-					variant="secondary"
-					className="w-full"
-					onClick={async () => {
-						if (!(await downloadPrivacyExport())) toast(t("privacy.downloadFailed"))
-					}}
-				>
-					{t("privacy.download")}
-				</Button>
-			</section>
+			<Button
+				variant="outline"
+				className="mt-6 w-full"
+				onClick={async () => {
+					if (!(await downloadPrivacyExport())) notify.error(t("privacy.downloadFailed"))
+				}}
+			>
+				<Download aria-hidden className="h-4 w-4" />
+				{t("privacy.download")}
+			</Button>
 		</div>
 	)
 }

@@ -6,6 +6,9 @@ import { Spinner } from "@/components/shared/spinner"
 import { useAccount } from "@/hooks/use-account"
 import { loginAnonymous } from "@/lib/api/auth"
 import { useT } from "@/components/i18n/i18n-provider"
+import { Empty } from "@/components/ui/empty"
+import { Button } from "@/components/ui/button"
+import { Link2Off } from "lucide-react"
 
 enum Status {
 	Loading = 0,
@@ -51,12 +54,16 @@ export default function VisitorPage(props: { params: Params }) {
 	}
 	if (status === Status.Error) {
 		return (
-			<div className="flex flex-col items-center justify-center h-full gap-2">
-				<p className="text-2xl">{t("visitor.expired")}</p>
-				<Link href="/" className="text-indigo-400 underline">
-					{t("visitor.home")}
-				</Link>
-			</div>
+			<Empty
+				icon={<Link2Off />}
+				title={t("visitor.expired")}
+				className="h-full justify-center"
+				action={
+					<Button asChild>
+						<Link href="/">{t("visitor.home")}</Link>
+					</Button>
+				}
+			/>
 		)
 	}
 	return (

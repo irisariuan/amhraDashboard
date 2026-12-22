@@ -227,7 +227,7 @@ export function LaneButton({
 			onClick={onClick}
 			className={cn(
 				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-ink/10 hover:text-ink disabled:pointer-events-none disabled:opacity-35",
-				active && "bg-indigo-500/30 text-indigo-200",
+				active && "bg-sky-500/30 text-sky-200",
 				danger && "hover:text-red-400",
 				busy && "animate-pulse disabled:pointer-events-auto",
 			)}

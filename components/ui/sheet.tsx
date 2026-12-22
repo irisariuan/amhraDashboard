@@ -7,6 +7,7 @@ import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReduc
 import { useT } from "@/components/i18n/i18n-provider"
 import { SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { cn } from "@/lib/utils"
+import { watchScreen } from "@/lib/visible-screen"
 
 /*
   A sheet that comes up from the bottom of the screen. Pull it down by its top,
@@ -109,6 +110,8 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
     if (!here) void moving.then(() => gone?.())
     return () => moving.stop()
   }, [here, gone, reduce, y])
+
+  React.useEffect(() => watchScreen(() => {}), [])
 
   // Pulling. Told apart from scrolling by hand, as only the content's start pulls
   React.useEffect(() => {
@@ -214,9 +217,9 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           ref={panel}
           style={{ y }}
           className={cn(
-            "amhra-ring fixed inset-x-0 -bottom-px z-50 mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-3xl bg-zinc-950 text-zinc-100 shadow-[0_-12px_60px_-20px_rgba(92,225,255,0.35)] outline-hidden [--amhra-ring-opacity:0.45]",
+            "amhra-ring fixed inset-x-0 bottom-[calc(var(--keyboard,0px)-1px)] z-50 mx-auto flex max-h-[calc(100dvh-var(--keyboard,0px)-var(--keyboard-top,0px)-3rem)] transition-[bottom,max-height] duration-300 ease-out motion-reduce:transition-none w-full max-w-lg flex-col rounded-t-3xl bg-zinc-950 text-zinc-100 shadow-[0_-12px_60px_-20px_rgba(92,225,255,0.35)] outline-hidden [--amhra-ring-opacity:0.45]",
             // More of it below, for when it is pulled up
-            "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-20 after:bg-zinc-950",
+            "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(var(--keyboard,0px)+5rem)] after:bg-zinc-950",
             className
           )}
         >

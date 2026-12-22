@@ -12,6 +12,20 @@ export const INNER =
 export const INSIDE_BUTTON =
   "grid shrink-0 place-items-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none"
 
+/** Which edges a field shows once it has been filled in and left; both unless turned off */
+export interface Edges {
+  /** Red when what is in it is wrong, by its own rules (`required`, `min`, `type="email"`…) or `aria-invalid` */
+  showInvalid?: boolean
+  /** Green when it is right. Only where something is checked at all */
+  showValid?: boolean
+}
+
+/** For the input itself; the colours are in app/amhra-ui.css */
+export const edges = ({ showInvalid = true, showValid = true }: Edges) => ({
+  "data-no-invalid": showInvalid ? undefined : true,
+  "data-no-valid": showValid ? undefined : true,
+})
+
 /** Writes into a field the way typing does, so `onChange` hears of it */
 export function write(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)

@@ -1,7 +1,7 @@
 "use client"
 import { ClockIcon, Cross2Icon, TrackNextIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { DateTimePicker } from "@/components/ui/date-time-picker"
@@ -24,6 +24,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Empty } from "@/components/ui/empty"
 import { CalendarClock } from "lucide-react"
+import { Pill } from "@/components/ui/pill"
 
 const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 	not_connected: "schedule.error.notConnected",
@@ -34,13 +35,13 @@ const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 
 async function respond(t: T, guildId: string, entry: ScheduledPlay, action: "cancel" | "queue") {
 	if (await respondToSchedule(guildId, entry.id, action)) {
-		toast(
+		notify.success(
 			action === "queue"
 				? t("schedule.willPlayNext", { title: entry.title })
 				: t("schedule.cancelled", { title: entry.title }),
 		)
 	} else {
-		toast(t("schedule.tooLate"))
+		notify.error(t("schedule.tooLate"))
 	}
 	mutate(songKey(guildId))
 }
@@ -81,17 +82,17 @@ export function Schedules({
 		// what they meant when they picked it
 		const at = time ? new Date(time).getTime() : undefined
 		if (at !== undefined && at <= Date.now()) {
-			toast(t(ERROR_TEXT.invalid))
+			notify.error(t(ERROR_TEXT.invalid))
 			return
 		}
 		setBusy(true)
 		try {
 			const result = await addSchedule(guildId, url.trim(), at, Number(queue))
 			if ("error" in result) {
-				toast(t(ERROR_TEXT[result.error]))
+				notify.error(t(ERROR_TEXT[result.error]))
 				return
 			}
-			toast(
+			notify.success(
 				result.entry.premiere && at === undefined
 					? t("schedule.premiereScheduled", { when: formatScheduleDate(result.entry.at, t.lang) })
 					: t("schedule.scheduled", {
@@ -109,13 +110,14 @@ export function Schedules({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-ink/10 bg-ink/5 p-3">
+			<form onSubmit={submit} className="flex flex-col gap-2 rounded-xl border border-ink/10 bg-panel p-3">
 				<Input
 					placeholder={t("schedule.linkPlaceholder")}
 					value={url}
 					onChange={event => setUrl(event.target.value)}
 					disabled={busy}
 					autoComplete="off"
+					aria-invalid={!!url && !validUrl}
 				/>
 				<div className="flex flex-wrap items-center gap-2">
 					<DateTimePicker
@@ -166,7 +168,7 @@ export function Schedules({
 									href={entry.url}
 									target="_blank"
 									rel="noreferrer"
-									className="block truncate text-sm hover:text-indigo-300 active:text-indigo-300"
+									className="block truncate text-sm hover:text-sky-200 active:text-sky-300"
 								>
 									{entry.title}
 								</a>
@@ -177,14 +179,14 @@ export function Schedules({
 										{entry.starting ? t("schedule.starting") : formatCountdown(entry.fireAt - now, t)}
 									</span>
 									{entry.premiere && (
-										<span className="text-[10px] uppercase tracking-wide text-indigo-400">
+										<Pill plain tone="info" className="py-0">
 											{t("schedule.premiereTag")}
-										</span>
+										</Pill>
 									)}
 									{entry.queue !== undefined && entry.queue !== 1 && (
-										<span className="text-[10px] uppercase tracking-wide text-zinc-400">
+										<Pill plain className="py-0">
 											{t("schedule.queueTag", { n: entry.queue })}
-										</span>
+										</Pill>
 									)}
 								</span>
 							</div>
@@ -196,7 +198,7 @@ export function Schedules({
 											size="icon"
 											title={t("schedule.playNextInstead")}
 											aria-label={t("schedule.playNextInstead")}
-											className="text-zinc-400 hover:text-indigo-300 active:bg-accent active:text-indigo-300"
+											className="text-zinc-400"
 											onClick={() => respond(t, guildId, entry, "queue")}
 										>
 											<TrackNextIcon />
@@ -207,7 +209,7 @@ export function Schedules({
 										size="icon"
 										title={t("common.cancel")}
 										aria-label={t("common.cancel")}
-										className="text-zinc-400 hover:text-red-400 active:bg-accent active:text-red-400"
+										className="text-zinc-400 hover:text-red-300"
 										onClick={() => respond(t, guildId, entry, "cancel")}
 									>
 										<Cross2Icon />

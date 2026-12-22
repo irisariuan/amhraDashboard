@@ -9,7 +9,7 @@ import {
 	TrashIcon,
 } from "@radix-ui/react-icons"
 import { Fragment, useRef, useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -154,7 +154,7 @@ function Editor({
 		if (busy) return
 		setBusy(key)
 		try {
-			if (!(await run())) toast(t(failure))
+			if (!(await run())) notify.error(t(failure))
 			await refresh()
 		} finally {
 			setBusy(null)
@@ -210,7 +210,7 @@ function Editor({
 			{ track: to.lane, index: to.index, gapMs: to.gapMs },
 			from.url,
 		)
-		if ("error" in result) toast(t(ERROR_TEXT[result.error]))
+		if ("error" in result) notify.error(t(ERROR_TEXT[result.error]))
 		refresh()
 	}
 
@@ -539,7 +539,7 @@ function NewTrackRow({
 				<div
 					className={cn(
 						"absolute inset-2 flex items-center rounded-md border border-dashed px-3 text-xs text-zinc-500 transition-colors",
-						droppable ? "border-indigo-400/60 text-indigo-300" : "border-ink/10",
+						droppable ? "border-sky-400/60 text-sky-300" : "border-ink/10",
 					)}
 				>
 					<span className="sticky left-64">
@@ -597,14 +597,14 @@ function Toolbar({
 			if (!hit && !isYoutubeVideoUrl(query)) {
 				const found = await searchYoutube(query).catch(() => null)
 				if (!found?.url) {
-					toast(t("schedule.error.notFound"))
+					notify.error(t("schedule.error.notFound"))
 					return
 				}
 				url = found.url
 			}
 			const result = await addMixSong(guildId, url, target === "new" ? undefined : target)
 			if ("error" in result) {
-				toast(t(ERROR_TEXT[result.error]))
+				notify.error(t(ERROR_TEXT[result.error]))
 				return
 			}
 			setInput("")

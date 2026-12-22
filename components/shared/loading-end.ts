@@ -106,7 +106,7 @@ export function playLoadingEnd({
 		Object.assign(el.style, { position: "absolute", inset: "0", width: "100%", height: "100%", margin: "0", overflow: "hidden" })
 		place.append(el)
 	}
-	const seconds = el ? 0.75 : 0.55
+	const seconds = el ? 0.42 : 0.32
 	// Loading may have only just started (loading-start.ts), so this goes on from there
 	const wide = Number(canvas?.style.scale || 1)
 	const flown = icon ? flownTo(icon) : 0

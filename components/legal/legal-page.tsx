@@ -6,6 +6,8 @@ import { ThemeSwitch } from "@/components/shared/theme-switch"
 import { ReadMarker } from "./read-marker"
 import { fillVars, type LegalBlock, type LegalDoc, legalVars } from "@/lib/i18n/legal"
 import { cn } from "@/lib/utils"
+import { Fold } from "@/components/ui/fold"
+import { Pill } from "@/components/ui/pill"
 
 type Vars = Record<string, string>
 
@@ -33,7 +35,7 @@ function Inline({ text, vars }: { text: string; vars: Vars }) {
 			)
 		} else if (href?.startsWith("/")) {
 			parts.push(
-				<Link key={at} href={href} className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">
+				<Link key={at} href={href} className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
 					{words}
 				</Link>,
 			)
@@ -42,7 +44,7 @@ function Inline({ text, vars }: { text: string; vars: Vars }) {
 				<a
 					key={at}
 					href={href}
-					className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
+					className="text-sky-300 underline underline-offset-2 hover:text-sky-200"
 					target="_blank"
 					rel="noreferrer"
 				>
@@ -61,14 +63,14 @@ function DefaultPill({ value }: { value: string }) {
 	if (value === "–") return <span className="text-zinc-600">–</span>
 	// "Off" gray, "always" amber, anything else (on) green
 	const tone = /^(off|オフ|꺼짐|關閉)$/i.test(value)
-		? "bg-zinc-700/60 text-zinc-300"
+		? "neutral"
 		: /^(always|常に|항상|一律)$/i.test(value)
-			? "bg-amber-500/15 text-amber-300"
-			: "bg-emerald-500/15 text-emerald-300"
+			? "warning"
+			: "good"
 	return (
-		<span className={cn("inline-block rounded-full px-2 py-0.5 text-xs font-semibold", tone)}>
+		<Pill plain tone={tone}>
 			{value}
-		</span>
+		</Pill>
 	)
 }
 
@@ -85,7 +87,7 @@ function Block({ block, vars }: { block: LegalBlock; vars: Vars }) {
 			<ul className="my-3 flex flex-col gap-2 leading-7 text-zinc-300">
 				{block.list.map((item) => (
 					<li key={item} className="flex gap-3">
-						<span className="mt-[0.7rem] size-1.5 shrink-0 rounded-full bg-indigo-400" />
+						<span className="mt-[0.7rem] size-1.5 shrink-0 rounded-full bg-sky-300" />
 						<span>
 							<Inline text={item} vars={vars} />
 						</span>
@@ -214,7 +216,7 @@ export function LegalPage({
 					<p className="mt-3 text-sm text-zinc-500">{labels.updated}</p>
 					<p className="mt-1 text-sm text-zinc-500">
 						{labels.alsoRead}{" "}
-						<Link href={other.href} className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">
+						<Link href={other.href} className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
 							{other.label}
 						</Link>
 					</p>
@@ -241,12 +243,9 @@ export function LegalPage({
 
 					<article className="min-w-0 max-w-3xl flex-1">
 						{/* Contents: folded above the text on phones and tablets */}
-						<details className="mb-6 rounded-xl border border-ink/10 bg-panel lg:hidden">
-							<summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-zinc-300">
-								{labels.contents}
-							</summary>
-							<div className="px-2 pb-3">{contents}</div>
-						</details>
+						<Fold title={labels.contents} className="mb-6 lg:hidden">
+							{contents}
+						</Fold>
 
 						{doc.sections.map(([heading, blocks], index) => (
 							<section key={heading} id={sectionId(index)} className="scroll-mt-20 py-4">

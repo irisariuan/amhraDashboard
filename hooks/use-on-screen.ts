@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from "react"
 
+import { keyboardHeight } from "@/lib/keyboard"
 import { visibleScreen, watchScreen } from "@/lib/visible-screen"
 
 /** Gap (px) a popup keeps to the edges of the screen; for Radix `collisionPadding` too */
@@ -49,9 +50,17 @@ export function useOnScreen({
 		if (!open || !by || !el) return
 		if (el.showPopover && !el.matches(":popover-open")) el.showPopover()
 
-		// The side is picked once, so it does not jump over while you scroll
+		// The side is picked once, so it does not jump over while you scroll, and
+		// again when a keyboard comes or goes
 		let above: boolean | undefined
+		let typing = keyboardHeight() > 0
 		const place = () => {
+			if (typing !== keyboardHeight() > 0) {
+				typing = !typing
+				above = undefined
+			}
+			// Never over the field that is typed in
+			const beside = clear || (typing && by.contains(document.activeElement))
 			const view = visibleScreen()
 			const top = view.top + SCREEN_GAP
 			const bottom = view.bottom - SCREEN_GAP
@@ -66,7 +75,7 @@ export function useOnScreen({
 			const upper = at.top - NEAR - top
 			const under = bottom - at.bottom - NEAR
 			above ??= over ? upper >= el.offsetHeight : under < el.offsetHeight && upper > under
-			const room = clear ? Math.min(Math.max(above ? upper : under, 96), whole) : whole
+			const room = beside ? Math.min(Math.max(above ? upper : under, 96), whole) : whole
 			el.style.setProperty("max-height", `${room}px`)
 
 			const height = el.offsetHeight

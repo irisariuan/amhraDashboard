@@ -1,7 +1,7 @@
 "use client"
 import { GlobeIcon } from "@radix-ui/react-icons"
 import { useEffect, useRef } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import useSWR from "swr"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { type AccountSettings, getSettings, saveSettings } from "@/lib/api/settings"
@@ -73,7 +73,7 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		const next = await saveSettings({ language: value }).catch(() => null)
 		if (next === "unlinked") return
 		if (!next) {
-			toast(t("settings.saveFailed"))
+			notify.error(t("settings.saveFailed"))
 			// Re-read the account and go back to the language saved there (or, when
 			// it has none, the last one known), unless they have picked another one since.
 			// A re-read that gives nothing (the bot is down) falls back to the account as

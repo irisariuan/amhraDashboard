@@ -1,6 +1,8 @@
 "use client"
 import type { HelperPlaying } from "@/lib/api/types"
 import { useT } from "@/components/i18n/i18n-provider"
+import { Avatar } from "@/components/ui/avatar"
+import { Card } from "@/components/ui/card"
 
 /**
  * The helper bots playing in other channels of this server. This page
@@ -11,11 +13,11 @@ export function HelpersPlaying({ helpers }: { helpers: HelperPlaying[] }) {
 	const t = useT()
 	if (!helpers.length) return null
 	return (
-		<div className="mb-4 rounded-xl border border-ink/10 bg-panel px-4 py-3">
-			<p className="mb-2 text-xs font-medium text-zinc-400">{t("player.alsoPlaying")}</p>
+		<Card title={t("player.alsoPlaying")} className="mb-4">
 			<ul className="space-y-1.5">
 				{helpers.map((helper) => (
-					<li key={helper.botId} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+					<li key={helper.botId} className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
+						<Avatar name={helper.name ?? t("helpers.helperBot")} size="xs" />
 						<span className="font-medium text-zinc-100">{helper.name ?? t("helpers.helperBot")}</span>
 						<span className="text-zinc-500">{t("player.inChannel", { channel: helper.channelName ?? helper.channelId })}</span>
 						<span className="min-w-0 truncate text-zinc-300">
@@ -27,6 +29,6 @@ export function HelpersPlaying({ helpers }: { helpers: HelperPlaying[] }) {
 					</li>
 				))}
 			</ul>
-		</div>
+		</Card>
 	)
 }

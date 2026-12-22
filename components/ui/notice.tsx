@@ -75,7 +75,18 @@ export function Notice({
 }
 
 /** Makes room for what comes in and closes up after what goes, such as a `Notice` */
-export function Appear({ show, className, children }: { show: boolean; className?: string; children: React.ReactNode }) {
+export function Appear({
+  show,
+  className,
+  outer,
+  children,
+}: {
+  show: boolean
+  className?: string
+  /** Classes of the box that grows, such as to make it stick */
+  outer?: string
+  children: React.ReactNode
+}) {
   const reduce = useReducedMotion()
   return (
     <AnimatePresence initial={false}>
@@ -85,7 +96,7 @@ export function Appear({ show, className, children }: { show: boolean; className
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={reduce ? { duration: 0 } : { ...SPRING, opacity: { duration: 0.15 } }}
-          className="overflow-hidden"
+          className={cn("overflow-hidden", outer)}
         >
           <div className={className}>{children}</div>
         </motion.div>

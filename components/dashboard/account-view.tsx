@@ -2,9 +2,12 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { FaDiscord } from "react-icons/fa"
-import { toast } from "sonner"
+import { KeyRound, LogOut, Unlink } from "lucide-react"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Pill } from "@/components/ui/pill"
+import { Avatar } from "@/components/ui/avatar"
+import { Card, PageHeader } from "@/components/ui/card"
 import { addPasskey, logout, unlinkDiscord } from "@/lib/api/auth"
 import type { Account } from "@/lib/api/types"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -21,10 +24,10 @@ export function AccountView({ account }: { account: Account }) {
 	async function handleAddPasskey() {
 		setBusy(true)
 		try {
-			if (await addPasskey()) toast(t("account.passkeyAdded"))
-			else toast(t("account.passkeyFailed"))
+			if (await addPasskey()) notify.success(t("account.passkeyAdded"))
+			else notify.error(t("account.passkeyFailed"))
 		} catch {
-			toast(t("auth.registerCancelled"))
+			notify.message(t("auth.registerCancelled"))
 		} finally {
 			setBusy(false)
 		}
@@ -36,54 +39,46 @@ export function AccountView({ account }: { account: Account }) {
 	}
 
 	return (
-		<div className="mx-auto w-full max-w-lg sm:mx-0">
-			<h2 className="text-2xl font-bold mb-4 sm:mb-6">{t("nav.account")}</h2>
-			<div className="rounded-xl border border-ink/10 p-5 flex flex-col gap-4">
+		<div className="mx-auto w-full max-w-2xl">
+			<PageHeader title={t("nav.account")} />
+			<Card>
 				<div className="flex items-center gap-3">
-					<div aria-hidden className="h-12 w-12 shrink-0 rounded-full bg-indigo-500/20 grid place-items-center text-indigo-300 font-bold">
-						{(account.displayName ?? "A").slice(0, 1).toUpperCase()}
-					</div>
+					<Avatar name={account.displayName ?? t("account.webAccount")} size="lg" />
 					<div className="min-w-0">
-						<p className="truncate font-semibold">
-							{account.displayName ?? t("account.webAccount")}
-						</p>
-						<div className="flex gap-2 mt-1">
-							<Badge variant="secondary">{t(`account.type.${account.type}` as MessageKey)}</Badge>
-							{account.isAdmin && <Badge>{t("account.admin")}</Badge>}
+						<p className="truncate font-semibold">{account.displayName ?? t("account.webAccount")}</p>
+						<div className="mt-1 flex flex-wrap gap-2">
+							<Pill plain>{t(`account.type.${account.type}` as MessageKey)}</Pill>
+							{account.isAdmin && <Pill tone="info">{t("account.admin")}</Pill>}
 						</div>
 					</div>
 				</div>
-				<p className="text-xs text-zinc-500 font-mono break-all">
-					{account.id}
-				</p>
-			</div>
+				<p className="mt-4 break-all font-mono text-xs text-zinc-500">{account.id}</p>
+			</Card>
 
-			<div className="mt-6 flex flex-col gap-3">
-				<Button variant="secondary" onClick={handleAddPasskey} loading={busy}>
+			<div className="mt-6 grid gap-3 sm:grid-cols-2">
+				<Button variant="outline" onClick={handleAddPasskey} loading={busy}>
+					<KeyRound aria-hidden className="h-4 w-4" />
 					{t("account.addPasskey")}
 				</Button>
 				{DISCORD_LINK && (
-					<Button
-						variant="secondary"
-						className="bg-discord hover:bg-discord-dark text-white"
-						asChild
-					>
+					<Button className="bg-discord text-white hover:bg-discord-dark" asChild>
 						<a href="/discord">
-							<FaDiscord className="mr-2" /> {t("account.linkDiscord")}
+							<FaDiscord aria-hidden /> {t("account.linkDiscord")}
 						</a>
 					</Button>
 				)}
 				<Button
-					variant="ghost"
-					className="text-zinc-400"
+					variant="outline"
 					onClick={async () => {
-						if (await unlinkDiscord()) toast(t("account.unlinked"))
-						else toast(t("account.nothingToUnlink"))
+						if (await unlinkDiscord()) notify.success(t("account.unlinked"))
+						else notify.message(t("account.nothingToUnlink"))
 					}}
 				>
+					<Unlink aria-hidden className="h-4 w-4" />
 					{t("account.unlinkDiscord")}
 				</Button>
 				<Button variant="destructive" onClick={handleSignOut}>
+					<LogOut aria-hidden className="h-4 w-4" />
 					{t("account.signOut")}
 				</Button>
 			</div>

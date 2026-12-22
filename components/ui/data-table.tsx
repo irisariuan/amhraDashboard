@@ -215,7 +215,7 @@ export function DataTable<Row>({
           <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
             <Search
               aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+              className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500"
             />
             <Input
               type="search"

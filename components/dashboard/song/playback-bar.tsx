@@ -10,7 +10,7 @@ import {
 	StopIcon,
 	TrackNextIcon,
 } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
@@ -34,8 +34,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	if (!data) return null
 
 	async function run(action: PlainSongAction) {
-		if (await editSong(guildId, action)) toast(t(FormatSongEditType[action]))
-		else toast(failureText(t, "player.actionFailed"))
+		if (await editSong(guildId, action)) notify.message(t(FormatSongEditType[action]))
+		else notify.error(failureText(t, "player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function toggle<T extends Record<string, boolean>>(
@@ -43,13 +43,13 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 		detail: T,
 	) {
 		if (await editSong(guildId, action as never, detail as never)) {
-			toast(t(FormatSongEditType[action]))
-		} else toast(failureText(t, "player.actionFailed"))
+			notify.message(t(FormatSongEditType[action]))
+		} else notify.error(failureText(t, "player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function seek(seconds: number) {
 		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
-			toast(failureText(t, "player.seekFailed"))
+			notify.error(failureText(t, "player.seekFailed"))
 		}
 		await mutate(songKey(guildId))
 	}
@@ -59,7 +59,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				volume: Number.parseFloat(volume.toFixed(3)),
 			}))
 		) {
-			toast(failureText(t, "player.volumeFailed"))
+			notify.error(failureText(t, "player.volumeFailed"))
 		}
 		await mutate(songKey(guildId))
 	}
@@ -134,7 +134,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						<Button
 							variant="ghost"
 							size="icon"
-							className={cn(data.loop && "text-indigo-400")}
+							className={cn(data.loop && "text-sky-300")}
 							onClick={() => toggle(SongEditType.Loop, { loop: !data.loop })}
 							aria-label={t("player.loop")}
 							aria-pressed={data.loop}
@@ -145,7 +145,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						<Button
 							variant="ghost"
 							size="icon"
-							className={cn(data.autoSuggest && "text-indigo-400")}
+							className={cn(data.autoSuggest && "text-sky-300")}
 							onClick={() =>
 								toggle(SongEditType.AutoSuggest, { autoSuggest: !data.autoSuggest })
 							}

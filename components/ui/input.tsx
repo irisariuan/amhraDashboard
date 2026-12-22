@@ -5,7 +5,7 @@ import { useReducedMotion } from "framer-motion"
 import { ChevronDown, ChevronUp, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
-import { BOX, FIELD, INNER, INSIDE_BUTTON, write } from "@/components/ui/field"
+import { BOX, edges, FIELD, INNER, INSIDE_BUTTON, write, type Edges } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
 import { Numpad, type NumpadMode } from "@/components/ui/numpad"
 import { usePadTaps } from "@/components/ui/pad"
@@ -15,7 +15,7 @@ import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
 export interface InputProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {
+  extends React.InputHTMLAttributes<HTMLInputElement>, Edges {
   /**
    * For `type="number"`: a pad to type it on, in place of a phone's keyboard.
    * "digits" has the number keys only, "calculator" works out sums as well.
@@ -30,7 +30,9 @@ export interface InputProps
  * For the other kinds see checkbox, radio, slider, file-input, color-input,
  * date-time-picker and textarea.
  */
-const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, numpad, decimal, ...props }, ref) => {
+const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, numpad, decimal, showInvalid, showValid, ...rest }, ref) => {
+  // The placeholder is how CSS tells an empty field
+  const props = { ...edges({ showInvalid, showValid }), ...rest, placeholder: rest.placeholder ?? " " }
   if (type === "number") return <NumberInput ref={ref} className={className} numpad={numpad} decimal={decimal} {...props} />
   if (type === "password") return <PasswordField ref={ref} className={className} {...props} />
   if (type === "search") return <SearchInput ref={ref} className={className} {...props} />
@@ -114,8 +116,14 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
   return (
     <div
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
-      // Typed numbers just appear
-      onInput={() => !writing.current && roll && setRoll(null)}
+      onInput={() => {
+        // Typed numbers just appear
+        if (!writing.current && roll) setRoll(null)
+        const el = input.current
+        // Emptied: the placeholder comes into focus at once, also under digits that still roll away
+        if (el && !reduce && !el.value && !el.validity.badInput)
+          el.animate({ "--amhra-unsharp": [1, 0] }, { duration: 260, easing: "ease-out" })
+      }}
     >
       <input
         ref={input}
@@ -131,7 +139,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         )}
         {...props}
         // So an empty field does not look broken
-        placeholder={props.placeholder ?? "–"}
+        placeholder={props.placeholder?.trim() ? props.placeholder : "–"}
         onPointerDown={(event) => {
           props.onPointerDown?.(event)
           on.onPointerDown(event)

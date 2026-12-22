@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { Badge } from "@/components/ui/badge"
+import { Pill } from "@/components/ui/pill"
 import { DataTable, type DataColumn } from "@/components/ui/data-table"
 import { LogFormatted, type Log, type LogType } from "@/lib/api/types"
 import { formatLogDate } from "@/lib/format"
@@ -24,7 +24,7 @@ const columnsFor = (t: T, types: LogType[]): DataColumn<LogRow>[] => [
 	{
 		id: "type",
 		header: t("logs.colType"),
-		cell: row => <Badge variant={row.isError ? "destructive" : "secondary"}>{row.typeLabel}</Badge>,
+		cell: row => <Pill plain={!row.isError} tone={row.isError ? "critical" : "neutral"}>{row.typeLabel}</Pill>,
 		text: row => row.typeLabel,
 		choices: {
 			label: t("logs.colType"),

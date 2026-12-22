@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef } from "react"
 import useSWR from "swr"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
 	Select,
@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/select"
 import { Toggle } from "@/components/shared/toggle"
 import { DefaultTick, ResetButton } from "@/components/shared/default-tick"
-import { SlideHighlight } from "@/components/shared/slide-highlight"
 import {
 	type AccountSettings,
 	type BotLanguage,
@@ -24,11 +23,13 @@ import {
 	type VoiceLanguage,
 } from "@/lib/api/settings"
 import { cn } from "@/lib/utils"
-import { MeshFill } from "@/components/shared/mesh-seed"
 import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
 import { translate } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
+import { Card, PageHeader } from "@/components/ui/card"
+import { Chip } from "@/components/ui/chip"
+import { Segmented } from "@/components/ui/segmented"
 
 const BOT_LANGUAGES: Record<BotLanguage, string> = LANG_NAMES
 
@@ -49,11 +50,11 @@ export function SettingsView() {
 	const { data, isLoading, mutate } = useSWR("/api/setting", getSettings)
 
 	if (isLoading) return <Skeleton className="w-full h-40" />
-	if (!data) return <p className="text-zinc-400">{t("settings.loadFailed")}</p>
+	if (!data) return <Notice tone="critical">{t("settings.loadFailed")}</Notice>
 	if (!data.values || !data.chosen) {
 		return (
 			<Page>
-				<p className="text-zinc-400">{t("settings.olderBot")}</p>
+				<Notice tone="warning">{t("settings.olderBot")}</Notice>
 			</Page>
 		)
 	}
@@ -63,8 +64,8 @@ export function SettingsView() {
 function Page({ children }: { children: React.ReactNode }) {
 	const t = useT()
 	return (
-		<div className="mx-auto w-full max-w-lg sm:mx-0">
-			<h2 className="text-2xl font-bold mb-2">{t("settings.title")}</h2>
+		<div className="mx-auto w-full max-w-2xl">
+			<PageHeader title={t("settings.title")}>{t("settings.intro")}</PageHeader>
 			{children}
 		</div>
 	)
@@ -116,9 +117,9 @@ function SettingsForm({
 			if (newLang) lastSaved.current = newLang
 			// Back to default keeps the language shown, so that is now the one to go back to
 			else if (key === "language" && unset) lastSaved.current = langNow.current
-			toast(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
+			notify.success(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
 		} else {
-			toast(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
+			notify.error(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
 			// Not saved, so the dashboard goes back to the last saved language,
 			// unless they have picked another one since
 			if (newLang && langNow.current === newLang) setLang(lastSaved.current)
@@ -146,7 +147,6 @@ function SettingsForm({
 
 	return (
 		<Page>
-			<p className="text-sm text-zinc-500 mb-4">{t("settings.intro")}</p>
 			{!linked && (
 				<Notice tone="warning" className="mb-4">
 					{t("settings.unlinked")}
@@ -212,11 +212,9 @@ function SettingsForm({
 
 function Section({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
 	return (
-		<section className="mt-6">
-			<h3 className="font-semibold">{title}</h3>
-			{intro && <p className="text-sm text-zinc-500">{intro}</p>}
-			<div className="flex flex-col divide-y divide-ink/5">{children}</div>
-		</section>
+		<Card title={title} hint={intro} className="mb-6 pb-1 sm:pb-1">
+			<div className="flex flex-col divide-y divide-ink/5 border-t border-ink/5">{children}</div>
+		</Card>
 	)
 }
 
@@ -250,54 +248,24 @@ function StartRow({
 	onChange: (value: boolean | null) => void
 }) {
 	const t = useT()
-	const options: { value: boolean | null; name: string }[] = [
-		{ value: null, name: t("settings.serverChoice") },
-		{ value: true, name: t("settings.on") },
-		{ value: false, name: t("settings.off") },
+	const options = [
+		{ value: null, label: t("settings.serverChoice") },
+		{ value: true, label: t("settings.on") },
+		{ value: false, label: t("settings.off") },
 	]
 	const current = isDefault ? null : value
 	return (
 		<div className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 			<RowLabel label={label} hint={hint} isDefault={isDefault} defaultName={t("settings.serverChoice")} />
-			<div
-				role="radiogroup"
+			<Segmented
 				aria-label={label}
-				className="relative flex shrink-0 rounded-lg border border-ink/10 bg-panel p-0.5"
-			>
-				{/* Glides to the chosen option: a rainbow edge for a real choice, gray for the server's */}
-				<SlideHighlight
-					selector='[aria-checked="true"]'
-					className={cn(
-						"rounded-md transition-[background-color,box-shadow] duration-200",
-						current === null
-							? "bg-zinc-600/50"
-							: "amhra-ring bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.5)]",
-					)}
-				/>
-				{options.map(option => {
-					const selected = current === option.value
-					return (
-						<button
-							key={String(option.value)}
-							type="button"
-							role="radio"
-							aria-checked={selected}
-							disabled={disabled}
-							onClick={() => !selected && onChange(option.value)}
-							className={cn(
-								"relative z-10 rounded-md px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",
-								selected
-									? option.value === null
-										? "text-zinc-100"
-										: "font-medium text-ink"
-									: "text-zinc-400 hover:text-zinc-200",
-							)}
-						>
-							{option.name}
-						</button>
-					)
-				})}
-			</div>
+				className="shrink-0"
+				value={current}
+				options={options}
+				muted={current === null}
+				disabled={disabled}
+				onChange={onChange}
+			/>
 		</div>
 	)
 }
@@ -379,26 +347,9 @@ function SpokenLanguages({
 					const position = value.indexOf(code)
 					const on = position >= 0
 					return (
-						<button
-							key={code}
-							type="button"
-							aria-pressed={on}
-							disabled={disabled}
-							onClick={() => toggle(code)}
-							className={cn(
-								"inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",
-								on
-									? "amhra-ring border-transparent bg-ink/[0.06] text-ink shadow-[0_0_16px_-8px_rgba(92,225,255,0.55)]"
-									: "border-ink/10 text-zinc-400 hover:border-ink/20 hover:bg-ink/[0.04] hover:text-zinc-200",
-							)}
-						>
-							{on && (
-								<MeshFill className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold text-black tabular-nums">
-									{position + 1}
-								</MeshFill>
-							)}
+						<Chip key={code} on={on} place={position + 1} disabled={disabled} onClick={() => toggle(code)}>
 							{VOICE_LANGUAGES[code]}
-						</button>
+						</Chip>
 					)
 				})}
 			</div>

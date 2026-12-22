@@ -42,7 +42,6 @@
     "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0",
     "typescript": "^5.9.3"
   }
 }

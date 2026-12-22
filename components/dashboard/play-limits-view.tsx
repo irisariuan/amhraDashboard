@@ -3,7 +3,7 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { Pencil, Timer, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -26,6 +26,10 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
+import { Card } from "@/components/ui/card"
+import { Segmented } from "@/components/ui/segmented"
+import { Empty } from "@/components/ui/empty"
+import { Pill } from "@/components/ui/pill"
 
 /**
  * Play limits under a server's settings (or "All servers"): "at most N plays
@@ -33,8 +37,6 @@ import { Notice } from "@/components/ui/notice"
  * counted in each voice channel, the whole server, or (all servers only)
  * every server together. Added, edited and removed here.
  */
-
-const CARD = "rounded-xl border border-ink/10 bg-panel p-5"
 
 const UNITS = { minutes: 60 * 1000, hours: 60 * 60 * 1000, days: 24 * 60 * 60 * 1000 } as const
 type Unit = keyof typeof UNITS
@@ -107,10 +109,10 @@ function LimitForm({
 	const submit = async () => {
 		const plays = Number(max)
 		const count = Number(amount)
-		if (!Number.isInteger(plays) || plays < 1) return toast(t("playLimits.badMax"))
-		if (!(count > 0)) return toast(t("playLimits.badPeriod"))
+		if (!Number.isInteger(plays) || plays < 1) return notify.error(t("playLimits.badMax"))
+		if (!(count > 0)) return notify.error(t("playLimits.badPeriod"))
 		const periodMs = Math.round(count * UNITS[unit])
-		if (periodMs < MIN_PERIOD_MS || periodMs > MAX_PERIOD_MS) return toast(t("playLimits.periodRange"))
+		if (periodMs < MIN_PERIOD_MS || periodMs > MAX_PERIOD_MS) return notify.error(t("playLimits.periodRange"))
 		if (!value.trim()) return
 		const done = await onSubmit({
 			kind,
@@ -135,20 +137,12 @@ function LimitForm({
 			}}
 		>
 			<div className="flex flex-wrap gap-2">
-				<div className="w-40">
-					<Select value={kind} onValueChange={v => setKind(v as PlayLimit["kind"])}>
-						<SelectTrigger aria-label={t("playLimits.limitWhat")}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{kinds.map(k => (
-								<SelectItem key={k} value={k}>
-									{t(KIND_LABELS[k])}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
+				<Segmented
+					aria-label={t("playLimits.limitWhat")}
+					value={kind}
+					onChange={setKind}
+					options={kinds.map(k => ({ value: k, label: t(KIND_LABELS[k]) }))}
+				/>
 				<Input
 					className="min-w-48 flex-1"
 					aria-label={t(KIND_LABELS[kind])}
@@ -167,8 +161,9 @@ function LimitForm({
 			<div className="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
 				<span>{t("playLimits.atMost")}</span>
 				<Input
-					className="w-20"
+					className="w-28"
 					type="number"
+					numpad="digits"
 					min={1}
 					aria-label={t("playLimits.plays")}
 					value={max}
@@ -176,8 +171,9 @@ function LimitForm({
 				/>
 				<span>{t("playLimits.timesEvery")}</span>
 				<Input
-					className="w-20"
+					className="w-28"
 					type="number"
+					numpad="digits"
 					min={1}
 					aria-label={t("playLimits.periodAmount")}
 					value={amount}
@@ -224,7 +220,7 @@ function LimitForm({
 					{submitLabel}
 				</Button>
 				{onCancel && (
-					<Button type="button" variant="secondary" onClick={onCancel}>
+					<Button type="button" variant="outline" onClick={onCancel}>
 						{t("common.cancel")}
 					</Button>
 				)}
@@ -273,9 +269,7 @@ function LimitRow({
 
 	return (
 		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
-			<span className="mt-0.5 shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs text-zinc-400">
-				{t(KIND_LABELS[limit.kind])}
-			</span>
+			<Pill plain>{t(KIND_LABELS[limit.kind])}</Pill>
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="break-words text-sm font-medium text-zinc-100">
 					{limit.kind === "video" ? (
@@ -301,24 +295,28 @@ function LimitRow({
 			</div>
 			{editable && (
 				<span className="flex shrink-0 gap-1">
-					<button
+					<Button
 						type="button"
+						variant="ghost"
+						size="icon-sm"
 						title={t("songRules.edit")}
 						aria-label={t("songRules.editN", { name })}
 						onClick={() => setEditing(true)}
-						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-violet-400"
+						className="shrink-0 text-zinc-400"
 					>
-						<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-					</button>
-					<button
+						<Pencil aria-hidden="true" />
+					</Button>
+					<Button
 						type="button"
+						variant="ghost"
+						size="icon-sm"
 						title={t("common.remove")}
 						aria-label={t("playLimits.removeN", { name })}
 						onClick={onRemove}
-						className="grid h-7 w-7 place-items-center rounded-md text-zinc-500 outline-none hover:bg-ink/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
+						className="shrink-0 text-zinc-400 hover:text-red-300"
 					>
-						<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-					</button>
+						<Trash2 aria-hidden="true" />
+					</Button>
 				</span>
 			)}
 		</li>
@@ -333,7 +331,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 
 	if (isLoading) return null
 	if (error instanceof FeatureUnsupported) return null
-	if (error || !data) return <p className="text-sm text-red-400">{t("playLimits.loadFailed")}</p>
+	if (error || !data) return <Notice tone="critical">{t("playLimits.loadFailed")}</Notice>
 
 	const scope = id === "global" ? "global" : "server"
 	const apply = async (done: Promise<{ view: PlayLimitsView } | { error: string }>) => {
@@ -352,16 +350,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 	const hasTopics = [...data.limits, ...data.global].some(limit => limit.kind === "topic")
 
 	return (
-		<section className={CARD}>
-			<div className="mb-5">
-				<h3 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
-					<Timer className="h-4 w-4 text-sky-300" aria-hidden="true" />
-					{t("playLimits.title")}
-				</h3>
-				<p className="mt-1 text-sm text-zinc-400">
-					{scope === "global" ? t("playLimits.introAll") : t("playLimits.intro")}
-				</p>
-			</div>
+		<Card icon={<Timer aria-hidden />} title={t("playLimits.title")} hint={scope === "global" ? t("playLimits.introAll") : t("playLimits.intro")}>
 
 			{hasTopics && !data.modelReady && (
 				<Notice tone="warning" className="mb-4">
@@ -381,7 +370,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 			)}
 
 			{data.limits.length === 0 ? (
-				<p className="text-sm text-zinc-500">{t("playLimits.none")}</p>
+				<Empty small icon={<Timer />} title={t("playLimits.none")} />
 			) : (
 				<ul className="space-y-2">
 					{data.limits.map(limit => (
@@ -416,6 +405,6 @@ export function PlayLimitsSection({ id }: { id: string }) {
 					</ul>
 				</div>
 			)}
-		</section>
+		</Card>
 	)
 }

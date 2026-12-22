@@ -2,20 +2,10 @@
 
 import { useMemo, useState } from "react"
 import useSWR from "swr"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { DefaultTick, describeDefault, ResetButton } from "@/components/shared/default-tick"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -25,6 +15,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select"
+import { Card } from "@/components/ui/card"
+import { ConfirmButton } from "@/components/ui/confirm"
+import { Appear, Notice } from "@/components/ui/notice"
+import { TagsInput } from "@/components/ui/tags-input"
 import {
 	getAdminSettings,
 	getAdminSettingsSchema,
@@ -242,13 +236,9 @@ function SettingSection({
 	children: React.ReactNode
 }) {
 	return (
-		<section className="rounded-xl border border-ink/10 bg-panel p-5">
-			<div className="mb-5">
-				<h3 className="text-base font-semibold text-zinc-100">{title}</h3>
-				<p className="mt-1 text-sm text-zinc-400">{description}</p>
-			</div>
+		<Card title={title} hint={description}>
 			<div className="grid gap-4 md:grid-cols-2">{children}</div>
-		</section>
+		</Card>
 	)
 }
 
@@ -314,7 +304,7 @@ function FieldShell({
 			/>
 			{children}
 			{error ? (
-				<p className="text-xs text-red-400">{error}</p>
+				<p className="text-xs text-red-300">{error}</p>
 			) : (
 				hint && <p className="text-xs text-zinc-500">{hint}</p>
 			)}
@@ -456,24 +446,17 @@ function SettingField({
 		)
 	}
 
-	// A free-form list: edited as comma-separated text
+	// A free-form list
 	if (property.type === "array") {
 		const list = Array.isArray(value) ? (value as string[]) : []
 		return (
 			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint} wide>
-				<Input
+				<TagsInput
 					id={settingKey}
-					value={list.join(", ")}
+					aria-invalid={!!error}
+					values={list}
 					placeholder={placeholder ?? t("admin.commaSeparated")}
-					onChange={event =>
-						onChange(
-							settingKey,
-							event.target.value
-								.split(/[,\n]/)
-								.map(v => v.trim())
-								.filter(Boolean),
-						)
-					}
+					onChange={next => onChange(settingKey, next)}
 				/>
 			</FieldShell>
 		)
@@ -484,6 +467,7 @@ function SettingField({
 			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 				<Input
 					id={settingKey}
+					aria-invalid={!!error}
 					type="number"
 					numpad="calculator"
 					placeholder={placeholder}
@@ -508,6 +492,7 @@ function SettingField({
 		<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 			<Input
 				id={settingKey}
+				aria-invalid={!!error}
 				type="text"
 				placeholder={placeholder}
 				value={value === undefined || value === null ? "" : String(value)}
@@ -577,6 +562,14 @@ export function AdministrationView() {
 		return found
 	}, [schema, settings, required, t])
 
+	const changed =
+		isSaving ||
+		(!!data &&
+			!!settings &&
+			[...new Set([...Object.keys(data), ...Object.keys(settings)])].some(
+				key => JSON.stringify(data[key]) !== JSON.stringify(settings[key]),
+			))
+
 	function update(key: string, value: unknown) {
 		setSettings(current =>
 			current ? Object.assign({}, current, { [key]: value }) : current,
@@ -587,7 +580,7 @@ export function AdministrationView() {
 		if (!settings) return
 		const count = Object.keys(errors).length
 		if (count > 0) {
-			toast(t.plural("admin.fixInvalid", count))
+			notify.error(t.plural("admin.fixInvalid", count))
 			return
 		}
 		// Only fields changed since the page loaded are sent. The bot keeps
@@ -609,14 +602,14 @@ export function AdministrationView() {
 		setIsSaving(false)
 		if (saved) {
 			const kept = unset.filter(key => !isUnset(saved[key]))
-			toast(
+			notify[kept.length ? "warning" : "success"](
 				kept.length
 					? t("admin.savedCannotReset", { keys: kept.join(", ") })
 					: t("admin.saved"),
 			)
 			mutate()
 		} else {
-			toast(t("admin.saveFailed"))
+			notify.error(t("admin.saveFailed"))
 		}
 	}
 
@@ -626,9 +619,9 @@ export function AdministrationView() {
 
 	if (!schema) {
 		return (
-			<div className="text-sm text-red-400">
+			<Notice tone="critical">
 				{t("admin.schemaFailed")}<code>/api/admin/settings/schema</code>{t("admin.schemaFailedAfter")}
-			</div>
+			</Notice>
 		)
 	}
 
@@ -648,14 +641,6 @@ export function AdministrationView() {
 					<p className="mt-2 max-w-2xl text-sm text-zinc-500">
 						<DefaultTick legend /> {t("admin.defaultLegend")}
 					</p>
-				</div>
-				<div className="flex gap-2">
-					<Button variant="outline" onClick={() => data && setSettings(data)}>
-						{t("admin.discard")}
-					</Button>
-					<Button onClick={save} loading={isSaving}>
-						{isSaving ? t("common.saving") : t("admin.save")}
-					</Button>
 				</div>
 			</div>
 
@@ -685,57 +670,48 @@ export function AdministrationView() {
 			>
 				<div className="flex flex-wrap gap-3 md:col-span-2">
 					<Button
-						variant="secondary"
-						onClick={async () =>
-							toast(
-								(await postAction("reload"))
-									? t("admin.commandsReloaded")
-									: t("admin.commandsReloadFailed"),
-							)
-						}
+						variant="outline"
+						onClick={async () => {
+							if (await postAction("reload")) notify.success(t("admin.commandsReloaded"))
+							else notify.error(t("admin.commandsReloadFailed"))
+						}}
 					>
 						{t("admin.reloadCommands")}
 					</Button>
 					<Button
-						variant="secondary"
-						onClick={async () =>
-							toast(
-								(await postAction("reloadSetting"))
-									? t("admin.settingsReloaded")
-									: t("admin.settingsReloadFailed"),
-							)
-						}
+						variant="outline"
+						onClick={async () => {
+							if (await postAction("reloadSetting")) notify.success(t("admin.settingsReloaded"))
+							else notify.error(t("admin.settingsReloadFailed"))
+						}}
 					>
 						{t("admin.reloadSettings")}
 					</Button>
-					<Dialog>
-						<DialogTrigger asChild>
-							<Button variant="destructive">{t("admin.terminateBot")}</Button>
-						</DialogTrigger>
-						<DialogContent>
-							<DialogHeader>
-								<DialogTitle>{t("admin.terminateTitle")}</DialogTitle>
-								<DialogDescription>
-									{t("admin.terminateBody")}
-								</DialogDescription>
-							</DialogHeader>
-							<DialogFooter className="gap-2">
-								<DialogClose asChild>
-									<Button variant="outline">{t("common.cancel")}</Button>
-								</DialogClose>
-								<DialogClose asChild>
-									<Button
-										variant="destructive"
-										onClick={() => postAction("exit")}
-									>
-										{t("admin.terminate")}
-									</Button>
-								</DialogClose>
-							</DialogFooter>
-						</DialogContent>
-					</Dialog>
+					<ConfirmButton
+						size="default"
+						variant="destructive"
+						label={t("admin.terminateBot")}
+						title={t("admin.terminateTitle")}
+						body={t("admin.terminateBody")}
+						onConfirm={() => void postAction("exit")}
+					/>
 				</div>
 			</SettingSection>
+
+			{/* In reach wherever on this long page something was changed */}
+			<Appear show={changed} className="pt-1" outer="sticky bottom-0 z-20 -mx-3 px-3">
+				<div className="amhra-ring flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-zinc-950/95 p-3 pl-4 shadow-[0_8px_40px_-12px_var(--amhra-shade)] backdrop-blur-md [--amhra-ring-opacity:0.6]">
+					<p className="text-sm text-zinc-300">{t("admin.unsaved")}</p>
+					<div className="ml-auto flex gap-2">
+						<Button variant="ghost" onClick={() => data && setSettings(data)}>
+							{t("admin.discard")}
+						</Button>
+						<Button onClick={save} loading={isSaving}>
+							{isSaving ? t("common.saving") : t("admin.save")}
+						</Button>
+					</div>
+				</div>
+			</Appear>
 		</div>
 	)
 }
