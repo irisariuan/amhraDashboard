@@ -25,9 +25,14 @@ export function watchHeldText(tell: () => void) {
 	return () => void listeners.delete(tell)
 }
 
-// Pressed, moved or read as one, so no text to select in
+// Pressed, moved or read as one, so a hold on it does not select its text
 const PARTS =
 	"button, a, label, select, input, textarea, [contenteditable], [role=button], [role=tab], [role=radio], [role=switch], [role=slider], [role=option], [role=menuitem], [role=gridcell], [role=spinbutton], [data-avatar], [data-hold], [data-badge], [data-page-menu], [data-sonner-toast], [draggable=true], script, style"
+// Left out also when a selection goes across it. Titles of sections and songs, links and labels are not
+const CROSSED =
+	"button:not([data-fold]), select, input, textarea, [contenteditable], [role=tab], [role=radio], [role=switch], [role=slider], [role=option], [role=menuitem], [role=gridcell], [role=spinbutton], [data-avatar], [data-page-menu], [data-sonner-toast], script, style"
+// Folded away or only for screen readers
+const UNSEEN = "[inert], .sr-only"
 const FIGURE = "[data-figure]"
 
 /** Whether an element shows text of its own that a finger can select */
@@ -36,7 +41,7 @@ export function isText(el: Element) {
 	return [...el.childNodes].some((node) => node instanceof Text && node.data.trim())
 }
 
-const shown = (el: Element) => !el.closest(PARTS) && !el.closest(".sr-only") && el.checkVisibility?.() !== false
+const shown = (el: Element) => !el.closest(CROSSED) && !el.closest(UNSEEN) && el.checkVisibility?.() !== false
 
 /** The texts in an element, or in a range of it */
 export function* textsIn(root: Node, range?: Range): Generator<Text> {
