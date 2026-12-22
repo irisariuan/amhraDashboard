@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useStatus } from "@/hooks/use-status"
 import { usePipeline } from "@/hooks/use-pipeline"
+import { useVersionText } from "@/hooks/use-version-text"
 import {
 	type BotStatus,
 	type HoldReason,
@@ -28,6 +29,7 @@ import { OverviewSkeleton } from "./skeletons"
 import { Card, Stat } from "@/components/ui/card"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
+import { SongLink } from "@/components/dashboard/song/song-link"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import type { MessageKey, T } from "@/lib/i18n/translate"
@@ -60,16 +62,12 @@ function weekday(day: number, t: T) {
 	)
 }
 
-export function short(sha: string | null | undefined) {
-	return sha ? sha.slice(0, 7) : "—"
-}
-
 /** A label and its value, as rows in a definition list. */
 export function Row({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
 		<div className="flex items-baseline justify-between gap-3 border-b border-ink/5 py-2 last:border-0">
 			<dt className="shrink-0 text-sm text-zinc-400">{label}</dt>
-			<dd className="min-w-0 truncate text-right text-sm text-zinc-100">{children}</dd>
+			<dd className="min-w-0 break-words text-right text-balance text-sm text-zinc-100">{children}</dd>
 		</div>
 	)
 }
@@ -82,6 +80,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 	// newest build it runs comes from the CI/CD call, so both pages agree.
 	// An older bot without it (or GitHub unreachable) leaves this null.
 	const { data: pipeline } = usePipeline()
+	const version = useVersionText(status)
 	const behind = (pipeline?.deploy.running.sha === bot.version.sha && pipeline.deploy.behind) || 0
 	const latest = pipeline?.deploy.latest ?? null
 	const handPulled = bot.version.handPulled ?? null
@@ -125,32 +124,30 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 		<Card title={t("overview.update")} action={<Pill tone={state.tone}>{state.text}</Pill>}>
 			<dl>
 				<Row label={t("overview.running")}>
-					<code>{short(bot.version.sha)}</code>
+					{version(bot.version.sha)}
 					{bot.version.appliedAt && (
 						<span className="text-zinc-500"> · {t("overview.since", { when: formatScheduleDate(Date.parse(bot.version.appliedAt), t.lang) })}</span>
 					)}
 				</Row>
 				{!pending && behind > 0 && latest && (
 					<Row label={t("pipeline.newestBuild")}>
-						{latest.tag}
-						{latest.sha && <span className="text-zinc-500"> · <code>{short(latest.sha)}</code></span>}
+						{latest.sha ? version(latest.sha) : latest.tag}
 					</Row>
 				)}
 				{pending && (
 					<Row label={t("overview.staged")}>
-						<code>{short(pending.sha)}</code>
-						{pending.tag && <span className="text-zinc-500"> · {pending.tag}</span>}
+						{version(pending.sha)}
 					</Row>
 				)}
 				{upgrade.staging && (
 					<Row label={t("overview.building")}>
-						<code>{short(upgrade.staging.sha)}</code>
+						{version(upgrade.staging.sha)}
 						<span className="text-zinc-500"> · {t("overview.started", { when: formatScheduleDate(Date.parse(upgrade.staging.startedAt), t.lang) })}</span>
 					</Row>
 				)}
 				{upgrade.nativeStaged && (
 					<Row label={t("overview.voiceStaged")}>
-						<code>{short(upgrade.nativeStaged.sha)}</code>
+						{version(upgrade.nativeStaged.sha)}
 					</Row>
 				)}
 				{upgrade.serversOnOldVoiceBuild > 0 && (
@@ -160,7 +157,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 				)}
 				{bot.version.previous && (
 					<Row label={t("overview.rollbackTo")}>
-						<code>{short(bot.version.previous)}</code>
+						{version(bot.version.previous)}
 					</Row>
 				)}
 				<Row label={t("overview.autoUpdates")}>
@@ -185,8 +182,8 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 			{handPulled && (
 				<p className="mt-3 text-xs text-amber-200">
 					{t("overview.handPulledNote", {
-						sha: short(handPulled.sha),
-						built: handPulled.builtFrom ? short(handPulled.builtFrom) : t("overview.unknownCommit"),
+						sha: version(handPulled.sha),
+						built: handPulled.builtFrom ? version(handPulled.builtFrom) : t("overview.unknownCommit"),
 					})}
 				</p>
 			)}
@@ -195,8 +192,8 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 			) : null}
 			{upgrade.failed && (
 				<div className="mt-3">
-					<Pill tone="critical">
-						{t("overview.buildFailed", { sha: short(upgrade.failed.sha), step: upgrade.failed.step })}
+					<Pill tone="critical" className="max-w-full shrink whitespace-normal [&>svg]:shrink-0">
+						{t("overview.buildFailed", { sha: version(upgrade.failed.sha), step: upgrade.failed.step })}
 					</Pill>
 				</div>
 			)}
@@ -205,7 +202,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 				<ConfirmButton
 					label={t("overview.applyNow")}
 					disabled={!pending || !bot.supervised}
-					title={t("overview.applyTitle", { sha: short(pending?.sha) })}
+					title={t("overview.applyTitle", { sha: version(pending?.sha) })}
 					body={`${t("overview.applyBody")} ${cutsOff}`}
 					onConfirm={() => act("applyUpdate")}
 				/>
@@ -394,6 +391,7 @@ function MaintenanceCard({
 
 function SystemCard({ status }: { status: BotStatus }) {
 	const t = useT()
+	const version = useVersionText(status)
 	const { bot, voice, cache } = status
 	return (
 		<Card title={t("overview.system")}>
@@ -408,7 +406,7 @@ function SystemCard({ status }: { status: BotStatus }) {
 				</Row>
 				{voice.rust && <Row label={t("overview.voiceSessions")}>{voice.voiceSessions}</Row>}
 				{bot.version.nativeSha && (
-					<Row label={t("overview.voiceBuild")}><code>{short(bot.version.nativeSha)}</code></Row>
+					<Row label={t("overview.voiceBuild")}>{version(bot.version.nativeSha)}</Row>
 				)}
 			</dl>
 			{cache.bytes !== null && (
@@ -487,7 +485,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 									</div>
 									{(s.nowPlaying || s.queued > 0) && (
 										<p className="mt-2 truncate text-xs text-zinc-400">
-											{s.nowPlaying ?? t("overview.nothingPlayingShort")}
+											{s.nowPlaying ? <SongLink url={s.nowPlayingUrl}>{s.nowPlaying}</SongLink> : t("overview.nothingPlayingShort")}
 											{s.queued > 0 && ` · ${t("player.queuedCount", { count: s.queued })}`}
 										</p>
 									)}
@@ -544,7 +542,7 @@ const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
 		id: "playing",
 		header: t("overview.colNowPlaying"),
 		text: s => s.nowPlaying ?? "",
-		cell: s => <p className="max-w-64 truncate text-zinc-300">{s.nowPlaying ?? "—"}</p>,
+		cell: s => <p className="max-w-64 truncate text-zinc-300">{s.nowPlaying ? <SongLink url={s.nowPlayingUrl}>{s.nowPlaying}</SongLink> : "—"}</p>,
 	},
 	{
 		id: "queued",
@@ -581,6 +579,7 @@ function ServerFlags({ server, inline }: { server: ServerStatus; inline?: boolea
 export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	const t = useT()
 	const { data: status, error, isLoading, mutate } = useStatus()
+	const version = useVersionText(status)
 
 	if (isLoading && !status && !error) return <OverviewSkeleton showHelpers={showHelpers} />
 
@@ -636,7 +635,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 				<Stat label={t("overview.colListeners")} note={t("overview.statListenersSub")}>{activity.listeners}</Stat>
 				<Stat label={t("overview.statServers")} note={activity.scheduled ? t("overview.statScheduledSub", { count: activity.scheduled }) : t("overview.statServersSub")}>{activity.servers}</Stat>
 				<Stat label={t("overview.statQueued")} note={t("overview.statQueuedSub")}>{activity.queued}</Stat>
-				<Stat label={t("overview.statUptime")} note={t("overview.version", { sha: short(bot.version.sha) })}>{formatUptime(bot.uptimeMs, t)}</Stat>
+				<Stat label={t("overview.statUptime")} note={t("overview.version", { sha: version(bot.version.sha) })}>{formatUptime(bot.uptimeMs, t)}</Stat>
 				<Stat label={t("overview.statErrors")} note={t.plural("overview.warnings", logs.warnings24h)}>{logs.errors24h}</Stat>
 			</div>
 

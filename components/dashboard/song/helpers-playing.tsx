@@ -4,6 +4,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { Avatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { SongLink } from "./song-link"
 
 /**
  * The other bots in voice channels of this server, each with a button to its
@@ -26,11 +27,11 @@ export function HelpersPlaying({
 			<ul className="space-y-1.5">
 				{helpers.map(({ playerId, ...helper }) => (
 					<li key={helper.botId} className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-						<Avatar name={helper.name ?? t("helpers.helperBot")} size="xs" />
+						<Avatar src={helper.avatarUrl} name={helper.name ?? t("helpers.helperBot")} size="xs" />
 						<span className="font-medium text-zinc-100">{helper.name ?? t("helpers.helperBot")}</span>
 						<span className="text-zinc-500">{t("player.inChannel", { channel: helper.channelName ?? helper.channelId })}</span>
 						<span className="min-w-0 truncate text-zinc-300">
-							{helper.nowPlaying ?? t("player.helperIdle")}
+							{helper.nowPlaying ? <SongLink url={helper.nowPlayingUrl}>{helper.nowPlaying}</SongLink> : t("player.helperIdle")}
 							{helper.queueLength > 0 && (
 								<span className="text-zinc-500"> · {t("player.queuedCount", { count: helper.queueLength })}</span>
 							)}

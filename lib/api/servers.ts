@@ -33,7 +33,7 @@ export async function getManagedServers(): Promise<ManagedServers> {
 	return res.json()
 }
 
-/** A list is a "textChannels" setting's text channel ids */
+/** A list is a "textChannels" or "channel" setting's channel ids */
 export type ServerSettingValue = boolean | number | string | string[]
 
 export interface ServerSettingEntry {
@@ -41,7 +41,8 @@ export interface ServerSettingEntry {
 	chunk: string
 	/**
 	 * "textChannel" is one text channel's id, "textChannels" a list of them (moderation);
-	 * "channel" is one of the server's voice channels, by id (24/7 mode). Newer bots only.
+	 * "channel" is a list of the server's voice channels, by id, up to `max` (24/7 mode).
+	 * From a bot with a single 24/7 channel it is one id, and `max` is null. Newer bots only.
 	 */
 	type: "boolean" | "integer" | "number" | "enum" | "textChannel" | "textChannels" | "channel"
 	label: string

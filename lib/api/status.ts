@@ -18,6 +18,8 @@ export interface ServerStatus {
 	playing: boolean
 	paused: boolean
 	nowPlaying: string | null
+	/** That song's link; absent on older bots */
+	nowPlayingUrl?: string | null
 	queued: number
 	queues: number
 	scheduled: boolean
@@ -57,6 +59,8 @@ export interface BotStatus {
 			/** Set when the source was pulled by hand past `sha`, whose built code still runs (newer bots only). */
 			handPulled?: HandPulled | null
 		}
+		/** The release (`build-N`) of each commit named here (newer bots only). */
+		builds?: Record<string, string>
 		runtime: string
 		platform: string
 		memory: { rssBytes: number; heapUsedBytes: number }

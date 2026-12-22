@@ -12,6 +12,8 @@ export interface HelperSeat {
 	channelName: string | null
 	ready: boolean
 	nowPlaying: string | null
+	/** That song's link; absent on older bots */
+	nowPlayingUrl?: string | null
 }
 
 export interface Helper {

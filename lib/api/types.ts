@@ -407,8 +407,12 @@ export interface HelperPlaying {
 	playerId?: string
 	botId: string
 	name: string | null
+	/** Its picture on Discord; absent on older bots */
+	avatarUrl?: string | null
 	channelId: string
 	channelName: string | null
 	nowPlaying: string | null
+	/** That song's link; absent on older bots */
+	nowPlayingUrl?: string | null
 	queueLength: number
 }
