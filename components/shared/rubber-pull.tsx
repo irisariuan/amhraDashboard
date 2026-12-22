@@ -16,9 +16,9 @@ const ENDS = "[data-rubber=ends], [data-rubber=edges], [role=switch], input[type
 const OWN = "[data-no-rubber], [role=tab], [role=radio], [role=option], [role=menuitem], [draggable=true], [data-sonner-toast], :disabled, [aria-disabled=true], [aria-busy=true]"
 
 // How far (px) it can be pulled at most
-const LIMIT = 12
+const LIMIT = 6
 // How closely it follows at first
-const GRIP = 0.35
+const GRIP = 0.22
 // A click may shake by this much (px)
 const SLIP = 4
 // On a part wider than this share of the window, a finger may mean to scroll.

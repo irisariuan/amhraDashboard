@@ -21,7 +21,7 @@ const FROM = 135
 const SWEEP = 270
 const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
 /** How far (a share of the arc) it gives when pulled past an end */
-const GIVE = 0.055
+const GIVE = 0.03
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
 const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
 /** A pause this long (ms) between two typed digits starts a new number */
