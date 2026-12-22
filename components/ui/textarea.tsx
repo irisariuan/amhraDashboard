@@ -1,12 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { UnfoldVertical } from "lucide-react"
+import { RotateCcw, UnfoldVertical, X } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { DAMPED_SPRING } from "@/components/shared/slide-highlight"
-import { edges, FIELD, type Edges } from "@/components/ui/field"
+import { edges, FIELD, INSIDE_BUTTON, write, type Edges } from "@/components/ui/field"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
@@ -27,18 +27,22 @@ const KEY = 24
  * up to about half the screen. With `resizable`, a grip at its bottom sets the
  * height by hand, also with the arrow keys. It then still grows once the text
  * needs more, unless it was made smaller than the text. A double click on the
- * grip, or Enter, gives the height back to the text.
+ * grip, or Enter, gives the height back to the text. With `resetTo`, the saved
+ * text, a button in its corner and Escape put that back, as in a search field;
+ * it needs a `value`.
  */
 export function Textarea({
   className,
   rows = 3,
   resizable,
+  resetTo,
   style,
   showInvalid,
   showValid,
   onInput,
+  onKeyDown,
   ...props
-}: Omit<React.ComponentProps<"textarea">, "ref"> & Edges & { resizable?: boolean }) {
+}: Omit<React.ComponentProps<"textarea">, "ref"> & Edges & { resizable?: boolean; resetTo?: string }) {
   const t = useT()
   const reduce = useReducedMotion()
   const boxRef = React.useRef<HTMLDivElement>(null)
@@ -138,6 +142,13 @@ export function Textarea({
     fit()
   }
 
+  const reset = () => {
+    const field = fieldRef.current
+    if (resetTo === undefined || !field || field.readOnly || field.value === resetTo) return
+    write(field, resetTo)
+    if (!reduce) field.animate({ opacity: [0, 1] }, { duration: 200, easing: "ease-out" })
+  }
+
   useContextActions(boxRef, () => (resizable && ownRef.current ? [{ label: t("menu.autoHeight"), icon: <UnfoldVertical />, run: giveBack }] : []))
 
   return (
@@ -159,12 +170,39 @@ export function Textarea({
           onInput?.(event)
           fit()
         }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event)
+          if (event.key !== "Escape" || event.defaultPrevented || resetTo === undefined || event.currentTarget.value === resetTo) return
+          event.preventDefault()
+          // While a word is being composed, Escape only drops that word. Safari marks it 229 instead
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return
+          reset()
+        }}
         className={cn(
           "block w-full resize-none bg-transparent px-3 py-2 outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed",
           resizable && "pb-1",
+          resetTo !== undefined && "pr-11",
         )}
         placeholder={props.placeholder ?? " "}
       />
+      {resetTo !== undefined && (
+        <button
+          type="button"
+          aria-label={t(resetTo ? "field.reset" : "field.clear")}
+          disabled={props.disabled}
+          onClick={() => {
+            reset()
+            fieldRef.current?.focus()
+          }}
+          className={cn(
+            INSIDE_BUTTON,
+            "absolute right-1 top-[3px] size-8 transition-[scale,opacity,color,background-color] motion-reduce:transition-none",
+            props.value === resetTo && "invisible scale-50 opacity-0",
+          )}
+        >
+          {resetTo ? <RotateCcw className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+        </button>
+      )}
       {resizable && !props.disabled && (
         <div
           ref={gripRef}
