@@ -45,7 +45,8 @@ function show(kind: Kind, message: React.ReactNode, { onLeft, onRight, onPress, 
           data-press
           aria-label={onPress.label}
           onClick={run(onPress)}
-          className="absolute inset-0 cursor-pointer rounded-[inherit] outline-hidden transition-colors duration-150 hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-sky-300/60 active:bg-ink/[0.09]"
+          // Not inherited: it lies in the title, which has no round corners
+          className="absolute inset-0 cursor-pointer rounded-xl outline-hidden transition-colors duration-150 hover:bg-ink/[0.05] focus-visible:ring-2 focus-visible:ring-sky-300/60 active:bg-ink/[0.09]"
         />
       )}
       {onLeft && <Side way="left" action={onLeft} run={run(onLeft)} />}

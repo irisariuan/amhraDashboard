@@ -553,7 +553,7 @@ html[data-iphone] [data-sonner-toaster] {
   --mobile-offset-left: var(--toast-gap) !important;
 }
 html[data-iphone] [data-sonner-toast],
-html[data-iphone] [data-sonner-toast] [data-swipe] {
+html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
   --fit: calc(var(--screen-corner) - var(--toast-gap));
   --half: calc(var(--initial-height, 54px) / 2);
   --drawn: min(var(--fit) * 1.528, var(--half));
