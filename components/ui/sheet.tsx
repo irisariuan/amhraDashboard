@@ -9,10 +9,14 @@ import { SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { cn } from "@/lib/utils"
 
 /*
-  A sheet that comes up from the bottom of the screen. Pull it down by its top,
-  or by its content when that is scrolled to the start, to put it away.
+  A sheet that comes up from the bottom of the screen and floats there, as far
+  from the bottom as from the sides, and from the top when it is tall. Pull it
+  down by its top, or by its content when that is scrolled to the start, to put
+  it away.
 */
 
+// Its gap to the edges of the screen (px), as in the classes below
+const GAP = 12
 // Let go this fast (px/s) downwards, or pulled past this share of its height, it closes
 const FLING = 400
 const FAR = 0.3
@@ -95,7 +99,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
   React.useLayoutEffect(() => {
     const el = panel.current
     if (!el) return
-    height.current = el.offsetHeight
+    height.current = el.offsetHeight + GAP
     if (y.get() > height.current) y.set(height.current)
     const to = here ? 0 : height.current
     if (reduce) {
@@ -214,9 +218,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           ref={panel}
           style={{ y }}
           className={cn(
-            "amhra-ring fixed inset-x-0 -bottom-px z-50 mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-3xl bg-zinc-950 text-zinc-100 shadow-[0_-12px_60px_-20px_rgba(92,225,255,0.35)] outline-hidden [--amhra-ring-opacity:0.45]",
-            // More of it below, for when it is pulled up
-            "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-20 after:bg-zinc-950",
+            "amhra-ring fixed inset-x-3 bottom-3 z-50 mx-auto flex max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top))] max-w-lg flex-col rounded-3xl bg-zinc-950 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35)] outline-hidden [--amhra-ring-opacity:0.45]",
             className
           )}
         >
@@ -229,7 +231,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           </div>
           <div
             ref={body}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-b-3xl px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-0.75rem))]"
           >
             {children}
           </div>
