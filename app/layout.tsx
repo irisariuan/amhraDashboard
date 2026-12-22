@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import { LoadingCursor } from "@/components/shared/loading-cursor"
 import { GlowCaret } from "@/components/shared/glow-caret"
+import { TapTitle } from "@/components/shared/tap-title"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 import "./amhra-ui.css"
@@ -60,6 +61,7 @@ export default async function RootLayout({
 				</ThemeProvider>
 				<Toaster />
 				<GlowCaret />
+				<TapTitle />
 			</body>
 		</html>
 	)

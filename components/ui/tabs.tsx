@@ -11,12 +11,12 @@ const Tabs = TabsPrimitive.Root
 // How far (px) a press moves before it becomes a drag
 const DRAG_START = 5
 // How far (px) the highlight can be pulled past the ends at most
-const LIMIT = 18
+const LIMIT = 10
 // Livelier than the usual one: it swings a little past the tab and back
 const BOUNCE = { ...SPRING, damping: 25 }
 
 /** Follows the finger less and less the further it goes, like Apple's rubber band */
-const rubber = (over: number) => Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0.55) / LIMIT + 1)) * LIMIT
+const rubber = (over: number) => Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0.4) / LIMIT + 1)) * LIMIT
 
 /**
  * Lets the highlight be dragged along the tabs, as in an iOS segmented

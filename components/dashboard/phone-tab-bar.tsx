@@ -30,7 +30,7 @@ const ICON = 15;
 /** How far a finger moves before a press becomes a drag, in px */
 const DRAG_START = 6;
 /** How far the highlight can lean toward the finger, at most, in px */
-const PULL_LIMIT = 40;
+const PULL_LIMIT = 24;
 /** Apple's rubber-band stiffness: lower feels heavier */
 const RUBBER = 0.55;
 
