@@ -172,9 +172,13 @@ export function RubberPull() {
 			const touch = [...event.changedTouches].find((one) => one.identifier === now?.id)
 			if (!touch || !now) return
 			if (!now.ends && !now.pull && !now.locked) {
-				const sideways = Math.abs(touch.clientX - now.x) > Math.abs(touch.clientY - now.y)
+				const [x, y] = [Math.abs(touch.clientX - now.x), Math.abs(touch.clientY - now.y)]
+				const sideways = x > y
+				const wide = now.el.offsetWidth > window.innerWidth * WIDE
 				const quick = event.timeStamp - now.since < REST
-				if (quick && (sideways || now.el.offsetWidth > window.innerWidth * WIDE) && scrolls(now.el, sideways)) return end()
+				// Too short to tell which way it goes
+				if (quick && wide && Math.hypot(x, y) < SLIP) return
+				if (quick && (sideways || wide) && scrolls(now.el, sideways)) return end()
 			}
 			// An iPhone asks only at the first move, however small, whether it may scroll
 			if (event.cancelable && (!now.ends || now.pull)) {

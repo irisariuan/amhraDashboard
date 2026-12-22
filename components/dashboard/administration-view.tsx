@@ -97,7 +97,7 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 	{
 		title: "admin.group.logging",
 		description: "admin.groupDesc.logging",
-		keys: ["PRELOAD", "DETAIL_LOGGING", "MESSAGE_LOGGING", "VOICE_LOGGING"],
+		keys: ["DETAIL_LOGGING", "MESSAGE_LOGGING", "VOICE_LOGGING"],
 	},
 ]
 
@@ -137,7 +137,6 @@ const LABELED = new Set([
 	"MAINTENANCE_MINUTES",
 	"MAINTENANCE_ANNOUNCE_MINUTES",
 	"MAINTENANCE_ONLY_WITH_UPDATE",
-	"PRELOAD",
 	"DETAIL_LOGGING",
 	"MESSAGE_LOGGING",
 	"VOICE_LOGGING",
@@ -410,7 +409,7 @@ function SettingField({
 		)
 	}
 
-	// An array of fixed options: PRELOAD and anything later shaped like it
+	// An array of fixed options
 	if (property.type === "array" && property.items?.enum) {
 		// Unset, the default's options show ticked in gray; changing one
 		// starts from the default, so the rest stay as they were shown
