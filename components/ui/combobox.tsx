@@ -383,7 +383,8 @@ function Picker({
         })}
         {/* A new one each time, which looks again whether its place is near */}
         {rest && listed && <NearEnd key={drawn} onNear={addMore} />}
-        {lines.length === 0 && (
+        {/* With nothing to pick from yet, the tip says what to type */}
+        {lines.length === 0 && (query || !tip || loading) && (
           <p role="status" className="px-3 py-3 text-center text-sm text-zinc-500">
             {loading ? t("common.loading") : t("common.noResults")}
           </p>

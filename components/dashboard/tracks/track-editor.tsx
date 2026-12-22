@@ -650,7 +650,7 @@ function Toolbar({
 	const target = chosen === "new" || lanes.some(lane => lane.id === chosen) ? chosen : "1"
 	const blocked = target === "new" && full
 	const zoomAt = ZOOMS.indexOf(zoom as (typeof ZOOMS)[number])
-	const search = useYoutubeSearch(input, containerRef, !isYoutubeVideoUrl(input))
+	const search = useYoutubeSearch(input, !isYoutubeVideoUrl(input))
 
 	/** A picked match, a link, or else the best match for what was typed */
 	async function add(hit?: SearchHit) {
