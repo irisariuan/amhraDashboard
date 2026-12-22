@@ -8,6 +8,8 @@
  * the tab is hidden, as browsers allow only six per site over HTTP/1.1.
  */
 
+import { LOG_PART } from "./logs"
+
 type Listener = (data: unknown) => void
 
 /** The bot says something at least every 15 s; after this long it is gone. */
@@ -66,7 +68,7 @@ function connect() {
 	close()
 	if (!wanted || document.hidden) return
 	asked = wanted
-	const opened = new EventSource(`/api/stream?topics=${encodeURIComponent(wanted)}`)
+	const opened = new EventSource(`/api/stream?topics=${encodeURIComponent(wanted)}&lines=${LOG_PART}`)
 	source = opened
 	listen()
 	opened.onmessage = event => {

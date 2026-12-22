@@ -17,6 +17,7 @@ export function Progress({
   meter,
   tone,
   hideLabel,
+  thin,
   className,
 }: {
   value?: number
@@ -29,6 +30,8 @@ export function Progress({
   tone?: "warning" | "critical"
   /** Only for screen readers */
   hideLabel?: boolean
+  /** A fine line, for the edge of something */
+  thin?: boolean
   className?: string
 }) {
   const id = React.useId()
@@ -51,7 +54,7 @@ export function Progress({
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={value}
-        className="relative h-2 overflow-hidden rounded-full bg-ink/10"
+        className={cn("relative overflow-hidden rounded-full bg-ink/10", thin ? "h-0.5" : "h-2")}
       >
         <div
           className={cn(

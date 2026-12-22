@@ -23,8 +23,26 @@ import { cn } from "@/lib/utils"
   `MultiSelect` picks several and shows them as tags.
 */
 
-// More lines than this are slow to draw and nobody reads them: typing narrows them down
-const MOST = 100
+// A long list is slow to draw at once: this many lines at first, and as many
+// more each time its end comes near
+const PART = 60
+/** How near the end (px, and in lines for the keys) the next ones are added */
+const NEAR = 600
+const NEAR_LINES = 16
+
+/** Lies at the end of what is drawn of a list, and tells when that comes near */
+function NearEnd({ onNear }: { onNear: () => void }) {
+  const mark = React.useRef<HTMLDivElement>(null)
+  const near = React.useEffectEvent(onNear)
+  React.useEffect(() => {
+    const el = mark.current!
+    // The list scrolls inside of its box
+    const sight = new IntersectionObserver(([entry]) => entry.isIntersecting && near(), { root: el.parentElement, rootMargin: `${NEAR}px 0px` })
+    sight.observe(el)
+    return () => sight.disconnect()
+  }, [])
+  return <div ref={mark} aria-hidden className="h-px" />
+}
 
 export interface Choice {
   value: string
@@ -128,7 +146,11 @@ function Picker({
   // Full-width letters and digits, as typed on Japanese keyboards, are made plain
   const typedOwn = (query && own?.(typed!.normalize("NFKC").trim())) || null
   const extra = typedOwn && !options.some((o) => o.value === typedOwn.value) ? [typedOwn] : []
-  const lines = [...found.slice(0, MOST), ...extra]
+  const [drawn, setDrawn] = React.useState(PART)
+  const rest = found.length > drawn
+  const addMore = () => setDrawn((now) => now + PART)
+  // After the others, or before them if their end is far away
+  const lines = found.length > PART ? [...extra, ...found.slice(0, drawn)] : [...found, ...extra]
   const usable = lines.filter((o) => !o.disabled)
   // The options may have changed since: then the first one is next
   const at = usable.some((o) => o.value === active) ? active : query ? (usable[0]?.value ?? null) : null
@@ -150,11 +172,15 @@ function Picker({
   }
   function search(text: string) {
     setTyped(text)
+    setDrawn(PART)
+    list.current?.firstElementChild?.scrollTo(0, 0)
     onSearch?.(text.trim())
   }
   function show() {
     if (disabled || open) return
     setActive(multi ? null : (chosen[0] ?? null))
+    // As far as the one that is chosen, which it opens at
+    setDrawn(PART + (multi ? 0 : Math.max(options.findIndex((o) => o.value === chosen[0]), 0)))
     setOpen(true)
   }
   function close() {
@@ -202,6 +228,7 @@ function Picker({
     const now = usable.findIndex((o) => o.value === at)
     const to = now < 0 ? (step > 0 ? 0 : usable.length - 1) : Math.min(Math.max(now + step, 0), usable.length - 1)
     setActive(usable[to].value)
+    if (rest && to > usable.length - NEAR_LINES) addMore()
   }
 
   return (
@@ -319,7 +346,7 @@ function Picker({
         onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
         className="cursor-default"
       >
-        {lines.map((option) => {
+        {lines.map((option, i) => {
           const on = chosen.includes(option.value)
           return (
             <div
@@ -329,6 +356,9 @@ function Picker({
               data-value={option.value}
               aria-selected={on}
               aria-disabled={option.disabled || undefined}
+              // More of them than are drawn
+              aria-setsize={rest ? found.length + extra.length : undefined}
+              aria-posinset={rest ? i + 1 : undefined}
               data-highlighted={at === option.value || undefined}
               onPointerMove={(event) => {
                 // Safari on phones reports a tap as a mouse move too
@@ -351,9 +381,8 @@ function Picker({
             </div>
           )
         })}
-        {found.length > MOST && (
-          <p className="relative px-3 py-2 text-xs text-zinc-500">{t.plural("common.keepTyping", found.length - MOST)}</p>
-        )}
+        {/* A new one each time, which looks again whether its place is near */}
+        {rest && listed && <NearEnd key={drawn} onNear={addMore} />}
         {lines.length === 0 && (
           <p role="status" className="px-3 py-3 text-center text-sm text-zinc-500">
             {loading ? t("common.loading") : t("common.noResults")}

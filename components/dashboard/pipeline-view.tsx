@@ -384,7 +384,7 @@ function runColumns(t: T, runs: RunRow[]): DataColumn<RunRow>[] {
 				return <Pill tone={state.tone}>{state.text}</Pill>
 			},
 		},
-		{ id: "change", header: t("table.colChange"), className: "w-full", cell: ({ run }) => <RunLink run={run} /> },
+		{ id: "change", header: t("table.colChange"), className: "w-full", cell: ({ run }) => <RunLink run={run} />, text: ({ run }) => run.title || run.workflow },
 		{
 			id: "part",
 			header: t("table.colPart"),
@@ -470,6 +470,8 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 					{release.sha && release.sha === runningSha && <Pill tone="good">{t("overview.running")}</Pill>}
 				</span>
 			),
+			text: (release) =>
+				[release.tag, release.sha && `(${shortSha(release.sha)})`, release.sha && release.sha === runningSha && t("overview.running")].filter(Boolean).join(" "),
 		},
 		{
 			id: "published",
@@ -547,11 +549,15 @@ function EventVersion({ event, repo }: EventRow) {
 	)
 }
 
+/** What `EventVersion` says, to search in */
+const eventWords = (t: T, { from, sha, step }: DeployEvent, builds: Builds) =>
+	[from && versionText(from, builds), sha ? versionText(sha, builds) : t("common.unknown"), step && t("pipeline.atStep", { step })].filter(Boolean).join(" ")
+
 function eventDetails(event: DeployEvent) {
 	return [event.subject, event.detail].filter(Boolean).join(" · ")
 }
 
-function eventColumns(t: T, rows: EventRow[]): DataColumn<EventRow>[] {
+function eventColumns(t: T, rows: EventRow[], builds: Builds): DataColumn<EventRow>[] {
 	return [
 		{ id: "time", header: t("logs.colTime"), cell: (row) => <Ago at={row.event.at} /> },
 		{
@@ -566,7 +572,7 @@ function eventColumns(t: T, rows: EventRow[]): DataColumn<EventRow>[] {
 			choices: choicesOf(t("table.colEvent"), rows, (row) => row.look.text),
 			cell: (row) => <Pill tone={row.look.tone}>{row.look.text}</Pill>,
 		},
-		{ id: "version", header: t("table.colVersion"), className: "@5xl:whitespace-nowrap", cell: (row) => <div className="min-w-44"><EventVersion {...row} /></div> },
+		{ id: "version", header: t("table.colVersion"), className: "@5xl:whitespace-nowrap", cell: (row) => <div className="min-w-44"><EventVersion {...row} /></div>, text: (row) => eventWords(t, row.event, builds) },
 		{
 			id: "details",
 			header: t("table.colDetails"),
@@ -614,7 +620,8 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 			}),
 		[history, repos, t],
 	)
-	const columns = useMemo(() => eventColumns(t, rows), [t, rows])
+	const builds = useContext(BuildsContext)
+	const columns = useMemo(() => eventColumns(t, rows, builds), [t, rows, builds])
 	return (
 		<Card title={t("pipeline.history")} className="md:col-span-2">
 			{history.length === 0 ? (
