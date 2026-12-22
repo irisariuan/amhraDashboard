@@ -86,6 +86,8 @@ export interface DataTableProps<Row> {
   instead?: (row: Row) => React.ReactNode
   /** A click anywhere on a row opens it. Give the row a button or link too, for the keyboard */
   onOpen?: (row: Row) => void
+  /** What the rows were searched for outside the table: a new search starts at the first page */
+  search?: string
   /** The key of a row that was just added: its page is shown once the row is there */
   reveal?: string
   className?: string
@@ -125,13 +127,8 @@ function lift(body: HTMLElement) {
 }
 
 // The parts of a table that is a list while it is narrow
-const WIDE = "hidden @2xl:table-cell"
-const NARROW = "@2xl:hidden"
-
-/** What a column's drop-down is set to. A value that went away counts as all */
-function choiceOf<Row>({ id, choices }: DataColumn<Row>, picked: Record<string, string>) {
-  return choices?.options.some((option) => option.value === picked[id]) ? picked[id] : ALL
-}
+const WIDE = "hidden @[54rem]:table-cell"
+const NARROW = "@[54rem]:hidden"
 
 /** Amhra's table and list: search, drop-down filters, pages and live rows. */
 export function DataTable<Row>({
@@ -147,6 +144,7 @@ export function DataTable<Row>({
   instead,
   onOpen,
   reveal,
+  search,
   className,
 }: DataTableProps<Row>) {
   const t = useT()
@@ -189,12 +187,20 @@ export function DataTable<Row>({
     return rows.reduce((n, row) => (seen.has(rowKey(row)) ? n : n + 1), 0)
   }, [paused, frozen, rows, rowKey])
 
+  // A picked value that no row has any more: back to all
+  const gone = Object.keys(picked).find(
+    (id) =>
+      picked[id] !== ALL &&
+      !columns.find((column) => column.id === id)?.choices?.options.some((option) => option.value === picked[id]),
+  )
+  if (gone) setPicked({ ...picked, [gone]: ALL })
+
   const filtered = React.useMemo(() => {
     const words = query.trim().toLowerCase()
     return source.filter((row) => {
       for (const column of columns) {
-        const choice = choiceOf(column, picked)
-        if (choice !== ALL && column.choices!.value(row) !== choice) return false
+        const choice = picked[column.id] ?? ALL
+        if (column.choices && choice !== ALL && column.choices.value(row) !== choice) return false
       }
       if (!words) return true
       return columns.some((column) => column.text?.(row).toLowerCase().includes(words))
@@ -205,8 +211,17 @@ export function DataTable<Row>({
   const total = filtered.length
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
+  // Searched for something else, or all on one page: from the top again
+  const [searched, setSearched] = React.useState(search)
+  if (searched !== search) {
+    setSearched(search)
+    setView(TOP)
+  } else if (!view.top && total <= pageSize) setView(TOP)
+
   const pageStart = (index: number) => Math.floor(index / pageSize) * pageSize
   const [revealed, setRevealed] = React.useState<string>()
+  // Gone, so it is shown again if it is added again
+  if (revealed !== undefined && !source.some((row) => rowKey(row) === revealed)) setRevealed(undefined)
   if (reveal !== undefined && reveal !== revealed && keys.includes(reveal)) {
     const first = pageStart(keys.indexOf(reveal))
     setRevealed(reveal)
@@ -214,9 +229,9 @@ export function DataTable<Row>({
   }
 
   // The first row shown. Pinned pages find their row again after an update,
-  // or show the page it was on. What fits on one page starts at the top
+  // or show the page it was on
   let start = 0
-  if (!view.top && total > pageSize) {
+  if (!view.top) {
     const found = keys.indexOf(view.anchor)
     start = found >= 0 ? found : pageStart(Math.min(view.fallback, total - 1))
   }
@@ -271,7 +286,7 @@ export function DataTable<Row>({
   useContextActions(root, (target) => {
     const cell = target.closest<HTMLElement>("tbody td")
     const row = cell?.closest("tr")
-    const narrowed = !!query || choiceColumns.some((column) => choiceOf(column, picked) !== ALL)
+    const narrowed = !!query || Object.values(picked).some((choice) => choice !== ALL)
     return [
       ...(cell && row && total > 0
         ? [
@@ -329,7 +344,7 @@ export function DataTable<Row>({
           {choiceColumns.map((column) => (
             <Select
               key={column.id}
-              value={choiceOf(column, picked)}
+              value={picked[column.id] ?? ALL}
               onValueChange={(value) => {
                 setPicked((now) => ({ ...now, [column.id]: value }))
                 setView(TOP)
@@ -388,9 +403,9 @@ export function DataTable<Row>({
               <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
             </>
           )}
-          <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@2xl:table-auto")}>
+          <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@[54rem]:table-auto")}>
             {!list && (
-              <TableHeader className={cn(item && "hidden @2xl:table-header-group")}>
+              <TableHeader className={cn(item && "hidden @[54rem]:table-header-group")}>
                 <TableRow>
                   {columns.map((column) => (
                     <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
@@ -455,7 +470,7 @@ export function DataTable<Row>({
                             colSpan={columns.length || 1}
                             // A swipe in its fields is for their text
                             data-no-pull
-                            className={cn(item && "p-2 @2xl:p-4")}
+                            className={cn(item && "p-2 @[54rem]:p-4")}
                           >
                             {whole}
                           </TableCell>

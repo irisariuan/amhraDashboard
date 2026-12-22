@@ -103,7 +103,7 @@ function OverrideButtons({
 	const [removing, setRemoving] = useState(false)
 	const name = entry.title ?? entry.videoId
 	return (
-		<span className="flex flex-wrap items-center gap-2 @2xl:flex-nowrap">
+		<span className="flex flex-wrap items-center gap-2 @[54rem]:flex-nowrap">
 			<ChooseButtons
 				song={name}
 				current={entry.allow}
@@ -196,7 +196,7 @@ function RecentTable({ reviews, onChoose }: { reviews: RecentReview[]; onChoose?
 	)
 	const buttons = (review: RecentReview) =>
 		onChoose && (
-			<span className="flex flex-wrap gap-2 @2xl:flex-nowrap">
+			<span className="flex flex-wrap gap-2 @[54rem]:flex-nowrap">
 				<ChooseButtons song={review.title} onChoose={allow => onChoose(review.videoId, allow)} />
 			</span>
 		)

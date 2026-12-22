@@ -129,8 +129,8 @@ function TableSkeleton({
 					{live && <Bone className="ml-auto h-9 w-20" />}
 				</div>
 			)}
-			{item && <ListSkeleton rows={rows} item={item} className="@2xl:hidden" />}
-			<div className={cn("overflow-hidden rounded-xl border border-ink/10 bg-panel", item && "hidden @2xl:block")}>
+			{item && <ListSkeleton rows={rows} item={item} className="@[54rem]:hidden" />}
+			<div className={cn("overflow-hidden rounded-xl border border-ink/10 bg-panel", item && "hidden @[54rem]:block")}>
 				<table className="w-full text-sm">
 					<TableHeader>
 						<TableRow>

@@ -231,11 +231,14 @@ function BanEditor({
 
 function BanTable({
 	bans,
+	search,
 	added,
 	onEdit,
 	onRemove,
 }: {
 	bans: SongBan[]
+	/** What they were searched for */
+	search: string
 	/** The one to show, just added */
 	added?: string
 	/** Without these two they are only shown */
@@ -289,6 +292,7 @@ function BanTable({
 			rows={bans}
 			columns={columns}
 			rowKey={ban => ban.id}
+			search={search}
 			reveal={added}
 			instead={ban => {
 				const draft = forms.draftOf(ban.id)
@@ -479,6 +483,7 @@ export function SongBansSection({ id }: { id: string }) {
 			) : (
 				<BanTable
 					bans={shown(data.bans)}
+					search={filter}
 					added={added}
 					onEdit={data.canEdit ? (ban, change) => apply(editSongBan(id, ban.id, change)) : undefined}
 					onRemove={ban => void lift(ban)}
@@ -488,7 +493,7 @@ export function SongBansSection({ id }: { id: string }) {
 			{data.global.length > 0 && (
 				<div className="mt-5">
 					<h4 className="mb-2 text-sm font-medium text-zinc-300">{t("songRules.globalBans")}</h4>
-					<BanTable bans={shown(data.global)} />
+					<BanTable bans={shown(data.global)} search={filter} />
 				</div>
 			)}
 		</Card>
