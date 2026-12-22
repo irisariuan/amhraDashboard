@@ -95,16 +95,20 @@ export function QueueEntry({
 					)}
 					leading={
 						<>
-							<button
+							<Button
 								type="button"
+								variant="ghost"
+								size="icon"
 								data-no-hold
+								// The whole song moves with the finger, not just its handle
+								data-rubber={undefined}
 								onPointerDown={e => controls.start(e)}
-								className="grid h-10 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-zinc-600 hover:text-zinc-300 active:cursor-grabbing active:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60"
+								className="w-6 shrink-0 cursor-grab touch-none rounded-md text-zinc-600 hover:bg-transparent hover:text-zinc-300 active:scale-100 active:cursor-grabbing active:text-zinc-200"
 								aria-label={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
 								title={onSplit ? t("player.dragOrMix") : t("player.dragToReorder")}
 							>
 								<DragHandleDots2Icon />
-							</button>
+							</Button>
 							<span className="w-5 shrink-0 text-right text-xs tabular-nums text-zinc-500">
 								{index + 1}
 							</span>
@@ -113,15 +117,13 @@ export function QueueEntry({
 					tags={
 						<>
 							{value.seek ? (
-								<CardTag tone="amber">{t("player.resumesAt", { time: formatClock(value.seek) })}</CardTag>
+								<CardTag tone="warning">{t("player.resumesAt", { time: formatClock(value.seek) })}</CardTag>
 							) : null}
-							{value.repeating && <CardTag tone="violet">{t("player.loopTag")}</CardTag>}
+							{value.repeating && <CardTag>{t("player.loopTag")}</CardTag>}
 							{splitting && (
-								<CardTag tone="sky">
-									<span className="inline-flex items-center gap-1">
-										<MixIcon />
-										{t("player.releaseToMix")}
-									</span>
+								<CardTag tone="info">
+									<MixIcon />
+									{t("player.releaseToMix")}
 								</CardTag>
 							)}
 						</>

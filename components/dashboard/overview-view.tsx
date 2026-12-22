@@ -605,10 +605,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
 			{/* Who and how */}
 			<div className="flex flex-wrap items-center gap-3 border-b border-ink/10 pb-4 sm:pb-6">
-				{bot.avatarUrl && (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={bot.avatarUrl} alt="" className="h-12 w-12 rounded-xl" />
-				)}
+				<Avatar src={bot.avatarUrl} name={bot.tag ?? "Amhra"} size="lg" square />
 				<div className="min-w-0 flex-1">
 					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
 					<h2 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">

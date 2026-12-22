@@ -34,6 +34,7 @@ import { Notice } from "@/components/ui/notice"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { Segmented } from "@/components/ui/segmented"
 import { ArrowLeft, Plus, Inbox } from "lucide-react"
+import { Label } from "@/components/ui/label"
 
 type Screen = { kind: "list" } | { kind: "new" } | { kind: "ticket"; id: string }
 type Scope = "mine" | "all"
@@ -132,7 +133,7 @@ export function HelpView({ accountId }: { accountId: string }) {
 									<>
 										{t("help.scope.all")}
 										{waiting > 0 && (
-											<span className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-black">{waiting}</span>
+											<Pill plain tone="warning" className="px-1.5 py-0 tabular-nums">{waiting}</Pill>
 										)}
 									</>
 								),
@@ -184,10 +185,11 @@ function TicketRow({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: bo
 	const fresh = !staff && ticket.status === "answered"
 	return (
 		<li>
-			<button
+			<Button
 				type="button"
+				variant="outline"
 				onClick={onOpen}
-				className="flex w-full flex-col gap-1.5 rounded-xl border border-ink/10 bg-panel p-3 text-left transition-colors hover:bg-ink/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+				className="h-auto w-full flex-col items-stretch gap-1.5 whitespace-normal rounded-xl p-3 text-left font-normal"
 			>
 				<div className="flex min-w-0 items-center gap-2">
 					{fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />}
@@ -203,7 +205,7 @@ function TicketRow({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: bo
 					{who && <span>{who}</span>}
 					<span>{formatAgo(ticket.updatedAt, t)}</span>
 				</div>
-			</button>
+			</Button>
 		</li>
 	)
 }
@@ -256,21 +258,22 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 					)}
 				</fieldset>
 
-				<label className="flex flex-col gap-2">
-					<span className="text-sm font-medium">{t("help.subject")}</span>
+				<div className="flex flex-col gap-2">
+					<Label htmlFor="ticket-subject">{t("help.subject")}</Label>
 					<Input
+						id="ticket-subject"
 						value={subject}
 						maxLength={SUBJECT_MAX}
 						onChange={(e) => setSubject(e.target.value)}
 						placeholder={t(`help.subjectPlaceholder.${category}` as MessageKey)}
 					/>
-				</label>
+				</div>
 
-				<label className="flex flex-col gap-2">
-					<span className="text-sm font-medium">{t("help.message")}</span>
+				<div className="flex flex-col gap-2">
+					<Label htmlFor="ticket-body">{t("help.message")}</Label>
 					<Textarea
 						resizable
-						aria-label={t("help.message")}
+						id="ticket-body"
 						value={body}
 						maxLength={BODY_MAX}
 						rows={8}
@@ -280,7 +283,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 					<span className="self-end text-xs text-zinc-500">
 						{body.length} / {BODY_MAX}
 					</span>
-				</label>
+				</div>
 
 				<p className="text-xs text-zinc-500">{t("help.keepNote")}</p>
 				<Button type="submit" disabled={!ready} loading={busy} className="h-11">
@@ -424,9 +427,7 @@ function TicketThread({
 					if (reply.trim() && !busy) send()
 				}}
 			>
-				<label className="text-sm font-medium" htmlFor="ticket-reply">
-					{!mine ? t("help.answer") : t("help.addMessage")}
-				</label>
+				<Label htmlFor="ticket-reply">{!mine ? t("help.answer") : t("help.addMessage")}</Label>
 				<Textarea
 					resizable
 					id="ticket-reply"

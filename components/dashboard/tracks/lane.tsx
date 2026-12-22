@@ -2,7 +2,10 @@
 import { TimerIcon } from "@radix-ui/react-icons"
 import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { NumberDisplay } from "@/components/ui/number-display"
 import { Slider } from "@/components/ui/slider"
 import { PAST_PX } from "./timeline"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -158,7 +161,7 @@ export function Fader({
 		}
 	}
 	return (
-		<label className="flex items-center gap-2 text-xs text-zinc-400">
+		<Label className="flex items-center gap-2 text-xs font-normal text-zinc-400">
 			<Slider
 				max={max}
 				step={1}
@@ -173,8 +176,10 @@ export function Fader({
 				onBlur={release}
 				className="flex-1"
 			/>
-			<span className="w-10 shrink-0 text-right tabular-nums">{Math.round(shown * 100)}%</span>
-		</label>
+			<span className="w-10 shrink-0 text-right">
+				<NumberDisplay value={Math.round(shown * 100)} format={percent => `${percent}%`} />
+			</span>
+		</Label>
 	)
 }
 
@@ -197,7 +202,7 @@ export function GapInput({
 		if (ms !== gapMs) onCommit(ms)
 	}
 	return (
-		<label className="flex items-center gap-1.5 text-xs text-zinc-400" title={t("tracks.gapTitle")}>
+		<Label className="flex items-center gap-1.5 text-xs font-normal text-zinc-400" title={t("tracks.gapTitle")}>
 			<TimerIcon className="shrink-0" />
 			<Input
 				type="number"
@@ -219,7 +224,7 @@ export function GapInput({
 				className="h-6 w-[4.5rem] rounded pointer-coarse:w-20 pointer-coarse:sm:w-24 pl-1.5 text-right text-xs tabular-nums sm:text-xs"
 			/>
 			<span>{t("tracks.gapUnit")}</span>
-		</label>
+		</Label>
 	)
 }
 
@@ -242,22 +247,23 @@ export function LaneButton({
 	children: React.ReactNode
 }) {
 	return (
-		<button
+		<Button
 			type="button"
+			variant="ghost"
+			size="icon-sm"
 			title={label}
 			aria-label={label}
 			aria-pressed={active || undefined}
-			disabled={disabled || busy}
-			data-loading={busy || undefined}
+			disabled={disabled}
+			loading={busy}
 			onClick={onClick}
 			className={cn(
-				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-ink/10 hover:text-ink disabled:pointer-events-none disabled:opacity-35",
-				active && "bg-sky-500/30 text-sky-200",
+				"h-6 w-6 shrink-0 rounded-md text-zinc-400",
+				active && "bg-sky-500/30 text-sky-200 hover:bg-sky-500/40 hover:text-sky-100",
 				danger && "hover:text-red-400",
-				busy && "animate-pulse disabled:pointer-events-auto",
 			)}
 		>
 			{children}
-		</button>
+		</Button>
 	)
 }

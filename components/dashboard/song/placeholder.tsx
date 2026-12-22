@@ -12,10 +12,7 @@ export function PlayerPlaceholder({
 	const t = useT()
 	return (
 		<div data-loading className="w-full h-full flex items-center justify-center flex-col gap-2">
-			<div className="flex items-center justify-center gap-1">
-				<p className="text-xl lg:text-3xl font-semibold">{t("common.loading")}</p>
-				<Spinner />
-			</div>
+			<Spinner />
 			{showWaitedMessage && (
 				<Moving as="p"
 					// A spring from where it is, not a fixed keyframe run

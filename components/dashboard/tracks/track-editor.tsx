@@ -12,7 +12,12 @@ import { Fragment, useRef, useState } from "react"
 import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
+import { Empty } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
+import { NumberDisplay } from "@/components/ui/number-display"
+import { Slider } from "@/components/ui/slider"
+import { LoadingBlock } from "@/components/shared/spinner"
+import { AudioLines } from "lucide-react"
 import {
 	Select,
 	SelectContent,
@@ -106,17 +111,13 @@ export function TrackEditor({ guildId }: { guildId: string }) {
 	const t = useT()
 	const { data } = usePlayer(guildId, 1000)
 	if (!data) {
-		return <p className="py-10 text-center text-sm text-zinc-500 italic">{t("tracks.loading")}</p>
+		return <LoadingBlock className="h-full" />
 	}
 	if (!data.canMix) {
-		return <p className="py-10 text-center text-sm text-zinc-500 italic">{t(ERROR_TEXT.not_native)}</p>
+		return <Empty icon={<AudioLines />} title={t(ERROR_TEXT.not_native)} className="h-full justify-center" />
 	}
 	if (!data.queues?.length) {
-		return (
-			<p className="py-10 text-center text-sm text-zinc-500 italic">
-				{t("tracks.tooOld")}
-			</p>
-		)
+		return <Empty icon={<AudioLines />} title={t("tracks.tooOld")} className="h-full justify-center" />
 	}
 	return <Editor key={guildId} data={data} lanes={data.queues} guildId={guildId} />
 }
@@ -171,7 +172,8 @@ function Editor({
 
 	const setLane = (lane: MixTrack, settings: TrackSettings) =>
 		act(
-			`set:${lane.id}`,
+			// Which one, so only the button that was pressed says it is busy
+			`set:${lane.id}:${Object.keys(settings)[0]}`,
 			() => editSong(guildId, SongEditType.SetMixTrack, { track: lane.id, ...settings }),
 			"tracks.queueGone",
 			settings.volume !== undefined,
@@ -392,6 +394,7 @@ function LaneHeader({
 	const t = useT()
 	const waiting = lane.queue.length
 	const paused = lane.paused ?? false
+	const setting = busy?.startsWith(`set:${lane.id}:`) ?? false
 	return (
 		<>
 			<div className="flex items-center gap-1.5">
@@ -405,8 +408,8 @@ function LaneHeader({
 					<LaneButton
 						label={paused ? t("tracks.resumeQueue") : t("tracks.pauseQueue")}
 						active={paused}
-						disabled={!paused && !lane.playing && lane.dueInMs === null}
-						busy={busy === `set:${lane.id}`}
+						disabled={setting || (!paused && !lane.playing && lane.dueInMs === null)}
+						busy={busy === `set:${lane.id}:paused`}
 						onClick={() => onSet({ paused: !paused })}
 					>
 						{paused ? <PlayIcon /> : <PauseIcon />}
@@ -414,7 +417,8 @@ function LaneHeader({
 					<LaneButton
 						label={lane.loop ? t("tracks.stopLoop") : t("tracks.loopQueue")}
 						active={lane.loop}
-						busy={busy === `set:${lane.id}`}
+						disabled={setting}
+						busy={busy === `set:${lane.id}:loop`}
 						onClick={() => onSet({ loop: !lane.loop })}
 					>
 						<LoopIcon />
@@ -522,7 +526,8 @@ function NewTrackRow({
 				<Button
 					variant="ghost"
 					size="sm"
-					disabled={full || busy}
+					disabled={full}
+					loading={busy}
 					onClick={onAdd}
 					className="text-zinc-400 hover:text-ink"
 				>
@@ -632,7 +637,7 @@ function Toolbar({
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<form onSubmit={submit} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+			<form onSubmit={submit} className="flex min-w-0 flex-[1_1_24rem] flex-wrap items-center gap-2">
 				<div ref={containerRef} className="relative min-w-48 flex-1">
 					<Input
 						type="search"
@@ -664,8 +669,8 @@ function Toolbar({
 						</SelectItem>
 					</SelectContent>
 				</Select>
-				<Button type="submit" disabled={adding || blocked || !input.trim()}>
-					<PlusIcon className="mr-1.5" />
+				<Button type="submit" disabled={blocked || !input.trim()} loading={adding}>
+					{!adding && <PlusIcon />}
 					{adding ? t("common.adding") : t("common.add")}
 				</Button>
 			</form>
@@ -684,7 +689,15 @@ function Toolbar({
 				>
 					<MinusIcon />
 				</Button>
-				<span className="w-14 text-center tabular-nums">{zoom} px/s</span>
+				<Slider
+					className="w-24"
+					max={ZOOMS.length - 1}
+					steps={1}
+					value={zoomAt}
+					aria-label={t("tracks.zoom")}
+					aria-valuetext={`${zoom} px/s`}
+					onChange={event => onZoom(ZOOMS[Number(event.target.value)])}
+				/>
 				<Button
 					variant="ghost"
 					size="icon"
@@ -696,6 +709,9 @@ function Toolbar({
 				>
 					<PlusIcon />
 				</Button>
+				<span className="w-14 text-right">
+					<NumberDisplay value={zoom} format={pixels => `${pixels} px/s`} />
+				</span>
 			</div>
 		</div>
 	)

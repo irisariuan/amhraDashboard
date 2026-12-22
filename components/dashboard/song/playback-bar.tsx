@@ -178,6 +178,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 								now={data.volume}
 								totalValue={volumeRange}
 								enabled
+								sparks
 								onRelease={setVolume}
 								formatter={v => `${(v * 100).toFixed(0)}%`}
 							/>

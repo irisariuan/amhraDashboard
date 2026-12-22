@@ -1,15 +1,6 @@
 import { LANG_TAGS, type Lang } from "@/lib/i18n/config"
 import type { T } from "@/lib/i18n/translate"
 
-/** Seconds → `HH:mm:ss` (video durations). */
-export function formatDuration(totalSeconds: number): string {
-	const seconds = Math.max(0, Math.floor(totalSeconds))
-	const h = Math.floor(seconds / 3600)
-	const m = Math.floor((seconds % 3600) / 60)
-	const s = seconds % 60
-	return [h, m, s].map(v => v.toString().padStart(2, "0")).join(":")
-}
-
 /** Seconds → `mm:ss` (playback clock). */
 export function formatClock(totalSeconds: number): string {
 	const seconds = Math.max(0, totalSeconds)

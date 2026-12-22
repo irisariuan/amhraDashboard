@@ -16,6 +16,7 @@ import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { ScrubBar } from "./scrub-bar"
 import { useT } from "@/components/i18n/i18n-provider"
+import { NumberDisplay } from "@/components/ui/number-display"
 
 // The bot's bounds for SetCrossfade
 const MAX_CROSSFADE_MS = 15_000
@@ -60,34 +61,36 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-4 pt-2">
-					<label className="flex flex-col gap-1 text-sm">
+					<div className="flex flex-col gap-1 text-sm">
 						<span className="flex justify-between">
 							{t("fade.between")}
-							<span className="tabular-nums text-zinc-400">{seconds(data.crossfadeMs)}</span>
+							<NumberDisplay className="text-zinc-400" value={data.crossfadeMs} format={seconds} />
 						</span>
 						<ScrubBar
 							label={t("fade.betweenLabel")}
 							now={data.crossfadeMs}
 							totalValue={MAX_CROSSFADE_MS}
 							enabled={data.canCrossfade}
+							sparks
 							onRelease={v => set({ crossfadeMs: Math.round(v / 100) * 100 })}
 							formatter={seconds}
 						/>
-					</label>
-					<label className="flex flex-col gap-1 text-sm">
+					</div>
+					<div className="flex flex-col gap-1 text-sm">
 						<span className="flex justify-between">
 							{t("fade.skipping")}
-							<span className="tabular-nums text-zinc-400">{seconds(data.skipFadeMs)}</span>
+							<NumberDisplay className="text-zinc-400" value={data.skipFadeMs} format={seconds} />
 						</span>
 						<ScrubBar
 							label={t("fade.skippingLabel")}
 							now={data.skipFadeMs}
 							totalValue={MAX_SKIP_FADE_MS}
 							enabled={data.canCrossfade}
+							sparks
 							onRelease={v => set({ skipFadeMs: Math.round(v / 100) * 100 })}
 							formatter={seconds}
 						/>
-					</label>
+					</div>
 				</div>
 			</DialogContent>
 		</Dialog>

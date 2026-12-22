@@ -1,5 +1,7 @@
 "use client"
 import { Cross2Icon } from "@radix-ui/react-icons"
+import { Spinner } from "@/components/shared/spinner"
+import { Button } from "@/components/ui/button"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { formatClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -95,10 +97,10 @@ export function Clip({
 				colour,
 				!durationMs && "border-dashed",
 				drag && "cursor-grab active:cursor-grabbing",
-				loading && "animate-pulse",
 				dragging && "opacity-40",
 			)}
 		>
+			{loading && <span aria-hidden className="amhra-shimmer pointer-events-none absolute inset-0" />}
 			{playedMs !== undefined && (
 				<div
 					className="pointer-events-none absolute inset-y-0 left-0 bg-zinc-950/45"
@@ -116,7 +118,8 @@ export function Clip({
 			>
 				{title}
 			</a>
-			<span style={{ marginLeft: labelInset }} className="relative truncate tabular-nums opacity-70">
+			<span style={{ marginLeft: labelInset }} className="relative flex min-w-0 items-center gap-1 truncate tabular-nums opacity-70">
+				{loading && <Spinner decorative className="h-3.5 w-3.5 lg:h-3.5 lg:w-3.5" />}
 				{loading
 					? t("tracks.clipLoading")
 					: playedMs !== undefined && durationMs
@@ -126,15 +129,17 @@ export function Clip({
 							: "–:––"}
 			</span>
 			{onRemove && (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon-sm"
 					onClick={onRemove}
 					aria-label={t("tracks.removeTitle", { title })}
 					title={t("common.remove")}
-					className="absolute top-1 right-1 rounded-full border border-ink/10 bg-zinc-950/70 p-1 text-zinc-300 backdrop-blur-sm transition-[color,background-color,border-color,opacity] duration-150 hover:border-red-400/40 hover:bg-red-500/20 hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 can-hover:p-0.5 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:focus-visible:opacity-100"
+					className="absolute top-1 right-1 h-6 w-6 rounded-full border border-ink/10 bg-zinc-950/70 backdrop-blur-sm hover:border-red-400/40 hover:bg-red-500/20 hover:text-red-200 can-hover:h-5 can-hover:w-5 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:focus-visible:opacity-100"
 				>
 					<Cross2Icon />
-				</button>
+				</Button>
 			)}
 		</div>
 	)

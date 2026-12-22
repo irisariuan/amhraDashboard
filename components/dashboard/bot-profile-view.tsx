@@ -41,6 +41,8 @@ import { Notice } from "@/components/ui/notice"
 import { Segmented } from "@/components/ui/segmented"
 import { FileInput } from "@/components/ui/file-input"
 import { Fold } from "@/components/ui/fold"
+import { Picture } from "@/components/ui/picture"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 
 /**
  * Bot profile: how the main bot and its helpers show in Discord. The dot by
@@ -390,6 +392,17 @@ function ProfileEditor({
 	)
 }
 
+/** The wide picture on top of a bot's profile in Discord */
+function Banner({ src, className }: { src: string; className?: string }) {
+	return (
+		<div className={cn("relative aspect-[17/6] w-full max-w-md overflow-hidden rounded-lg", className)}>
+			<Picture src={src}>
+				<MeshCanvas />
+			</Picture>
+		</div>
+	)
+}
+
 function HelperRow({
 	helper,
 	shared,
@@ -428,11 +441,8 @@ function HelperRow({
 					.join(" · ")}
 			>
 				<div className="space-y-5 border-t border-ink/10 pt-4">
-					{helper.bannerUrl && (
-						// eslint-disable-next-line @next/next/no-img-element
-						<img src={helper.bannerUrl} alt="" className="aspect-[17/6] w-full max-w-md rounded-lg object-cover" />
-					)}
-					<label className="flex items-center gap-2 text-sm text-zinc-300">
+					{helper.bannerUrl && <Banner src={helper.bannerUrl} />}
+					<Label className="flex items-center gap-2 font-normal leading-normal text-zinc-300">
 						<Checkbox
 							checked={own}
 							onChange={async e => {
@@ -448,7 +458,7 @@ function HelperRow({
 							}}
 						/>
 						{t("botProfile.ownStatus")}
-					</label>
+					</Label>
 					{own && (
 						<PresenceEditor
 							key={JSON.stringify(helper.presence ?? shared)}
@@ -512,10 +522,7 @@ export function BotProfileView() {
 			<PageHeader title={t("botProfile.title")}>{t("botProfile.intro")}</PageHeader>
 
 			<Card title={t("botProfile.mainBot")}>
-				{data.main.bannerUrl && (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={data.main.bannerUrl} alt="" className="mb-4 aspect-[17/6] w-full max-w-md rounded-lg object-cover" />
-				)}
+				{data.main.bannerUrl && <Banner src={data.main.bannerUrl} className="mb-4" />}
 				<div className="mb-5">
 					<PresencePreview
 						name={data.main.username ?? "Amhra"}

@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import type { SearchHit } from "@/lib/api/types"
 import { searchYoutubeMany } from "@/lib/api/videos"
-import { formatDuration } from "@/lib/format"
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { SlideHighlight } from "@/components/shared/slide-highlight"
+import { Button } from "@/components/ui/button"
+import { VideoThumb } from "./video-card"
 
 /** Quiet period after the last keystroke before a search is sent */
 const DEBOUNCE_MS = 300
@@ -111,38 +112,26 @@ export function SearchResults({
 			ref={list}
 			role="listbox"
 			popover="manual"
-			className="fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-lg border border-ink/10 bg-zinc-900/95 p-0 text-zinc-100 shadow-xl backdrop-blur"
+			className="fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-lg border border-ink/10 bg-zinc-900/95 p-1 text-zinc-100 shadow-xl backdrop-blur"
 		>
-			<SlideHighlight as="li" selector='[aria-selected="true"]' className="rounded-none" />
+			<SlideHighlight as="li" selector='[aria-selected="true"]' />
 			{hits.map((hit, index) => (
 				<li key={hit.url} role="option" aria-selected={index === highlighted} className="relative z-10">
-					<button
+					<Button
 						type="button"
-						className={`flex w-full min-w-0 items-center gap-3 px-3 py-2 text-left transition-colors ${
-							index === highlighted ? "" : "hover:bg-ink/5"
-						}`}
+						variant="ghost"
+						// The highlight glides to it instead
+						className="h-auto w-full min-w-0 justify-start gap-3 px-2 py-1.5 text-left font-normal hover:bg-transparent"
 						onMouseEnter={() => setHighlighted(index)}
 						onClick={() => onPick(hit)}
 						disabled={disabled}
 					>
-						{hit.thumbnail && (
-							// Remote YouTube thumbnails, so not next/image
-							// eslint-disable-next-line @next/next/no-img-element
-							<img
-								src={hit.thumbnail}
-								alt=""
-								className="h-9 w-16 flex-none rounded object-cover"
-								loading="lazy"
-							/>
-						)}
+						<VideoThumb src={hit.thumbnail} duration={hit.durationInSec} />
 						<span className="min-w-0 flex-1 overflow-hidden">
 							<span className="block truncate text-sm text-zinc-100">{hit.title}</span>
-							<span className="block truncate text-xs text-zinc-500">
-								{hit.channel ? `${hit.channel} · ` : ""}
-								{formatDuration(hit.durationInSec)}
-							</span>
+							{hit.channel && <span className="block truncate text-xs text-zinc-500">{hit.channel}</span>}
 						</span>
-					</button>
+					</Button>
 				</li>
 			))}
 		</ul>
