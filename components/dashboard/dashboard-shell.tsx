@@ -1,5 +1,6 @@
 "use client";
 import { useGoTo } from "@/lib/go-to";
+import { holdPlayer, NO_HELD_PLAYER } from "@/lib/held-player";
 import {
 	EyeNoneIcon,
 	FaceIcon,
@@ -86,8 +87,7 @@ export function DashboardShell({
 	const { data: players, isLoading, error: playersError } = usePlayers();
 	// Not again each time a failed one is retried
 	const playersLoading = isLoading && !playersError;
-	// Another channel's player they picked; null follows their own channel
-	const [pickedId, setPickedId] = useState<string | null>(null);
+	const [heldBefore, setHeld] = useState(NO_HELD_PLAYER);
 	// Web admin comes in pieces; a full admin holds them all
 	const anyAdmin = holdsAnyAdminFlag(account);
 	const can = (flag: string) => holdsAdminFlag(account, flag);
@@ -101,15 +101,12 @@ export function DashboardShell({
 	});
 
 	const choices = players?.content ?? [];
-	const mine = choices.find((player) => player.mine);
-	// The player of the voice channel they are in, unless they picked another.
-	// In a channel without a bot none is opened by itself, as what they add
-	// would play to others; in no channel, the first they may open is.
-	const playerId =
-		choices.find((player) => player.id === pickedId)?.id ??
-		mine?.id ??
-		(players?.voice ? null : (choices[0]?.id ?? null));
-	const openPlayer = (id: string) => setPickedId(id === mine?.id ? null : id);
+	// Kept from one list to the next, so the page never moves to a bot nobody chose
+	const held = players ? holdPlayer(heldBefore, players) : heldBefore;
+	if (held !== heldBefore) setHeld(held);
+	const playerId = held.gone ? null : held.id;
+	const openPlayer = (id: string) =>
+		setHeld({ id, picked: !choices.some((player) => player.id === id && player.mine), gone: false });
 	const openable = new Set(choices.map((player) => player.id));
 
 	const isVisitor = account.type === "anonymous";
@@ -325,7 +322,7 @@ export function DashboardShell({
 						) : playersLoading ? (
 							<PlayerSkeleton />
 						) : (
-							<NoPlayer players={players} isVisitor={isVisitor} />
+							<NoPlayer players={players} isVisitor={isVisitor} left={held.gone} />
 						))}
 					{view === "tracks" &&
 						(playerId ? (
@@ -333,7 +330,7 @@ export function DashboardShell({
 						) : playersLoading ? (
 							<EditorSkeleton />
 						) : (
-							<NoPlayer players={players} isVisitor={isVisitor} />
+							<NoPlayer players={players} isVisitor={isVisitor} left={held.gone} />
 						))}
 					{view === "overview" && anyAdmin && (
 						<OverviewView showHelpers={can("operate")} />

@@ -923,6 +923,8 @@ export const ja: Messages = {
 	"serverSet.noManaged": "ボットがいるサーバーで、あなたが管理しているものはありません。サーバーの管理者はここで設定を変更でき、ロールにも許可できます。",
 	"shell.selectPlayer": "プレイヤーを選択",
 	"shell.noPlayers": "再生中のプレイヤーはありません",
+	"shell.botLeft": "そのボットは退出しました",
+	"shell.botLeftBody": "上のメニューから別のプレイヤーを選んでください。",
 	"shell.linkTitle": "Discord アカウントを連携してください",
 	"shell.linkBody": "連携すると、あなたがいるボイスチャンネルのプレイヤーがここに開きます。",
 	"shell.notInVoice": "ボイスチャンネルに参加していません",

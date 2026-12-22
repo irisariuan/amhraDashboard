@@ -185,7 +185,11 @@ export async function moveMixSong(
 
 export async function getSong(playerId: string): Promise<SongReply | null> {
 	const res = await apiFetch(`/api/song/get/${playerId}`)
-	if (!res.ok) return null
+	if (!res.ok) {
+		// For an Undo that looks first, and has no action of its own to be refused
+		await noteRefusal(res)
+		return null
+	}
 	return receiveSong(await res.json())
 }
 

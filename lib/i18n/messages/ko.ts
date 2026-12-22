@@ -923,6 +923,8 @@ export const ko: Messages = {
 	"serverSet.noManaged": "봇이 있는 서버 중 내가 관리하는 서버가 없습니다. 서버 관리자는 여기서 설정을 바꾸고, 역할에도 허용할 수 있습니다.",
 	"shell.selectPlayer": "플레이어 선택",
 	"shell.noPlayers": "재생 중인 플레이어 없음",
+	"shell.botLeft": "그 봇이 나갔습니다",
+	"shell.botLeftBody": "위에서 다른 플레이어를 고르세요.",
 	"shell.linkTitle": "Discord 계정을 연결하세요",
 	"shell.linkBody": "연결하면 지금 있는 음성 채널의 플레이어가 여기에 열립니다.",
 	"shell.notInVoice": "음성 채널에 있지 않습니다",

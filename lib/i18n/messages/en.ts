@@ -946,6 +946,8 @@ export const en = {
 	// Shell
 	"shell.selectPlayer": "Select a player",
 	"shell.noPlayers": "No active players",
+	"shell.botLeft": "That bot has left",
+	"shell.botLeftBody": "Pick another player at the top.",
 	"shell.linkTitle": "Link your Discord account",
 	"shell.linkBody": "Amhra then knows which voice channel you are in and opens its player here.",
 	"shell.notInVoice": "You're not in a voice channel",

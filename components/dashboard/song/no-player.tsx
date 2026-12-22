@@ -7,11 +7,28 @@ import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 
 /** In place of a player: why none is open, and what would open one */
-export function NoPlayer({ players, isVisitor }: { players?: PlayerList; isVisitor: boolean }) {
+export function NoPlayer({
+	players,
+	isVisitor,
+	left,
+}: {
+	players?: PlayerList
+	isVisitor: boolean
+	/** The bot whose player was shown has left */
+	left: boolean
+}) {
 	const t = useT()
 	const place = "h-full justify-center"
-	// The bot can't be asked, or is one that does not know who is in which channel
-	if (!players || players.voice === undefined) {
+	if (!players) return <Empty icon={<Music />} title={t("auth.botOffline")} className={place} />
+	if (left && players.content.length > 0) {
+		return (
+			<Empty icon={<Music />} title={t("shell.botLeft")} className={place}>
+				{t("shell.botLeftBody")}
+			</Empty>
+		)
+	}
+	// An older bot does not know who is in which channel
+	if (players.voice === undefined) {
 		return <Empty icon={<Music />} title={t("shell.noPlayers")} className={place} />
 	}
 	// There is one to pick only for those who may open other channels' players
