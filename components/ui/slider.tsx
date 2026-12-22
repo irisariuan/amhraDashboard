@@ -95,8 +95,9 @@ export function Slider({
   const follow = () => {
     if (!holdRef.current) return
     const to = zoom.toShare(holdRef.current.at)
-    // It rests on the step it is on until the next one is clearly nearer
-    put(steps ? holdStep(to, step / range, (Number(inputRef.current!.value) - min) / range) : to)
+    // It rests on the value it is on until the next one is clearly nearer. Zoomed in
+    // they are far apart, and a hand that shakes would send it back and forth
+    put(holdStep(to, step / range, (Number(inputRef.current!.value) - min) / range))
   }
   const zoom = useSliderZoom({ length: trackRef, step: step / range, onPan: () => follow() })
 
