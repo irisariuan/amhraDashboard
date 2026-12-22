@@ -77,6 +77,8 @@ export interface Pipeline {
 	generatedAt: string
 	githubToken: boolean
 	repos: RepoPipeline[]
+	/** The release (`build-N`) of each commit named here (newer bots only). */
+	builds?: Record<string, string>
 	deploy: {
 		supervised: boolean
 		autoUpgrade: boolean

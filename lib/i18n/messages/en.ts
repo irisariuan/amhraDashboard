@@ -627,7 +627,7 @@ export const en = {
 	"overview.waitingOn": "Goes in once no server is busy. Waiting on {holds}.",
 	"overview.allQuiet": "Every server is quiet; it goes in within a minute.",
 	"overview.applyBelow": "Apply it below or in a maintenance window.",
-	"overview.buildFailed": "Build {sha} failed at {step}",
+	"overview.buildFailed": "{sha} failed at {step}",
 	"overview.applyNow": "Apply now",
 	"overview.applyTitle": "Apply {sha} now?",
 	"overview.applyBody": "The bot restarts into the new version.",
