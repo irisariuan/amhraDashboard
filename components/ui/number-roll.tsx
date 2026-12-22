@@ -10,6 +10,8 @@ const ROLL = { type: "spring", stiffness: 420, damping: 32, mass: 0.8 } as const
 const REST = 600
 // Blur per px moved in a frame
 const SHUTTER = 0.3
+// A digit with more than this (lines) still to go is not waited for
+const LATE = 0.15
 
 export interface Roll {
   from: string
@@ -49,11 +51,16 @@ export function NumberRoll({ roll, left, width, done }: { roll: Roll; left: numb
 
 /** One place of the number, or with `still` one that only changes. A change mid-way goes on from where the digit is, as fast as it was */
 export function Digit({ now, first, way, still }: { now: string; first: string; way: 1 | -1; still?: boolean }) {
-  const [shown, setShown] = React.useState({ now, before: first, way })
-  if (shown.now !== now) setShown({ now, before: shown.now, way })
+  const [shown, setShown] = React.useState({ now, before: first, way, late: false })
   const cell = React.useRef<HTMLSpanElement>(null)
   // How far the new digit still has to go, in lines
   const y = useMotionValue(0)
+  if (shown.now !== now) {
+    // Changing faster than it can roll, the digit on its way in becomes the new
+    // one. Starting over each time would flicker, with none ever arriving
+    const late = shown.way === way && y.get() * way > LATE && shown.before !== now
+    setShown({ now, before: late ? shown.before : shown.now, way, late })
+  }
   const newY = useTransform(y, (v) => `${v * 100}%`)
   const oldY = useTransform(y, (v) => `${(v - shown.way) * 100}%`)
 
@@ -62,7 +69,7 @@ export function Digit({ now, first, way, still }: { now: string; first: string; 
     if (!el || still || shown.before === shown.now) return
     const line = el.offsetHeight
     const speed = y.getVelocity()
-    y.jump(Math.min(Math.max(y.get() + shown.way, -1.2), 1.2))
+    if (!shown.late) y.jump(Math.min(Math.max(y.get() + shown.way, -1.2), 1.2))
     const blur = () => el.style.setProperty("filter", smear(0, (Math.abs(y.getVelocity()) * line * SHUTTER) / 60, false) || "none")
     const stop = y.on("change", blur)
     const run = animate(y, 0, { ...ROLL, velocity: speed, onComplete: () => el.style.setProperty("filter", "none") })
