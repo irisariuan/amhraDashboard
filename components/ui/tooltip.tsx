@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { SPRING } from "@/components/shared/slide-highlight"
 import { useOnScreen } from "@/hooks/use-on-screen"
@@ -44,7 +44,7 @@ function find(from: EventTarget | null): { el: HTMLElement; text: string } | nul
  */
 export function Tooltips() {
 	const reduce = useReducedMotion()
-	const [shown, setShown] = useState<{ el: HTMLElement; text: string } | null>(null)
+	const [shown, setShown] = useState<{ el: HTMLElement; text: string; key: number } | null>(null)
 	const anchor = useRef<HTMLElement | null>(null)
 
 	useEffect(() => {
@@ -53,6 +53,8 @@ export function Tooltips() {
 		// What the mouse is on, whose own `title` is put away meanwhile, or the
 		// browser would show its bubble too
 		let over: HTMLElement | null = null
+		// Each pops up from what it belongs to, while the last one closes where it was
+		let count = 0
 		let closed = -Infinity
 		let touched = -Infinity
 		// A finger held it long enough to show its words, so letting go does nothing
@@ -63,7 +65,8 @@ export function Tooltips() {
 			// Its menu is open and says enough
 			if (what.el.getAttribute("aria-expanded") === "true" && what.el.ariaHasPopup) return
 			anchor.current = what.el
-			setShown(what)
+			const key = ++count
+			setShown((was) => (was?.el === what.el ? was : { ...what, key }))
 		}
 		const hide = () => {
 			clearTimeout(timer)
@@ -192,7 +195,7 @@ export function Tooltips() {
 
 	return (
 		<AnimatePresence>
-			{shown && <Bubble key="tooltip" text={shown.text} el={shown.el} reduce={!!reduce} gone={() => setShown(null)} />}
+			{shown && <Bubble key={shown.key} text={shown.text} el={shown.el} reduce={!!reduce} gone={() => setShown(null)} />}
 		</AnimatePresence>
 	)
 }
@@ -213,22 +216,6 @@ function Bubble({
 	const anchor = useMemo(() => ({ current: el }), [el])
 	useOnScreen({ open: true, anchor, popup, middle: true, over: true })
 
-	// From one thing to the next it glides over
-	const x = useMotionValue(0)
-	const y = useMotionValue(0)
-	const last = useRef<{ left: number; top: number } | null>(null)
-	useLayoutEffect(() => {
-		const { left, top } = popup.current!.style
-		const now = { left: parseFloat(left), top: parseFloat(top) }
-		const was = last.current
-		last.current = now
-		if (!was || reduce) return
-		x.set(x.get() + was.left - now.left)
-		y.set(y.get() + was.top - now.top)
-		const moves = [animate(x, 0, SPRING), animate(y, 0, SPRING)]
-		return () => moves.forEach((move) => move.stop())
-	}, [el, reduce, x, y])
-
 	const leave = useEffectEvent(gone)
 	useEffect(() => {
 		const page = new MutationObserver(() => {
@@ -243,7 +230,6 @@ function Bubble({
 			ref={popup}
 			popover="manual"
 			role="tooltip"
-			style={{ x, y }}
 			initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
 			animate={{ opacity: 1, scale: 1 }}
 			exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
