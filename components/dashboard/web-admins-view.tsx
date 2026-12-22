@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react"
 import { notify, retry } from "@/components/ui/toast"
 import { Avatar } from "@/components/ui/avatar"
 import { Card } from "@/components/ui/card"
+import { DataTable } from "@/components/ui/data-table"
 import { Chip } from "@/components/ui/chip"
 import { Fold } from "@/components/ui/fold"
 import { Pill } from "@/components/ui/pill"
@@ -81,12 +82,14 @@ export function WebAdminsView() {
 					))}
 				</dl>
 			</Fold>
-			<ul className="space-y-2">
-				{data.content.map(account => {
+			<DataTable
+				rows={data.content}
+				rowKey={account => account.id}
+				item={account => {
 					const name = account.displayName ?? account.discordUsername ?? t("admins.accountN", { id: account.id })
 					const locked = account.self || account.flags.some(held => !mine.includes(held))
 					return (
-						<li key={account.id} className="rounded-lg border border-ink/10 p-3">
+						<>
 							<div className="mb-3 flex items-center gap-3">
 								<Avatar name={name} />
 								<div className="min-w-0 flex-1">
@@ -117,10 +120,10 @@ export function WebAdminsView() {
 									)
 								})}
 							</div>
-						</li>
+						</>
 					)
-				})}
-			</ul>
+				}}
+			/>
 		</Card>
 	)
 }

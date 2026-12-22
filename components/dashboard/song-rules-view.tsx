@@ -39,6 +39,7 @@ import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
 import { AiReviewSkeleton, RulesSkeleton } from "./skeletons"
 import { useAccount } from "@/hooks/use-account"
 import { holdsAdminFlag } from "@/lib/api/types"
@@ -96,8 +97,12 @@ function endText(t: T, ban: SongBan) {
 }
 
 /** Who set a ban or limit; every-server ones shown on a server's page don't say */
+export function setByName(t: T, entry: { by?: string; editedBy?: string }) {
+	return entry.editedBy ?? entry.by ?? t("songRules.botAdmin")
+}
+
 export function setByText(t: T, entry: { by?: string; editedBy?: string }) {
-	return t("songRules.byName", { name: entry.editedBy ?? entry.by ?? t("songRules.botAdmin") })
+	return t("songRules.byName", { name: setByName(t, entry) })
 }
 
 /** The bot's error codes for these cards, as said in the dashboard's language */
@@ -169,112 +174,177 @@ export function DurationPicker({
 	)
 }
 
-function BanRow({
+function BanEditor({
 	ban,
-	editable,
 	onEdit,
-	onRemove,
+	onClose,
 }: {
 	ban: SongBan
-	editable: boolean
 	onEdit: (change: SongBanInput) => Promise<boolean>
-	onRemove: () => void
+	onClose: () => void
 }) {
 	const t = useT()
-	const [editing, setEditing] = useState(false)
 	const [value, setValue] = useState(ban.value)
 	const [reason, setReason] = useState(ban.reason ?? "")
 	const [duration, setDuration] = useState<Duration>("keep")
 	const [date, setDate] = useState("")
-	const name = ban.kind === "video" ? (ban.title ?? ban.value) : ban.value
-
-	if (editing) {
-		return (
-			<li className="space-y-2 rounded-lg border border-violet-400/30 p-3">
-				<Input
-					aria-label={ban.kind === "video" ? t("songRules.videoLink") : t("songRules.pattern")}
-					value={value}
-					onChange={event => setValue(event.target.value)}
-				/>
-				<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} withKeep />
-				<Input
-					aria-label={t("songRules.reason")}
-					placeholder={t("songRules.reasonPlaceholder")}
-					value={reason}
-					onChange={event => setReason(event.target.value)}
-				/>
-				<div className="flex gap-2">
-					<Button
-						size="sm"
-						onClick={async () => {
-							const until = untilOf(duration, date)
-							if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
-							if (endIsPast(t, until)) return
-							const change: SongBanInput = { value, reason }
-							if (until !== undefined) change.until = until
-							if (await onEdit(change)) setEditing(false)
-						}}
-					>
-						{t("songRules.save")}
-					</Button>
-					<Button size="sm" variant="outline" onClick={() => setEditing(false)}>
-						{t("common.cancel")}
-					</Button>
-				</div>
-			</li>
-		)
-	}
 
 	return (
-		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
-			<Pill plain>{ban.kind === "video" ? t("songRules.kindVideo") : t("songRules.kindName")}</Pill>
-			<div className="min-w-0 flex-1 space-y-0.5">
-				<p className="break-words text-sm font-medium text-zinc-100">
-					{ban.kind === "video" ? (
-						<a
-							href={`https://www.youtube.com/watch?v=${ban.value}`}
-							target="_blank"
-							rel="noreferrer"
-							className="hover:underline"
-						>
-							{name}
-						</a>
-					) : (
-						<code className="rounded-sm bg-ink/5 px-1">{name}</code>
-					)}
-				</p>
-				<p className="text-xs text-zinc-500">
-					{endText(t, ban)} · {setByText(t, ban)}
-					{ban.reason && <span className="block text-zinc-400">{ban.reason}</span>}
-				</p>
+		<div className="space-y-2">
+			<Input
+				aria-label={ban.kind === "video" ? t("songRules.videoLink") : t("songRules.pattern")}
+				value={value}
+				onChange={event => setValue(event.target.value)}
+			/>
+			<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} withKeep />
+			<Input
+				aria-label={t("songRules.reason")}
+				placeholder={t("songRules.reasonPlaceholder")}
+				value={reason}
+				onChange={event => setReason(event.target.value)}
+			/>
+			<div className="flex gap-2">
+				<Button
+					size="sm"
+					onClick={async () => {
+						const until = untilOf(duration, date)
+						if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
+						if (endIsPast(t, until)) return
+						const change: SongBanInput = { value, reason }
+						if (until !== undefined) change.until = until
+						if (await onEdit(change)) onClose()
+					}}
+				>
+					{t("songRules.save")}
+				</Button>
+				<Button size="sm" variant="outline" onClick={() => onClose()}>
+					{t("common.cancel")}
+				</Button>
 			</div>
-			{editable && (
-				<span className="flex shrink-0 gap-1">
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						title={t("songRules.edit")}
-						aria-label={t("songRules.editN", { name })}
-						onClick={() => setEditing(true)}
-						className="shrink-0 text-zinc-400"
-					>
-						<Pencil aria-hidden="true" />
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						title={t("songRules.lift")}
-						aria-label={t("songRules.liftN", { name })}
-						onClick={onRemove}
-						className="shrink-0 text-zinc-400 hover:text-red-300"
-					>
-						<Trash2 aria-hidden="true" />
-					</Button>
-				</span>
+		</div>
+	)
+}
+
+function BanTable({
+	bans,
+	onEdit,
+	onRemove,
+}: {
+	bans: SongBan[]
+	/** Without these two they are only shown */
+	onEdit?: (ban: SongBan, change: SongBanInput) => Promise<boolean>
+	onRemove?: (ban: SongBan) => void
+}) {
+	const t = useT()
+	const [editing, setEditing] = useState<string | null>(null)
+	const nameOf = (ban: SongBan) => (ban.kind === "video" ? (ban.title ?? ban.value) : ban.value)
+	const kindOf = (ban: SongBan) => <Pill plain>{ban.kind === "video" ? t("songRules.kindVideo") : t("songRules.kindName")}</Pill>
+	const song = (ban: SongBan) => (
+		<p className="font-medium text-zinc-100 [overflow-wrap:anywhere]">
+			{ban.kind === "video" ? (
+				<a
+					href={`https://www.youtube.com/watch?v=${ban.value}`}
+					target="_blank"
+					rel="noreferrer"
+					className="hover:underline"
+				>
+					{nameOf(ban)}
+				</a>
+			) : (
+				<code className="rounded bg-ink/5 px-1">{nameOf(ban)}</code>
 			)}
-		</li>
+		</p>
+	)
+	const buttons = (ban: SongBan) => (
+		<EditButtons
+			edit={t("songRules.editN", { name: nameOf(ban) })}
+			remove={t("songRules.liftN", { name: nameOf(ban) })}
+			removeTitle={t("songRules.lift")}
+			onEdit={() => setEditing(ban.id)}
+			onRemove={() => onRemove?.(ban)}
+		/>
+	)
+	const columns: DataColumn<SongBan>[] = [
+		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: song },
+		{ id: "type", header: t("table.colType"), cell: kindOf },
+		{
+			id: "ends",
+			header: t("table.colEnds"),
+			className: "whitespace-nowrap",
+			cell: ban => (ban.until === null ? t("songRules.permanent") : formatLogDate(ban.until, t.lang)),
+		},
+		{ id: "by", header: t("table.colSetBy"), cell: ban => setByName(t, ban) },
+		{ id: "reason", header: t("songRules.reason"), className: "w-1/4", cell: ban => ban.reason ?? "—" },
+		...(onEdit ? [actionsColumn(t, buttons)] : []),
+	]
+	return (
+		<DataTable
+			rows={bans}
+			columns={columns}
+			rowKey={ban => ban.id}
+			instead={ban =>
+				onEdit && ban.id === editing ? (
+					<BanEditor ban={ban} onEdit={change => onEdit(ban, change)} onClose={() => setEditing(null)} />
+				) : null
+			}
+			item={ban => (
+				<div className="flex items-start gap-3">
+					<div className="min-w-0 flex-1 space-y-1">
+						{song(ban)}
+						{kindOf(ban)}
+						<p className="text-xs text-zinc-500">
+							{endText(t, ban)} · {setByText(t, ban)}
+							{ban.reason && <span className="block text-zinc-400">{ban.reason}</span>}
+						</p>
+					</div>
+					{onEdit && buttons(ban)}
+				</div>
+			)}
+		/>
+	)
+}
+
+/** Edit and remove, at the end of a ban's or limit's row */
+export function EditButtons({
+	edit,
+	remove,
+	removeTitle,
+	onEdit,
+	onRemove,
+}: {
+	/** For screen readers, with the row's name in it */
+	edit: string
+	remove: string
+	removeTitle: string
+	onEdit: () => void
+	onRemove: () => void
+}) {
+	const t = useT()
+	return (
+		<span className="flex shrink-0 gap-1">
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon-sm"
+				title={t("songRules.edit")}
+				aria-label={edit}
+				onClick={onEdit}
+				className="shrink-0 text-zinc-400"
+			>
+				<Pencil aria-hidden="true" />
+			</Button>
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon-sm"
+				title={removeTitle}
+				aria-label={remove}
+				onClick={onRemove}
+				className="shrink-0 text-zinc-400 hover:text-red-300"
+			>
+				<Trash2 aria-hidden="true" />
+			</Button>
+		</span>
 	)
 }
 
@@ -394,27 +464,17 @@ export function SongBansSection({ id }: { id: string }) {
 			{data.bans.length === 0 ? (
 				<Empty small icon={<Ban />} title={t("songRules.noBans")} />
 			) : (
-				<ul className="space-y-2">
-					{shown(data.bans).map(ban => (
-						<BanRow
-							key={ban.id}
-							ban={ban}
-							editable={data.canEdit}
-							onEdit={change => apply(editSongBan(id, ban.id, change))}
-							onRemove={() => void lift(ban)}
-						/>
-					))}
-				</ul>
+				<BanTable
+					bans={shown(data.bans)}
+					onEdit={data.canEdit ? (ban, change) => apply(editSongBan(id, ban.id, change)) : undefined}
+					onRemove={ban => void lift(ban)}
+				/>
 			)}
 
 			{data.global.length > 0 && (
 				<div className="mt-5">
 					<h4 className="mb-2 text-sm font-medium text-zinc-300">{t("songRules.globalBans")}</h4>
-					<ul className="space-y-2 opacity-80">
-						{shown(data.global).map(ban => (
-							<BanRow key={ban.id} ban={ban} editable={false} onEdit={async () => false} onRemove={() => {}} />
-						))}
-					</ul>
+					<BanTable bans={shown(data.global)} />
 				</div>
 			)}
 		</Card>

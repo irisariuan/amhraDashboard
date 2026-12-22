@@ -23,10 +23,11 @@ import {
 	type PlayLimitsView,
 } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
-import { setByText, toastError } from "@/components/dashboard/song-rules-view"
+import { EditButtons, setByName, setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
 import { RulesSkeleton } from "./skeletons"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
@@ -230,97 +231,100 @@ function LimitForm({
 	)
 }
 
-function LimitRow({
-	limit,
+function LimitTable({
+	limits,
 	view,
 	scope,
-	editable,
 	onSave,
 	onRemove,
 }: {
-	limit: PlayLimit
+	limits: PlayLimit[]
 	view: PlayLimitsView
 	scope: "global" | "server"
-	editable: boolean
-	onSave: (limit: PlayLimitInput) => Promise<boolean>
-	onRemove: () => void
+	/** Without these two they are only shown */
+	onSave?: (limit: PlayLimit, input: PlayLimitInput) => Promise<boolean>
+	onRemove?: (limit: PlayLimit) => void
 }) {
 	const t = useT()
-	const [editing, setEditing] = useState(false)
-	const name = limit.kind === "video" ? (limit.title ?? limit.value) : limit.value
-
-	if (editing) {
-		return (
-			<li>
-				<LimitForm
-					initial={limit}
-					scope={scope}
-					topicsAllowed={view.topicsAllowed}
-					submitLabel={t("songRules.save")}
-					onSubmit={async input => {
-						const done = await onSave(input)
-						if (done) setEditing(false)
-						return done
-					}}
-					onCancel={() => setEditing(false)}
-				/>
-			</li>
-		)
-	}
-
-	return (
-		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
-			<Pill plain>{t(KIND_LABELS[limit.kind])}</Pill>
-			<div className="min-w-0 flex-1 space-y-0.5">
-				<p className="break-words text-sm font-medium text-zinc-100">
-					{limit.kind === "video" ? (
-						<a
-							href={`https://www.youtube.com/watch?v=${limit.value}`}
-							target="_blank"
-							rel="noreferrer"
-							className="hover:underline"
-						>
-							{name}
-						</a>
-					) : limit.kind === "name" ? (
-						<code className="rounded-sm bg-ink/5 px-1">{name}</code>
-					) : (
-						<span>“{name}”</span>
-					)}
-				</p>
-				<p className="text-sm text-violet-200">{ruleText(t, limit)}</p>
-				<p className="text-xs text-zinc-500">
-					{setByText(t, limit)}
-					{limit.reason && <span className="block text-zinc-400">{limit.reason}</span>}
-				</p>
-			</div>
-			{editable && (
-				<span className="flex shrink-0 gap-1">
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						title={t("songRules.edit")}
-						aria-label={t("songRules.editN", { name })}
-						onClick={() => setEditing(true)}
-						className="shrink-0 text-zinc-400"
-					>
-						<Pencil aria-hidden="true" />
-					</Button>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						title={t("common.remove")}
-						aria-label={t("playLimits.removeN", { name })}
-						onClick={onRemove}
-						className="shrink-0 text-zinc-400 hover:text-red-300"
-					>
-						<Trash2 aria-hidden="true" />
-					</Button>
-				</span>
+	const [editing, setEditing] = useState<string | null>(null)
+	const nameOf = (limit: PlayLimit) => (limit.kind === "video" ? (limit.title ?? limit.value) : limit.value)
+	const kindOf = (limit: PlayLimit) => <Pill plain>{t(KIND_LABELS[limit.kind])}</Pill>
+	const what = (limit: PlayLimit) => (
+		<p className="font-medium text-zinc-100 [overflow-wrap:anywhere]">
+			{limit.kind === "video" ? (
+				<a
+					href={`https://www.youtube.com/watch?v=${limit.value}`}
+					target="_blank"
+					rel="noreferrer"
+					className="hover:underline"
+				>
+					{nameOf(limit)}
+				</a>
+			) : limit.kind === "name" ? (
+				<code className="rounded bg-ink/5 px-1">{nameOf(limit)}</code>
+			) : (
+				<span>“{nameOf(limit)}”</span>
 			)}
-		</li>
+		</p>
+	)
+	const buttons = (limit: PlayLimit) => (
+		<EditButtons
+			edit={t("songRules.editN", { name: nameOf(limit) })}
+			remove={t("playLimits.removeN", { name: nameOf(limit) })}
+			removeTitle={t("common.remove")}
+			onEdit={() => setEditing(limit.id)}
+			onRemove={() => onRemove?.(limit)}
+		/>
+	)
+	const columns: DataColumn<PlayLimit>[] = [
+		{ id: "what", header: t("table.colSong"), className: "w-1/3", cell: what },
+		{ id: "type", header: t("table.colType"), cell: kindOf },
+		{
+			id: "limit",
+			header: t("table.colLimit"),
+			className: "w-1/3",
+			cell: limit => <span className="text-violet-200">{ruleText(t, limit)}</span>,
+		},
+		{ id: "by", header: t("table.colSetBy"), cell: limit => setByName(t, limit) },
+		{ id: "reason", header: t("songRules.reason"), cell: limit => limit.reason ?? "—" },
+		...(onSave ? [actionsColumn(t, buttons)] : []),
+	]
+	return (
+		<DataTable
+			rows={limits}
+			columns={columns}
+			rowKey={limit => limit.id}
+			instead={limit =>
+				onSave && limit.id === editing ? (
+					<LimitForm
+						initial={limit}
+						scope={scope}
+						topicsAllowed={view.topicsAllowed}
+						submitLabel={t("songRules.save")}
+						onSubmit={async input => {
+							const done = await onSave(limit, input)
+							if (done) setEditing(null)
+							return done
+						}}
+						onCancel={() => setEditing(null)}
+					/>
+				) : null
+			}
+			item={limit => (
+				<div className="flex items-start gap-3">
+					<div className="min-w-0 flex-1 space-y-1">
+						{what(limit)}
+						{kindOf(limit)}
+						<p className="text-sm text-violet-200">{ruleText(t, limit)}</p>
+						<p className="text-xs text-zinc-500">
+							{setByText(t, limit)}
+							{limit.reason && <span className="block text-zinc-400">{limit.reason}</span>}
+						</p>
+					</div>
+					{onSave && buttons(limit)}
+				</div>
+			)}
+		/>
 	)
 }
 
@@ -383,37 +387,19 @@ export function PlayLimitsSection({ id }: { id: string }) {
 			{data.limits.length === 0 ? (
 				<Empty small icon={<Timer />} title={t("playLimits.none")} />
 			) : (
-				<ul className="space-y-2">
-					{data.limits.map(limit => (
-						<LimitRow
-							key={limit.id}
-							limit={limit}
-							view={data}
-							scope={scope}
-							editable={data.canEdit}
-							onSave={input => apply(savePlayLimit(id, limit.id, input))}
-							onRemove={() => void remove(limit)}
-						/>
-					))}
-				</ul>
+				<LimitTable
+					limits={data.limits}
+					view={data}
+					scope={scope}
+					onSave={data.canEdit ? (limit, input) => apply(savePlayLimit(id, limit.id, input)) : undefined}
+					onRemove={limit => void remove(limit)}
+				/>
 			)}
 
 			{data.global.length > 0 && (
 				<div className="mt-5">
 					<h4 className="mb-2 text-sm font-medium text-zinc-300">{t("playLimits.globalLimits")}</h4>
-					<ul className="space-y-2 opacity-80">
-						{data.global.map(limit => (
-							<LimitRow
-								key={limit.id}
-								limit={limit}
-								view={data}
-								scope="global"
-								editable={false}
-								onSave={async () => false}
-								onRemove={() => {}}
-							/>
-						))}
-					</ul>
+					<LimitTable limits={data.global} view={data} scope="global" />
 				</div>
 			)}
 		</Card>

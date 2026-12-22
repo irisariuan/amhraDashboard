@@ -37,6 +37,7 @@ import { BlocksSection, ModLogSection } from "./moderation-view"
 import { Combobox, MultiSelect } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { DataTable } from "@/components/ui/data-table"
 import { Chip } from "@/components/ui/chip"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
@@ -464,12 +465,14 @@ function RolesSection({
 			{rows.length === 0 ? (
 				<Empty small icon={<UsersRound />} title={t("serverSet.noRoles")} />
 			) : (
-				<ul className="space-y-2">
-					{rows.map(roleId => {
+				<DataTable
+					rows={rows}
+					rowKey={roleId => roleId}
+					item={roleId => {
 						const role = names.get(roleId)
 						const label = role?.name ?? t("serverSet.roleN", { id: roleId })
 						return (
-							<li key={roleId} className="rounded-lg border border-ink/10 p-3">
+							<>
 								<div className="mb-2 flex min-h-8 items-center gap-2">
 									<span
 										aria-hidden
@@ -504,10 +507,10 @@ function RolesSection({
 										)
 									})}
 								</div>
-							</li>
+							</>
 						)
-					})}
-				</ul>
+					}}
+				/>
 			)}
 
 			{editable && (

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Bot, Check, Undo2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useConfirm } from "@/components/ui/confirm"
+import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
 import { Empty } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Notice } from "@/components/ui/notice"
@@ -87,85 +88,144 @@ function ChooseButtons({
 	)
 }
 
-const ROW = "flex flex-col gap-2 rounded-lg border border-ink/10 p-3 sm:flex-row sm:items-center sm:gap-3"
-
-function OverrideRow({
+/** Decide the other way, or hand the song back to the AI */
+function OverrideButtons({
 	entry,
 	onChoose,
 	onRemove,
 }: {
 	entry: AiOverride
-	onChoose?: Choose
-	onRemove?: (videoId: string) => Promise<boolean>
+	onChoose: Choose
+	onRemove: (videoId: string) => Promise<boolean>
 }) {
 	const t = useT()
 	const [removing, setRemoving] = useState(false)
 	const name = entry.title ?? entry.videoId
 	return (
-		<li className={ROW}>
-			<div className="min-w-0 flex-1 space-y-1">
-				<SongLink videoId={entry.videoId} title={entry.title} />
-				<p className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-					<Pill tone={entry.allow ? "good" : "critical"}>
-						{t(entry.allow ? "songRules.alwaysAllowed" : "songRules.alwaysBlocked")}
-					</Pill>
-					{t("songRules.byName", { name: entry.by ?? t("songRules.botAdmin") })}
-				</p>
-			</div>
-			{onChoose && onRemove && (
-				<span className="flex shrink-0 flex-wrap items-center gap-2">
-					<ChooseButtons
-						song={name}
-						current={entry.allow}
-						disabled={removing}
-						onChoose={allow => onChoose(entry.videoId, allow)}
-					/>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						loading={removing}
-						title={t("songRules.letAiDecide")}
-						aria-label={t("songRules.letAiDecideN", { name })}
-						onClick={async () => {
-							setRemoving(true)
-							await onRemove(entry.videoId)
-							setRemoving(false)
-						}}
-						className="shrink-0 text-zinc-400"
-					>
-						<Undo2 aria-hidden="true" />
-					</Button>
-				</span>
-			)}
-		</li>
+		<span className="flex flex-wrap items-center gap-2 @2xl:flex-nowrap">
+			<ChooseButtons
+				song={name}
+				current={entry.allow}
+				disabled={removing}
+				onChoose={allow => onChoose(entry.videoId, allow)}
+			/>
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon-sm"
+				loading={removing}
+				title={t("songRules.letAiDecide")}
+				aria-label={t("songRules.letAiDecideN", { name })}
+				onClick={async () => {
+					setRemoving(true)
+					await onRemove(entry.videoId)
+					setRemoving(false)
+				}}
+				className="shrink-0 text-zinc-400"
+			>
+				<Undo2 aria-hidden="true" />
+			</Button>
+		</span>
 	)
 }
 
-function RecentRow({ review, onChoose }: { review: RecentReview; onChoose?: Choose }) {
+function OverrideTable({
+	entries,
+	onChoose,
+	onRemove,
+}: {
+	entries: AiOverride[]
+	/** Without these two they are only shown */
+	onChoose?: Choose
+	onRemove?: (videoId: string) => Promise<boolean>
+}) {
 	const t = useT()
+	const choice = (entry: AiOverride) => (
+		<Pill tone={entry.allow ? "good" : "critical"}>
+			{t(entry.allow ? "songRules.alwaysAllowed" : "songRules.alwaysBlocked")}
+		</Pill>
+	)
+	const buttons = (entry: AiOverride) =>
+		onChoose && onRemove && <OverrideButtons entry={entry} onChoose={onChoose} onRemove={onRemove} />
+	const by = (entry: AiOverride) => entry.by ?? t("songRules.botAdmin")
+	const columns: DataColumn<AiOverride>[] = [
+		{
+			id: "song",
+			header: t("table.colSong"),
+			className: "w-full",
+			cell: entry => <SongLink videoId={entry.videoId} title={entry.title} />,
+		},
+		{ id: "choice", header: t("table.colChoice"), cell: choice },
+		{ id: "by", header: t("table.colSetBy"), className: "whitespace-nowrap", cell: by },
+		...(onChoose ? [actionsColumn(t, buttons)] : []),
+	]
 	return (
-		<li className={ROW}>
-			<div className="min-w-0 flex-1 space-y-1">
-				<SongLink videoId={review.videoId} title={review.title} />
-				<p className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-					<Pill plain={review.allow} tone={review.allow ? "neutral" : "warning"}>
-						{t(review.allow ? "songRules.aiLetThrough" : "songRules.aiSkipped")}
-					</Pill>
-					{formatLogDate(review.at, t.lang)}
-				</p>
-				{review.reason && <p className="break-words text-xs text-zinc-400">{review.reason}</p>}
-			</div>
-			{onChoose && (
-				<span className="flex shrink-0 flex-wrap gap-2">
-					<ChooseButtons song={review.title} onChoose={allow => onChoose(review.videoId, allow)} />
-				</span>
+		<DataTable
+			rows={entries}
+			columns={columns}
+			rowKey={entry => entry.videoId}
+			item={entry => (
+				<div className="space-y-2">
+					<SongLink videoId={entry.videoId} title={entry.title} />
+					<p className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+						{choice(entry)}
+						{t("songRules.byName", { name: by(entry) })}
+					</p>
+					{buttons(entry)}
+				</div>
 			)}
-		</li>
+		/>
 	)
 }
 
-const SHOWN = 5
+function RecentTable({ reviews, onChoose }: { reviews: RecentReview[]; onChoose?: Choose }) {
+	const t = useT()
+	const answer = (review: RecentReview) => (
+		<Pill plain={review.allow} tone={review.allow ? "neutral" : "warning"}>
+			{t(review.allow ? "songRules.aiLetThrough" : "songRules.aiSkipped")}
+		</Pill>
+	)
+	const buttons = (review: RecentReview) =>
+		onChoose && (
+			<span className="flex flex-wrap gap-2 @2xl:flex-nowrap">
+				<ChooseButtons song={review.title} onChoose={allow => onChoose(review.videoId, allow)} />
+			</span>
+		)
+	const song = (review: RecentReview) => (
+		<div className="space-y-1">
+			<SongLink videoId={review.videoId} title={review.title} />
+			{review.reason && <p className="break-words text-xs text-zinc-400">{review.reason}</p>}
+		</div>
+	)
+	const columns: DataColumn<RecentReview>[] = [
+		{ id: "song", header: t("table.colSong"), className: "w-full", cell: song },
+		{ id: "result", header: t("table.colResult"), cell: answer },
+		{
+			id: "time",
+			header: t("logs.colTime"),
+			cell: review => <span className="whitespace-nowrap text-xs text-zinc-500">{formatLogDate(review.at, t.lang)}</span>,
+		},
+		...(onChoose ? [actionsColumn(t, buttons)] : []),
+	]
+	return (
+		<DataTable
+			rows={reviews}
+			columns={columns}
+			rowKey={review => review.videoId}
+			pageSizes={[5, 10, 25]}
+			item={review => (
+				<div className="space-y-2">
+					{song(review)}
+					<p className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+						{answer(review)}
+						{formatLogDate(review.at, t.lang)}
+					</p>
+					{buttons(review)}
+				</div>
+			)}
+		/>
+	)
+}
 
 export function AiOverrides({
 	data,
@@ -180,7 +240,6 @@ export function AiOverrides({
 }) {
 	const t = useT()
 	const [link, setLink] = useState("")
-	const [all, setAll] = useState(false)
 	const { ask, box } = useConfirm()
 	// A bot from before this has no such lists
 	if (!data.overrides) return null
@@ -241,25 +300,16 @@ export function AiOverrides({
 				{data.overrides.length === 0 ? (
 					<Empty small icon={<Bot />} title={t("songRules.noOverrides")} />
 				) : (
-					<ul className="space-y-2">
-						{data.overrides.map(entry => (
-							<OverrideRow
-								key={entry.videoId}
-								entry={entry}
-								onChoose={editable ? choose : undefined}
-								onRemove={editable ? onRemove : undefined}
-							/>
-						))}
-					</ul>
+					<OverrideTable
+						entries={data.overrides}
+						onChoose={editable ? choose : undefined}
+						onRemove={editable ? onRemove : undefined}
+					/>
 				)}
 				{global.length > 0 && (
 					<div className="mt-4">
 						<h5 className="mb-2 text-xs font-medium text-zinc-300">{t("songRules.globalOverrides")}</h5>
-						<ul className="space-y-2 opacity-80">
-							{global.map(entry => (
-								<OverrideRow key={entry.videoId} entry={entry} />
-							))}
-						</ul>
+						<OverrideTable entries={global} />
 					</div>
 				)}
 			</section>
@@ -268,16 +318,7 @@ export function AiOverrides({
 				<section className="rounded-lg border border-ink/10 p-3">
 					<h4 className="text-sm font-medium text-zinc-100">{t("songRules.recentTitle")}</h4>
 					<p className="mb-3 text-xs text-zinc-500">{t("songRules.recentHint")}</p>
-					<ul className="space-y-2">
-						{recent.slice(0, all ? undefined : SHOWN).map(review => (
-							<RecentRow key={review.videoId} review={review} onChoose={editable ? choose : undefined} />
-						))}
-					</ul>
-					{!all && recent.length > SHOWN && (
-						<Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setAll(true)}>
-							{t("moderation.showMore")}
-						</Button>
-					)}
+					<RecentTable reviews={recent} onChoose={editable ? choose : undefined} />
 				</section>
 			)}
 		</>

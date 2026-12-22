@@ -32,6 +32,7 @@ import { Avatar } from "@/components/ui/avatar"
 import { PageHeader } from "@/components/ui/card"
 import { Notice } from "@/components/ui/notice"
 import { Pill, type Tone } from "@/components/ui/pill"
+import { DataTable, type DataColumn } from "@/components/ui/data-table"
 import { Segmented } from "@/components/ui/segmented"
 import { ArrowLeft, Inbox, LifeBuoy, Plus, Send } from "lucide-react"
 import { Label } from "@/components/ui/label"
@@ -104,9 +105,10 @@ export function HelpView({ accountId, onTeam }: { accountId: string; /** Holds t
 	const list = scope === "all" ? all.data?.tickets : mine.data?.tickets
 	const loading = scope === "all" ? all.isLoading : mine.isLoading
 	const failed = scope === "all" ? all.data === null || !!all.error : mine.data === null || !!mine.error
+	const open = (ticket: TicketSummary) => setScreen({ kind: "ticket", id: ticket.id })
 
 	return (
-		<div className="mx-auto max-w-2xl">
+		<div className="mx-auto max-w-4xl">
 			<PageHeader
 				title={t("nav.help")}
 				action={
@@ -163,50 +165,88 @@ export function HelpView({ accountId, onTeam }: { accountId: string; /** Holds t
 			) : !list?.length ? (
 				<Empty icon={<Inbox />} title={scope === "all" ? t("help.emptyAll") : t("help.empty")} />
 			) : (
-				<ul className="flex flex-col gap-2">
-					{list.map((ticket) => (
-						<TicketRow
-							key={ticket.id}
-							ticket={ticket}
-							staff={scope === "all"}
-							onOpen={() => setScreen({ kind: "ticket", id: ticket.id })}
-						/>
-					))}
-				</ul>
+				<DataTable
+					// Another list starts at its first page
+					key={`${scope}-${filter}`}
+					rows={list}
+					columns={ticketColumns(t, scope === "all", open)}
+					item={(ticket) => <TicketItem ticket={ticket} staff={scope === "all"} onOpen={open} />}
+					rowKey={(ticket) => ticket.id}
+					onOpen={open}
+				/>
 			)}
 		</div>
 	)
 }
 
-function TicketRow({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: boolean; onOpen: () => void }) {
+/** What a ticket is about, and the last thing written in it */
+function TicketSubject({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: boolean; onOpen: (ticket: TicketSummary) => void }) {
 	const t = useT()
-	const who = staff ? (ticket.discordName ?? ticket.displayName ?? t("help.someone")) : null
 	// A new answer they have not acted on yet
 	const fresh = !staff && ticket.status === "answered"
 	return (
-		<li>
-			<Button
-				type="button"
-				variant="outline"
-				onClick={onOpen}
-				className="h-auto w-full flex-col items-stretch gap-1.5 whitespace-normal rounded-xl p-3 text-left font-normal"
-			>
-				<div className="flex min-w-0 items-center gap-2">
-					{fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />}
-					<span className="min-w-0 flex-1 truncate font-medium">{ticket.subject}</span>
-					<StatusBadge status={ticket.status} staff={staff} />
-				</div>
-				<p className="line-clamp-2 text-sm text-zinc-500">
-					{ticket.lastFrom === "staff" ? `${t("help.team")}: ` : ""}
-					{ticket.preview}
-				</p>
-				<div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-					<CategoryBadge category={ticket.category} />
-					{who && <span>{who}</span>}
-					<span>{formatAgo(ticket.updatedAt, t)}</span>
-				</div>
-			</Button>
-		</li>
+		<div className="min-w-0 space-y-1">
+			<div className="flex min-w-0 items-center gap-2">
+				{fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />}
+				<button
+					type="button"
+					onClick={() => onOpen(ticket)}
+					className="line-clamp-2 rounded-sm text-left font-medium text-zinc-100 [overflow-wrap:anywhere] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+				>
+					{ticket.subject}
+				</button>
+			</div>
+			<p className="line-clamp-2 text-sm text-zinc-500 [overflow-wrap:anywhere]">
+				{ticket.lastFrom === "staff" ? `${t("help.team")}: ` : ""}
+				{ticket.preview}
+			</p>
+		</div>
+	)
+}
+
+function ticketFrom(t: T, ticket: TicketSummary) {
+	return ticket.discordName ?? ticket.displayName ?? t("help.someone")
+}
+
+function ticketColumns(t: T, staff: boolean, onOpen: (ticket: TicketSummary) => void): DataColumn<TicketSummary>[] {
+	return [
+		{
+			id: "ticket",
+			header: t("table.colTicket"),
+			className: "w-full",
+			cell: (ticket) => <TicketSubject ticket={ticket} staff={staff} onOpen={onOpen} />,
+		},
+		...(staff
+			? [
+					{
+						id: "from",
+						header: t("table.colFrom"),
+						cell: (ticket: TicketSummary) => <span className="block max-w-32 truncate text-zinc-300">{ticketFrom(t, ticket)}</span>,
+					},
+				]
+			: []),
+		{ id: "type", header: t("table.colType"), cell: (ticket) => <CategoryBadge category={ticket.category} /> },
+		{ id: "state", header: t("overview.colState"), cell: (ticket) => <StatusBadge status={ticket.status} staff={staff} /> },
+		{
+			id: "updated",
+			header: t("table.colUpdated"),
+			cell: (ticket) => <span className="whitespace-nowrap text-xs text-zinc-500">{formatAgo(ticket.updatedAt, t)}</span>,
+		},
+	]
+}
+
+function TicketItem({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: boolean; onOpen: (ticket: TicketSummary) => void }) {
+	const t = useT()
+	return (
+		<div className="space-y-1.5">
+			<TicketSubject ticket={ticket} staff={staff} onOpen={onOpen} />
+			<div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+				<StatusBadge status={ticket.status} staff={staff} />
+				<CategoryBadge category={ticket.category} />
+				{staff && <span>{ticketFrom(t, ticket)}</span>}
+				<span>{formatAgo(ticket.updatedAt, t)}</span>
+			</div>
+		</div>
 	)
 }
 

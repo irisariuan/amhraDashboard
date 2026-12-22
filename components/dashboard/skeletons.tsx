@@ -99,19 +99,38 @@ interface SkeletonColumn {
 	cell: (row: number) => React.ReactNode
 }
 
-/** A DataTable: its search and filters, the rows under their headings, and the pages below */
-function TableSkeleton({ columns, rows, filters = 0, live }: { columns: SkeletonColumn[]; rows: number; filters?: number; live?: boolean }) {
+/** A DataTable: its search and filters, the rows under their headings, and the pages below. With `item` it is a list while narrow */
+function TableSkeleton({
+	columns,
+	rows,
+	item,
+	search = true,
+	filters = 0,
+	live,
+	pages = true,
+}: {
+	columns: SkeletonColumn[]
+	rows: number
+	item?: (row: number) => React.ReactNode
+	search?: boolean
+	filters?: number
+	live?: boolean
+	pages?: boolean
+}) {
 	const t = useT()
 	return (
-		<div className="space-y-4">
-			<div className="flex flex-wrap items-center gap-2">
-				<Bone className="h-10 min-w-0 flex-1 basis-56 sm:max-w-sm" />
-				{times(filters).map(i => (
-					<Bone key={i} className="h-10 w-36" />
-				))}
-				{live && <Bone className="ml-auto h-9 w-20" />}
-			</div>
-			<div className="overflow-hidden rounded-xl border border-ink/10 bg-panel">
+		<div className={cn("space-y-4", item && "@container")}>
+			{(search || filters > 0 || live) && (
+				<div className="flex flex-wrap items-center gap-2">
+					{search && <Bone className="h-10 min-w-0 flex-1 basis-56 sm:max-w-sm" />}
+					{times(filters).map(i => (
+						<Bone key={i} className="h-10 w-36" />
+					))}
+					{live && <Bone className="ml-auto h-9 w-20" />}
+				</div>
+			)}
+			{item && <ListSkeleton rows={rows} item={item} className="@2xl:hidden" />}
+			<div className={cn("overflow-hidden rounded-xl border border-ink/10 bg-panel", item && "hidden @2xl:block")}>
 				<table className="w-full text-sm">
 					<TableHeader>
 						<TableRow>
@@ -135,14 +154,43 @@ function TableSkeleton({ columns, rows, filters = 0, live }: { columns: Skeleton
 					</TableBody>
 				</table>
 			</div>
-			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-				<BoneText className="mr-auto w-24" />
-				<div className="flex items-center gap-2 text-zinc-400">
-					<span>{t("table.rowsPerPage")}</span>
-					<Bone className="h-8 w-[4.5rem]" />
+			{pages && (
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+					<BoneText className="mr-auto w-24" />
+					<div className="flex items-center gap-2 text-zinc-400">
+						<span>{t("table.rowsPerPage")}</span>
+						<Bone className="h-8 w-[4.5rem]" />
+					</div>
+					<Bone className="h-8 w-28" />
 				</div>
-				<Bone className="h-8 w-28" />
+			)}
+		</div>
+	)
+}
+
+/** A DataTable as a list: its rows in one box */
+function ListSkeleton({ rows, item, className }: { rows: number; item: (row: number) => React.ReactNode; className?: string }) {
+	return (
+		<div className={cn("divide-y divide-ink/5 rounded-xl border border-ink/10 bg-panel", className)}>
+			{times(rows).map(i => (
+				<div key={i} className="p-3">
+					{item(i)}
+				</div>
+			))}
+		</div>
+	)
+}
+
+/** A row that reads as a line of small things, with its text below */
+function LineItem({ i }: { i: number }) {
+	return (
+		<div className="space-y-1.5">
+			<div className="flex items-center gap-2">
+				<Bone className="h-6 w-16 rounded-full" />
+				<BoneText className="w-12 text-xs" />
+				<BoneText className="ml-auto w-14 text-xs" />
 			</div>
+			<BoneText className={cn("text-sm", width(i))} />
 		</div>
 	)
 }
@@ -150,9 +198,11 @@ function TableSkeleton({ columns, rows, filters = 0, live }: { columns: Skeleton
 /** Helper bots on their card, which stands already or comes with the page */
 export function HelperRowsSkeleton() {
 	return (
-		<div className="mt-3">
-			{times(2).map(i => (
-				<div key={i} className="flex items-center gap-2 border-b border-ink/5 py-3 last:border-0 sm:gap-3">
+		<ListSkeleton
+			className="mt-3"
+			rows={2}
+			item={i => (
+				<div className="flex items-center gap-2 sm:gap-3">
 					<PersonRow i={i} square className="min-w-0 flex-1" />
 					<Bone className="h-7 w-7 rounded-full sm:h-6 sm:w-16" />
 					<div className="flex gap-1.5 sm:gap-2">
@@ -161,8 +211,8 @@ export function HelperRowsSkeleton() {
 						<Bone className="h-9 w-9 sm:w-20" />
 					</div>
 				</div>
-			))}
-		</div>
+			)}
+		/>
 	)
 }
 
@@ -269,24 +319,19 @@ export function OverviewSkeleton({ showHelpers }: { showHelpers: boolean }) {
 				</Card>
 			</div>
 			<Card title={<BoneText className="w-32" />} action={<Bone className="h-9 w-24" />}>
-				<div className="space-y-2 md:hidden">
-					{times(3).map(i => (
-						<PersonRow key={i} i={i} square end="h-6 w-16 rounded-full" className="rounded-lg border border-ink/10 p-3" />
-					))}
-				</div>
-				<div className="hidden md:block">
-					<TableSkeleton
-						rows={3}
-						columns={[
-							{ header: t("overview.colServer"), cell: i => <PersonRow i={i} square className="w-48" /> },
-							{ header: t("overview.colVoice"), cell: () => <BoneText className="w-24" /> },
-							{ header: t("overview.colListeners"), className: "text-right", cell: () => <BoneText className="ml-auto w-6" /> },
-							{ header: t("overview.colNowPlaying"), cell: i => <BoneText className={width(i)} /> },
-							{ header: t("overview.colQueued"), className: "text-right", cell: () => <BoneText className="ml-auto w-6" /> },
-							{ header: t("overview.colState"), cell: () => <Bone className="h-6 w-16 rounded-full" /> },
-						]}
-					/>
-				</div>
+				<TableSkeleton
+					rows={3}
+					pages={false}
+					item={i => <PersonRow i={i} square end="h-6 w-16 rounded-full" />}
+					columns={[
+						{ header: t("overview.colServer"), cell: i => <PersonRow i={i} square className="w-48" /> },
+						{ header: t("overview.colVoice"), cell: () => <BoneText className="w-24" /> },
+						{ header: t("overview.colListeners"), className: "text-right", cell: () => <BoneText className="ml-auto w-6" /> },
+						{ header: t("overview.colNowPlaying"), cell: i => <BoneText className={width(i)} /> },
+						{ header: t("overview.colQueued"), className: "text-right", cell: () => <BoneText className="ml-auto w-6" /> },
+						{ header: t("overview.colState"), cell: () => <Bone className="h-6 w-16 rounded-full" /> },
+					]}
+				/>
 			</Card>
 			{showHelpers && (
 				<Card title={t("helpers.title")}>
@@ -303,14 +348,14 @@ export function PipelineSkeleton() {
 	const pill = <Bone className="h-6 w-20 rounded-full" />
 	const releases = (repo: MessageKey) => (
 		<Card title={t("pipeline.releases", { repo: t(repo) })} action={<BoneText className="w-8 text-xs" />}>
-			<div className="divide-y divide-ink/5 text-sm">
-				{times(6).map(i => (
-					<div key={i} className="flex justify-between gap-3 py-2">
-						<BoneText className={width(i)} />
-						<BoneText className="w-14 text-xs" />
-					</div>
-				))}
-			</div>
+			<TableSkeleton
+				rows={5}
+				search={false}
+				columns={[
+					{ header: t("table.colBuild"), className: "w-full", cell: i => <BoneText className={width(i)} /> },
+					{ header: t("table.colPublished"), cell: () => <BoneText className="w-14 text-xs" /> },
+				]}
+			/>
 		</Card>
 	)
 	return (
@@ -334,24 +379,36 @@ export function PipelineSkeleton() {
 					<BoneText className="w-3/5 text-xs" />
 				</Card>
 				<Card title={t("pipeline.recentRuns")} className="md:col-span-2">
-					<div className="divide-y divide-ink/5">
-						{times(8).map(i => (
-							<div key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-								<span className="w-24 shrink-0">
-									<Bone className="h-6 w-16 rounded-full" />
-								</span>
-								<span className="min-w-0 flex-1 basis-48">
-									<BoneText className={cn("text-sm", i % 2 ? "w-3/5" : "w-2/5")} />
-								</span>
-								<BoneText className="w-36 text-xs" />
-							</div>
-						))}
-					</div>
+					<TableSkeleton
+						rows={10}
+						search={false}
+						filters={2}
+						item={i => <LineItem i={i} />}
+						columns={[
+							{ header: t("table.colResult"), cell: () => <Bone className="h-6 w-16 rounded-full" /> },
+							{ header: t("table.colChange"), className: "w-full", cell: i => <BoneText className={i % 2 ? "w-3/5" : "w-2/5"} /> },
+							{ header: t("table.colPart"), cell: () => <BoneText className="w-12 text-xs" /> },
+							{ header: t("table.colBranch"), cell: () => <BoneText className="w-20 text-xs" /> },
+							{ header: t("table.colStarted"), cell: () => <BoneText className="w-14 text-xs" /> },
+						]}
+					/>
 				</Card>
 				{releases("pipeline.bot")}
 				{releases("pipeline.dashboard")}
 				<Card title={t("pipeline.history")} className="md:col-span-2">
-					<BoneText className="w-3/5 text-sm" />
+					<TableSkeleton
+						rows={5}
+						search={false}
+						filters={2}
+						item={i => <LineItem i={i} />}
+						columns={[
+							{ header: t("logs.colTime"), cell: () => <BoneText className="w-14 text-xs" /> },
+							{ header: t("table.colPart"), cell: () => <BoneText className="w-12 text-xs" /> },
+							{ header: t("table.colEvent"), cell: () => <Bone className="h-6 w-20 rounded-full" /> },
+							{ header: t("table.colVersion"), cell: () => <BoneText className="w-32" /> },
+							{ header: t("table.colDetails"), className: "w-full", cell: i => <BoneText className={cn("text-xs", width(i))} /> },
+						]}
+					/>
 				</Card>
 			</div>
 		</SkeletonView>
@@ -420,17 +477,18 @@ export function RulesSkeleton({ icon, title, hint, form = true, quiet }: { icon:
 						</div>
 					</div>
 				)}
-				<div className="space-y-2">
-					{times(2).map(i => (
-						<div key={i} className="flex items-center gap-3 rounded-lg border border-ink/10 p-3">
+				<ListSkeleton
+					rows={2}
+					item={i => (
+						<div className="flex items-center gap-3">
 							<div className="min-w-0 flex-1">
 								<BoneText className={cn("text-sm", width(i))} />
 								<BoneText className="w-24 text-xs" />
 							</div>
 							<Bone className="h-8 w-8" />
 						</div>
-					))}
-				</div>
+					)}
+				/>
 			</Card>
 		</SkeletonView>
 	)
@@ -506,19 +564,22 @@ export function WebAdminsSkeleton({ flags }: { flags: string[] }) {
 	return (
 		<SkeletonView className="space-y-2">
 			<Bone className="mb-4 h-11 w-full" />
-			{times(3).map(i => (
-				<div key={i} className="rounded-lg border border-ink/10 p-3">
-					<PersonRow i={i} className="mb-3" />
-					<div className="flex flex-wrap gap-2">
-						{flags.map(flag => (
-							// As wide as the words it stands for
-							<span key={flag} className="amhra-bone rounded-full px-3 py-1 text-sm text-transparent">
-								{flag}
-							</span>
-						))}
-					</div>
-				</div>
-			))}
+			<ListSkeleton
+				rows={3}
+				item={i => (
+					<>
+						<PersonRow i={i} className="mb-3" />
+						<div className="flex flex-wrap gap-2">
+							{flags.map(flag => (
+								// As wide as the words it stands for
+								<span key={flag} className="amhra-bone rounded-full px-3 py-1 text-sm text-transparent">
+									{flag}
+								</span>
+							))}
+						</div>
+					</>
+				)}
+			/>
 		</SkeletonView>
 	)
 }
@@ -595,24 +656,36 @@ export function BotProfileSkeleton() {
 
 /** The rows of the ticket list */
 export function TicketsSkeleton() {
+	const t = useT()
+	const subject = (i: number) => (
+		<div className="space-y-1">
+			<BoneText className={i % 2 ? "w-2/5" : "w-3/5"} />
+			<BoneText className="w-4/5" />
+		</div>
+	)
 	return (
-		<SkeletonView className="flex flex-col gap-2">
-			{times(4).map(i => (
-				<div key={i} className="flex flex-col gap-1.5 rounded-xl border border-ink/10 bg-panel p-3 text-sm">
-					<div className="flex items-center justify-between gap-2">
-						<BoneText className={i % 2 ? "w-2/5" : "w-3/5"} />
-						<Bone className="h-6 w-20 rounded-full" />
+		<SkeletonView>
+			<TableSkeleton
+				rows={4}
+				search={false}
+				pages={false}
+				item={i => (
+					<div className="space-y-1.5 text-sm">
+						{subject(i)}
+						<div className="flex items-center gap-2">
+							<Bone className="h-6 w-20 rounded-full" />
+							<Bone className="h-6 w-16 rounded-full" />
+							<BoneText className="w-20 text-xs" />
+						</div>
 					</div>
-					<div>
-						<BoneText className="w-full" />
-						<BoneText className="w-3/5" />
-					</div>
-					<div className="flex items-center gap-2">
-						<Bone className="h-6 w-16 rounded-full" />
-						<BoneText className="w-20 text-xs" />
-					</div>
-				</div>
-			))}
+				)}
+				columns={[
+					{ header: t("table.colTicket"), className: "w-full", cell: subject },
+					{ header: t("table.colType"), cell: () => <Bone className="h-6 w-16 rounded-full" /> },
+					{ header: t("overview.colState"), cell: () => <Bone className="h-6 w-20 rounded-full" /> },
+					{ header: t("table.colUpdated"), cell: () => <BoneText className="w-14 text-xs" /> },
+				]}
+			/>
 		</SkeletonView>
 	)
 }
