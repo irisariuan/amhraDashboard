@@ -15,6 +15,12 @@ const STAY = 6000
 // another tooltip they show at once
 const REST = 450
 const AGAIN = 400
+// How long (ms) a finger is held on a button before its words show, and how long
+// they stay once it is let go
+const HOLD = 450
+const LINGER = 1500
+// Phones report a tap as a mouse too, for a moment (ms)
+const ECHO = 1000
 
 // A tap on these does something already
 const ACTIVE = "a, button, input, select, textarea, label, summary, [role=button], [role=option], [role=tab], [role=slider], [contenteditable]"
@@ -33,8 +39,8 @@ function find(from: EventTarget | null): { el: HTMLElement; text: string } | nul
 /**
  * Amhra's tooltips, for the whole page: put a `title` on anything, or only an
  * `aria-label` on a button that is just an icon, and its words show in a
- * bubble. By resting a mouse on it, by reaching it with the keyboard, or by
- * tapping it where a tap does nothing else. Once per page.
+ * bubble. By resting a mouse on it, by reaching it with the keyboard, or with a
+ * finger: by a tap, or by holding it where a tap does something. Once per page.
  */
 export function Tooltips() {
 	const reduce = useReducedMotion()
@@ -48,7 +54,11 @@ export function Tooltips() {
 		// browser would show its bubble too
 		let over: HTMLElement | null = null
 		let closed = -Infinity
+		let touched = -Infinity
+		// A finger held it long enough to show its words, so letting go does nothing
+		let held = false
 
+		const byMouse = (event: PointerEvent) => event.pointerType === "mouse" && performance.now() - touched > ECHO
 		const show = (what: { el: HTMLElement; text: string }) => {
 			// Its menu is open and says enough
 			if (what.el.getAttribute("aria-expanded") === "true" && what.el.ariaHasPopup) return
@@ -68,7 +78,7 @@ export function Tooltips() {
 		}
 
 		const enter = (event: PointerEvent) => {
-			if (event.pointerType !== "mouse" || event.buttons) return
+			if (!byMouse(event) || event.buttons) return
 			const what = find(event.target)
 			if (what?.el === over) return
 			leave()
@@ -84,8 +94,8 @@ export function Tooltips() {
 			else timer = setTimeout(() => show(what), REST)
 		}
 		const out = (event: PointerEvent) => {
-			// Off the page
-			if (event.relatedTarget) return
+			// Off the page. A finger let go is "out" as well
+			if (event.relatedTarget || !byMouse(event)) return
 			leave()
 			hide()
 		}
@@ -95,15 +105,37 @@ export function Tooltips() {
 			const what = find(el)
 			if (what?.el === el) show(what)
 		}
+		const blur = (event: FocusEvent) => {
+			if (event.target === anchor.current) hide()
+		}
 		const down = (event: PointerEvent) => {
-			from = event.pointerType === "touch" ? { x: event.clientX, y: event.clientY, at: event.timeStamp, open: anchor.current } : null
+			const open = anchor.current
+			from = event.pointerType === "touch" ? { x: event.clientX, y: event.clientY, at: event.timeStamp, open } : null
 			hide()
 			closed = -Infinity
+			held = false
+			if (!from) return
+			touched = performance.now()
+			const what = find(event.target)
+			// A menu opens there when held, or right on the press
+			if (!what?.el.closest(ACTIVE) || what.el.ariaHasPopup || what.el.closest("[data-hold]")) return
+			timer = setTimeout(() => {
+				// Being held means something to it already, such as counting on
+				if (event.defaultPrevented) return
+				held = true
+				show(what)
+			}, HOLD)
 		}
 		// Not "click": iPhones send none for plain text
 		const up = (event: PointerEvent) => {
 			const start = from
 			from = null
+			if (start) touched = performance.now()
+			clearTimeout(timer)
+			if (held) {
+				timer = setTimeout(hide, LINGER)
+				return
+			}
 			if (!start || !(event.target instanceof Element)) return
 			if (event.timeStamp - start.at > SHORT || Math.hypot(event.clientX - start.x, event.clientY - start.y) > STILL) return
 			const what = find(event.target)
@@ -112,7 +144,22 @@ export function Tooltips() {
 			show(what)
 			timer = setTimeout(hide, STAY)
 		}
-		const cancel = () => (from = null)
+		const move = (event: PointerEvent) => {
+			if (!from || held || Math.hypot(event.clientX - from.x, event.clientY - from.y) <= STILL) return
+			clearTimeout(timer)
+		}
+		const cancel = () => {
+			from = null
+			clearTimeout(timer)
+			if (held) hide()
+			held = false
+		}
+		const click = (event: MouseEvent) => {
+			if (!held) return
+			held = false
+			event.preventDefault()
+			event.stopPropagation()
+		}
 		const key = (event: KeyboardEvent) => {
 			if (event.key !== "Tab" && event.key !== "Shift") hide()
 		}
@@ -120,9 +167,11 @@ export function Tooltips() {
 		document.addEventListener("pointerover", enter, capture)
 		document.addEventListener("pointerout", out, capture)
 		document.addEventListener("focusin", focus)
-		document.addEventListener("focusout", hide)
+		document.addEventListener("focusout", blur)
 		document.addEventListener("pointerdown", down, capture)
+		document.addEventListener("pointermove", move, capture)
 		document.addEventListener("pointerup", up, capture)
+		document.addEventListener("click", click, capture)
 		document.addEventListener("pointercancel", cancel, capture)
 		document.addEventListener("keydown", key, capture)
 		return () => {
@@ -131,9 +180,11 @@ export function Tooltips() {
 			document.removeEventListener("pointerover", enter, capture)
 			document.removeEventListener("pointerout", out, capture)
 			document.removeEventListener("focusin", focus)
-			document.removeEventListener("focusout", hide)
+			document.removeEventListener("focusout", blur)
 			document.removeEventListener("pointerdown", down, capture)
+			document.removeEventListener("pointermove", move, capture)
 			document.removeEventListener("pointerup", up, capture)
+			document.removeEventListener("click", click, capture)
 			document.removeEventListener("pointercancel", cancel, capture)
 			document.removeEventListener("keydown", key, capture)
 		}

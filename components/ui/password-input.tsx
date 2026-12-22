@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 // Any letter, which the browser draws as its own dot: that differs in size and
 // shape between browsers, and has to match the field's once this is over
 const DOT = "a"
-const AS_DOT = "[-webkit-text-security:disc]"
+const AS_DOT = "amhra-dots"
 // How much later the last letter turns than the first, as a share of one turn
 const WAVE = 1.4
 // Longer ones just switch
@@ -23,8 +23,16 @@ const mix = (a: number, b: number, at: number) => a + (b - a) * at
 function measure(input: HTMLInputElement, over: HTMLElement, text: string[]) {
   const pen = document.createElement("canvas").getContext("2d")!
   const style = getComputedStyle(input)
-  pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-  const dot = over.querySelector("[data-dot]")!.getBoundingClientRect().width
+  // The hidden field has a font of its own for the dots; its letters come in this one
+  const { fontFamily } = getComputedStyle(over)
+  pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${fontFamily}`
+  // All in a row, as they stand in the field: one alone may be wider or narrower
+  const row = document.createElement("span")
+  row.className = `invisible absolute ${AS_DOT}`
+  row.textContent = DOT.repeat(text.length)
+  over.append(row)
+  const dot = row.getBoundingClientRect().width / text.length
+  row.remove()
   const letters = [0]
   let before = ""
   for (const letter of text) {
@@ -125,7 +133,7 @@ export function PasswordInput({
           <span ref={layer} className="relative block h-[1lh] w-full">
             {text.map((letter, i) => (
               <span key={i} className="absolute left-0 top-0">
-                <span data-dot className={cn("absolute left-0 top-0", AS_DOT)}>{DOT}</span>
+                <span className={cn("absolute left-0 top-0", AS_DOT)}>{DOT}</span>
                 <span className="absolute left-0 top-0">{letter}</span>
               </span>
             ))}

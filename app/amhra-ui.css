@@ -379,6 +379,26 @@ body {
 :lang(ko) body {
   font-family: var(--font-allo), var(--font-ko), var(--font-ja), var(--font-zh), system-ui, sans-serif;
 }
+/*
+  The dots of a hidden password in the system's font: iPhones look for theirs in
+  Allo in vain, and drew its box for a missing letter in place of each.
+*/
+input[type="password"]:not(:placeholder-shown),
+.amhra-dots {
+  font-family: -apple-system, system-ui, sans-serif;
+}
+.amhra-dots {
+  -webkit-text-security: disc;
+}
+/* Held for its tooltip, a button is not to be selected like text */
+@media (pointer: coarse) {
+  button,
+  a[aria-label] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 [data-sonner-toaster] {
   font-family: inherit !important;
 }

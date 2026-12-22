@@ -346,6 +346,7 @@ export function ActionArea({
     <div
       {...props}
       ref={area}
+      data-hold=""
       className={cn("relative [-webkit-touch-callout:none] pointer-coarse:select-none", className)}
       onContextMenu={(event) => {
         if (event.defaultPrevented || (event.target as Element).closest("[popover], input, textarea")) return
