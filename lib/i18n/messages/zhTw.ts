@@ -59,7 +59,6 @@ export const zhTw: Messages = {
 	"common.loading": "載入中…",
 	"common.cancel": "取消",
 	"common.close": "關閉",
-	"common.set": "設定",
 	"common.add": "加入",
 	"common.adding": "加入中…",
 	"common.remove": "移除",

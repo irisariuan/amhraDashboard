@@ -1,8 +1,6 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { mutate } from "swr"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { songFailed } from "./song-toasts"
@@ -38,13 +36,6 @@ export function useSpeed(data: SongReply, playerId: string) {
 	const t = useT()
 	const speed = data.speed ?? 1
 	const enabled = data.canSpeed ?? false
-	const [typed, setTyped] = useState(speed.toFixed(2))
-	// Follows the bot when it changes from elsewhere, as /speed does
-	const [shown, setShown] = useState(speed)
-	if (shown !== speed) {
-		setShown(speed)
-		setTyped(speed.toFixed(2))
-	}
 
 	// What was picked, until the bot has it
 	const [draft, setDraft] = useState<number | null>(null)
@@ -61,7 +52,6 @@ export function useSpeed(data: SongReply, playerId: string) {
 		clearTimeout(timer.current)
 		waiting.current = null
 		const value = stepSpeed(next)
-		setTyped(value.toFixed(2))
 		setDraft(value)
 		try {
 			if (!(await editSong(playerId, SongEditType.SetSpeed, { speed: value }))) {
@@ -78,7 +68,6 @@ export function useSpeed(data: SongReply, playerId: string) {
 		// Still dragged while the closing dialog fades out
 		if (closed.current) return
 		setDraft(next)
-		setTyped(next.toFixed(2))
 		waiting.current = next
 		// By hand, it is sent once let go of
 		if (held.current === null) sendAfter(PAUSE)
@@ -105,11 +94,12 @@ export function useSpeed(data: SongReply, playerId: string) {
 		held.current = null
 		waiting.current = null
 		setDraft(null)
-		setTyped(speed.toFixed(2))
 	}
 
 	function press(event: React.PointerEvent) {
 		if (event.button !== 0 || held.current !== null) return
+		// Its number pad and the field in its middle do not turn it
+		if (!(event.target as Element).closest("[role=slider]")) return
 		held.current = event.pointerId
 		clearTimeout(timer.current)
 	}
@@ -120,15 +110,13 @@ export function useSpeed(data: SongReply, playerId: string) {
 		if (/^[\d.,-]$/.test(event.key) && waiting.current !== null) sendAfter(TYPING_PAUSE)
 	}
 
-	return { speed, enabled, picked, typed, setTyped, set, turn, press, letGo, typing, openChange }
+	return { speed, enabled, picked, set, turn, press, letGo, typing, openChange }
 }
 
-/** The gauge, and beside it, where there is room, the usual speeds and a field to type one in */
+/** The gauge, whose number can be typed, and beside it, where there is room, the usual speeds */
 export function SpeedFields({
 	enabled,
 	picked,
-	typed,
-	setTyped,
 	set,
 	turn,
 	press,
@@ -152,40 +140,16 @@ export function SpeedFields({
 					sparks
 				/>
 			</div>
-			<div className="flex min-w-0 flex-col items-center gap-4">
-				<Segmented
-					small
-					wrap
-					className="justify-center tabular-nums sm:max-w-46"
-					aria-label={t("speed.title")}
-					value={PRESETS.includes(picked) ? picked : null}
-					options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}
-					onChange={preset => preset !== null && set(preset)}
-					disabled={!enabled}
-				/>
-				<form
-					className="flex items-center gap-2"
-					onSubmit={event => {
-						event.preventDefault()
-						set(Number.parseFloat(typed))
-					}}
-				>
-					<Input
-						type="number"
-						min={0}
-						max={MAX_SPEED}
-						step={STEP}
-						value={typed}
-						disabled={!enabled}
-						onChange={event => setTyped(event.target.value)}
-						className="w-28 tabular-nums"
-						aria-label={t("speed.title")}
-					/>
-					<Button type="submit" variant="secondary" disabled={!enabled}>
-						{t("common.set")}
-					</Button>
-				</form>
-			</div>
+			<Segmented
+				small
+				wrap
+				className="justify-center tabular-nums sm:max-w-46"
+				aria-label={t("speed.title")}
+				value={PRESETS.includes(picked) ? picked : null}
+				options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}
+				onChange={preset => preset !== null && set(preset)}
+				disabled={!enabled}
+			/>
 		</div>
 	)
 }
