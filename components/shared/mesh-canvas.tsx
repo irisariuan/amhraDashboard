@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useRef } from "react"
+import { watchPointer } from "@/lib/pointer-place"
 import { cn } from "@/lib/utils"
 
 /*
@@ -130,32 +131,21 @@ const REACH = 190
 // What it adds right under it, in the dark and the light theme: to the lightness, and to the colour (a share)
 const BRIGHTER = [0.13, 0.05]
 const VIVIDER = [0.45, 0.6]
-/** Where the light is, a little behind the cursor, and how strong (0 to 1) */
+/** Where the light is, a little behind the cursor or finger, and how strong (0 to 1) */
 const glow = { x: 0, y: 0, power: 0 }
 const cursor = { x: 0, y: 0, on: false }
 
 function followCursor() {
-	const at = (event: PointerEvent) => {
+	const unwatch = watchPointer((place) => {
+		cursor.on = !!place
+		if (!place) return
+		cursor.x = place.x
+		cursor.y = place.y
 		// It comes up where the cursor is, not from where it was last
-		if (glow.power < 0.02) Object.assign(glow, { x: event.clientX, y: event.clientY })
-		Object.assign(cursor, { x: event.clientX, y: event.clientY, on: true })
-	}
-	const off = (event: PointerEvent) => {
-		if (event.pointerType !== "mouse") cursor.on = false
-	}
-	const left = () => (cursor.on = false)
-	const passive = { passive: true, capture: true }
-	window.addEventListener("pointermove", at, passive)
-	window.addEventListener("pointerdown", at, passive)
-	window.addEventListener("pointerup", off, passive)
-	window.addEventListener("pointercancel", off, passive)
-	document.documentElement.addEventListener("pointerleave", left)
+		if (glow.power < 0.02) Object.assign(glow, { x: place.x, y: place.y })
+	})
 	return () => {
-		window.removeEventListener("pointermove", at, passive)
-		window.removeEventListener("pointerdown", at, passive)
-		window.removeEventListener("pointerup", off, passive)
-		window.removeEventListener("pointercancel", off, passive)
-		document.documentElement.removeEventListener("pointerleave", left)
+		unwatch()
 		glow.power = 0
 		cursor.on = false
 	}

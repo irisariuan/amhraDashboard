@@ -47,8 +47,8 @@ export function NumberRoll({ roll, left, width, done }: { roll: Roll; left: numb
   )
 }
 
-/** One place of the number. A change mid-way goes on from where the digit is, as fast as it was */
-export function Digit({ now, first, way }: { now: string; first: string; way: 1 | -1 }) {
+/** One place of the number, or with `still` one that only changes. A change mid-way goes on from where the digit is, as fast as it was */
+export function Digit({ now, first, way, still }: { now: string; first: string; way: 1 | -1; still?: boolean }) {
   const [shown, setShown] = React.useState({ now, before: first, way })
   if (shown.now !== now) setShown({ now, before: shown.now, way })
   const cell = React.useRef<HTMLSpanElement>(null)
@@ -59,7 +59,7 @@ export function Digit({ now, first, way }: { now: string; first: string; way: 1 
 
   React.useLayoutEffect(() => {
     const el = cell.current
-    if (!el || shown.before === shown.now) return
+    if (!el || still || shown.before === shown.now) return
     const line = el.offsetHeight
     const speed = y.getVelocity()
     y.jump(Math.min(Math.max(y.get() + shown.way, -1.2), 1.2))
@@ -70,7 +70,7 @@ export function Digit({ now, first, way }: { now: string; first: string; way: 1 
       stop()
       run.stop()
     }
-  }, [shown, y])
+  }, [shown, y, still])
 
   return (
     <span ref={cell} className="relative inline-block">
@@ -78,7 +78,7 @@ export function Digit({ now, first, way }: { now: string; first: string; way: 1 
         {/* An empty place keeps its height */}
         {shown.now || "\u200b"}
       </motion.span>
-      {shown.before !== shown.now && (
+      {shown.before !== shown.now && !still && (
         <motion.span className="absolute left-0 top-0 inline-block" style={{ y: oldY }}>
           {shown.before}
         </motion.span>

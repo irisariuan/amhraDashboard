@@ -64,6 +64,7 @@ export function Fold({
       <button
         type="button"
         id={`${id}-title`}
+        data-fold=""
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}

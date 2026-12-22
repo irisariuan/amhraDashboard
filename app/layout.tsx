@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next"
 import { LoadingCursor } from "@/components/shared/loading-cursor"
-import { ButtonGlow } from "@/components/shared/button-glow"
+import { PageMenu } from "@/components/shared/page-menu"
+import { EdgeGlow } from "@/components/shared/edge-glow"
+import { TouchSelection } from "@/components/shared/touch-selection"
+import { RubberPull } from "@/components/shared/rubber-pull"
 import { GlowCaret } from "@/components/shared/glow-caret"
 import { GlowSelection } from "@/components/shared/glow-selection"
 import { PlaceholderSlide } from "@/components/shared/placeholder-slide"
@@ -58,12 +61,15 @@ export default async function RootLayout({
 					<I18nProvider initialLang={lang}>
 						<main className="h-full w-full">{children}</main>
 						<LoadingCursor />
+						<PageMenu />
+						<TouchSelection />
 						<Toaster />
 					</I18nProvider>
 				</ThemeProvider>
 				<GlowCaret />
 				<GlowSelection />
-				<ButtonGlow />
+				<EdgeGlow />
+				<RubberPull />
 				<PlaceholderSlide />
 				<Tooltips />
 			</body>

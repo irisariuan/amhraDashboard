@@ -2,13 +2,15 @@
 
 import * as React from "react"
 import { AnimatePresence, useReducedMotion } from "framer-motion"
-import { Check, ChevronDown, X } from "lucide-react"
+import { Check, ChevronDown, Copy, Trash2, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { Spinner } from "@/components/shared/spinner"
 import { WipeAway, WipeOut } from "@/components/shared/wipe-out"
 import { BOX, FIELD, INSIDE_BUTTON } from "@/components/ui/field"
 import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useCopyOut } from "@/hooks/use-copy-out"
 import { useSlidePick } from "@/hooks/use-slide-pick"
 import { cn } from "@/lib/utils"
 
@@ -68,6 +70,8 @@ function Picker({
   onPick,
   onBackspace,
   onClear,
+  onDrop,
+  nameOf,
   lead,
   placeholder,
   onSearch,
@@ -85,6 +89,10 @@ function Picker({
   /** Backspace in an empty field */
   onBackspace?: () => void
   onClear?: () => void
+  /** Takes one of several away, or without a value all of them */
+  onDrop?: (value?: string) => void
+  /** What a chosen one is called */
+  nameOf?: (value: string) => string
   /** In the field before the text */
   lead?: React.ReactNode
 }) {
@@ -138,6 +146,18 @@ function Picker({
     if (typed) onSearch?.("")
     setTyped(null)
   }
+
+  const copyOut = useCopyOut()
+  useContextActions(box, (target) => {
+    const tag = target.closest<HTMLElement>("[data-tag]")?.dataset.tag
+    const names = chosen.map((value) => (multi ? nameOf?.(value) : shown) ?? value)
+    return [
+      { label: t("menu.showOptions"), icon: <ChevronDown />, disabled: disabled || open, run: () => (input.current?.focus(), show()) },
+      { label: t(multi ? "menu.copyAll" : "menu.copyText"), icon: <Copy />, disabled: !chosen.length, run: () => copyOut(names.join(", ")) },
+      ...(tag !== undefined && onDrop ? [{ label: t("common.remove"), icon: <X />, disabled, run: () => onDrop(tag) }] : []),
+      ...(multi && onDrop ? [{ label: t("menu.removeAll"), icon: <Trash2 />, danger: true, disabled: disabled || !chosen.length, run: () => onDrop() }] : []),
+    ]
+  })
 
   function onKeyDown(event: React.KeyboardEvent) {
     // Enter that ends a word in a Japanese, Korean or Chinese keyboard picks
@@ -257,7 +277,7 @@ function Picker({
           if (open) close()
           else show()
         }}
-        className={cn(INSIDE_BUTTON, "h-8 w-8")}
+        className={cn(INSIDE_BUTTON, "ml-auto h-8 w-8")}
       >
         <ChevronDown
           className={cn("h-4 w-4 opacity-60 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
@@ -386,6 +406,8 @@ export function MultiSelect({
         setKnown({ ...known, [choice.value]: choice })
         onValuesChange([...values, choice.value])
       }}
+      onDrop={(value) => (value === undefined ? onValuesChange([]) : drop(value))}
+      nameOf={(value) => options.find((o) => o.value === value)?.label ?? known[value]?.label ?? value}
       onBackspace={() => values.length && drop(values[values.length - 1])}
       lead={
         <AnimatePresence initial={false}>
@@ -394,6 +416,7 @@ export function MultiSelect({
             return (
               <WipeAway
                 key={value}
+                tag={value}
                 inner={cn(
                   "h-7 cursor-default gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",
                   disabled && "pr-2"

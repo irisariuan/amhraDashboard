@@ -1,14 +1,19 @@
 "use client"
 
 import * as React from "react"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { NumberDisplay } from "@/components/ui/number-display"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { pullToStep, stepShares } from "@/lib/slider-steps"
+import { holdStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // The arc, in degrees clockwise from the right: open at the bottom
@@ -16,11 +21,9 @@ const FROM = 135
 const SWEEP = 270
 const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
 /** How far (a share of the arc) it gives when pulled past an end */
-const GIVE = 0.025
+const GIVE = 0.03
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
 const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
-/** How long a step holds on to it; longer than on a straight slider, as turning is less exact */
-const CATCH = 3.4
 /** A pause this long (ms) between two typed digits starts a new number */
 const TYPING = 1000
 
@@ -33,11 +36,13 @@ function point(size: number, share: number, radius: number) {
   return [short(size / 2 + Math.cos(angle) * radius), short(size / 2 + Math.sin(angle) * radius)] as const
 }
 
-/** The outline of the band from the start of the arc up to a share of it, with round ends */
-function band(size: number, width: number, share: number) {
+/** Beyond an end it gives less and less, like rubber. `by` is how far past it is, 0 to 1 */
+const give = (by: number) => GIVE * (1 - (1 - clamp(by, 0, 1)) ** 2)
+
+/** The outline of the band from one share of the arc to another, with round ends */
+function band(size: number, width: number, start: number, share: number) {
   const outer = size / 2
   const inner = outer - width
-  const start = -GIVE
   const end = Math.max(share, start + 0.001)
   const large = (end - start) * SWEEP > 180 ? 1 : 0
   const at = (where: number, radius: number) => point(size, where, radius).join(" ")
@@ -46,12 +51,12 @@ function band(size: number, width: number, share: number) {
 }
 
 /** `last` is where on the shown part of the arc the pointer is, 0 to 1 */
-type Hold = { way: "turn" | "lift"; x: number; y: number; from: number; last: number }
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number }
 
 /**
  * A number set on a dial. Press or drag along the arc, or drag up and down (or
- * sideways) in the middle; with the focus on it, scroll, use the arrow keys or
- * type the number. Holding the arc still zooms in for a finer choice. With
+ * sideways) in the middle; scroll sideways, or up and down once it has the
+ * focus; use the arrow keys or type the number. Holding the arc still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots. `format` writes the value, `label` names it under the arc.
  */
 export function Gauge({
@@ -60,6 +65,7 @@ export function Gauge({
   min = 0,
   max = 100,
   steps,
+  sparks,
   step = steps ?? 1,
   size = 168,
   label,
@@ -74,6 +80,8 @@ export function Gauge({
   max?: number
   step?: number
   steps?: number
+  /** Sparks fly off the thumb as it moves */
+  sparks?: boolean
   /** Its width and height in px */
   size?: number
   label: string
@@ -82,6 +90,7 @@ export function Gauge({
   disabled?: boolean
   className?: string
 }) {
+  const t = useT()
   const reduce = useReducedMotion()
   const width = Math.round(size * 0.085)
   const stops = stepShares(steps, min, max)
@@ -91,7 +100,9 @@ export function Gauge({
   const arc = ((SWEEP * Math.PI) / 180) * middle
   const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), onPan: () => follow() })
   const seen = useTransform(() => clamp(toView(at.get(), zoom.view.get()), -GIVE, 1 + GIVE))
-  const clipPath = useTransform(seen, (now) => band(size, width, now))
+  const clipPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), now))
+  // It ends where the full band does, and stretches with a pull past an end
+  const trackPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), Math.max(now, 1)))
   const x = useTransform(seen, (now) => point(size, now, middle)[0])
   const y = useTransform(seen, (now) => point(size, now, middle)[1])
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -102,7 +113,7 @@ export function Gauge({
 
   const go = (to: number) => {
     if (reduce) at.set(to)
-    else if (holdRef.current) animate(at, steps && to >= 0 && to <= 1 ? pullToStep(to, step / (max - min || 1), CATCH) : to, DIAL)
+    else if (holdRef.current) animate(at, to, DIAL)
     else animate(at, to, SPRING)
   }
   const settle = React.useEffectEvent(() => {
@@ -122,13 +133,19 @@ export function Gauge({
   }
   const sendShare = (to: number) => send(min + clamp(to, 0, 1) * (max - min))
 
+  // Turned by hand it rests on the value it snapped to, and only gives a little beyond the ends
+  const turn = (to: number) => {
+    const span = max - min || 1
+    const snapped = holdStep(clamp(to, 0, 1), step / span, (sentRef.current - min) / span)
+    sendShare(snapped)
+    go(to < 0 || to > 1 ? to : snapped)
+  }
+
   // The view moved along under a pointer held at an end
   const follow = () => {
     const hold = holdRef.current
     if (!hold || hold.way !== "turn") return
-    const to = zoom.toShare(hold.last)
-    go(to)
-    sendShare(to)
+    turn(zoom.toShare(hold.last))
   }
 
   const move = (hold: Hold, clientX: number, clientY: number) => {
@@ -136,14 +153,14 @@ export function Gauge({
     let to: number
     if (hold.way === "lift") {
       to = hold.from + (hold.y - clientY + clientX - hold.x) / (size * 1.2)
-      to = to < 0 ? Math.max(to * 0.1, -GIVE) : to > 1 ? Math.min(1 + (to - 1) * 0.1, 1 + GIVE) : to
+      to = to < 0 ? -give(-to * 1.5) : to > 1 ? 1 + give((to - 1) * 1.5) : to
     } else {
       const angle = (Math.atan2(clientY - box.top - box.height / 2, clientX - box.left - box.width / 2) * 180) / Math.PI
       const turned = (angle - FROM + 720) % 360
       if (turned > SWEEP) {
         // In the gap it stays at the end it came from, and gives a little
         const gap = 360 - SWEEP
-        to = hold.last > 0.5 ? 1 + ((turned - SWEEP) / gap) * GIVE : -((360 - turned) / gap) * GIVE
+        to = hold.last > 0.5 ? 1 + give((turned - SWEEP) / gap) : -give((360 - turned) / gap)
       } else {
         to = turned / SWEEP
         // Across the gap: hold on until the pointer is back on this side
@@ -153,8 +170,7 @@ export function Gauge({
       zoom.move(hold.last, Math.hypot(clientX - box.left - box.width / 2, clientY - box.top - box.height / 2) > size / 2 + AWAY)
       to = zoom.toShare(to)
     }
-    go(to)
-    sendShare(to)
+    turn(to)
   }
 
   const press = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -163,7 +179,7 @@ export function Gauge({
     const dx = event.clientX - box.left - box.width / 2
     const dy = event.clientY - box.top - box.height / 2
     const onArc = Math.hypot(dx, dy) > size / 2 - width * 2.2
-    const hold: Hold = { way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share }
+    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
     setHeld(true)
@@ -174,8 +190,9 @@ export function Gauge({
     zoom.press(hold.last)
     move(hold, event.clientX, event.clientY)
   }
-  const letGo = () => {
-    if (!holdRef.current) return
+  const letGo = (event: React.PointerEvent) => {
+    // Not another finger
+    if (event.pointerId !== holdRef.current?.id) return
     holdRef.current = null
     setHeld(false)
     const to = max > min ? (sentRef.current - min) / (max - min) : 0
@@ -210,29 +227,22 @@ export function Gauge({
     if (!Number.isNaN(number)) send(number)
   }
 
-  // Only with the focus on it, so the page still scrolls past
-  const wheel = React.useEffectEvent((event: WheelEvent, left: number) => {
-    if (disabled || document.activeElement !== rootRef.current || event.ctrlKey) return left
-    event.preventDefault()
-    const total = left + (event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY)
-    const steps = Math.trunc(total / 12)
-    if (steps) send(sentRef.current - steps * step)
-    return total - steps * 12
+  useSliderWheel({ root: rootRef, length: () => arc, step: step / (max - min || 1), share, disabled, onTurn: sendShare, onCancel: sendShare })
+
+  const write = (n: number) => format?.(n) ?? String(n)
+  useContextActions(rootRef, () => {
+    if (disabled) return []
+    return [
+      { label: t("menu.lowest"), hint: write(min), icon: <ArrowLeftToLine />, disabled: value <= min, run: () => send(min) },
+      { label: t("menu.highest"), hint: write(max), icon: <ArrowRightToLine />, disabled: value >= max, run: () => send(max) },
+    ]
   })
-  React.useEffect(() => {
-    const root = rootRef.current!
-    let left = 0
-    const turn = (event: WheelEvent) => {
-      left = wheel(event, left)
-    }
-    root.addEventListener("wheel", turn, { passive: false })
-    return () => root.removeEventListener("wheel", turn)
-  }, [])
 
   const text = format ? format(value) : undefined
   return (
     <div
       ref={rootRef}
+      data-no-hold=""
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-label={label}
@@ -243,7 +253,7 @@ export function Gauge({
       aria-disabled={disabled || undefined}
       data-held={held || undefined}
       onPointerDown={press}
-      onPointerMove={(event) => holdRef.current && move(holdRef.current, event.clientX, event.clientY)}
+      onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
       onPointerUp={letGo}
       onPointerCancel={letGo}
       onLostPointerCapture={letGo}
@@ -255,7 +265,7 @@ export function Gauge({
         className,
       )}
     >
-      <span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: band(size, width, 1 + GIVE) }} />
+      <motion.span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: trackPath }} />
       <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
         <MeshCanvas />
       </motion.span>
@@ -278,11 +288,9 @@ export function Gauge({
         view={zoom.view}
         length={arc}
         zoomedOnly={!steps}
-        place={(where) => {
-          const [left, top] = point(size, where, middle)
-          return { left, top }
-        }}
+        place={(where) => point(size, where, middle)}
       />
+      {sparks && <Sparks moves={seen} place={() => [x.get(), y.get()]} share={() => at.get()} />}
       <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
         <span
           className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
@@ -296,7 +304,7 @@ export function Gauge({
       </span>
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-[29%] bottom-[8%] truncate text-center text-xs text-zinc-400"
+        className="pointer-events-none absolute inset-x-[18%] bottom-[2%] truncate text-center text-xs text-zinc-400"
       >
         {label}
       </span>

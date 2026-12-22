@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { heldText, textsIn, watchHeldText } from "@/lib/held-text"
 import { copyText, TEXT_FIELDS, type TextField } from "@/lib/field-text"
 
 interface Line {
@@ -14,6 +15,8 @@ interface Line {
 const MOST = 3000
 // How round (px) the highlight's corners are
 const ROUND = 4
+// How wide the one on an empty line is, as a share of its height
+const EMPTY = 0.4
 // Things can move without a scroll; look again this often (ms)
 const AGAIN = 200
 
@@ -44,15 +47,31 @@ function cut(line: Line, el: Element | null, seen: Map<Element, Line>) {
 
 /** Whether a line can be seen there, and is not under something such as the header */
 function onTop(line: Line, el: Element) {
-	const hit = document.elementFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2)
+	// The handles and the bar of a finger's selection cover it without being in its way
+	const hit = document.elementsFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2).find(each => !each.closest("[data-text-end], [data-text-bar]"))
 	return !!hit && (el.contains(hit) || hit.contains(el))
+}
+
+/** Empty lines have nothing to colour, so each selected one gets a box as wide as a letter */
+function emptyLines(text: Text, from: number, to: number): DOMRect[] {
+	const { data } = text
+	const boxes: DOMRect[] = []
+	const range = document.createRange()
+	for (let at = data.indexOf("\n", from); at >= 0 && at < to; at = data.indexOf("\n", at + 1)) {
+		if (at > 0 && data[at - 1] !== "\n") continue
+		range.setStart(text, at)
+		range.setEnd(text, at + 1)
+		const spot = range.getClientRects()[0]
+		if (spot) boxes.push(new DOMRect(spot.left, spot.top, spot.height * EMPTY, spot.height))
+	}
+	return boxes
 }
 
 /** The selected text in a field */
 function inField(field: TextField, copy: HTMLElement): Line[] {
 	const { selectionStart: from, selectionEnd: to } = field
 	if (from === null || to === null || from === to) return []
-	const { text } = copyText(field, copy)
+	const text = copyText(field, copy).text as Text
 	const range = document.createRange()
 	range.setStart(text, from)
 	range.setEnd(text, to)
@@ -61,7 +80,7 @@ function inField(field: TextField, copy: HTMLElement): Line[] {
 	const scale = box.width / field.offsetWidth || 1
 	const many = field instanceof HTMLTextAreaElement
 	const seen = new Map<Element, Line>()
-	return Array.from(range.getClientRects()).flatMap(spot => {
+	return [...range.getClientRects(), ...(many ? emptyLines(text, from, to) : [])].flatMap(spot => {
 		// One line sits in the middle of its field, whatever its height
 		const top = many ? spot.top - own.top - field.scrollTop : (field.offsetHeight - spot.height) / 2
 		const left = spot.left - own.left - field.scrollLeft
@@ -74,6 +93,29 @@ function inField(field: TextField, copy: HTMLElement): Line[] {
 		const shown = cut(line, field, seen)
 		return shown && onTop(shown, field) ? [shown] : []
 	})
+}
+
+/** The text a finger selected; a number that rolls counts as one */
+function byFinger(range: Range): Line[] | null {
+	const seen = new Map<Element, Line>()
+	const figures = new Set<Element>()
+	const lines: Line[] = []
+	let many = 0
+	for (const node of textsIn(range.commonAncestorContainer, range)) {
+		if (++many > MOST) return null
+		const el = node.parentElement!
+		const figure = el.closest("[data-figure]")
+		if (figure && figures.has(figure)) continue
+		if (figure) figures.add(figure)
+		const part = document.createRange()
+		part.setStart(node, node === range.startContainer ? range.startOffset : 0)
+		part.setEnd(node, node === range.endContainer ? range.endOffset : node.length)
+		for (const spot of figure ? [figure.getBoundingClientRect()] : part.getClientRects()) {
+			const line = cut(spot, el, seen)
+			if (line && onTop(line, el)) lines.push(line)
+		}
+	}
+	return lines
 }
 
 /** The selected text on the page; nothing if there is too much of it */
@@ -96,10 +138,14 @@ function inPage(selection: Selection): Line[] | null {
 		const el = node.parentElement
 		if (!el) return []
 		const part = document.createRange()
-		part.setStart(node, node === range.startContainer ? range.startOffset : 0)
-		part.setEnd(node, node === range.endContainer ? range.endOffset : node.length)
-		const lines = Array.from(part.getClientRects()).flatMap(spot => cut(spot, el, seen) ?? [])
-		if (!lines.length || getComputedStyle(el).userSelect === "none") return []
+		const from = node === range.startContainer ? range.startOffset : 0
+		const to = node === range.endContainer ? range.endOffset : node.length
+		part.setStart(node, from)
+		part.setEnd(node, to)
+		const style = getComputedStyle(el)
+		const empty = style.whiteSpace.startsWith("pre") ? emptyLines(node, from, to) : []
+		const lines = [...part.getClientRects(), ...empty].flatMap(spot => cut(spot, el, seen) ?? [])
+		if (!lines.length || style.userSelect === "none") return []
 		return lines.filter(line => onTop(line, el))
 	})
 }
@@ -127,8 +173,9 @@ function outline(lines: Line[]) {
 /**
  * Amhra's highlight for selected text: the flowing colours, cut out around the
  * text. It lies over the page and is blended into it, so it only colours what
- * is behind the letters (.amhra-selection). Touch screens, number and password
- * fields keep the browser's highlight, tinted to match.
+ * is behind the letters (.amhra-selection). On touch screens it shows what
+ * TouchSelection selects; there, text fields keep the browser's highlight, as
+ * number and password fields do everywhere, tinted to match.
  */
 export function GlowSelection() {
 	const layer = useRef<HTMLDivElement>(null)
@@ -137,7 +184,21 @@ export function GlowSelection() {
 	const [on, setOn] = useState(false)
 
 	useEffect(() => {
-		if (!window.matchMedia("(pointer: fine)").matches || window.matchMedia("(forced-colors: active)").matches) return
+		if (window.matchMedia("(forced-colors: active)").matches) {
+			// The system's own colour. What a finger selects, the browser does not know of
+			if (typeof Highlight === "undefined") return
+			const mark = () => {
+				const held = heldText()
+				if (held) CSS.highlights.set("amhra-held", new Highlight(held))
+				else CSS.highlights.delete("amhra-held")
+			}
+			const unmark = watchHeldText(mark)
+			return () => {
+				unmark()
+				CSS.highlights.delete("amhra-held")
+			}
+		}
+		const fine = window.matchMedia("(pointer: fine)").matches
 		const el = layer.current!
 		const html = document.documentElement
 		let frame = 0
@@ -151,6 +212,12 @@ export function GlowSelection() {
 		const look = () => {
 			frame = 0
 			clearTimeout(again)
+			const held = heldText()
+			if (held) {
+				const above = !!held.startContainer.parentElement?.closest("[popover]")
+				return show(byFinger(held), above)
+			}
+			if (!fine) return hide()
 			const active = document.activeElement
 			const field = active?.matches(TEXT_FIELDS) ? (active as TextField) : null
 			// These do not tell what is selected in them
@@ -158,9 +225,11 @@ export function GlowSelection() {
 			const selection = document.getSelection()
 			const lines = field && field.selectionStart !== field.selectionEnd ? inField(field, copy.current!) : selection && !field ? inPage(selection) : []
 			const some = field ? field.selectionStart !== field.selectionEnd : !!selection && !selection.isCollapsed
-			if (!lines || !some || plain) return hide()
-			// Popups lie above everything else, so there it has to be one too
-			const above = !!(field ?? selection?.anchorNode?.parentElement)?.closest("[popover]")
+			show(some && !plain ? lines : null, !!(field ?? selection?.anchorNode?.parentElement)?.closest("[popover]"))
+		}
+		// Popups lie above everything else, so there (`above`) it has to be one too
+		const show = (lines: Line[] | null, above: boolean) => {
+			if (!lines) return hide()
 			if (above !== el.matches(":popover-open")) {
 				if (above) el.showPopover()
 				else el.hidePopover()
@@ -176,6 +245,7 @@ export function GlowSelection() {
 		const moved = () => {
 			if ("glowSelection" in html.dataset) soon()
 		}
+		const unwatch = watchHeldText(soon)
 		document.addEventListener("selectionchange", soon)
 		// Not every browser tells of a selection inside a field with the one above
 		document.addEventListener("select", soon, true)
@@ -186,6 +256,7 @@ export function GlowSelection() {
 		return () => {
 			cancelAnimationFrame(frame)
 			clearTimeout(again)
+			unwatch()
 			delete html.dataset.glowSelection
 			document.removeEventListener("selectionchange", soon)
 			document.removeEventListener("select", soon, true)

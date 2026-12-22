@@ -67,7 +67,7 @@ export function Avatar({
   }, [])
   const picture = src && broken !== src
   return (
-    <span className={cn("relative inline-block shrink-0 select-none", box, className)}>
+    <span data-avatar={name} className={cn("relative inline-block shrink-0 select-none", box, className)}>
       <span aria-hidden className={cn("relative grid h-full w-full place-items-center overflow-hidden", round)}>
         {picture ? (
           <>

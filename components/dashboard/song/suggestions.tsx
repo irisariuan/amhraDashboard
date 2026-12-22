@@ -45,6 +45,7 @@ export function Suggestions({ guildId }: { guildId: string }) {
 				<VideoCard
 					key={s.url}
 					href={s.url}
+					actions={[{ label: t("player.addToQueue"), icon: <PlusIcon />, run: () => void add(s.url, s.title) }]}
 					title={s.title}
 					thumbnail={thumbnailFor(s.url)}
 					duration={s.durationInSec}

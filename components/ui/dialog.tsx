@@ -87,6 +87,10 @@ const DialogContent = React.forwardRef<
             forceMount
             asChild
             ref={ref}
+            onPointerDownOutside={(event) => {
+              // The menu of a right-click in here is not outside
+              if ((event.detail.originalEvent.target as Element).closest("[data-page-menu]")) event.preventDefault()
+            }}
             onEscapeKeyDown={(event) => {
               // Escape first closes a menu or date picker inside
               const from = event.target as Element
@@ -106,7 +110,7 @@ const DialogContent = React.forwardRef<
               transition={{ default: spring, opacity: reduce ? { duration: 0 } : { duration: 0.15 } }}
             >
               {children}
-              <DialogPrimitive.Close className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
+              <DialogPrimitive.Close data-dialog-close="" className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
                 <X className="h-4 w-4" />
                 <CloseLabel />
               </DialogPrimitive.Close>

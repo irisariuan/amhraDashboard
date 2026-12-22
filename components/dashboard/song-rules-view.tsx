@@ -550,6 +550,7 @@ export function AiReviewSection({ id }: { id: string }) {
 						</div>
 					)}
 					<Textarea
+						resizable
 						rows={5}
 						aria-label={t("songRules.step3")}
 						placeholder={t("songRules.rulesPlaceholder")}

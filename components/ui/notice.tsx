@@ -43,6 +43,7 @@ export function Notice({
   const { look, ink, icon: tint, Icon } = TONES[tone]
   return (
     <div
+      data-notice=""
       role={live ? (tone === "critical" || tone === "warning" ? "alert" : "status") : undefined}
       className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3.5 py-2.5 text-sm", look, className)}
     >
@@ -50,7 +51,7 @@ export function Notice({
         <span aria-hidden className={cn("mt-px shrink-0 [&>svg]:h-[1.125rem] [&>svg]:w-[1.125rem]", tint)}>
           {icon ?? <Icon />}
         </span>
-        <div className="min-w-0 flex-1">
+        <div data-words="" className="min-w-0 flex-1">
           {title && <p className="font-medium text-zinc-100">{title}</p>}
           {children && <div className={ink}>{children}</div>}
         </div>
@@ -62,6 +63,7 @@ export function Notice({
             <button
               type="button"
               aria-label={t("common.close")}
+              data-close=""
               onClick={onClose}
               className="-mr-1.5 grid h-8 w-8 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
             >

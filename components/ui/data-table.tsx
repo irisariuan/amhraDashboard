@@ -2,9 +2,12 @@
 
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion"
-import { ChevronLeft, ChevronRight, Play, Search } from "lucide-react"
+import { ChevronLeft, ChevronRight, Copy, FilterX, Play, Rows3, Search } from "lucide-react"
 import { flushSync } from "react-dom"
 
+import { useCopyOut } from "@/hooks/use-copy-out"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { textOf } from "@/lib/held-text"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Moving } from "@/components/shared/motion-blur"
@@ -208,8 +211,45 @@ export function DataTable<Row>({
 
   const choiceColumns = columns.filter((column) => column.choices)
 
+  const root = React.useRef<HTMLDivElement>(null)
+  const copyOut = useCopyOut()
+  useContextActions(root, (target) => {
+    const cell = target.closest<HTMLElement>("tbody td")
+    const row = cell?.closest("tr")
+    const narrowed = !!query || Object.values(picked).some((choice) => choice !== ALL)
+    return [
+      ...(cell && row && total > 0
+        ? [
+            { label: t("menu.copyCell"), icon: <Copy />, disabled: !textOf(cell), run: () => void copyOut(textOf(cell)) },
+            {
+              label: t("menu.copyRow"),
+              icon: <Rows3 />,
+              // Tabs in between, so it pastes into a spreadsheet
+              run: () => void copyOut(Array.from(row.cells, textOf).join("\t")),
+            },
+          ]
+        : []),
+      { label: t("table.previousPage"), icon: <ChevronLeft />, apart: true, disabled: start === 0, run: () => goTo(start - pageSize) },
+      { label: t("table.nextPage"), icon: <ChevronRight />, disabled: start + pageSize >= total, run: () => goTo(start + pageSize) },
+      ...(narrowed
+        ? [
+            {
+              label: t("table.clearFilters"),
+              icon: <FilterX />,
+              apart: true,
+              run: () => {
+                setQuery("")
+                setPicked({})
+                setView(TOP)
+              },
+            },
+          ]
+        : []),
+    ]
+  })
+
   return (
-    <div className={cn("space-y-4", className)}>
+    <div ref={root} className={cn("space-y-4", className)}>
       <div className="flex flex-wrap items-center gap-2">
         {searchLabel && (
           <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">

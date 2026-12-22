@@ -34,7 +34,7 @@ export function Checkbox({ className, muted, indeterminate, ref, ...props }: Pro
   }, [indeterminate])
   return (
     <span className={cn("relative inline-block size-4 shrink-0 has-[:disabled]:opacity-50", className)}>
-      <input ref={input} type="checkbox" className={REAL} {...props} />
+      <input ref={input} type="checkbox" data-muted={muted || undefined} className={REAL} {...props} />
       <span
         aria-hidden
         className={cn(

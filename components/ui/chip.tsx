@@ -14,6 +14,7 @@ export function Chip({
   return (
     <button
       type="button"
+      data-chip=""
       aria-pressed={on}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:opacity-50",
@@ -25,7 +26,7 @@ export function Chip({
       {...props}
     >
       {on && place !== undefined && (
-        <MeshFill className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+        <MeshFill aria-hidden className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
           {place}
         </MeshFill>
       )}

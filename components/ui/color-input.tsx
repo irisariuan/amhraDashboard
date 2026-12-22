@@ -1,13 +1,17 @@
 "use client"
 
 import * as React from "react"
+import { ClipboardPaste, Copy, Shuffle } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SPRING } from "@/components/shared/slide-highlight"
 import { FIELD, Input } from "@/components/ui/input"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useCopyOut } from "@/hooks/use-copy-out"
 import { useOnScreen } from "@/hooks/use-on-screen"
+import { notify } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
 /** Hue 0 to 360, saturation and brightness 0 to 1 */
@@ -99,6 +103,23 @@ export function ColorInput({
     if (to !== hex) onChange(to)
   }
 
+  const copyOut = useCopyOut()
+  useContextActions(root, () => {
+    const rgb = `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`
+    const paste = async () => {
+      const text = await navigator.clipboard.readText().catch(() => null)
+      if (text === null) return void notify.info(t("menu.pasteBlocked", { keys: /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘V" : "Ctrl+V" }))
+      const found = readHex(text)
+      if (found) put(toHsv(found))
+      else notify.info(t("menu.noColor"))
+    }
+    return [
+      ...[hex.toUpperCase(), rgb].map((text) => ({ label: t("menu.copyThis", { text }), icon: <Copy />, run: () => copyOut(text) })),
+      { label: t("menu.pasteColor"), icon: <ClipboardPaste />, disabled, run: () => void paste() },
+      { label: t("menu.randomColor"), icon: <Shuffle />, disabled, run: () => put([Math.random() * 360, 0.45 + Math.random() * 0.5, 0.75 + Math.random() * 0.25]) },
+    ]
+  })
+
   function follow(event: React.PointerEvent<HTMLElement>) {
     const box = event.currentTarget.getBoundingClientRect()
     put([h, limit((event.clientX - box.left) / box.width), 1 - limit((event.clientY - box.top) / box.height)])
@@ -158,6 +179,7 @@ export function ColorInput({
               role="slider"
               tabIndex={0}
               aria-label={t("color.shade")}
+              data-rubber="edges"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(s * 100)}

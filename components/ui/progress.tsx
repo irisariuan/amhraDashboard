@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils"
 
 /**
  * A bar that fills up in Amhra's colours, with a light running along it while
- * the work goes on. Without a `value` it is not known how far it is. As a
- * `meter` it shows how full something is instead.
+ * the work goes on. Without a `value` it is not known how far it is. The
+ * pointer over it turns into the loading animation, which shows how far it is
+ * too. As a `meter` it shows how full something is instead.
  */
 export function Progress({
   value,
@@ -34,13 +35,13 @@ export function Progress({
   const share = value === undefined ? undefined : max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
   const running = !meter && share !== 1 && !tone
   return (
-    <div className={cn("min-w-0", className)}>
+    <div data-progress-part={label} data-loading={running || undefined} data-progress={running ? share : undefined} className={cn("min-w-0", className)}>
       {(!hideLabel || detail) && (
         <div className="mb-2 flex justify-between gap-3 text-sm">
           <span id={id} className={cn("min-w-0 truncate text-zinc-400", hideLabel && "sr-only")}>
             {label}
           </span>
-          <span className="shrink-0 tabular-nums text-zinc-100">{detail}</span>
+          <span data-detail="" className="shrink-0 tabular-nums text-zinc-100">{detail}</span>
         </div>
       )}
       <div

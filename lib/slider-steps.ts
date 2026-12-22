@@ -11,17 +11,18 @@ export function nearestStep(share: number, shares: number[]) {
 	return shares.reduce((best, step) => (Math.abs(step - share) < Math.abs(best - share) ? step : best), shares[0] ?? share)
 }
 
+// A drag has to get this far to the next step (as a share of the way) to go over to it
+const HOLD = 0.6
+
 /**
- * Where a thumb dragged to `share` rests: each step holds on to it, and half
- * way it slips over to the next. `unit` is one step as a share of the whole;
- * the higher `hold`, the longer it holds on.
+ * The step a thumb dragged to `share` rests on: the one it is on (`now`) until
+ * the pointer is clearly nearer to another, so it does not flick between two.
+ * `unit` is one step as a share of the whole.
  */
-export function pullToStep(share: number, unit: number, hold = 2.4) {
+export function holdStep(share: number, unit: number, now: number) {
+	if (Math.abs(share - now) <= unit * HOLD) return now
 	const last = Math.floor(1 / unit + 1e-6)
-	const place = Math.min(Math.max(share / unit, 0), last)
-	const step = Math.round(place)
-	const off = place - step
-	return (step + Math.sign(off) * 0.5 * Math.abs(off * 2) ** hold) * unit
+	return Math.min(Math.min(Math.max(Math.round(share / unit), 0), last) * unit, 1)
 }
 
 // The least room (px) between two dots
@@ -29,19 +30,26 @@ const ROOM = 10
 const NICE = [1, 2, 5, 10, 15, 20, 30, 50, 60, 100, 200, 300, 500, 600, 1000, 1800, 2000, 3600, 5000, 10_000]
 
 /**
- * Which steps get a dot: as many as fit, `every` so many of them. `unit` is
- * one step as a share of the whole, `length` the slider's length in px. Zoomed
- * in, the dots that were there stay and others join them.
+ * Which steps get a dot: `every` so many, the first being those that fit
+ * without zooming in and each next one those that join them in between. `unit`
+ * is one step as a share of the whole, `length` the slider's length in px.
  */
-export function dotsEvery(unit: number, length: number, zoom: number) {
+export function dotTiers(unit: number, length: number) {
 	const count = Math.floor(1 / unit + 1e-6)
-	const fits = (every: number, by: number) => every * unit * length * by >= ROOM
-	const nice = NICE.find(every => fits(every, 1)) ?? count
+	const fits = (every: number) => every * unit * length >= ROOM
+	const nice = NICE.find(fits) ?? count
 	// Better one that ends on the last step, if that does not leave too few
 	let whole = nice
-	while (whole < count && !(count % whole === 0 && fits(whole, 1))) whole++
-	const base = whole <= nice * 2.5 ? whole : nice
-	if (zoom <= 1.01) return base
-	for (let every = 1; every < base; every++) if (base % every === 0 && fits(every, zoom)) return every
-	return base
+	while (whole < count && !(count % whole === 0 && fits(whole))) whole++
+	const tiers = [Math.max(whole <= nice * 2.5 ? whole : nice, 1)]
+	while (tiers[tiers.length - 1] > 1) {
+		const last = tiers[tiers.length - 1]
+		let by = 2
+		while (last % by) by++
+		tiers.push(last / by)
+	}
+	return tiers
 }
+
+/** How much of a dot there is (0 to 1), growing as the room between those of its tier does */
+export const dotGrowth = (gap: number) => Math.min(Math.max((gap - ROOM * 0.8) / (ROOM * 0.4), 0), 1)

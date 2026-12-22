@@ -2,11 +2,13 @@
 
 import * as React from "react"
 import { AnimatePresence } from "framer-motion"
-import { X } from "lucide-react"
+import { Copy, Trash2, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { WipeAway } from "@/components/shared/wipe-out"
 import { FIELD } from "@/components/ui/field"
+import { useCopyOut } from "@/hooks/use-copy-out"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
 // Also the commas of Chinese and Japanese keyboards
@@ -37,6 +39,22 @@ export function TagsInput({
   const [typed, setTyped] = React.useState("")
   const input = React.useRef<HTMLInputElement>(null)
 
+  const box = React.useRef<HTMLDivElement>(null)
+  const copyOut = useCopyOut()
+  useContextActions(box, (target) => {
+    const value = target.closest<HTMLElement>("[data-tag]")?.dataset.tag
+    return [
+      ...(value === undefined
+        ? []
+        : [
+            { label: t("menu.copyText"), icon: <Copy />, run: () => copyOut(value) },
+            { label: t("common.remove"), icon: <X />, disabled, run: () => onChange(values.filter((other) => other !== value)) },
+          ]),
+      { label: t("menu.copyAll"), icon: <Copy />, apart: true, disabled: !values.length, run: () => copyOut(values.join(", ")) },
+      { label: t("menu.removeAll"), icon: <Trash2 />, danger: true, disabled: disabled || !values.length, run: () => onChange([]) },
+    ]
+  })
+
   function add(text: string) {
     const fresh = [...new Set(text.split(COMMA).map((part) => part.trim()))].filter((part) => part && !values.includes(part))
     if (fresh.length) onChange([...values, ...fresh])
@@ -51,6 +69,7 @@ export function TagsInput({
 
   return (
     <div
+      ref={box}
       // A press beside the tags goes on to the field
       onMouseDown={(event) => {
         if (event.target !== event.currentTarget) return
@@ -61,7 +80,7 @@ export function TagsInput({
     >
       <AnimatePresence initial={false} mode="popLayout">
         {values.map((value) => (
-          <WipeAway key={value} inner="rounded-md bg-ink/[0.08] pl-2 text-sm text-zinc-100">
+          <WipeAway key={value} tag={value} inner="rounded-md bg-ink/[0.08] pl-2 text-sm text-zinc-100">
             <span className="min-w-0 truncate">{value}</span>
             <button
               type="button"

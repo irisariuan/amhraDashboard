@@ -45,7 +45,7 @@ export function DefaultTick({
 export function ResetButton({ onReset, label }: { onReset: () => void; label?: string }) {
 	const t = useT()
 	return (
-		<Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-7 shrink-0 px-2 text-xs text-zinc-400">
+		<Button type="button" data-reset="" variant="ghost" size="sm" onClick={onReset} className="h-7 shrink-0 px-2 text-xs text-zinc-400">
 			{label ?? t("admin.useDefault")}
 		</Button>
 	)

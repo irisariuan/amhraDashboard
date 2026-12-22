@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
-import { CalendarIcon, ChevronLeft, ChevronRight, Clock } from "lucide-react"
+import { CalendarIcon, ChevronLeft, ChevronRight, Clock, Eraser } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
@@ -15,26 +15,39 @@ import { useOnScreen } from "@/hooks/use-on-screen"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { WipeOut } from "@/components/shared/wipe-out"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
 // Values use the same "YYYY-MM-DDTHH:mm" local format as <input type="datetime-local">,
 // so callers keep reading them with new Date(value) in the viewer's zone.
 const pad = (n: number) => String(n).padStart(2, "0")
 
-function toValue(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+/** The smallest unit a time is picked in */
+export type TimeUnit = "minute" | "second" | "ms"
+const UNITS: Record<TimeUnit, number> = { minute: 60_000, second: 1000, ms: 1 }
+
+function toValue(d: Date, unit: TimeUnit = "minute"): string {
+  const second = unit === "minute" ? "" : `:${pad(d.getSeconds())}`
+  const ms = unit === "ms" ? `.${String(d.getMilliseconds()).padStart(3, "0")}` : ""
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}${second}${ms}`
 }
 
-function parseValue(value: string | undefined): Date | null {
-  const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+function parseValue(value: string | undefined, unit: TimeUnit = "minute"): Date | null {
+  const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?/)
   if (!m) return null
-  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
+  const second = unit === "minute" ? 0 : +(m[6] ?? 0)
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], second, unit === "ms" ? +(m[7] ?? "0").padEnd(3, "0") : 0)
 }
+
+/** Hour, minute, second and millisecond */
+type Time = [number, number, number, number]
+const timeOf = (d: Date): Time => [d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()]
+const at = (d: Date, time: Time) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), ...time)
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 const monthStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
 const addDays = (d: Date, n: number, keepTime = false) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, keepTime ? d.getHours() : 0, keepTime ? d.getMinutes() : 0)
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, ...(keepTime ? timeOf(d) : []))
 const sameDay = (a: Date | null, b: Date | null) =>
   !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 const daysApart = (from: Date, to: Date) =>
@@ -143,13 +156,15 @@ interface FieldProps {
 
 /**
  * Amhra's date and time field: a dark trigger that opens a calendar with
- * time wheels under it. Drop-in for <input type="datetime-local">.
+ * time wheels under it. Drop-in for <input type="datetime-local">. `unit` is the
+ * smallest one to pick: with "second" or "ms" there are more wheels, and the
+ * value goes on as in 2026-12-24T20:30:15.250.
  */
 export function DateTimePicker({
   value,
   onChange,
   ...field
-}: FieldProps & { value: string; onChange: (value: string) => void }) {
+}: FieldProps & { value: string; onChange: (value: string) => void; unit?: TimeUnit }) {
   return <Picker {...field} values={[value]} onPick={([picked]) => onChange(picked)} />
 }
 
@@ -161,7 +176,7 @@ export function DateTimeRangePicker({
   value,
   onChange,
   ...field
-}: FieldProps & { value: DateTimeRange; onChange: (value: DateTimeRange) => void }) {
+}: FieldProps & { value: DateTimeRange; onChange: (value: DateTimeRange) => void; unit?: TimeUnit }) {
   return (
     <Picker {...field} values={[value.start, value.end]} onPick={([start, end = ""]) => onChange({ start, end })} />
   )
@@ -169,7 +184,7 @@ export function DateTimeRangePicker({
 
 type OneProps = FieldProps & { value: string; onChange: (value: string) => void }
 
-function OnePicker({ kind, value, onChange, min, max, ...field }: OneProps & { kind: Kind }) {
+function OnePicker({ kind, value, onChange, min, max, ...field }: OneProps & { kind: Kind; unit?: TimeUnit }) {
   const { read, write } = FORMS[kind]
   return (
     <Picker
@@ -185,8 +200,8 @@ function OnePicker({ kind, value, onChange, min, max, ...field }: OneProps & { k
 
 /** A day, for <input type="date">: "2026-12-24" */
 export const DatePicker = (props: OneProps) => <OnePicker kind="date" {...props} />
-/** A time of day, for <input type="time">: "20:30" */
-export const TimePicker = (props: OneProps) => <OnePicker kind="time" {...props} />
+/** A time of day, for <input type="time">: "20:30", or down to `unit` */
+export const TimePicker = (props: OneProps & { unit?: TimeUnit }) => <OnePicker kind="time" {...props} />
 /** A month, for <input type="month">: "2026-12" */
 export const MonthPicker = (props: OneProps) => <OnePicker kind="month" {...props} />
 /** A week from Monday to Sunday, for <input type="week">: "2026-W52" */
@@ -211,6 +226,7 @@ const HINTS = {
 /** All the fields: one value picks a moment, two pick a start and an end */
 function Picker({
   kind = "datetime",
+  unit = "minute",
   values,
   onPick,
   min,
@@ -224,6 +240,7 @@ function Picker({
   "aria-labelledby": ariaLabelledby,
 }: FieldProps & {
   kind?: Kind
+  unit?: TimeUnit
   values: [string] | [string, string]
   onPick: (values: string[]) => void
 }) {
@@ -239,7 +256,10 @@ function Picker({
   const home: Mode = kind === "month" ? "months" : "days"
   // The end being picked: 0 is the start (or the only moment), 1 the end
   const [active, setActive] = React.useState(0)
-  const dates = values.map(parseValue)
+  const write = (d: Date) => toValue(d, unit)
+  // Seconds or less take more room
+  const fine = hasTime && unit !== "minute"
+  const dates = values.map((value) => parseValue(value, unit))
   const [from, to = null] = dates
   const selected = dates[active]
   // The day under the pointer, which the band reaches for until an end is picked
@@ -254,8 +274,8 @@ function Picker({
   const hold = useMotionValue(0)
   const [holding, setHolding] = React.useState(false)
   const [holdLevel, setHoldLevel] = React.useState(0)
-  const minDate = parseValue(min)
-  const maxDate = parseValue(max)
+  const minDate = parseValue(min, unit)
+  const maxDate = parseValue(max, unit)
 
   const [open, setOpen] = React.useState(false)
   const [view, setView] = React.useState(() => monthStart(selected ?? new Date(2000, 0, 1)))
@@ -272,16 +292,26 @@ function Picker({
   const panelRef = React.useRef<HTMLDivElement>(null)
   const gridRef = React.useRef<HTMLDivElement>(null)
   const calendarRef = React.useRef<HTMLDivElement>(null)
-  const hourRef = React.useRef<TimeWheelHandle>(null)
-  const minuteRef = React.useRef<TimeWheelHandle>(null)
+  // Hour, minute, second and millisecond
+  const wheelRefs = React.useRef<(TimeWheelHandle | null)[]>([])
   // Set when the roving day should take focus after the next render
   const wantFocus = React.useRef(false)
 
-  const fmt = React.useMemo(
-    () => ({
+  const fmt = React.useMemo(() => {
+    const day = { year: "numeric", month: "short", day: "numeric" } as const
+    const clock: Intl.DateTimeFormatOptions = {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      ...(fine && { second: "2-digit" }),
+      ...(unit === "ms" && { fractionalSecondDigits: 3 }),
+    }
+    return {
       trigger: new Intl.DateTimeFormat(
         tag,
-        kind === "datetime"
+        fine
+          ? { ...(kind === "datetime" && day), ...clock }
+          : kind === "datetime"
           ? { dateStyle: "medium", timeStyle: "short" }
           : kind === "time"
             ? { timeStyle: "short" }
@@ -289,16 +319,17 @@ function Picker({
               ? { year: "numeric", month: "long" }
               : { dateStyle: "medium" },
       ),
-      end: new Intl.DateTimeFormat(tag, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+      end: new Intl.DateTimeFormat(tag, { month: "short", day: "numeric", ...clock }),
+      day: new Intl.DateTimeFormat(tag, { month: "short", day: "numeric" }),
+      clock: new Intl.DateTimeFormat(tag, clock),
       month: new Intl.DateTimeFormat(tag, { year: "numeric", month: "long" }),
       monthShort: new Intl.DateTimeFormat(tag, { month: "short" }),
       year: new Intl.DateTimeFormat(tag, { year: "numeric" }),
       weekday: new Intl.DateTimeFormat(tag, { weekday: "narrow" }),
       weekdayLong: new Intl.DateTimeFormat(tag, { weekday: "long" }),
       full: new Intl.DateTimeFormat(tag, { dateStyle: "full" }),
-    }),
-    [tag, kind],
-  )
+    }
+  }, [tag, kind, unit, fine])
   const firstWeekday = React.useMemo(() => (kind === "week" ? 1 : weekStart(tag)), [tag, kind])
 
   function clamp(d: Date): Date {
@@ -364,15 +395,15 @@ function Picker({
   // Changes the moment being picked. In a range the end stays after the start
   function apply(d: Date) {
     // Times all sit on one day: past midnight they start over
-    let c = clamp(kind === "time" ? new Date(2000, 0, 1, d.getHours(), d.getMinutes()) : d)
-    if (!range) onPick([toValue(c)])
+    let c = clamp(kind === "time" ? at(new Date(2000, 0, 1), timeOf(d)) : d)
+    if (!range) onPick([write(c)])
     else if (active === 1) {
-      if (from && c <= from) c = clamp(new Date(from.getTime() + 60_000))
-      onPick([values[0], toValue(c)])
+      if (from && c <= from) c = clamp(new Date(from.getTime() + UNITS[unit]))
+      onPick([values[0], write(c)])
     } else {
       // A start moved past the end takes the end along, so the length stays
       const end = from && to && c >= to ? clamp(new Date(c.getTime() + to.getTime() - from.getTime())) : to
-      onPick([toValue(c), end ? toValue(end) : ""])
+      onPick([write(c), end ? write(end) : ""])
     }
     look(c)
   }
@@ -380,7 +411,7 @@ function Picker({
   function pickRange(start: Date, end: Date | null, next: number) {
     const first = clamp(start)
     const last = end && clamp(end)
-    onPick([toValue(first), last ? toValue(last) : ""])
+    onPick([write(first), last ? write(last) : ""])
     setActive(next)
     look(next === 1 && last ? last : first)
   }
@@ -426,7 +457,7 @@ function Picker({
   React.useEffect(() => {
     if (!open || !wantFocus.current) return
     wantFocus.current = false
-    if (!gridRef.current) return hourRef.current?.focus()
+    if (!gridRef.current) return wheelRefs.current[0]?.focus()
     gridRef.current
       .querySelector<HTMLButtonElement>(`[data-page="${pageKey}"] [tabindex="0"]`)
       ?.focus()
@@ -456,26 +487,24 @@ function Picker({
 
   function pickDay(d: Date) {
     if (dayDisabled(d)) return
-    const at = (time: Date | null) => withTime(d, time)
     if (!range) {
-      apply(kind === "week" ? weekOf(d) : at(selected))
+      apply(kind === "week" ? weekOf(d) : withTime(d, selected))
       if (!hasTime) close(true)
       return
     }
     setHover(null)
     if (active === 0 || !from) {
-      const start = at(from)
+      const start = withTime(d, from)
       // An end before the new start is no longer one
       return pickRange(start, to && to > start ? to : null, 1)
     }
-    const end = at(to ?? from)
+    const end = withTime(d, to ?? from)
     // Picked backwards: the earlier day becomes the start
     if (daysApart(from, end) < 0) return pickRange(end, from, 1)
     pickRange(from, end > from ? end : new Date(from.getTime() + 3_600_000), 1)
   }
 
-  const withTime = (d: Date, time: Date | null) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate(), time?.getHours() ?? suggested[0], time?.getMinutes() ?? suggested[1])
+  const withTime = (d: Date, time: Date | null) => at(d, time ? timeOf(time) : [...suggested, 0, 0])
 
   // The picked day or week, or the start and end of a range, can be dragged to
   // another day. In a range, dragging from any other day makes a new one; a
@@ -532,7 +561,7 @@ function Picker({
       event.currentTarget.setPointerCapture(event.pointerId)
     }
     if (!range) {
-      onPick([toValue(clamp(kind === "week" ? weekOf(at) : withTime(at, now.moving)))])
+      onPick([write(clamp(kind === "week" ? weekOf(at) : withTime(at, now.moving)))])
       return
     }
     let moving = clamp(withTime(at, now.moving))
@@ -540,7 +569,7 @@ function Picker({
     if (now.fixed && moving.getTime() === now.fixed.getTime()) moving = clamp(new Date(moving.getTime() + 3_600_000))
     // Dragged past the other end, the two change places
     const [start, end] = now.fixed && now.fixed < moving ? [now.fixed, moving] : [moving, now.fixed]
-    onPick([toValue(start), end ? toValue(end) : ""])
+    onPick([write(start), end ? write(end) : ""])
     setActive(end === moving ? 1 : 0)
   }
 
@@ -588,9 +617,9 @@ function Picker({
     pickRange(start, end, 1)
   }
 
-  function setTime(h: number, m: number) {
+  function setTime(part: number, to: number) {
     const base = selected ?? from ?? (today ? clamp(today) : clamp(new Date()))
-    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m)
+    const d = at(base, clock.map((now, i) => (i === part ? to : now)) as Time)
     // An end earlier in the day than the start means the next day: 22:30 to 01:00
     apply(range && active === 1 && from && d <= from ? addDays(d, 1, true) : d)
   }
@@ -599,13 +628,14 @@ function Picker({
     // The steps count from the picked time, so pressing again goes further
     const step = kind === "15m" || kind === "1h"
     const n = step && selected ? new Date(selected) : new Date()
-    n.setSeconds(0, 0)
-    if (kind === "now") n.setMinutes(n.getMinutes() + 1)
+    if (unit !== "ms") n.setMilliseconds(0)
+    if (unit === "minute") n.setSeconds(0)
+    // This minute has begun already, so the next one
+    if (kind === "now" && unit === "minute") n.setMinutes(n.getMinutes() + 1)
     if (kind === "15m") n.setMinutes(n.getMinutes() + 15)
     if (kind === "1h") n.setHours(n.getHours() + 1)
     if (kind === "tomorrow") {
-      const [h, m] = selected ? [selected.getHours(), selected.getMinutes()] : [n.getHours(), n.getMinutes()]
-      apply(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, h, m))
+      apply(at(addDays(n, 1), timeOf(selected ?? n)))
       return
     }
     apply(n)
@@ -656,8 +686,8 @@ function Picker({
     const digit = onWheel || !hasTime ? null : typedDigit(event)
     if (digit !== null) {
       event.preventDefault()
-      hourRef.current?.focus()
-      hourRef.current?.type(digit)
+      wheelRefs.current[0]?.focus()
+      wheelRefs.current[0]?.type(digit)
     }
   }
 
@@ -684,8 +714,13 @@ function Picker({
 
   // An end not picked yet is suggested at the time of the start
   const time = selected ?? from
-  const hours = time?.getHours() ?? suggested[0]
-  const minutes = time?.getMinutes() ?? suggested[1]
+  const clock: Time = time ? timeOf(time) : [...suggested, 0, 0]
+  const wheels = [
+    { name: t("dateTime.hour"), count: 24 },
+    { name: t("dateTime.minute"), count: 60 },
+    { name: t("dateTime.second"), count: 60 },
+    { name: t("dateTime.millisecond"), count: 1000 },
+  ].slice(0, { minute: 2, second: 3, ms: 4 }[unit])
 
   // Some browsers write thin spaces where others write plain ones, which
   // would make the server's text differ from the browser's
@@ -694,6 +729,9 @@ function Picker({
   const [gone, setGone] = React.useState<string | null>(null)
   const written = from && lastOfWeek
     ? `${t("dateTime.week", { week: weekNumber(from)[1] })} · ${plain(fmt.trigger.formatRange(from, lastOfWeek))}`
+    : from && to && fine
+      ? // Intl leaves out an end that only differs in seconds or less
+        `${plain(fmt.trigger.format(from))} – ${plain((sameDay(from, to) ? fmt.clock : fmt.trigger).format(to))}`
     : from && to ? plain(fmt.trigger.formatRange(from, to)) : from ? plain(fmt.trigger.format(from)) + (range ? " –" : "") : null
   const endNames = [t("dateTime.start"), t("dateTime.end")]
 
@@ -719,6 +757,18 @@ function Picker({
           ["tomorrow", "dateTime.tomorrow"],
         ] as const
       ).slice(0, kind === "time" ? 3 : 4).map(([kind, key]) => ({ name: t(key), pick: () => quick(kind) }))
+
+  function clear() {
+    if (!reduce) setGone(written ?? null)
+    onPick(values.map(() => ""))
+  }
+  useContextActions(triggerRef, () => {
+    if (disabled) return []
+    return [
+      ...quickPicks.map(({ name, pick }) => ({ label: name, icon: kind === "time" ? <Clock /> : <CalendarIcon />, run: pick })),
+      ...(required ? [] : [{ label: t("dateTime.clear"), icon: <Eraser />, apart: true, disabled: !values.some(Boolean), run: clear }]),
+    ]
+  })
 
   const slide = {
     enter: ({ way, zoom }: typeof move) =>
@@ -826,7 +876,7 @@ function Picker({
             exit={reduce ? { opacity: 0 } : { opacity: 0, transform: "scale(0.97)" }}
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
             className={cn(
-              kind === "time" ? "w-64" : "w-[19rem]",
+              kind === "time" && !fine ? "w-64" : "w-[19rem]",
               "fixed inset-auto z-50 m-0 will-change-transform overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md",
             )}
           >
@@ -838,9 +888,9 @@ function Picker({
                     const d = dates[i]
                     return (
                       <TabsTrigger key={i} value={String(i)} aria-controls={panelId} className="block min-w-0 px-2.5 text-left">
-                        <span className="block text-[11px] font-normal text-zinc-400">{name}</span>
+                        <span className="block text-[11px] font-normal text-zinc-400">{fine && d ? `${name} · ${fmt.day.format(d)}` : name}</span>
                         <span className={cn("block truncate text-xs tabular-nums", !d && "text-zinc-500")}>
-                          {d ? fmt.end.format(d) : <><span aria-hidden>–</span><span className="sr-only">{t("dateTime.notPicked")}</span></>}
+                          {d ? (fine ? fmt.clock : fmt.end).format(d) : <><span aria-hidden>–</span><span className="sr-only">{t("dateTime.notPicked")}</span></>}
                         </span>
                       </TabsTrigger>
                     )
@@ -912,6 +962,8 @@ function Picker({
             {/* Calendar */}
             <div
               ref={calendarRef}
+              // Dragging here picks days or turns the page
+              data-no-rubber=""
               role={mode === "days" ? "grid" : "group"}
               aria-label={mode === "days" ? fmt.month.format(view) : t(mode === "months" ? "dateTime.chooseMonth" : "dateTime.chooseYear")}
               aria-multiselectable={(mode === "days" && range) || undefined}
@@ -1063,35 +1115,35 @@ function Picker({
 
             {/* Time */}
             {hasTime && (
-            <div className={cn("relative flex items-center justify-center gap-2", kind === "datetime" && "mt-3 border-t border-ink/10 pt-2")}>
+            <div className={cn("relative flex items-center justify-center", fine ? "gap-1" : "gap-2", kind === "datetime" && "mt-3 border-t border-ink/10 pt-2")}>
               {/* The band the picked time sits in */}
               <div
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute inset-x-8 top-1/2 h-8 -translate-y-1/2 rounded-lg bg-ink/[0.08]",
+                  "pointer-events-none absolute top-1/2 h-8 -translate-y-1/2 rounded-lg bg-ink/[0.08]",
+                  fine ? "inset-x-0" : "inset-x-8",
                   kind === "datetime" && "top-[calc(50%+0.25rem)]",
                 )}
               />
-              <TimeWheel
-                ref={hourRef}
-                onTyped={() => minuteRef.current?.focus()}
-                label={t("dateTime.hour")}
-                value={hours}
-                count={24}
-                empty={!selected}
-                onChange={(h) => setTime(h, minutes)}
-              />
-              <span className="relative text-xl font-medium text-zinc-400" aria-hidden>
-                :
-              </span>
-              <TimeWheel
-                ref={minuteRef}
-                label={t("dateTime.minute")}
-                value={minutes}
-                count={60}
-                empty={!selected}
-                onChange={(m) => setTime(hours, m)}
-              />
+              {wheels.map(({ name, count }, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && (
+                    <span className="relative text-xl font-medium text-zinc-400" aria-hidden>
+                      {i === 3 ? "." : ":"}
+                    </span>
+                  )}
+                  <TimeWheel
+                    ref={(wheel) => void (wheelRefs.current[i] = wheel)}
+                    onTyped={i + 1 < wheels.length ? () => wheelRefs.current[i + 1]?.focus() : undefined}
+                    label={name}
+                    value={clock[i]}
+                    count={count}
+                    empty={!selected}
+                    onChange={(to) => setTime(i, to)}
+                    className={fine ? "w-14" : undefined}
+                  />
+                </React.Fragment>
+              ))}
             </div>
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -1117,8 +1169,7 @@ function Picker({
                   size="sm"
                   disabled={!values.some(Boolean)}
                   onClick={() => {
-                    if (!reduce) setGone(written ?? null)
-                    onPick(values.map(() => ""))
+                    clear()
                     close(true)
                   }}
                 >

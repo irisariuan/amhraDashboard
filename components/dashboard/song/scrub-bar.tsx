@@ -1,14 +1,19 @@
 "use client"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { nearestStep, pullToStep, stepShares } from "@/lib/slider-steps"
+import { holdStep, nearestStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -30,6 +35,7 @@ const BUBBLE =
  * until `onRelease` settles, so it never flicks back to the old value. With
  * `steps`, it only stops at every so many, shown as white dots, which
  * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
+ * Scrolling sideways moves it too, and up and down once it has the focus.
  */
 export function ScrubBar({
 	label,
@@ -38,6 +44,8 @@ export function ScrubBar({
 	onRelease,
 	enabled = false,
 	steps,
+	sparks,
+	seeks,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -48,8 +56,13 @@ export function ScrubBar({
 	onRelease?: (value: number) => unknown
 	enabled?: boolean
 	steps?: number
+	/** Sparks fly off the thumb as it moves */
+	sparks?: boolean
+	/** It is a place in a song: its end would end the song, so the menu offers only the start */
+	seeks?: boolean
 	formatter: (value: number) => string
 }) {
+	const t = useT()
 	const reduce = useReducedMotion()
 	const stops = stepShares(steps, 0, totalValue)
 	// All positions below are fractions of the track, 0 to 1
@@ -71,6 +84,11 @@ export function ScrubBar({
 		snapped: boolean
 	} | null>(null)
 	const sends = useRef(0)
+	const rootRef = useRef<HTMLDivElement>(null)
+	// Where scrolling has brought it, until that is sent
+	const scrolled = useRef<number | null>(null)
+	// Where that scroll began
+	const began = useRef(0)
 
 	const dragging = held !== null && enabled
 	// The value a drag can go back to
@@ -95,15 +113,12 @@ export function ScrubBar({
 		seen,
 		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
 	)
-	const free = dragging && !snapped && !!steps && !reduce
 	useEffect(() => {
-		// Between two steps, the pointer has it
-		if (free) return
 		// The small steps of a playing song need no spring
 		const step = Math.abs(shown - position.get())
 		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
-		else animate(position, shown, SPRING)
-	}, [shown, position, reduce, free])
+		else animate(position, shown, steps && dragging ? DAMPED_SPRING : SPRING)
+	}, [shown, position, reduce, steps, dragging])
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
@@ -162,13 +177,12 @@ export function ScrubBar({
 		const current = press.current
 		if (!current) return
 		const pointer = zoom.toShare(current.place)
-		const at = nearestStep(pointer, stops)
+		const at = steps ? holdStep(pointer, steps / totalValue, current.at) : pointer
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
 		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
 		if (!near) current.away = true
 		const snap = near && current.away
-		if (steps && !reduce && !snap) animate(position, pullToStep(pointer, steps / totalValue), DAMPED_SPRING)
 		if (at === current.at && snap === current.snapped) return
 		current.at = at
 		current.moved = true
@@ -191,6 +205,42 @@ export function ScrubBar({
 		setSnapped(false)
 		setHeld(null)
 	}
+
+	useSliderWheel({
+		root: rootRef,
+		length: () => trackRef.current?.offsetWidth ?? 0,
+		step: steps && steps / (totalValue || 1),
+		share: shown,
+		disabled: !enabled,
+		onTurn(to) {
+			if (scrolled.current === null) began.current = shown
+			const at = nearestStep(to, stops)
+			scrolled.current = at
+			setHover(null)
+			setHeld(at)
+		},
+		onEnd() {
+			const at = scrolled.current
+			scrolled.current = null
+			setHeld(null)
+			// Back where it began: the song has played on meanwhile, but nobody moved it
+			if (at === null || !enabled || Math.abs(at - began.current) < 1e-6) return
+			send(at)
+		},
+		onCancel() {
+			scrolled.current = null
+			setHeld(null)
+		},
+	})
+
+	const last = stops.at(-1) ?? 1
+	useContextActions(rootRef, () => {
+		if (!enabled) return []
+		return [
+			{ label: t(seeks ? "menu.toStart" : "menu.lowest"), hint: formatter(0), icon: <ArrowLeftToLine />, disabled: mark <= 0, run: () => void send(0) },
+			...(seeks ? [] : [{ label: t("menu.highest"), hint: formatter(valueAt(last)), icon: <ArrowRightToLine />, disabled: mark >= last, run: () => void send(last) }]),
+		]
+	})
 
 	// Arrow keys move a twentieth of the way, Page keys a fifth. Steps start
 	// (or are its own) from what is shown, so quick presses add up before the server answers
@@ -223,6 +273,7 @@ export function ScrubBar({
 
 	return (
 		<div
+			ref={rootRef}
 			// touch-none: a sideways drag moves the bar, not the page. The box is
 			// taller than the track, for an easy target
 			className={cn(
@@ -230,6 +281,7 @@ export function ScrubBar({
 				enabled ? "cursor-pointer" : "opacity-60",
 			)}
 			data-dragging={dragging || undefined}
+			data-rubber={enabled ? "ends" : undefined}
 			role="slider"
 			aria-label={label}
 			aria-valuemin={0}
@@ -297,6 +349,13 @@ export function ScrubBar({
 							<DepthDot view={zoom.view} />
 						</div>
 					</Moving>
+					{sparks && (
+						<Sparks
+							moves={seen}
+							place={() => [seen.get() * (rootRef.current?.clientWidth ?? 0), (rootRef.current?.clientHeight ?? 0) / 2]}
+							share={() => position.get()}
+						/>
+					)}
 					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
 						<span
 							className={cn(

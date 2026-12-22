@@ -1,6 +1,6 @@
 import { animate } from "framer-motion"
 
-import { iconFlight } from "@/components/shared/icon-flight"
+import { FLY_IN, iconFlight } from "@/components/shared/icon-flight"
 import { cutAt, EASE, overlay, part } from "@/components/shared/loading-end"
 
 /*
@@ -37,12 +37,14 @@ function play(box: HTMLElement, old: HTMLElement | undefined) {
 	// On a loading box the box cuts the icon off, otherwise what shows of the page
 	const over = canvas ? null : overlay(box, null)
 	const place = canvas ? box : over?.place
-	const seconds = canvas ? 0.75 : 0.55
+	const seconds = canvas ? 0.75 : FLY_IN
+	// It follows the colours in, once they have closed most of the way
+	const wait = canvas ? 0.22 : 0
 	let flight: ReturnType<typeof iconFlight> | null = null
 	if (icon && place) {
 		const from = over ?? { left: box.getBoundingClientRect().left, top: box.getBoundingClientRect().top }
 		const { left, top, width, height } = icon.getBoundingClientRect()
-		flight = iconFlight(place, icon, { x: left + width / 2 - from.left, y: top + height / 2 - from.top, size: width }, seconds)
+		flight = iconFlight(place, icon, { x: left + width / 2 - from.left, y: top + height / 2 - from.top, size: width })
 	}
 
 	const paint = (time: number) => {
@@ -51,7 +53,7 @@ function play(box: HTMLElement, old: HTMLElement | undefined) {
 			canvas.style.maskImage = canvas.style.webkitMaskImage = at < 1 ? cutAt((1 - part(at, 0, 0.9)) * 145) : ""
 			canvas.style.scale = at < 1 ? `${1.5 - at * 0.5}` : ""
 		}
-		flight?.paint(1 - time)
+		flight?.paint(1 - part(time * seconds, wait, wait + FLY_IN))
 	}
 	const done = (goesOn = false) => {
 		under?.remove()

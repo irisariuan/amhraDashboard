@@ -1,9 +1,11 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { formatClock } from "@/lib/format"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
+import type { Action } from "@/components/ui/action-menu"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { VideoDetails } from "./video-details"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 
@@ -80,6 +82,7 @@ export function VideoCard({
 	trailing,
 	details,
 	loading,
+	actions,
 	className,
 }: {
 	href: string
@@ -93,8 +96,12 @@ export function VideoCard({
 	/** Full details on hover over the title */
 	details?: boolean
 	loading?: boolean
+	/** On a right-click, before those for its link */
+	actions?: Action[]
 	className?: string
 }) {
+	const card = useRef<HTMLDivElement>(null)
+	useContextActions(card, () => actions ?? [])
 	const titleLink = (
 		<a
 			href={href}
@@ -107,6 +114,8 @@ export function VideoCard({
 	)
 	return (
 		<div
+			ref={card}
+			data-link={/^https?:/.test(href) ? href : undefined}
 			data-loading={loading || undefined}
 			className={cn(
 				"group relative flex w-full min-w-0 items-center gap-3 rounded-xl border border-ink/5 bg-panel p-1.5 pr-2 transition-colors hover:border-ink/10 hover:bg-ink/[0.05]",

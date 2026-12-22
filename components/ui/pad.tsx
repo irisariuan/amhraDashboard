@@ -46,6 +46,13 @@ export function usePadTaps({
   }
 }
 
+/** Counts the openings: as the `key` of a pad, it keeps one that is still fading out from coming back with its old number */
+export function useOpened(open: boolean) {
+  const [seen, setSeen] = React.useState({ open, times: 0 })
+  if (seen.open !== open) setSeen({ open, times: seen.times + (open ? 1 : 0) })
+  return seen.times
+}
+
 /**
  * The popup of a pad with keys, for a field. Leaving it any way but Escape
  * saves. It takes the focus, so a keyboard types on it too.

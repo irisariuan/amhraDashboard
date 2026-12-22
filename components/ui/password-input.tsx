@@ -1,10 +1,12 @@
 "use client"
 
 import * as React from "react"
+import { Eye, EyeOff } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { BOX, FIELD, INNER, INSIDE_BUTTON } from "@/components/ui/field"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
 // Any letter, which the browser draws as its own dot: that differs in size and
@@ -125,8 +127,14 @@ export function PasswordInput({
     setShown(!shown)
   }
 
+  const box = React.useRef<HTMLDivElement>(null)
+  useContextActions(box, () =>
+    props.disabled ? [] : [{ label: t(shown ? "field.hidePassword" : "field.showPassword"), icon: shown ? <EyeOff /> : <Eye />, run: toggle }],
+  )
+
   return (
     <div
+      ref={box}
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
       // Typing goes on in the field itself
       onInput={() => {

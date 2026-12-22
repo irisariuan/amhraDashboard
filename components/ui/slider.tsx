@@ -1,20 +1,29 @@
 "use client"
 
 import * as React from "react"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
-import { pullToStep } from "@/lib/slider-steps"
+import { holdStep } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // Half the thumb (px): all of it stays inside the track
 const HALF = 7
 // Pressing this close to the thumb (px) picks it up instead of moving it
 const GRAB = 9
+// A finger may be about to scroll the page: it sets a value once it has gone
+// this far (px) sideways, has stayed this long (ms), or lifts again
+const ASIDE = 6
+const STAY = 250
 
 /** Where a zoomed-in track goes on beyond its ends, it fades out there */
 export function useFadedEnds(view: MotionValue<SliderView>) {
@@ -29,7 +38,8 @@ export function useFadedEnds(view: MotionValue<SliderView>) {
  * A native range in Amhra's look, over a track that is filled with the flowing
  * mesh up to the value. Holding it still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots, which hold on to
- * the thumb as it is dragged past. The browser's
+ * the thumb as it is dragged past. Scrolling sideways changes it too, and up and
+ * down once it was clicked. The browser's
  * range underneath is for the keyboard, forms and screen readers. `className`
  * sets its place and size.
  */
@@ -39,25 +49,37 @@ export function Slider({
   max = 100,
   step: finest = 1,
   steps,
+  sparks,
+  wheel,
   className,
   onPointerUp,
+  onPointerCancel,
   ...props
-}: Omit<React.ComponentProps<"input">, "type" | "value" | "min" | "max" | "step" | "ref" | "onPointerUp"> & {
+}: Omit<React.ComponentProps<"input">, "type" | "value" | "min" | "max" | "step" | "ref" | "onPointerUp" | "onPointerCancel"> & {
   value: number
   min?: number
   max?: number
   step?: number
   steps?: number
+  /** Sparks fly off the thumb as it moves */
+  sparks?: boolean
+  /** "focused": also sideways, scrolling only changes it once it was clicked or got the focus */
+  wheel?: "focused"
   /** Let go of, after a click or a drag */
   onPointerUp?: () => void
+  /** Taken away in mid-drag, as by a scroll; the value is what it was before */
+  onPointerCancel?: () => void
 }) {
+  const t = useT()
   const reduce = useReducedMotion()
   const step = steps ?? finest
   const range = max > min ? max - min : 1
   const share = Math.min(Math.max((value - min) / range, 0), 1)
+  const rootRef = React.useRef<HTMLSpanElement>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
   const trackRef = React.useRef<HTMLSpanElement>(null)
-  const holdRef = React.useRef<{ id: number; off: number; at: number } | null>(null)
+  const holdRef = React.useRef<{ id: number; off: number; at: number; x: number; y: number; from: number; live: boolean } | null>(null)
+  const stayRef = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   const [held, setHeld] = React.useState(false)
 
   const at = useMotionValue(share)
@@ -73,23 +95,54 @@ export function Slider({
   const follow = () => {
     if (!holdRef.current) return
     const to = zoom.toShare(holdRef.current.at)
-    if (steps && !reduce) animate(at, pullToStep(to, step / range), DAMPED_SPRING)
-    put(to)
+    // It rests on the step it is on until the next one is clearly nearer
+    put(steps ? holdStep(to, step / range, (Number(inputRef.current!.value) - min) / range) : to)
   }
   const zoom = useSliderZoom({ length: trackRef, step: step / range, onPan: () => follow() })
 
   // The thumb springs over to the next step, and small changes stay right under the pointer
-  const free = held && !!steps && !reduce
   React.useEffect(() => {
-    // Between two steps, the pointer has it
-    if (free) return
-    if (reduce || (Math.abs(share - at.get()) < 0.02 && !at.isAnimating())) at.jump(share)
-    else animate(at, share, SPRING)
-  }, [share, at, reduce, free])
+    const close = !steps && Math.abs(share - at.get()) * zoom.view.get().zoom < 0.02
+    if (reduce || (close && !at.isAnimating())) at.jump(share)
+    else animate(at, share, held ? DAMPED_SPRING : SPRING)
+  }, [share, at, reduce, steps, held, zoom.view])
   const seen = useTransform(() => Math.min(Math.max(toView(at.get(), zoom.view.get()), 0), 1))
   const left = useTransform(seen, (now) => `${now * 100}%`)
   const clipPath = useTransform(seen, (now) => `inset(0 calc(${1 - now} * (100% - ${HALF * 2}px) + ${HALF}px) 0 0)`)
   const maskImage = useFadedEnds(zoom.view)
+
+  useSliderWheel({
+    root: rootRef,
+    length: () => trackRef.current?.offsetWidth ?? 0,
+    step: step / range,
+    share,
+    disabled: props.disabled,
+    focused: wheel === "focused",
+    onTurn: put,
+    onEnd: onPointerUp,
+    onCancel(before) {
+      put(before)
+      onPointerCancel?.()
+    },
+  })
+
+  // Let go of once the page has the new value
+  const [jumps, setJumps] = React.useState(0)
+  const letGo = React.useEffectEvent(() => onPointerUp?.())
+  React.useEffect(() => {
+    if (jumps) letGo()
+  }, [jumps])
+  const jump = (to: number) => {
+    put(to)
+    setJumps((n) => n + 1)
+  }
+  useContextActions(rootRef, () => {
+    if (props.disabled) return []
+    return [
+      { label: t("menu.lowest"), hint: String(min), icon: <ArrowLeftToLine />, disabled: share <= 0, run: () => jump(0) },
+      { label: t("menu.highest"), hint: String(max), icon: <ArrowRightToLine />, disabled: share >= 1, run: () => jump(1) },
+    ]
+  })
 
   const place = (event: React.PointerEvent) => {
     const box = trackRef.current!.getBoundingClientRect()
@@ -99,18 +152,44 @@ export function Slider({
     if (props.disabled || holdRef.current || event.button !== 0) return
     const box = trackRef.current!.getBoundingClientRect()
     const off = event.clientX - box.left - toView(share, zoom.view.get()) * box.width
-    const hold = { id: event.pointerId, off: Math.abs(off) <= GRAB ? off : 0, at: 0 }
+    const hold = { id: event.pointerId, off: Math.abs(off) <= GRAB ? off : 0, at: 0, x: event.clientX, y: event.clientY, from: share, live: false }
     event.currentTarget.setPointerCapture(event.pointerId)
-    inputRef.current!.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
     holdRef.current = hold
     hold.at = place(event)
-    setHeld(true)
     zoom.press(hold.at)
+    if (event.pointerType === "touch") stayRef.current = setTimeout(begin, STAY)
+    else begin()
+  }
+  const begin = () => {
+    const hold = holdRef.current
+    if (!hold || hold.live) return
+    clearTimeout(stayRef.current)
+    hold.live = true
+    inputRef.current!.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+    setHeld(true)
     if (!hold.off) follow()
   }
+  React.useEffect(() => {
+    const root = rootRef.current!
+    // From then on the finger no longer scrolls the page
+    const keep = (event: TouchEvent) => {
+      if (holdRef.current?.live && event.cancelable) event.preventDefault()
+    }
+    root.addEventListener("touchmove", keep, { passive: false })
+    return () => {
+      root.removeEventListener("touchmove", keep)
+      clearTimeout(stayRef.current)
+    }
+  }, [])
   const move = (event: React.PointerEvent) => {
     const hold = holdRef.current
     if (event.pointerId !== hold?.id) return
+    if (!hold.live) {
+      const aside = Math.abs(event.clientX - hold.x)
+      // More up or down than sideways, it is about to scroll
+      if (aside < ASIDE || aside <= Math.abs(event.clientY - hold.y)) return
+      begin()
+    }
     const to = place(event)
     const box = trackRef.current!.getBoundingClientRect()
     const off = Math.max(box.top - event.clientY, event.clientY - box.bottom, box.left - event.clientX, event.clientX - box.right)
@@ -121,24 +200,42 @@ export function Slider({
   }
   const up = (event: React.PointerEvent) => {
     if (event.pointerId !== holdRef.current?.id) return
+    // A tap sets the value only now, so it is told of once the page has it
+    const tap = !holdRef.current.live
+    begin()
     holdRef.current = null
     setHeld(false)
     zoom.release(share)
-    onPointerUp?.()
+    if (tap) setJumps((n) => n + 1)
+    else onPointerUp?.()
+  }
+  const cancel = (event: React.PointerEvent) => {
+    const hold = holdRef.current
+    if (event.pointerId !== hold?.id) return
+    clearTimeout(stayRef.current)
+    holdRef.current = null
+    setHeld(false)
+    zoom.release(hold.from)
+    if (!hold.live) return
+    put(hold.from)
+    onPointerCancel?.()
   }
 
   return (
     <span
+      ref={rootRef}
       data-held={held || undefined}
+      data-no-hold=""
+      data-rubber={props.disabled ? undefined : "ends"}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={up}
-      onLostPointerCapture={up}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
       // Keeps the focus on the range
       onMouseDown={(event) => event.preventDefault()}
       className={cn(
-        "group/slider relative inline-flex w-full min-w-0 touch-none items-center select-none after:absolute after:inset-x-0 after:-inset-y-2",
+        "group/slider relative inline-flex w-full min-w-0 touch-pan-y items-center select-none after:absolute after:inset-x-0 after:-inset-y-2",
         props.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
         className,
       )}
@@ -164,6 +261,13 @@ export function Slider({
       />
       <span ref={trackRef} aria-hidden className="pointer-events-none absolute inset-y-0" style={{ left: HALF, right: HALF }}>
         <StepDots unit={step / range} view={zoom.view} zoomedOnly={!steps} />
+        {sparks && (
+          <Sparks
+            moves={seen}
+            place={() => [seen.get() * (trackRef.current?.clientWidth ?? 0), (trackRef.current?.clientHeight ?? 0) / 2]}
+            share={() => at.get()}
+          />
+        )}
         <Moving className="absolute top-1/2 -mt-[7px] -ml-[7px] size-3.5" style={{ left }}>
           <div className="size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgb(0_0_0/0.5),0_0_10px_-2px_rgb(92_225_255/0.7)] transition-[scale,box-shadow] duration-200 ease-out group-hover/slider:scale-110 group-has-focus-visible/slider:shadow-[0_0_0_3px_var(--color-zinc-950),0_0_0_5px_rgb(125_211_252/0.6)] group-data-held/slider:scale-125 motion-reduce:transition-none">
             <DepthDot view={zoom.view} />

@@ -1,9 +1,9 @@
 "use client"
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 import { useLoadingEnd } from "@/components/shared/loading-end"
 import "@/components/shared/loading-start"
-import { loadShape, wearShape } from "@/components/shared/loader-shape"
+import { loadedShape, loadShape, takeOver, wearShape, type LoaderShape } from "@/components/shared/loader-shape"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -19,16 +19,14 @@ export type LoaderKind = keyof typeof LOADERS
 
 const KINDS = Object.keys(LOADERS) as LoaderKind[]
 
-const noop = () => () => {}
-
 // The logo standing still, for people who turn animations off
-const STILL = "/loaders/loader-still.svg"
+const STAND_IN = { maskImage: "url(/loaders/loader-still.svg)" }
 
 /**
  * Shows one of the loaders. Without `kind`, each spinner picks one at random
- * when it appears. The pick happens after the first render, so the server
- * and browser agree on the page; until then, and until the animated file
- * has loaded, the logo shows still.
+ * when it appears, unless it takes the place of another: then it goes on as
+ * that one. The pick happens after the first render, so the server and browser
+ * agree on the page; until the animated file has loaded, the logo shows still.
  */
 export function Spinner({
 	kind,
@@ -44,39 +42,26 @@ export function Spinner({
 	white?: boolean
 }) {
 	const t = useT()
-	const [random] = useState(
-		() => KINDS[Math.floor(Math.random() * KINDS.length)],
-	)
-	// false while the server renders and while the page hydrates, true after
-	const ready = useSyncExternalStore(
-		noop,
-		() => true,
-		() => false,
-	)
-	const picked = kind ?? (ready ? random : null)
-	const src = picked ? LOADERS[picked] : STILL
 	const cut = useRef<HTMLSpanElement>(null)
-	// The still logo stands in until the moving one is here
-	const [moves, setMoves] = useState(false)
-	useEffect(() => {
-		if (src === STILL) return
+	useLayoutEffect(() => {
 		// Not fetched at all for people who turn animations off
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		const before = takeOver(kind && LOADERS[kind])
+		const src = before?.src ?? LOADERS[kind ?? KINDS[Math.floor(Math.random() * KINDS.length)]]
 		let stop: (() => void) | undefined
 		let gone = false
-		loadShape(src).then(
-			(shape) => {
-				if (gone || !cut.current) return
-				stop = wearShape(cut.current, shape)
-				setMoves(true)
-			},
-			() => {},
-		)
+		const wear = (shape: LoaderShape) => {
+			if (!gone && cut.current) stop = wearShape(cut.current, shape, src, before?.since)
+		}
+		const here = loadedShape(src)
+		// Before the browser draws, so that the still logo never flashes up
+		if (here) wear(here)
+		else loadShape(src).then(wear, () => {})
 		return () => {
 			gone = true
 			stop?.()
 		}
-	}, [src])
+	}, [kind])
 	const shape = (
 		<span
 			ref={cut}
@@ -86,10 +71,11 @@ export function Spinner({
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
 				"relative overflow-hidden",
-				!moves && "[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
+				"[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
 				className,
 			)}
-			style={moves ? undefined : { maskImage: `url(${STILL})` }}
+			// The still logo stands in until the moving one is here (wearShape)
+			style={STAND_IN}
 		>
 			{white ? <span className="absolute inset-0 bg-white" /> : <MeshCanvas />}
 			{!decorative && <span className="sr-only">{t("common.loading")}</span>}

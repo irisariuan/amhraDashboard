@@ -27,32 +27,6 @@
   /* The light sweeping across "slide to agree" */
   --animate-slide-shimmer: slide-shimmer 2.4s linear infinite;
 
-  /* The icon's rainbow sliding along the slider's knob and its glow */
-  --animate-rainbow-slide: rainbow-slide 4s linear infinite;
-
-  @keyframes rainbow-slide {
-    from {
-      background-position: 0% 50%;
-    }
-    to {
-      background-position: 200% 50%;
-    }
-  }
-
-  /* Sparks thrown off the end of the slider's reading-progress border */
-  --animate-spark-fly: spark-fly 0.5s ease-out infinite;
-
-  @keyframes spark-fly {
-    0% {
-      transform: translate(-50%, -50%) scale(1);
-      opacity: 1;
-    }
-    100% {
-      transform: translate(calc(-50% + var(--spark-x)), calc(-50% + var(--spark-y))) scale(0.2);
-      opacity: 0;
-    }
-  }
-
   @keyframes slide-shimmer {
     from {
       background-position: 150% 0;

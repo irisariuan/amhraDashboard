@@ -2,11 +2,12 @@
 
 import * as React from "react"
 import { AnimatePresence } from "framer-motion"
-import { FileIcon, Upload, X } from "lucide-react"
+import { FileIcon, Trash2, Upload, X } from "lucide-react"
 
 import { useI18n } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { WipeAway } from "@/components/shared/wipe-out"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
@@ -68,6 +69,16 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
     input.current.dispatchEvent(new Event("change", { bubbles: true }))
   }
 
+  const box = React.useRef<HTMLDivElement>(null)
+  useContextActions(box, (target) => {
+    const file = files.find((each) => keyOf(each) === target.closest<HTMLElement>("[data-tag]")?.dataset.tag)
+    return [
+      ...(file ? [{ label: t("common.remove"), icon: <X />, disabled: props.disabled, run: () => put(files.filter((other) => other !== file)) }] : []),
+      { label: t(props.multiple ? "file.chooseMany" : "file.choose"), icon: <Upload />, disabled: props.disabled, run: () => input.current?.click() },
+      { label: t("menu.removeAll"), icon: <Trash2 />, danger: true, disabled: props.disabled || !files.length, run: () => put([]) },
+    ]
+  })
+
   function drop(event: React.DragEvent) {
     event.preventDefault()
     setOver(false)
@@ -89,8 +100,9 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
   }
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div ref={box} className={cn("space-y-2", className)}>
       <label
+        data-rubber="whole"
         onDragOver={(event) => {
           event.preventDefault()
           if (!props.disabled) setOver(true)
@@ -142,6 +154,7 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
             {files.map((file) => (
               <WipeAway
                 as="li"
+                tag={keyOf(file)}
                 key={keyOf(file)}
                 inner="w-full gap-3 rounded-lg border border-ink/10 bg-panel p-1.5 pr-1 text-sm"
               >

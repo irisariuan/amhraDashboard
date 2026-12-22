@@ -210,6 +210,10 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
         onCloseAutoFocus={onCloseAutoFocus}
         // Without a description Radix would point at one that is not there
         {...(!description && { "aria-describedby": undefined })}
+        onPointerDownOutside={(event) => {
+          // The menu of a right-click in here is not outside
+          if ((event.detail.originalEvent.target as Element).closest("[data-page-menu]")) event.preventDefault()
+        }}
         onEscapeKeyDown={(event) => {
           // Escape first closes a menu or date picker inside
           if ((event.target as Element).closest?.('[popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')) event.preventDefault()
@@ -241,6 +245,7 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
           {/* For screen readers and keyboards, which cannot pull */}
           <DialogPrimitive.Close
             ref={closer}
+            data-dialog-close=""
             className="absolute right-3 top-3 rounded-lg px-3 py-1.5 text-sm text-sky-300 opacity-0 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
           >
             {t("common.close")}

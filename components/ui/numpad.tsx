@@ -7,7 +7,7 @@ import { Calculator, Check, Delete, Grip } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { INSIDE_BUTTON } from "@/components/ui/field"
-import { PadKey, PadPanel } from "@/components/ui/pad"
+import { PadKey, PadPanel, useOpened } from "@/components/ui/pad"
 import { calculate, fit } from "@/lib/calculate"
 import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
@@ -91,6 +91,7 @@ export function Numpad({
 }) {
   const t = useT()
   const button = React.useRef<HTMLButtonElement>(null)
+  const opened = useOpened(open)
   const Icon = mode === "digits" ? Grip : Calculator
   return (
     <>
@@ -110,7 +111,7 @@ export function Numpad({
       >
         <Icon className="size-4" aria-hidden />
       </button>
-      <AnimatePresence>{open && <Pad mode={mode} decimal={decimal} input={input} put={put} keep={keep} button={button} close={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Pad key={opened} mode={mode} decimal={decimal} input={input} put={put} keep={keep} button={button} close={() => setOpen(false)} />}</AnimatePresence>
     </>
   )
 }
