@@ -7,7 +7,7 @@ import { NumberDisplay } from "@/components/ui/number-display"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
-import { toView, useSliderZoom } from "@/hooks/use-slider-zoom"
+import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
 import { nearestStep, pullToStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
@@ -150,9 +150,11 @@ export function ScrubBar({
 		}
 		if (event.pointerId !== current.pointer) return
 		const place = fractionAt(event.currentTarget, event.clientX - current.offset)
+		const box = event.currentTarget.getBoundingClientRect()
+		const off = Math.max(box.top - event.clientY, event.clientY - box.bottom, box.left - event.clientX, event.clientX - box.right)
+		zoom.move(place, off > AWAY)
 		if (place === current.place) return
 		current.place = place
-		zoom.move(place)
 		follow()
 	}
 

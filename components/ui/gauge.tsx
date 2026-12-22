@@ -4,10 +4,10 @@ import * as React from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { NumberDisplay } from "@/components/ui/number-display"
-import { toView, useSliderZoom } from "@/hooks/use-slider-zoom"
+import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
 import { pullToStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +17,10 @@ const SWEEP = 270
 const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
 /** How far (a share of the arc) it gives when pulled past an end */
 const GIVE = 0.025
+/** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
+const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
+/** How long a step holds on to it; longer than on a straight slider, as turning is less exact */
+const CATCH = 3.4
 /** A pause this long (ms) between two typed digits starts a new number */
 const TYPING = 1000
 
@@ -98,8 +102,7 @@ export function Gauge({
 
   const go = (to: number) => {
     if (reduce) at.set(to)
-    // Dragged along the steps, each holds on to it
-    else if (steps && holdRef.current && to >= 0 && to <= 1) animate(at, pullToStep(to, step / (max - min || 1)), DAMPED_SPRING)
+    else if (holdRef.current) animate(at, steps && to >= 0 && to <= 1 ? pullToStep(to, step / (max - min || 1), CATCH) : to, DIAL)
     else animate(at, to, SPRING)
   }
   const settle = React.useEffectEvent(() => {
@@ -147,7 +150,7 @@ export function Gauge({
         if (Math.abs(to - hold.last) > 0.5) to = hold.last > 0.5 ? 1 + GIVE : -GIVE
       }
       hold.last = clamp(to, 0, 1)
-      zoom.move(hold.last)
+      zoom.move(hold.last, Math.hypot(clientX - box.left - box.width / 2, clientY - box.top - box.height / 2) > size / 2 + AWAY)
       to = zoom.toShare(to)
     }
     go(to)

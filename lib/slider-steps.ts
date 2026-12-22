@@ -13,14 +13,15 @@ export function nearestStep(share: number, shares: number[]) {
 
 /**
  * Where a thumb dragged to `share` rests: each step holds on to it, and half
- * way it slips over to the next. `unit` is one step as a share of the whole.
+ * way it slips over to the next. `unit` is one step as a share of the whole;
+ * the higher `hold`, the longer it holds on.
  */
-export function pullToStep(share: number, unit: number) {
+export function pullToStep(share: number, unit: number, hold = 2.4) {
 	const last = Math.floor(1 / unit + 1e-6)
 	const place = Math.min(Math.max(share / unit, 0), last)
 	const step = Math.round(place)
 	const off = place - step
-	return (step + Math.sign(off) * 0.5 * Math.abs(off * 2) ** 2.4) * unit
+	return (step + Math.sign(off) * 0.5 * Math.abs(off * 2) ** hold) * unit
 }
 
 // The least room (px) between two dots

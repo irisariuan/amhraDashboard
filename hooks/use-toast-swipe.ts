@@ -236,7 +236,10 @@ export function useToastSwipe() {
 		const wheel = (event: WheelEvent) => {
 			const toast = toastOf(event)
 			if (event.ctrlKey || (!swipe && !toast)) return
-			const by = -event.deltaX * (event.deltaMode === 1 ? 16 : 1)
+			// The toast goes the way the fingers do. Scrolling does too, unless "natural
+			// scrolling" is off, which only Safari tells
+			const against = (event as { webkitDirectionInvertedFromDevice?: boolean }).webkitDirectionInvertedFromDevice === false
+			const by = event.deltaX * (event.deltaMode === 1 ? 16 : 1) * (against ? 1 : -1)
 			const size = Math.abs(by)
 			const sideways = size > Math.abs(event.deltaY)
 			if (!swipe && !sideways) return

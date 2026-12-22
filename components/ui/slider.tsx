@@ -7,7 +7,7 @@ import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
-import { toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
+import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
 import { pullToStep } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
@@ -112,9 +112,11 @@ export function Slider({
     const hold = holdRef.current
     if (event.pointerId !== hold?.id) return
     const to = place(event)
+    const box = trackRef.current!.getBoundingClientRect()
+    const off = Math.max(box.top - event.clientY, event.clientY - box.bottom, box.left - event.clientX, event.clientX - box.right)
+    zoom.move(to, off > AWAY)
     if (to === hold.at) return
     hold.at = to
-    zoom.move(to)
     follow()
   }
   const up = (event: React.PointerEvent) => {
