@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils"
   random point and pace. It is drawn small and stretched by the browser,
   which keeps it smooth and cheap; all meshes share one animation loop,
   which skips meshes that are off screen and stops when motion is reduced.
+
+  The light theme has sixteen colours of its own, and a change of theme
+  blends from one set to the other.
 */
 
 // Sixteen key colours picked from the brand mesh, row by row from the top
@@ -21,6 +24,13 @@ const GRID = [
 	["#844ba0", "#4754e5", "#d03c79", "#d36f61"],
 	["#3b44e8", "#5a95e8", "#675ac2", "#a14aa2"],
 	["#ede863", "#96f1dc", "#68bdea", "#7747e5"],
+]
+// The same places in the light theme: brighter, like a morning sky
+const LIGHT_GRID = [
+	["#ff7a9c", "#ffa36b", "#ff8f7a", "#f871b5"],
+	["#b07bff", "#5aa8ff", "#ff86c0", "#ffb457"],
+	["#6d8bff", "#4cc9f0", "#9a8cff", "#f58ad6"],
+	["#4fd6b8", "#7be0c0", "#58bdf5", "#a77bf7"],
 ]
 const N = 4
 
@@ -60,7 +70,18 @@ function labToRgb([L, A, B]: Lab): [number, number, number] {
 	return out as [number, number, number]
 }
 
-const LAB = GRID.map((row) => row.map(hexToLab))
+const DARK = GRID.map((row) => row.map(hexToLab))
+const LIGHT = LIGHT_GRID.map((row) => row.map(hexToLab))
+// The colours in use, and how far they are from the dark (0) to the light set (1)
+let LAB = DARK
+let tone = 0
+const wanted = () => (document.documentElement.classList.contains("light") ? 1 : 0)
+
+function setTone(to: number) {
+	if (to === tone) return
+	tone = to
+	LAB = to === 0 ? DARK : to === 1 ? LIGHT : DARK.map((row, r) => row.map((c, i) => mix(c, LIGHT[r][i], to)))
+}
 
 // The rings of grid points, each listed going round clockwise
 function ring(k: number): [number, number][] {
@@ -182,6 +203,8 @@ function loop(now: number) {
 	frame = requestAnimationFrame(loop)
 	if (now - last < 33) return
 	last = now
+	const way = wanted() - tone
+	setTone(Math.abs(way) < 0.02 ? wanted() : tone + way * 0.18)
 	for (const mesh of meshes) if (mesh.visible) draw(mesh, now / 1000)
 }
 function reduced() {
@@ -206,6 +229,8 @@ export function MeshCanvas({ className }: { className?: string }) {
 			spot: { x: Math.random(), y: Math.random() },
 		}
 		fit(mesh, canvas.clientWidth, canvas.clientHeight)
+		// With other meshes about, the loop below may be half way through a change
+		if (meshes.size === 0) setTone(wanted())
 		draw(mesh, performance.now() / 1000)
 		const still = reduced()
 		const sized = new ResizeObserver(([entry]) => {
@@ -213,7 +238,17 @@ export function MeshCanvas({ className }: { className?: string }) {
 			if (still) draw(mesh, performance.now() / 1000)
 		})
 		sized.observe(canvas)
-		if (still) return () => sized.disconnect()
+		if (still) {
+			const theme = new MutationObserver(() => {
+				setTone(wanted())
+				draw(mesh, performance.now() / 1000)
+			})
+			theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+			return () => {
+				sized.disconnect()
+				theme.disconnect()
+			}
+		}
 		const seen = new IntersectionObserver(([entry]) => {
 			mesh.visible = entry.isIntersecting
 		})

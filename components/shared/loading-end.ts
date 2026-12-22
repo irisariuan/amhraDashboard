@@ -2,23 +2,16 @@ import { animate } from "framer-motion"
 import { useLayoutEffect, type RefObject } from "react"
 
 /*
-  How loading ends: the colours run from the middle out over the border and
-  fade as a glow around it, while the loading icon swells a little and zooms
+  How loading ends: the colours run from the middle out to the border of the
+  box, which cuts them off, while the loading icon swells a little and zooms
   away. What was loaded shows through the opening middle.
 
   The loading box is gone from React by then, so its own element plays this
   once more on a layer above the page, and is thrown away after.
 */
 
-// How far (px) the colours run past the border
-const REACH = 30
-// Room (px) around the glow, so its blur is not cut off
-const ROOM = 48
-
 const clamp = (n: number) => Math.min(Math.max(n, 0), 1)
 const part = (at: number, from: number, to: number) => clamp((at - from) / (to - from))
-/** Up from 0 and back down to 0 */
-const wave = (at: number) => Math.sin(clamp(at) * Math.PI)
 
 /** The box around `el` that cuts off what sticks out: the nearest one that scrolls */
 function cutBox(el: Element | null) {
@@ -52,15 +45,12 @@ export function playLoadingEnd({
 	el,
 	box,
 	icon,
-	border,
 	anchor,
 }: {
 	/** A box filled with a mesh canvas, or null for an icon alone */
 	el: HTMLElement | null
 	box: DOMRect
 	icon: HTMLElement | null
-	/** Something that stays, such as a button: the colours run out from it */
-	border?: HTMLElement | null
 	anchor: HTMLElement
 }) {
 	if (!box.width || !box.height || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -82,71 +72,34 @@ export function playLoadingEnd({
 		zIndex: "30",
 	})
 	const place = layer(host, { left: box.left - view.left, top: box.top - view.top, width: box.width, height: box.height })
-	const inside = { left: 0, top: 0, width: box.width, height: box.height }
 
-	const around = border?.getBoundingClientRect()
 	const canvas = el?.querySelector("canvas")
-	const source = el ?? border
-	const radius = source ? getComputedStyle(source).borderRadius : ""
-	const reach = border ? REACH / 2 : REACH
-	// The glow has room around it for its blur, and is cut by the hole as a whole
-	let glow: { outer: HTMLElement; colour: HTMLElement } | null = null
-	const makeGlow = () => {
-		const outer = layer(place, inside)
-		const colour = layer(outer, inside)
-		outer.style.width = outer.style.height = colour.style.width = colour.style.height = "auto"
-		colour.style.inset = `${ROOM}px`
-		glow = { outer, colour }
-		return colour
-	}
-	if (el && canvas) {
-		const copy = document.createElement("canvas")
-		copy.width = canvas.width
-		copy.height = canvas.height
-		copy.getContext("2d")?.drawImage(canvas, 0, 0)
-		Object.assign(copy.style, { width: "100%", height: "100%", borderRadius: "inherit", display: "block" })
-		makeGlow().append(copy)
+	if (el) {
 		el.removeAttribute("role")
 		el.removeAttribute("data-loading")
-		Object.assign(el.style, { position: "absolute", inset: "0", width: "100%", height: "100%", margin: "0", borderRadius: radius })
+		Object.assign(el.style, { position: "absolute", inset: "0", width: "100%", height: "100%", margin: "0", overflow: "hidden" })
 		place.append(el)
 	}
-	if (around) {
-		makeGlow().style.background = "var(--amhra-mesh-static)"
-	}
-	// Where the glow starts, from the edges of `place`
-	const start = around ? [box.top - around.top, around.right - box.right, around.bottom - box.bottom, box.left - around.left] : [0, 0, 0, 0]
 	if (icon) {
-		const middle = layer(place, inside)
+		const middle = layer(place, { left: 0, top: 0, width: box.width, height: box.height })
 		Object.assign(middle.style, { display: "grid", placeItems: "center" })
 		middle.append(icon)
 	}
 
-	// An opening the shape of the box, wide enough at 1 to clear its corners
-	const whole = around ?? box
-	const hole = (at: number) => {
-		const size = at * 1.35 * Math.SQRT1_2
-		const soft = Math.max(1 - 0.35 / Math.max(at * 1.35, 0.35), 0) * 100
-		return `radial-gradient(${size * whole.width + 0.1}px ${size * whole.height + 0.1}px at center, transparent ${soft}%, #000)`
-	}
 	const from = anchor.getBoundingClientRect()
 	const paint = (at: number) => {
 		// Goes along when the page scrolls or shifts
 		const now = anchor.getBoundingClientRect()
 		place.style.translate = `${now.left - from.left}px ${now.top - from.top}px`
-		if (glow) {
-			const open = part(at, 0.12, 0.8)
-			if (el) el.style.maskImage = el.style.webkitMaskImage = hole(open)
-			const out = part(at, 0.25, 1)
-			const spread = out * reach
-			glow.outer.style.inset = start.map((side) => `${-side - spread - ROOM}px`).join(" ")
-			glow.colour.style.borderRadius = `calc(${radius || "0px"} + ${spread}px)`
-			glow.colour.style.filter = `blur(${(6 + out * 12) * (reach / REACH)}px)`
-			glow.outer.style.opacity = `${wave(out) * (border ? 0.75 : 0.9)}`
-			glow.outer.style.maskImage = glow.outer.style.webkitMaskImage = hole(open)
+		if (el) {
+			// The hole ends past the corners, so the last of the colours leaves there
+			const edge = part(at, 0.1, 1) * 145
+			el.style.maskImage = el.style.webkitMaskImage = `radial-gradient(ellipse farthest-corner, transparent ${edge - 45}%, #000 ${edge}%)`
+			// The colours move outwards themselves
+			if (canvas) canvas.style.scale = `${1 + part(at, 0, 1) * 0.5}`
 		}
 		if (icon) {
-			const away = part(at, 0, border ? 0.3 : 0.5)
+			const away = part(at, 0, el ? 0.55 : 1)
 			icon.style.scale = `${away < 0.3 ? 1 + (away / 0.3) * 0.18 : 1.18 * (1 - ((away - 0.3) / 0.7) ** 2)}`
 			icon.style.opacity = `${1 - part(away, 0.7, 1)}`
 		}
@@ -154,7 +107,7 @@ export function playLoadingEnd({
 	document.body.append(host)
 	paint(0)
 	animate(0, 1, {
-		duration: glow ? 0.85 : 0.6,
+		duration: el ? 0.75 : 0.35,
 		ease: [0.3, 0.1, 0.4, 1],
 		onUpdate: paint,
 		onComplete: () => host.remove(),
@@ -178,7 +131,7 @@ function placeOf(el: HTMLElement) {
  * Plays the end of loading when the element of `ref` goes away because its
  * content came, not because the person went elsewhere.
  */
-export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | "icon" | "button" = "box") {
+export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | "icon" = "box") {
 	useLayoutEffect(() => {
 		const el = ref.current
 		if (!el) return
@@ -196,12 +149,8 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 				// The nearest thing around it that stayed
 				const anchor = around.find((up) => up.isConnected)
 				if (!anchor) return
-				if (kind === "box") {
-					playLoadingEnd({ el, box, icon: el.querySelector<HTMLElement>("[data-loading-icon]"), anchor })
-					return
-				}
-				const border = kind === "button" && anchor.tagName === "BUTTON" ? anchor : null
-				playLoadingEnd({ el: null, box, icon: el, border, anchor })
+				if (kind === "icon") playLoadingEnd({ el: null, box, icon: el, anchor })
+				else playLoadingEnd({ el, box, icon: el.querySelector<HTMLElement>("[data-loading-icon]"), anchor })
 			})
 		}
 	}, [ref, kind])

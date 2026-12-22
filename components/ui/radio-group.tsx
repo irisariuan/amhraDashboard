@@ -27,7 +27,7 @@ export function RadioGroup({
       <div role="radiogroup" className={cn("relative grid gap-2", className)} {...props}>
         <SlideHighlight
           selector='[data-state="checked"]'
-          className="rounded-xl border border-indigo-400/60 bg-indigo-500/10 shadow-[0_0_18px_-8px_rgba(92,225,255,0.55)]"
+          className="amhra-tinted rounded-xl border bg-transparent shadow-[0_0_20px_-8px_rgba(163,92,255,0.7)]"
         />
         {children}
       </div>

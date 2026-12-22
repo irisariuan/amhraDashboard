@@ -39,10 +39,10 @@ const buttonVariants = cva(
   }
 )
 
-/** Zooms away when the button is done, with a last breath of colour around it */
+/** Zooms away when the button is done */
 function ButtonSpinner() {
   const icon = React.useRef<HTMLSpanElement>(null)
-  useLoadingEnd(icon, "button")
+  useLoadingEnd(icon, "icon")
   return (
     <span ref={icon} className="grid">
       <Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />

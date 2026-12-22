@@ -25,6 +25,11 @@
     #ffe66d
   );
   --amhra-surface: #0c0c10;
+  /* The four lights of a button's glow */
+  --amhra-glow-a: 71 84 229;
+  --amhra-glow-b: 225 105 50;
+  --amhra-glow-c: 104 189 234;
+  --amhra-glow-d: 163 92 255;
   /* The empty part of a slider */
   --amhra-track: rgb(39 39 44);
   /* The dark shadow under popups */
@@ -64,9 +69,19 @@
   --amhra-shade: rgb(38 28 82 / 0.28);
   --amhra-track: #dfdbee;
 
-  /* The rainbow a step deeper: its yellow and cyan are lost on white */
-  --amhra-rainbow: linear-gradient(135deg, #ffb21a 0%, #12b5f0 25%, #3b5bff 45%, #ff5526 70%, #8f3dff 100%);
-  --amhra-rainbow-loop: linear-gradient(90deg, #ffb21a, #12b5f0, #3b5bff, #ff5526, #8f3dff, #ffb21a);
+  /* Its own colours, like a morning sky: coral, pink, violet, blue and mint */
+  --amhra-rainbow: linear-gradient(135deg, #ff9354 0%, #ff5f9e 28%, #8f6bff 54%, #2fa4ff 78%, #1fc9a8 100%);
+  --amhra-rainbow-loop: linear-gradient(90deg, #ff9354, #ff5f9e, #8f6bff, #2fa4ff, #1fc9a8, #ff9354);
+  --amhra-glow-a: 143 107 255;
+  --amhra-glow-b: 255 147 84;
+  --amhra-glow-c: 47 164 255;
+  --amhra-glow-d: 255 95 158;
+  /* As in components/shared/mesh-canvas.tsx */
+  --amhra-mesh-static:
+    radial-gradient(60% 70% at 8% 95%, #4fd6b8, transparent 70%),
+    radial-gradient(45% 45% at 62% 22%, #ff9a6b, transparent 70%),
+    radial-gradient(50% 60% at 40% 85%, #45bdf2, transparent 75%),
+    linear-gradient(90deg, #a874ff 0%, #5f8dff 35%, #9a80ff 60%, #ff7aa8 100%);
 
   --color-zinc-50: #100c22;
   --color-zinc-100: #1b1730;
@@ -155,7 +170,7 @@ textarea {
   caret-color: #5ce1ff;
 }
 .light :is(input, textarea) {
-  caret-color: #3b5bff;
+  caret-color: #8f6bff;
 }
 [data-glow-caret][data-glow-caret] {
   caret-color: transparent;
@@ -164,6 +179,9 @@ textarea {
 .amhra-caret::after {
   border-radius: 9999px;
   background: linear-gradient(#5ce1ff, #7c6cff 55%, #ff6ac1);
+}
+.light :is(.amhra-caret, .amhra-caret::after) {
+  background: linear-gradient(#2fa4ff, #8f6bff 55%, #ff5f9e);
 }
 .amhra-caret {
   animation: amhra-caret-blink 1.15s ease-in-out infinite;
@@ -258,19 +276,19 @@ html[data-loading-cursor] * {
   border-radius: inherit;
   pointer-events: none;
   box-shadow:
-    0 0 0 -10px rgb(71 84 229 / 0.65),
-    0 0 0 -10px rgb(225 105 50 / 0.6),
-    0 0 0 -10px rgb(104 189 234 / 0.5),
-    0 0 0 -10px rgb(163 92 255 / 0.55);
+    0 0 0 -10px rgb(var(--amhra-glow-a) / 0.65),
+    0 0 0 -10px rgb(var(--amhra-glow-b) / 0.6),
+    0 0 0 -10px rgb(var(--amhra-glow-c) / 0.5),
+    0 0 0 -10px rgb(var(--amhra-glow-d) / 0.55);
   transition: box-shadow 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .amhra-ring-flow:hover:not([aria-busy])::after,
 .amhra-ring-flow:focus-visible::after {
   box-shadow:
-    -9px -4px 22px -2px rgb(71 84 229 / 0.65),
-    10px 3px 22px -3px rgb(225 105 50 / 0.6),
-    -6px 9px 24px -5px rgb(104 189 234 / 0.5),
-    7px -7px 24px -5px rgb(163 92 255 / 0.55);
+    -9px -4px 22px -2px rgb(var(--amhra-glow-a) / 0.65),
+    10px 3px 22px -3px rgb(var(--amhra-glow-b) / 0.6),
+    -6px 9px 24px -5px rgb(var(--amhra-glow-c) / 0.5),
+    7px -7px 24px -5px rgb(var(--amhra-glow-d) / 0.55);
 }
 /* Quiet edge that lights up only on focus or when open */
 .amhra-ring-quiet::before {
@@ -318,6 +336,52 @@ html[data-loading-cursor] * {
   background: var(--amhra-mesh-static);
   background-size: 300px 200px;
   background-position: 30% 40%;
+}
+
+/* A colourful edge and a tint of the same colours inside; give it a border width */
+.amhra-tinted {
+  border-color: transparent;
+  background:
+    linear-gradient(
+        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover, 85%), transparent),
+        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover, 85%), transparent)
+      )
+      padding-box,
+    var(--amhra-rainbow) border-box;
+}
+
+/*
+  A switch turning on: colours come in from its edge and close in the middle,
+  the end of a loading box (components/shared/loading-end.ts) in reverse.
+  Turning off lets them out the same way. --amhra-in goes from 0 to 1, as a
+  transition, so a tap mid-way turns it round.
+*/
+@property --amhra-in {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.amhra-draw-in {
+  transition:
+    --amhra-in 600ms cubic-bezier(0.3, 0.2, 0.2, 1),
+    background-color 200ms,
+    box-shadow 200ms;
+}
+.amhra-draw-in[data-held] {
+  transition-duration: 60ms, 200ms, 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .amhra-draw-in {
+    transition: none;
+  }
+}
+.amhra-draw-in-fill {
+  --amhra-hole: calc((1 - var(--amhra-in)) * 150%);
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
+  mask-image: radial-gradient(ellipse farthest-corner, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
+}
+.amhra-draw-in-fill > canvas {
+  scale: calc(1.5 - 0.5 * var(--amhra-in));
 }
 
 /* Scrollbar thumb in the rainbow */

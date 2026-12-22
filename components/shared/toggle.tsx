@@ -109,9 +109,12 @@ export function Toggle({
 				onPointerUp={letGo}
 				onPointerCancel={cancel}
 				onLostPointerCapture={cancel}
+				data-held={held === null ? undefined : ""}
+				// The colours come in as the knob crosses, also under a finger
+				style={{ "--amhra-in": isDefault ? 0 : held === null ? Number(checked) : held / REACH } as React.CSSProperties}
 				className={cn(
 					// The switch keeps its own focus ring
-					"relative isolate h-6 w-11 shrink-0 touch-pan-y overflow-hidden rounded-full transition-[background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
+					"amhra-draw-in relative isolate h-6 w-11 shrink-0 touch-pan-y overflow-hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
 					on
 						? isDefault
 							? ""
@@ -119,14 +122,7 @@ export function Toggle({
 						: "bg-ink/10 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]",
 				)}
 			>
-				{/* Fills fade in over the track, as a gradient cannot be transitioned itself */}
-				<MeshFill
-					aria-hidden="true"
-					className={cn(
-						"absolute inset-0 -z-10 transition-opacity duration-200",
-						on && !isDefault ? "opacity-100" : "opacity-0",
-					)}
-				/>
+				<MeshFill aria-hidden="true" className="amhra-draw-in-fill absolute inset-0 -z-10" />
 				<span
 					aria-hidden="true"
 					className={cn(
