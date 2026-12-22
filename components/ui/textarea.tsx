@@ -15,6 +15,8 @@ const MOST = 0.5
 const MOST_BY_HAND = 0.85
 // The border above and below the text (px)
 const EDGE = 2
+// The strip with the grip, below the text (px)
+const GRIP = 16
 // How much of a pull beyond its ends it follows
 const GIVE = 0.12
 // What an arrow key adds (px)
@@ -40,43 +42,59 @@ export function Textarea({
   const t = useT()
   const reduce = useReducedMotion()
   const boxRef = React.useRef<HTMLDivElement>(null)
+  const gripRef = React.useRef<HTMLDivElement>(null)
+  const extra = EDGE + (resizable ? GRIP : 0)
   const fieldRef = React.useRef<HTMLTextAreaElement>(null)
   const height = useMotionValue<number | "auto">("auto")
   // Set by hand: at least this high, or (`cut`) exactly
   const ownRef = React.useRef<{ height: number; cut: boolean } | null>(null)
   const goalRef = React.useRef(0)
-  const dragRef = React.useRef<{ id: number; y: number; from: number } | null>(null)
+  const dragRef = React.useRef<{ id: number; y: number; from: number; moved: boolean } | null>(null)
   const [dragged, setDragged] = React.useState(false)
 
-  /** What all of the text needs, and what one line does */
+  /** What all of the text needs, also without the lines of `rows`, and what one line does */
   const measure = () => {
     const field = fieldRef.current!
     const { scrollTop } = field
     const before = field.style.height
     field.style.height = "auto"
-    const text = field.scrollHeight + EDGE
+    const text = field.scrollHeight + extra
+    field.rows = 1
+    const bare = field.scrollHeight + extra
+    field.rows = rows
     field.style.height = before
     field.scrollTop = scrollTop
     const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(field)
-    return { text, line: parseFloat(lineHeight) + parseFloat(paddingTop) + parseFloat(paddingBottom) + EDGE }
+    return { text, bare, line: parseFloat(lineHeight) + parseFloat(paddingTop) + parseFloat(paddingBottom) + extra }
   }
   const go = (to: number, at: "once" | "glide") => {
     goalRef.current = to
     // The text has its room at once, and the box around it glides after
-    fieldRef.current!.style.height = `${to - EDGE}px`
+    fieldRef.current!.style.height = `${Math.max(to - extra, 0)}px`
+    // A screen reader hears the height
+    gripRef.current?.setAttribute("aria-valuemax", String(Math.round(Math.max(window.innerHeight * MOST_BY_HAND, to))))
+    gripRef.current?.setAttribute("aria-valuenow", String(Math.round(to)))
     if (at === "once" || reduce || height.get() === "auto") height.jump(to)
     else animate(height as ReturnType<typeof useMotionValue<number>>, to, DAMPED_SPRING)
   }
   const fit = (at: "once" | "glide" = "glide") => {
     if (dragRef.current || !fieldRef.current?.offsetWidth) return
     const own = ownRef.current
-    const { text } = measure()
-    const auto = Math.min(text, Math.max(window.innerHeight * MOST, own?.height ?? 0))
+    const { text, bare } = measure()
+    const auto = Math.min(own ? bare : text, Math.max(window.innerHeight * MOST, own?.height ?? 0))
     const to = own ? (own.cut ? own.height : Math.max(own.height, auto)) : auto
     if (Math.abs(to - goalRef.current) > 0.5) go(to, at)
   }
   const onFit = React.useEffectEvent(fit)
   React.useLayoutEffect(() => onFit(), [props.value, rows])
+  // Its grip goes away, also from under a drag
+  const off = !!props.disabled
+  if (off && dragged) setDragged(false)
+  React.useLayoutEffect(() => {
+    if (!off) return
+    dragRef.current = null
+    onFit()
+  }, [off])
   React.useEffect(() => {
     let width = 0
     const sized = new ResizeObserver(([{ contentRect }]) => {
@@ -97,20 +115,23 @@ export function Textarea({
   }, [])
 
   const ends = () => {
-    const { text, line } = measure()
-    return { text, least: line, most: Math.max(window.innerHeight * MOST_BY_HAND, line) }
+    const { bare, line } = measure()
+    return { bare, least: line, most: Math.max(window.innerHeight * MOST_BY_HAND, line) }
   }
   const setOwn = (to: number, at: "once" | "glide") => {
-    const { text, least, most } = ends()
+    const { bare, least, most } = ends()
     const next = Math.min(Math.max(to, least), most)
-    ownRef.current = { height: next, cut: next < text - 1 }
+    ownRef.current = { height: next, cut: next < bare - 1 }
     go(next, at)
   }
   const letGo = () => {
-    if (!dragRef.current) return
+    const drag = dragRef.current
+    if (!drag) return
     dragRef.current = null
     setDragged(false)
-    setOwn(goalRef.current, "glide")
+    // A plain click sets nothing
+    if (drag.moved) setOwn(goalRef.current, "glide")
+    else fit()
   }
   const giveBack = () => {
     ownRef.current = null
@@ -124,7 +145,7 @@ export function Textarea({
       ref={boxRef}
       className={cn(
         FIELD,
-        "relative overflow-clip p-0 has-[>textarea:focus-visible]:border-transparent has-[>textarea:disabled]:cursor-not-allowed has-[>textarea:disabled]:opacity-50",
+        "relative overflow-clip p-0 forced-colors:has-[>textarea:focus-visible]:outline-2 has-[>textarea:focus-visible]:border-transparent has-[>textarea:disabled]:cursor-not-allowed has-[>textarea:disabled]:opacity-50",
         className,
       )}
       style={{ height, ...(style as object) }}
@@ -140,13 +161,15 @@ export function Textarea({
         }}
         className={cn(
           "block w-full resize-none bg-transparent px-3 py-2 outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed",
-          resizable && "pb-4",
+          resizable && "pb-1",
         )}
         placeholder={props.placeholder ?? " "}
       />
       {resizable && !props.disabled && (
         <div
+          ref={gripRef}
           role="separator"
+          aria-valuemin={0}
           aria-orientation="horizontal"
           aria-label={t("common.resize")}
           tabIndex={0}
@@ -158,12 +181,14 @@ export function Textarea({
             if (event.button !== 0 || dragRef.current) return
             event.currentTarget.setPointerCapture(event.pointerId)
             const now = height.get()
-            dragRef.current = { id: event.pointerId, y: event.clientY, from: now === "auto" ? goalRef.current : now }
+            dragRef.current = { id: event.pointerId, y: event.clientY, from: now === "auto" ? goalRef.current : now, moved: false }
             setDragged(true)
           }}
           onPointerMove={(event) => {
             const drag = dragRef.current
             if (event.pointerId !== drag?.id) return
+            if (event.clientY !== drag.y) drag.moved = true
+            if (!drag.moved) return
             const to = drag.from + event.clientY - drag.y
             const { least, most } = ends()
             go(to < least ? least + (to - least) * GIVE : to > most ? most + (to - most) * GIVE : to, "once")

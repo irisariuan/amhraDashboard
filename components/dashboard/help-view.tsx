@@ -270,6 +270,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 					<span className="text-sm font-medium">{t("help.message")}</span>
 					<Textarea
 						resizable
+						aria-label={t("help.message")}
 						value={body}
 						maxLength={BODY_MAX}
 						rows={8}

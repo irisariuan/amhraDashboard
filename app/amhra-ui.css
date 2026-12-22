@@ -657,7 +657,7 @@ input[type="password"]:not(:placeholder-shown),
 
 @media (prefers-reduced-motion: reduce) {
   .amhra-ring::before,
-  .amhra-edge-focus.amhra-edge-focus,
+  .amhra-edge-focus.amhra-edge-focus.amhra-edge-focus,
   .amhra-shimmer,
   .amhra-fresh {
     animation: none;

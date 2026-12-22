@@ -88,15 +88,8 @@ function start() {
 	document.addEventListener("pointerup", tap, true)
 	document.addEventListener("click", () => tapped > -Infinity && (tapped = performance.now()), true)
 
-	document.addEventListener("focusin", (event) => {
-		if (!brings(event.target)) return
-		clearTimeout(gone)
-		const now = performance.now()
-		const moved = touched && (isField(event.relatedTarget) || now - left < BETWEEN)
-		if (!comes || seen() || (now - tapped > TAP && !moved)) return
-		roomAtFocus = window.innerHeight
-		guess = Math.round(shares[way()] * window.innerHeight)
-		tell()
+	/** By then it is there, or does not come */
+	const settle = () => {
 		clearTimeout(late)
 		late = window.setTimeout(() => {
 			showField()
@@ -106,6 +99,21 @@ function start() {
 			guess = 0
 			tell()
 		}, SLIDE)
+	}
+	document.addEventListener("focusin", (event) => {
+		if (!brings(event.target)) return
+		clearTimeout(gone)
+		const now = performance.now()
+		const moved = touched && (isField(event.relatedTarget) || now - left < BETWEEN)
+		if (!comes || seen() || (now - tapped > TAP && !moved)) {
+			// Leaving the last field stopped the end of its guess
+			if (guess) settle()
+			return
+		}
+		roomAtFocus = window.innerHeight
+		guess = Math.round(shares[way()] * window.innerHeight)
+		tell()
+		settle()
 	})
 	document.addEventListener("focusout", (event) => {
 		if (isField(event.target)) left = performance.now()
