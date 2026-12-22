@@ -35,8 +35,12 @@ export interface SongBansView {
 /** Thrown when the bot predates song bans */
 export class FeatureUnsupported extends Error {}
 
+/** Thrown when this person may not see it */
+export class Forbidden extends Error {}
+
 async function read<T>(res: Response, what: string): Promise<T> {
 	if (res.status === 404) throw new FeatureUnsupported(what)
+	if (res.status === 403) throw new Forbidden(what)
 	if (!res.ok) throw new Error(`${what} ${res.status}`)
 	return res.json()
 }
