@@ -14,6 +14,9 @@ import { cn } from "@/lib/utils"
   which keeps it smooth and cheap; all meshes share one animation loop,
   which skips meshes that are off screen and stops when motion is reduced.
 
+  Near the cursor, or a finger that is down, the colours are brighter and
+  more vivid, the closer the more.
+
   The light theme has sixteen colours of its own, and a change of theme
   blends from one set to the other.
 */
@@ -122,6 +125,42 @@ const LEAST = 5
 const MESH_W = 300
 const MESH_H = 200
 
+// How far (CSS px) the cursor lights the colours up
+const REACH = 190
+// What it adds right under it, in the dark and the light theme: to the lightness, and to the colour (a share)
+const BRIGHTER = [0.13, 0.05]
+const VIVIDER = [0.45, 0.6]
+/** Where the light is, a little behind the cursor, and how strong (0 to 1) */
+const glow = { x: 0, y: 0, power: 0 }
+const cursor = { x: 0, y: 0, on: false }
+
+function followCursor() {
+	const at = (event: PointerEvent) => {
+		// It comes up where the cursor is, not from where it was last
+		if (glow.power < 0.02) Object.assign(glow, { x: event.clientX, y: event.clientY })
+		Object.assign(cursor, { x: event.clientX, y: event.clientY, on: true })
+	}
+	const off = (event: PointerEvent) => {
+		if (event.pointerType !== "mouse") cursor.on = false
+	}
+	const left = () => (cursor.on = false)
+	const passive = { passive: true, capture: true }
+	window.addEventListener("pointermove", at, passive)
+	window.addEventListener("pointerdown", at, passive)
+	window.addEventListener("pointerup", off, passive)
+	window.addEventListener("pointercancel", off, passive)
+	document.documentElement.addEventListener("pointerleave", left)
+	return () => {
+		window.removeEventListener("pointermove", at, passive)
+		window.removeEventListener("pointerdown", at, passive)
+		window.removeEventListener("pointerup", off, passive)
+		window.removeEventListener("pointercancel", off, passive)
+		document.documentElement.removeEventListener("pointerleave", left)
+		glow.power = 0
+		cursor.on = false
+	}
+}
+
 interface Mesh {
 	canvas: HTMLCanvasElement
 	ctx: CanvasRenderingContext2D
@@ -167,6 +206,13 @@ function draw(mesh: Mesh, time: number) {
 	})
 	const { data, width, height } = mesh.image
 	const view = mesh.view
+	// The cursor in here, unless it is too far off to matter
+	const box = glow.power > 0.01 ? mesh.canvas.getBoundingClientRect() : null
+	const lit =
+		!!box &&
+		Math.hypot(Math.max(box.left - glow.x, glow.x - box.right, 0), Math.max(box.top - glow.y, glow.y - box.bottom, 0)) < REACH
+	const brighter = lerp(BRIGHTER[0], BRIGHTER[1], tone) * glow.power
+	const vivider = lerp(VIVIDER[0], VIVIDER[1], tone) * glow.power
 	for (let py = 0; py < height; py++) {
 		const v0 = view.y + (py / (height - 1)) * view.h
 		for (let px = 0; px < width; px++) {
@@ -194,7 +240,14 @@ function draw(mesh: Mesh, time: number) {
 				}
 			}
 			// A touch more colour, so the blends stay lively
-			const [R, G, Bl] = labToRgb([L, A * CHROMA, B * CHROMA])
+			let chroma = CHROMA
+			if (lit) {
+				const far = Math.hypot(box.left + (px / (width - 1)) * box.width - glow.x, box.top + (py / (height - 1)) * box.height - glow.y)
+				const near = Math.max(1 - far / REACH, 0) ** 1.6
+				L += brighter * near
+				chroma *= 1 + vivider * near
+			}
+			const [R, G, Bl] = labToRgb([L, A * chroma, B * chroma])
 			const o = (py * width + px) * 4
 			data[o] = R
 			data[o + 1] = G
@@ -211,10 +264,14 @@ const BUDGET = 7
 const meshes = new Set<Mesh>()
 let frame = 0
 let last = 0
+let unfollow: (() => void) | undefined
 function loop(now: number) {
 	frame = requestAnimationFrame(loop)
 	if (now - last < 33) return
 	last = now
+	glow.x += (cursor.x - glow.x) * 0.4
+	glow.y += (cursor.y - glow.y) * 0.4
+	glow.power += ((cursor.on ? 1 : 0) - glow.power) * 0.2
 	const way = wanted() - tone
 	setTone(Math.abs(way) < 0.02 ? wanted() : tone + way * 0.18)
 	// With more of them than there is time for, the ones that waited longest go
@@ -278,6 +335,7 @@ export function MeshCanvas({ className, seed, row }: { className?: string; seed?
 		})
 		seen.observe(canvas)
 		meshes.add(mesh)
+		unfollow ??= followCursor()
 		if (!frame) frame = requestAnimationFrame(loop)
 		const stop = () => {
 			sized.disconnect()
@@ -286,6 +344,8 @@ export function MeshCanvas({ className, seed, row }: { className?: string; seed?
 			if (meshes.size === 0) {
 				cancelAnimationFrame(frame)
 				frame = 0
+				unfollow?.()
+				unfollow = undefined
 			}
 		}
 		// At the end of loading (loading-end.ts) the colours flow on until they have left

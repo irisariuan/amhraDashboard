@@ -48,7 +48,7 @@ export function NumberRoll({ roll, left, width, done }: { roll: Roll; left: numb
 }
 
 /** One place of the number. A change mid-way goes on from where the digit is, as fast as it was */
-function Digit({ now, first, way }: { now: string; first: string; way: 1 | -1 }) {
+export function Digit({ now, first, way }: { now: string; first: string; way: 1 | -1 }) {
   const [shown, setShown] = React.useState({ now, before: first, way })
   if (shown.now !== now) setShown({ now, before: shown.now, way })
   const cell = React.useRef<HTMLSpanElement>(null)

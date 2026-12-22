@@ -4,6 +4,7 @@ import { animate, motionValue, type MotionValue } from "framer-motion"
 
 import { motionBlur } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { ScrollMomentum } from "@/lib/scroll-momentum"
 
 // Before a press this far away (px) becomes a swipe; a finger wobbles more as it taps
 const START = 5
@@ -90,6 +91,8 @@ function letGo(toast: HTMLElement, axis: Axis, speed = 0) {
 	// Sonner then leaves the way out to this, and the others move up at once
 	toast.dataset.swipeOut = "true"
 	toast.style.setProperty("opacity", "0")
+	// The next swipe or click is for the toast that moves up here
+	toast.style.setProperty("pointer-events", "none")
 	animate(at[axis], Math.sign(by) * (size + 48), { duration: 0.2, ease: "easeOut" })
 	close.click()
 	return true
@@ -222,8 +225,9 @@ export function useToastSwipe() {
 			animate(placeOf(toast).x, to, SPRING)
 		}
 
-		// One swipe takes one toast: what still rolls in afterwards is not for the next one
-		let swipe: { toast: HTMLElement; by: number; done: boolean } | null = null
+		// One swipe takes one toast: what still rolls in afterwards is not for the
+		// next one, but a new swipe is, also before that is over
+		let swipe: { toast: HTMLElement; by: number; done: boolean; momentum: ScrollMomentum } | null = null
 		let quiet: ReturnType<typeof setTimeout> | undefined
 		const end = () => {
 			if (swipe && !swipe.done) letGo(swipe.toast, "x")
@@ -232,22 +236,34 @@ export function useToastSwipe() {
 		const wheel = (event: WheelEvent) => {
 			const toast = toastOf(event)
 			if (event.ctrlKey || (!swipe && !toast)) return
-			const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+			const by = -event.deltaX * (event.deltaMode === 1 ? 16 : 1)
+			const size = Math.abs(by)
+			const sideways = size > Math.abs(event.deltaY)
 			if (!swipe && !sideways) return
 			// Or the browser goes a page back
 			event.preventDefault()
 			clearTimeout(quiet)
 			quiet = setTimeout(end, QUIET)
+			const fresh = swipe?.momentum.isNew(event, size, Math.sign(by))
+			if (swipe?.done && fresh) swipe = null
 			if (!swipe) {
-				const at = placeOf(toast!).x
+				if (!toast || !sideways) return
+				const at = placeOf(toast).x
 				at.stop()
-				swipe = { toast: toast!, by: at.get(), done: false }
+				swipe = { toast, by: at.get(), done: false, momentum: new ScrollMomentum(event, size, Math.sign(by)) }
 			}
 			if (swipe.done) return
-			swipe.by -= event.deltaX
+			swipe.by += by
 			follow(swipe.toast, "x", swipe.by)
-			// An action waits for the fingers to rest, so there is time to change your mind
-			if (!sideOf(swipe.toast, swipe.by) && Math.abs(swipe.by) > swipe.toast.offsetWidth * FAR) swipe.done = letGo(swipe.toast, "x")
+			const { momentum } = swipe
+			if (momentum.coasting) {
+				// The fingers are off: goes where it was thrown, without waiting for the momentum to run out
+				letGo(swipe.toast, "x", Math.sign(by) * momentum.peak * 1000)
+				swipe.done = true
+			} else if (!sideOf(swipe.toast, swipe.by) && Math.abs(swipe.by) > swipe.toast.offsetWidth * FAR) {
+				// An action waits for the fingers to lift or rest, so there is time to change your mind
+				swipe.done = letGo(swipe.toast, "x")
+			}
 		}
 
 		document.addEventListener("pointerdown", down)

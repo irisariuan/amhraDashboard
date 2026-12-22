@@ -34,6 +34,7 @@ import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Avatar } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
 import { Notice } from "@/components/ui/notice"
+import { NumberDisplay } from "@/components/ui/number-display"
 import { Empty } from "@/components/ui/empty"
 import { DataTable, type DataColumn } from "@/components/ui/data-table"
 
@@ -521,7 +522,7 @@ const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
 		id: "listeners",
 		header: t("overview.colListeners"),
 		className: "text-right tabular-nums",
-		cell: s => s.listeners ?? "—",
+		cell: s => (s.listeners === null || s.listeners === undefined ? "—" : <NumberDisplay value={s.listeners} />),
 	},
 	{
 		id: "playing",
@@ -533,7 +534,7 @@ const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
 		id: "queued",
 		header: t("overview.colQueued"),
 		className: "text-right tabular-nums",
-		cell: s => s.queued,
+		cell: s => <NumberDisplay value={s.queued} />,
 	},
 	{
 		id: "state",

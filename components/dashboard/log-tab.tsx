@@ -7,6 +7,7 @@ import { LogTable } from "./log-table"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Notice } from "@/components/ui/notice"
 import { Card, Stat } from "@/components/ui/card"
+import { NumberDisplay } from "@/components/ui/number-display"
 
 /** A consolidated, live log stream for administrators. */
 export function LogView() {
@@ -40,7 +41,9 @@ export function LogView() {
 			<div className="grid gap-3 sm:grid-cols-3">
 				<Stat label={t("logs.inMemory")}>{logs.length}</Stat>
 				<Stat label={t("logs.warnings")}>
-					<span className={warningCount ? "text-amber-300" : undefined}>{warningCount}</span>
+					<span className={warningCount ? "text-amber-300" : undefined}>
+						<NumberDisplay value={warningCount} />
+					</span>
 				</Stat>
 				<Stat label={t("logs.serverEvents")}>{serverCount}</Stat>
 			</div>

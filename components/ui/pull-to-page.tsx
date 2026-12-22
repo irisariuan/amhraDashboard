@@ -14,6 +14,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { ScrollMomentum } from "@/lib/scroll-momentum"
 import { cn } from "@/lib/utils"
 
 // How far (px) to pull past the edge before the page turns
@@ -28,8 +29,6 @@ const IDLE = 140
 // After a turn, how long (ms) until the next one can begin, so the page can
 // be seen on its way through several
 const PAUSE = 200
-// Stretch of time (ms) the speed of a scroll is taken over
-const SPAN = 60
 
 // Back from the end a bit slower, so the stop sign can be seen
 const SLOW = { ...SPRING, stiffness: 200 }
@@ -108,36 +107,11 @@ export function usePullToPage({
     // Trackpad, or a mouse wheel with Shift
     let idle: ReturnType<typeof setTimeout> | undefined
     let active = false
-    // One scroll turns one page, however strong or long it is. Its momentum
-    // goes on after the fingers lift, so the next scroll often begins before
-    // this one is over: the speed has then sunk far below its peak, and climbs
-    // again. (No events at all for a while, or the other way, is a new one too)
-    let spent = false
+    // One scroll turns one page, however strong or long it is. The next one
+    // may begin before its momentum is over. (No events at all for a while is
+    // a new one too)
+    let spent: ScrollMomentum | null = null
     let turned = 0
-    let heading = 0
-    // Speeds (px/ms) since the turn, taken over a few events, as single ones
-    // vary in size and slow frames merge them
-    let recent: { at: number; size: number }[] = []
-    let peak = 0
-    let lowest = Infinity
-    let climbing = 0
-    const isNew = (event: WheelEvent, size: number, way: number) => {
-      recent.push({ at: event.timeStamp, size })
-      while (recent.length > 2 && event.timeStamp - recent[0].at > SPAN) recent.shift()
-      const span = event.timeStamp - recent[0].at
-      // Two events close together say little: one may bring what a slow frame held up
-      if (span < SPAN / 2) return false
-      const speed = recent.slice(1).reduce((sum, one) => sum + one.size, 0) / span
-      if (speed < lowest) {
-        lowest = speed
-        peak = Math.max(peak, speed)
-        climbing = 0
-      } else if (lowest < peak * 0.4) {
-        // Sunk already: from here on a climb is the next scroll, however fast
-        climbing = speed > lowest * 2.2 + 0.4 ? climbing + 1 : 0
-      } else if (speed > peak) peak = lowest = speed
-      return climbing >= 3 || (way !== heading && size >= 4)
-    }
     // A swipe is never quite level. Once it turns pages, the page around must
     // not move up or down with it. A browser that already began scrolling may
     // not let that be cancelled; then the scroller itself is held
@@ -163,13 +137,13 @@ export function usePullToPage({
       unlock()
       if (active) letGo()
       active = false
-      spent = false
+      spent = null
     }
     const wheel = (event: WheelEvent) => {
       const dx = event.deltaX * (event.deltaMode === 1 ? 16 : 1)
       const level = Math.abs(dx) > Math.abs(event.deltaY)
       const size = Math.max(Math.abs(dx), Math.abs(event.deltaY))
-      if (spent && isNew(event, size, Math.sign(dx)) && performance.now() - turned > PAUSE) spent = false
+      if (spent?.isNew(event, size, Math.sign(dx)) && performance.now() - turned > PAUSE) spent = null
       if (!spent && !active) {
         unlock()
         if (!level) return
@@ -192,12 +166,8 @@ export function usePullToPage({
       if (Math.abs(pull.get()) >= most) {
         letGo()
         active = false
-        spent = true
+        spent = new ScrollMomentum(event, size, way)
         turned = performance.now()
-        recent = [{ at: event.timeStamp, size }]
-        peak = climbing = 0
-        lowest = Infinity
-        heading = way
       }
     }
 

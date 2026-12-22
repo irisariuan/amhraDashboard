@@ -1,12 +1,100 @@
 "use client"
 
 import * as React from "react"
-import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion"
+import { animate, motion, useReducedMotion, type HTMLMotionProps } from "framer-motion"
+import { ChevronDown, ChevronUp } from "lucide-react"
 
 import { SlideHighlight, SPRING } from "@/components/shared/slide-highlight"
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { useNoScroll } from "@/hooks/use-slide-pick"
 import { cn } from "@/lib/utils"
+
+// Height (px) of the arrows at the ends of a menu that scrolls
+const ARROW = 28
+// How fast (px/s) an arrow scrolls while the pointer rests on it: at first, and after a moment
+const SLOW = 160
+const QUICK = 560
+
+/**
+ * An arrow over the top or bottom of a menu, there while more options are that
+ * way. Resting on it or holding it scrolls on; a click goes on by a page.
+ */
+function ScrollArrow({ way, scroller, shown }: { way: 1 | -1; scroller: React.RefObject<HTMLElement | null>; shown: boolean }) {
+  const reduce = useReducedMotion()
+  const moving = React.useRef<{ stop: () => void }>(undefined)
+  const stop = () => moving.current?.stop()
+  React.useEffect(() => () => moving.current?.stop(), [])
+
+  function run() {
+    stop()
+    const el = scroller.current
+    if (!el) return
+    let last = performance.now()
+    const begun = last
+    // Kept here, as `scrollTop` may round
+    let at = el.scrollTop
+    let frame = 0
+    const step = (now: number) => {
+      const passed = Math.min(now - last, 50) / 1000
+      last = now
+      at += way * (SLOW + (QUICK - SLOW) * Math.min((now - begun) / 900, 1)) * passed
+      el.scrollTo(0, at)
+      if (at > 0 && at < el.scrollHeight - el.clientHeight) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    moving.current = { stop: () => cancelAnimationFrame(frame) }
+  }
+  function page() {
+    stop()
+    const el = scroller.current
+    if (!el) return
+    const most = el.scrollHeight - el.clientHeight
+    const to = Math.min(Math.max(el.scrollTop + way * (el.clientHeight - ARROW * 2), 0), most)
+    if (reduce) el.scrollTo(0, to)
+    else moving.current = animate(el.scrollTop, to, { type: "spring", visualDuration: 0.25, bounce: 0, onUpdate: (at) => el.scrollTo(0, at) })
+  }
+
+  const pressed = React.useRef(0)
+  const Icon = way > 0 ? ChevronDown : ChevronUp
+  return (
+    <div
+      // The keys reach every option without it
+      aria-hidden
+      data-menu-arrow={way > 0 ? "down" : "up"}
+      onPointerEnter={(event) => event.pointerType === "mouse" && run()}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onPointerDown={(event) => {
+        // Not a slide over the options
+        event.stopPropagation()
+        pressed.current = performance.now()
+        if (event.pointerType !== "mouse") run()
+      }}
+      onPointerUp={(event) => event.pointerType !== "mouse" && stop()}
+      onClick={(event) => {
+        event.stopPropagation()
+        // A finger that held it has scrolled already
+        if (performance.now() - pressed.current < 300) page()
+      }}
+      onContextMenu={(event) => event.preventDefault()}
+      style={{ height: ARROW }}
+      className={cn(
+        "group/arrow absolute inset-x-px z-20 flex touch-none select-none items-center justify-center text-zinc-400 transition-opacity duration-150 hover:text-ink",
+        way > 0
+          ? "bottom-px rounded-b-[11px] bg-linear-to-t from-zinc-950 from-45% to-transparent"
+          : "top-px rounded-t-[11px] bg-linear-to-b from-zinc-950 from-45% to-transparent",
+        !shown && "pointer-events-none opacity-0"
+      )}
+    >
+      <Icon
+        className={cn(
+          "h-4 w-4 transition-[translate,filter] duration-200 group-hover/arrow:drop-shadow-[0_0_6px_rgb(92_225_255/0.8)] motion-reduce:transition-none",
+          way > 0 ? "group-hover/arrow:translate-y-0.5" : "group-hover/arrow:-translate-y-0.5"
+        )}
+      />
+    </div>
+  )
+}
 
 /**
  * The popup of a menu, with the lighter background that glides to the option
@@ -54,14 +142,37 @@ export function MenuPanel({
     setShown(false)
   }
 
-  // Keeps the option the keys are on in view, without moving the page
+  // Which ways there is more to scroll to
+  const [more, setMore] = React.useState({ up: false, down: false })
+  React.useEffect(() => {
+    const box = scroller.current
+    if (!open || !box) return
+    const look = () => {
+      const up = box.scrollTop > 1
+      const down = box.scrollTop + box.clientHeight < box.scrollHeight - 1
+      setMore((now) => (now.up === up && now.down === down ? now : { up, down }))
+    }
+    const sizes = new ResizeObserver(look)
+    sizes.observe(box)
+    // A search changes the options but maybe not the size
+    const changes = new MutationObserver(look)
+    changes.observe(box, { childList: true, subtree: true })
+    box.addEventListener("scroll", look, { passive: true })
+    return () => {
+      sizes.disconnect()
+      changes.disconnect()
+      box.removeEventListener("scroll", look)
+    }
+  }, [open])
+
+  // Keeps the option the keys are on in view, clear of the arrows, without moving the page
   React.useLayoutEffect(() => {
     const box = scroller.current
     if (!open || !activeId || !box) return
     const option = box.querySelector<HTMLElement>(`[id="${CSS.escape(activeId)}"]`)
     if (!option) return
-    const top = option.offsetTop - 4
-    const bottom = option.offsetTop + option.offsetHeight + 4
+    const top = option.offsetTop - 4 - ARROW
+    const bottom = option.offsetTop + option.offsetHeight + 4 + ARROW
     if (top < box.scrollTop) box.scrollTop = top
     else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight
   }, [open, activeId])
@@ -102,6 +213,9 @@ export function MenuPanel({
         {shown && <SlideHighlight selector="[data-highlighted]" />}
         {children}
       </div>
+      {([-1, 1] as const).map((way) => (
+        <ScrollArrow key={way} way={way} scroller={scroller} shown={open && (way > 0 ? more.down : more.up)} />
+      ))}
     </motion.div>
   )
 }
