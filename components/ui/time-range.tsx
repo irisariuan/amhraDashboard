@@ -13,6 +13,7 @@ import { BOX, FIELD, INNER } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
 import { usePadTaps } from "@/components/ui/pad"
 import { TimePad } from "@/components/ui/time-pad"
+import { AWAY } from "@/hooks/use-slider-zoom"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
 import { digitWorth, readTime, shapeOf, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
 import { cn } from "@/lib/utils"
@@ -64,7 +65,8 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
 /**
  * Picks a part of something `max` ms long, exact to one `unit`. Drag the
  * start, the end or all of it; hold a handle still and the ruler zooms in
- * under it, and back out on letting go. Pinch, Ctrl + scroll or the buttons
+ * under it, and back out step by step while it is held off the ruler, or at
+ * once on letting go. Pinch, Ctrl + scroll or the buttons
  * zoom too, a sideways scroll moves the view. The times can also be typed,
  * and the arrow keys change the digit at the caret.
  */
@@ -126,6 +128,12 @@ export function TimeRange({
     length: number
     /** Zoom to go back to, once holding still has changed it */
     before: number | null
+    /** Held off the ruler, above or below it */
+    away: boolean
+    /** This time stays picked while it zooms out, as it may no longer be under the pointer */
+    kept: number | null
+    /** Since then a pointer at `at` stands for the place `to`, so that both ends can still be reached */
+    turn: { at: number; to: number } | null
   } | null>(null)
   const pinch = React.useRef(new Map<number, number>())
   const holding = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -134,9 +142,18 @@ export function TimeRange({
     const per = clamp(Math.exp(zoom.get()), closest, widest)
     return { per, from: clamp(at.get() - anchor.current * per, 0, max - width * per) }
   }
+  /** The place on the ruler that the pointer stands for */
+  const placeOf = (now: NonNullable<typeof drag.current>) => {
+    if (!now.turn) return now.x - now.off
+    const { at: from, to } = now.turn
+    return clamp(now.x > from ? to + ((now.x - from) * (width - to)) / Math.max(width - from, 1) : (now.x * to) / Math.max(from, 1), 0, width)
+  }
   const see = () => {
-    setView(look())
-    follow()
+    const seen = look()
+    setView(seen)
+    const now = drag.current
+    if (now && now.kept !== null) now.turn = { at: now.x, to: clamp((now.kept - seen.from) / seen.per, 0, width) }
+    else follow()
   }
   useMotionValueEvent(zoom, "change", see)
   useMotionValueEvent(at, "change", see)
@@ -207,7 +224,8 @@ export function TimeRange({
     const now = drag.current
     if (!now || now.what === "view" || !now.moved) return
     const { from, per } = look()
-    const ms = from + (now.x - now.off) * per
+    const ms = from + placeOf(now) * per
+    if (now.kept !== null) now.kept = ms
     if (now.what === "start") setStart(ms)
     else if (now.what === "end") setEnd(ms)
     else {
@@ -216,15 +234,25 @@ export function TimeRange({
     }
   }
 
-  // Held still, it looks closer and closer
+  // Held still, it looks closer and closer; off the ruler, further and further away
   const closer = React.useEffectEvent(() => {
     const now = drag.current
     const { per } = look()
-    if (!now || (now.what !== "start" && now.what !== "end") || per <= closest * 1.01) return
-    now.before ??= per
+    if (!now || (now.what !== "start" && now.what !== "end")) return
     const ms = now.what === "start" ? start : end
-    // Where the pointer is, so nothing under it moves
-    zoomTo(per / HOLD_ZOOM, now.x - now.off, ms)
+    if (now.away) {
+      if (per >= widest * 0.99) return
+      // First back to where it began
+      const to = now.before !== null && per < now.before * 0.99 ? Math.min(per * HOLD_ZOOM, now.before) : per * HOLD_ZOOM
+      now.kept = ms
+      zoomTo(to, clamp((ms - look().from) / per, 0, width))
+    } else {
+      if (per <= closest * 1.01) return
+      now.before ??= per
+      now.kept = null
+      // Where the pointer is, so nothing under it moves
+      zoomTo(per / HOLD_ZOOM, placeOf(now), ms)
+    }
     holding.current = setTimeout(() => closer(), HOLD * 2)
   })
   const waitStill = React.useEffectEvent(() => {
@@ -235,11 +263,12 @@ export function TimeRange({
   // Near a side, the view goes along
   const along = React.useEffectEvent(() => {
     const now = drag.current
-    if (!now?.moved || now.what === "view") return
+    if (!now?.moved || now.what === "view" || (now.kept !== null && zoom.isAnimating())) return
     const into = now.x < EDGE ? now.x - EDGE : now.x > width - EDGE ? now.x - width + EDGE : 0
     const { from, per } = look()
     if (!into || (into < 0 ? from <= 0 : from >= max - width * per - 0.01)) return
     clearTimeout(holding.current)
+    now.kept = null
     panBy(clamp(into / EDGE, -1, 1) * PAN)
   })
   const dragging = held !== null
@@ -289,6 +318,9 @@ export function TimeRange({
       moved: false,
       length: end - start,
       before: null,
+      away: false,
+      kept: null,
+      turn: null,
     }
     setHeld(what)
     if (what === "start" || what === "end") {
@@ -314,6 +346,12 @@ export function TimeRange({
     fingers.set(event.pointerId, x)
     const now = drag.current
     if (!now) return
+    const box = track.current!.getBoundingClientRect()
+    const away = event.clientY < box.top - AWAY || event.clientY > box.bottom + AWAY
+    if (away !== now.away) {
+      now.away = away
+      if (now.what === "start" || now.what === "end") waitStill()
+    }
     if (!now.moved && Math.abs(x - now.still) < STILL) return
     if (now.what === "view") panBy(now.moved ? now.x - x : 0)
     now.x = x
@@ -341,7 +379,11 @@ export function TimeRange({
       if (Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
       else setEnd(ms)
     }
-    if (now.before !== null) zoomTo(now.before, now.x - now.off)
+    // Not closer again, if it was held off the ruler for longer
+    if (now.before !== null && per < now.before * 0.999) {
+      const ms = now.what === "start" ? start : end
+      zoomTo(now.before, clamp((ms - from) / per, 0, width))
+    }
   }
 
   const onWheel = React.useEffectEvent((event: WheelEvent) => {
@@ -359,8 +401,16 @@ export function TimeRange({
   React.useEffect(() => {
     const el = track.current
     const wheel = (event: WheelEvent) => onWheel(event)
+    // Once it zoomed under a finger, that finger no longer scrolls the page
+    const stay = (event: TouchEvent) => {
+      if (drag.current && drag.current.before !== null && event.cancelable) event.preventDefault()
+    }
     el?.addEventListener("wheel", wheel, { passive: false })
-    return () => el?.removeEventListener("wheel", wheel)
+    el?.addEventListener("touchmove", stay, { passive: false })
+    return () => {
+      el?.removeEventListener("wheel", wheel)
+      el?.removeEventListener("touchmove", stay)
+    }
   }, [])
 
   function onKey(event: React.KeyboardEvent, which: "start" | "end") {

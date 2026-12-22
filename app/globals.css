@@ -66,6 +66,40 @@
   }
 }
 
+/*
+  Corners are squircles, as on an iPhone, where the browser can draw them
+  (Safari 27.3, Chrome 139, Firefox 165); older ones show plain round corners.
+  A squircle takes less off its corner, so there the radii are larger to look
+  as round as before. What is a circle or a pill stays one.
+*/
+:root {
+  --squircle: 1;
+}
+@supports (corner-shape: squircle) {
+  :root {
+    --squircle: 1.85;
+    --radius-sm: calc(0.25rem * var(--squircle));
+    --radius-md: calc(0.375rem * var(--squircle));
+    --radius-lg: calc(0.5rem * var(--squircle));
+    --radius-xl: calc(0.75rem * var(--squircle));
+    --radius-2xl: calc(1rem * var(--squircle));
+    --radius-3xl: calc(1.5rem * var(--squircle));
+  }
+}
+@layer base {
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+  .rounded-full {
+    corner-shape: round;
+  }
+  .rounded-\[inherit\] {
+    corner-shape: inherit;
+  }
+}
+
 @layer base {
   html {
     /* No grey flash on every tap in mobile Safari and Chrome */

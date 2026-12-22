@@ -20,6 +20,13 @@ export const part = (at: number, from: number, to: number) => clamp((at - from) 
 /** A mask with a hole in the middle, open up to `edge` percent of the way to the corners */
 export const cutAt = (edge: number) => `radial-gradient(ellipse farthest-corner, transparent ${edge - 45}%, #000 ${edge}%)`
 
+type Corners = Record<string, string>
+/** How an element's corners are cut */
+export function cornersOf(el: Element): Corners {
+	const look = getComputedStyle(el)
+	return { borderRadius: look.borderRadius, cornerShape: look.getPropertyValue("corner-shape") }
+}
+
 /** The box around `el` that cuts off what sticks out: the nearest one that scrolls */
 function cutBox(el: Element | null) {
 	let at = el
@@ -48,7 +55,7 @@ function layer(parent: HTMLElement, box: { left: number; top: number; width: num
  * A layer over the page, cut off by `box`, or by all that shows of the page
  * around `anchor` without one. Null where nothing of it would show.
  */
-export function overlay(anchor: HTMLElement, box: DOMRect | null, round = "") {
+export function overlay(anchor: HTMLElement, box: DOMRect | null, round: Corners = {}) {
 	const view = cutBox(anchor)
 	const own = box ?? view
 	if (!own.width || !own.height || own.bottom < view.top || own.top > view.bottom) return null
@@ -67,7 +74,7 @@ export function overlay(anchor: HTMLElement, box: DOMRect | null, round = "") {
 		zIndex: anchor.closest("[role=dialog]") ? "60" : "30",
 	})
 	const place = layer(host, { left: own.left - view.left, top: own.top - view.top, width: own.width, height: own.height })
-	Object.assign(place.style, { overflow: "clip", borderRadius: round })
+	Object.assign(place.style, { overflow: "clip", ...round })
 	document.body.append(host)
 	return { host, place, left: own.left, top: own.top }
 }
@@ -81,7 +88,7 @@ export function playLoadingEnd({
 	box,
 	icon,
 	iconBox,
-	round = "",
+	round = {},
 	anchor,
 }: {
 	/** A box filled with a mesh canvas, or null for an icon alone */
@@ -91,7 +98,7 @@ export function playLoadingEnd({
 	icon: HTMLElement | null
 	iconBox: DOMRect | null
 	/** The corners of the box, as in CSS */
-	round?: string
+	round?: Corners
 	anchor: HTMLElement
 }) {
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -182,7 +189,7 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 			const box = placeOf(el)
 			const iconBox = icon && placeOf(icon)
 			const buttonBox = button && placeOf(button)
-			const round = getComputedStyle(button ?? el).borderRadius
+			const round = cornersOf(button ?? el)
 			for (const each of parts) loading.delete(each)
 			const around: HTMLElement[] = []
 			for (let up = el.parentElement; up; up = up.parentElement) around.push(up)
@@ -194,7 +201,7 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 				if (!anchor) return
 				// Other loading boxes took its place: it is not over yet
 				if ([...fresh].some((each) => each.isConnected && anchor.contains(each))) return
-				if (kind === "icon") playLoadingEnd({ el: null, box: buttonBox, icon, iconBox, round: button ? round : "", anchor })
+				if (kind === "icon") playLoadingEnd({ el: null, box: buttonBox, icon, iconBox, round: button ? round : {}, anchor })
 				else playLoadingEnd({ el, box, icon, iconBox, round, anchor })
 			})
 		}

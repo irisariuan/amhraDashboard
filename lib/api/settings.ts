@@ -102,9 +102,10 @@ export interface GlobalSettings {
 	[key: string]: unknown
 }
 
-export async function getAdminSettings(): Promise<GlobalSettings | null> {
+/** Throws if it fails, so that the form keeps what it has, unsaved edits included */
+export async function getAdminSettings(): Promise<GlobalSettings> {
 	const res = await apiFetch("/api/admin/settings")
-	if (!res.ok) return null
+	if (!res.ok) throw new Error(`admin settings ${res.status}`)
 	return res.json()
 }
 

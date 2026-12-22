@@ -40,7 +40,7 @@ export function RadioGroup({
               : "overflow-hidden bg-transparent shadow-[0_0_20px_-8px_rgba(163,92,255,0.7)]",
           )}
         >
-          {!(disabled || picked?.props.disabled) && <MeshEdge className="rounded-[11px]" />}
+          {!(disabled || picked?.props.disabled) && <MeshEdge className="rounded-[calc(var(--radius-xl)-1px)]" />}
         </SlideHighlight>
         {children}
       </div>
