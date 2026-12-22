@@ -1,10 +1,8 @@
 "use client"
 import {
 	ExitIcon,
-	LoopIcon,
 	PauseIcon,
 	PlayIcon,
-	ShuffleIcon,
 	SpeakerLoudIcon,
 	SpeakerOffIcon,
 	StopIcon,
@@ -17,11 +15,8 @@ import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
 import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
-import { cn } from "@/lib/utils"
-import { FadeControls } from "./fade-controls"
-import { SpeedControls } from "./speed-controls"
+import { PlayerSettings } from "./player-settings"
 import type { MessageKey } from "@/lib/i18n/translate"
-import { Radio } from "lucide-react"
 import { songFailed } from "./song-toasts"
 import { thumbnailFor } from "./video-card"
 import { ScrubBar } from "./scrub-bar"
@@ -87,27 +82,6 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				action: back && undo(t, () => void run(back)),
 			})
 		} else songFailed(t, "player.actionFailed", () => void run(action), { what: t(button) })
-		await mutate(songKey(guildId))
-	}
-	async function setLoop(loop: boolean) {
-		if (await editSong(guildId, SongEditType.Loop, { loop })) {
-			notify.success(t(loop ? "player.loopOn" : "player.loopOff"), {
-				description: title,
-				icon: <LoopIcon />,
-				cover,
-				action: undo(t, () => void setLoop(!loop)),
-			})
-		} else songFailed(t, "player.actionFailed", () => void setLoop(loop), { what: t("player.loop") })
-		await mutate(songKey(guildId))
-	}
-	async function setRadio(autoSuggest: boolean) {
-		if (await editSong(guildId, SongEditType.AutoSuggest, { autoSuggest })) {
-			notify.success(t(autoSuggest ? "player.radioOn" : "player.radioOff"), {
-				description: t(autoSuggest ? "player.radioOnHint" : "player.radioOffHint"),
-				icon: <Radio />,
-				action: undo(t, () => void setRadio(!autoSuggest)),
-			})
-		} else songFailed(t, "player.actionFailed", () => void setRadio(autoSuggest), { what: t("player.radio") })
 		await mutate(songKey(guildId))
 	}
 	async function seek(seconds: number) {
@@ -195,30 +169,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						>
 							<StopIcon />
 						</Button>
-						<Button
-							variant="ghost"
-							size="icon"
-							className={cn(data.loop && "text-sky-300")}
-							onClick={() => setLoop(!data.loop)}
-							aria-label={t("player.loop")}
-							aria-pressed={data.loop}
-							title={t("player.loop")}
-						>
-							<LoopIcon />
-						</Button>
-						<Button
-							variant="ghost"
-							size="icon"
-							className={cn(data.autoSuggest && "text-sky-300")}
-							onClick={() => setRadio(!data.autoSuggest)}
-							aria-label={t("player.radio")}
-							aria-pressed={data.autoSuggest}
-							title={t("player.radioHint")}
-						>
-							<ShuffleIcon />
-						</Button>
-						<FadeControls data={data} guildId={guildId} />
-						<SpeedControls data={data} guildId={guildId} />
+						<PlayerSettings data={data} guildId={guildId} />
 					</div>
 					<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-40 sm:flex-none">
 						<Button

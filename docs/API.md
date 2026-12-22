@@ -57,6 +57,10 @@ suggestions) and a Suggestions panel (`/api/suggestions/:guildId`).
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
   and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;
   `?q=` replaces a wrong automatic match with a search.
+- **Player settings:** loop, radio, skipping non-music parts, crossfade and speed share one dialog,
+  opened from the playback bar. `loop`, `autoSuggest` and `autoSkip` are both the edits and their
+  one boolean (`{ autoSkip: true }`), and the player reports each under the same name; without
+  `autoSkip` in the reply (an older bot) that switch is left out. `403` when a web admin locked it.
 - **Crossfade:** the `setCrossfade` edit (`crossfadeMs` ≤ 15000, `skipFadeMs` ≤ 5000), shown
   disabled when the player reports `canCrossfade: false` (the bot is not on its Rust voice path).
 - **Speed:** the `setSpeed` edit (`{ speed, track? }`, `speed` 0 to 10 on a 0.01 step, pitch

@@ -1,21 +1,11 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
-import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { songFailed } from "./song-toasts"
-import { cn } from "@/lib/utils"
 import { Gauge } from "@/components/ui/gauge"
 import { Segmented } from "@/components/ui/segmented"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -40,10 +30,11 @@ const times = (speed: number) => `${speed.toFixed(2)}×`
 
 /**
  * Queue 1's playback speed, 0 to 10 on a 0.01 step, pitch kept; 0 holds the
- * song silent. Only the bot's Rust voice path can stretch audio, so elsewhere
- * the controls are shown but disabled.
+ * song silent. Kept by whatever opens the dialog that shows `SpeedFields`, and
+ * told by `openChange` when it does. Only the bot's Rust voice path can
+ * stretch audio, so elsewhere the fields are shown but disabled.
  */
-export function SpeedControls({ data, guildId }: { data: SongReply; guildId: string }) {
+export function useSpeed(data: SongReply, guildId: string) {
 	const t = useT()
 	const speed = data.speed ?? 1
 	const enabled = data.canSpeed ?? false
@@ -117,88 +108,83 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 		setTyped(speed.toFixed(2))
 	}
 
+	function press(event: React.PointerEvent) {
+		if (event.button !== 0 || held.current !== null) return
+		held.current = event.pointerId
+		clearTimeout(timer.current)
+	}
+
+	// After the gauge has taken the key. A "." changes nothing yet, but more is to come
+	function typing(event: React.KeyboardEvent) {
+		if (event.metaKey || event.ctrlKey || event.altKey || held.current !== null) return
+		if (/^[\d.,-]$/.test(event.key) && waiting.current !== null) sendAfter(TYPING_PAUSE)
+	}
+
+	return { speed, enabled, picked, typed, setTyped, set, turn, press, letGo, typing, openChange }
+}
+
+/** The gauge, and beside it, where there is room, the usual speeds and a field to type one in */
+export function SpeedFields({
+	enabled,
+	picked,
+	typed,
+	setTyped,
+	set,
+	turn,
+	press,
+	letGo,
+	typing,
+}: Omit<ReturnType<typeof useSpeed>, "speed" | "openChange">) {
+	const t = useT()
 	return (
-		<Dialog onOpenChange={openChange}>
-			<DialogTrigger asChild>
-				<Button
-					variant="ghost"
-					className={cn("h-10 px-2 tabular-nums text-xs", enabled && speed !== 1 && "text-sky-300")}
-					title={t("speed.title")}
-					aria-label={t("speed.current", { speed: times(speed) })}
+		<div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+			<div onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onKeyDown={typing}>
+				<Gauge
+					label={t("speed.title")}
+					value={picked}
+					onChange={turn}
+					max={MAX_SPEED}
+					step={STEP}
+					size={176}
+					format={times}
+					disabled={!enabled}
+					sparks
+				/>
+			</div>
+			<div className="flex min-w-0 flex-col items-center gap-4">
+				<Segmented
+					small
+					wrap
+					className="justify-center tabular-nums sm:max-w-46"
+					aria-label={t("speed.title")}
+					value={PRESETS.includes(picked) ? picked : null}
+					options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}
+					onChange={preset => preset !== null && set(preset)}
+					disabled={!enabled}
+				/>
+				<form
+					className="flex items-center gap-2"
+					onSubmit={event => {
+						event.preventDefault()
+						set(Number.parseFloat(typed))
+					}}
 				>
-					{times(speed)}
-				</Button>
-			</DialogTrigger>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{t("speed.title")}</DialogTitle>
-					<DialogDescription>
-						{enabled
-							? t("speed.description")
-							: t("speed.needsRust")}
-					</DialogDescription>
-				</DialogHeader>
-				<div className="flex flex-col items-center gap-4 pt-2">
-					<div
-						onPointerDown={event => {
-							if (event.button !== 0 || held.current !== null) return
-							held.current = event.pointerId
-							clearTimeout(timer.current)
-						}}
-						onPointerUp={letGo}
-						onPointerCancel={letGo}
-						// After the gauge has taken the key. A "." changes nothing yet, but more is to come
-						onKeyDown={event => {
-							if (event.metaKey || event.ctrlKey || event.altKey || held.current !== null) return
-							if (/^[\d.,-]$/.test(event.key) && waiting.current !== null) sendAfter(TYPING_PAUSE)
-						}}
-					>
-						<Gauge
-							label={t("speed.title")}
-							value={picked}
-							onChange={turn}
-							max={MAX_SPEED}
-							step={STEP}
-							size={196}
-							format={times}
-							disabled={!enabled}
-							sparks
-						/>
-					</div>
-					<Segmented
-						small
-						wrap
-						className="justify-center tabular-nums"
-						aria-label={t("speed.title")}
-						value={PRESETS.includes(picked) ? picked : null}
-						options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}
-						onChange={preset => preset !== null && set(preset)}
+					<Input
+						type="number"
+						min={0}
+						max={MAX_SPEED}
+						step={STEP}
+						value={typed}
 						disabled={!enabled}
+						onChange={event => setTyped(event.target.value)}
+						className="w-28 tabular-nums"
+						aria-label={t("speed.title")}
 					/>
-					<form
-						className="flex items-center gap-2"
-						onSubmit={event => {
-							event.preventDefault()
-							set(Number.parseFloat(typed))
-						}}
-					>
-						<Input
-							type="number"
-							min={0}
-							max={MAX_SPEED}
-							step={STEP}
-							value={typed}
-							disabled={!enabled}
-							onChange={event => setTyped(event.target.value)}
-							className="w-28 tabular-nums"
-							aria-label={t("speed.title")}
-						/>
-						<Button type="submit" variant="secondary" disabled={!enabled}>
-							{t("common.set")}
-						</Button>
-					</form>
-				</div>
-			</DialogContent>
-		</Dialog>
+					<Button type="submit" variant="secondary" disabled={!enabled}>
+						{t("common.set")}
+					</Button>
+				</form>
+			</div>
+		</div>
 	)
 }

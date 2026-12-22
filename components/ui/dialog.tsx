@@ -88,8 +88,8 @@ const DialogContent = React.forwardRef<
             asChild
             ref={ref}
             onPointerDownOutside={(event) => {
-              // The menu of a right-click in here is not outside
-              if ((event.detail.originalEvent.target as Element).closest("[data-page-menu]")) event.preventDefault()
+              // The menu of a right-click in here is not outside, nor is a toast, with its Retry
+              if ((event.detail.originalEvent.target as Element).closest("[data-page-menu], [data-sonner-toast]")) event.preventDefault()
             }}
             onEscapeKeyDown={(event) => {
               // Escape first closes a menu or date picker inside

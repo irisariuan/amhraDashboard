@@ -51,6 +51,8 @@ export interface SongReply {
 	isMuting: boolean
 	loop: boolean
 	autoSuggest: boolean
+	/** Skips non-music parts by itself. Absent on a bot that cannot be told to from here */
+	autoSkip?: boolean
 	skipToTimestamp: number | null
 	/** How long the seam between two tracks is mixed over, in milliseconds */
 	crossfadeMs: number
@@ -181,6 +183,7 @@ export enum SongEditType {
 	Loop = "loop",
 	SkipSegment = "skipSegment",
 	AutoSuggest = "autoSuggest",
+	AutoSkip = "autoSkip",
 	SetMainVolume = "setMainVolume",
 	SetSpeed = "setSpeed",
 	AddMixTrack = "addMixTrack",
