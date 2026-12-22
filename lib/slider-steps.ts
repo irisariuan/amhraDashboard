@@ -26,7 +26,7 @@ export function holdStep(share: number, unit: number, now: number) {
 }
 
 // The least room (px) between two dots
-const ROOM = 10
+const ROOM = 7.5
 const NICE = [1, 2, 5, 10, 15, 20, 30, 50, 60, 100, 200, 300, 500, 600, 1000, 1800, 2000, 3600, 5000, 10_000]
 
 /**
@@ -49,6 +49,30 @@ export function dotTiers(unit: number, length: number) {
 		tiers.push(last / by)
 	}
 	return tiers
+}
+
+// Zoomed in this far, the dots in between are there in full
+export const DEEP_FROM = 1.4
+
+/** Every how many steps a drag stops: at the dots that show, so never between two of them */
+export function stopsEvery(unit: number, length: number, zoom: number) {
+	const tiers = dotTiers(unit, length)
+	if (zoom < DEEP_FROM) return tiers[0]
+	return tiers.findLast(every => dotGrowth(every * unit * length * zoom) === 1) ?? tiers[0]
+}
+
+/**
+ * The step a thumb dragged to `share` rests on, of those with a dot (`every`
+ * so many) and the very last. Like `holdStep`, it stays on the one it is on
+ * (`now`, if any) until the pointer is clearly nearer to another.
+ */
+export function restStep(share: number, unit: number, every: number, now?: number) {
+	const gap = unit * every
+	const end = share <= 0 || share >= 1
+	if (now !== undefined && !end && Math.abs(share - now) <= gap * HOLD) return now
+	const last = Math.min(Math.floor(1 / unit + 1e-6) * unit, 1)
+	const stop = Math.min(Math.max(Math.round(share / gap), 0) * gap, last)
+	return Math.abs(last - share) < Math.abs(stop - share) ? last : stop
 }
 
 /** How much of a dot there is (0 to 1), growing as the room between those of its tier does */

@@ -38,8 +38,8 @@ export function useSliderWheel({
 	disabled?: boolean
 	/** Sideways too only then, for one in a box that scrolls sideways itself */
 	focused?: boolean
-	/** The share it is scrolled to, between the steps too */
-	onTurn: (share: number) => void
+	/** The share it is scrolled to, between the steps too; `side`: sideways, along with the fingers */
+	onTurn: (share: number, side: boolean) => void
 	onEnd?: () => void
 	/** It counts for nothing: back to the share from before */
 	onCancel: (before: number) => void
@@ -54,7 +54,7 @@ export function useSliderWheel({
 		const px = (side ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1)
 		const whole = Math.min(side ? length() || 1 : WHOLE, step ? STEP[side ? 0 : 1] / step : Infinity)
 		const to = Math.min(Math.max(from - px / whole, 0), 1)
-		onTurn(to)
+		onTurn(to, side)
 		return to
 	})
 	const end = useEffectEvent(() => onEnd?.())

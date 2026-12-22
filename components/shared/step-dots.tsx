@@ -2,7 +2,7 @@
 import { motion, useTransform, type MotionValue } from "framer-motion"
 import { useEffect, useEffectEvent, useRef } from "react"
 import { toView, type SliderView } from "@/hooks/use-slider-zoom"
-import { dotGrowth, dotTiers } from "@/lib/slider-steps"
+import { DEEP_FROM, dotGrowth, dotTiers } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 // Half as wide (px) as the dots that always show, and as those that only join them zoomed in
@@ -48,7 +48,7 @@ export function StepDots({
 		const now = view.get()
 		const box = length === undefined ? { width: el.clientWidth, height: el.clientHeight } : null
 		const long = length ?? box!.width
-		const into = Math.min(Math.max((now.zoom - 1) / 0.4, 0), 1)
+		const into = Math.min(Math.max((now.zoom - 1) / (DEEP_FROM - 1), 0), 1)
 		const shown = zoomedOnly ? into : 1
 		const drawn = ["", ""]
 		if (long && shown) {
@@ -62,10 +62,12 @@ export function StepDots({
 				const tier = seen.findIndex(({ every }) => n % every === 0)
 				const start = now.from > 0.0001 ? Math.min((at * long) / RISE, 1) : 1
 				const end = now.from + 1 / now.zoom < 0.9999 ? Math.min(((1 - at) * long) / RISE, 1) : 1
-				const r = (tier ? DEEP : OUTER) * seen[tier].grown * shown * Math.max(Math.min(start, end), 0)
+				// Close together, the dots are smaller
+				const full = tier ? DEEP : Math.min(OUTER, tiers[0].every * unit * long * now.zoom * 0.2)
+				const r = full * seen[tier].grown * shown * Math.max(Math.min(start, end), 0)
 				if (r < 0.1) continue
 				// Those at the very ends stay inside the track
-				const [x, y] = place ? place(at) : [Math.min(Math.max(at * long, 3), long - 3), box!.height / 2]
+				const [x, y] = place ? place(at) : [Math.min(Math.max(at * long, full + 0.5), long - full - 0.5), box!.height / 2]
 				drawn[tier ? 1 : 0] += circle(x, y, r)
 			}
 		}

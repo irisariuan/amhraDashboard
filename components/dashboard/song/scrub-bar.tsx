@@ -13,7 +13,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
-import { holdStep, nearestStep, stepShares } from "@/lib/slider-steps"
+import { nearestStep, restStep, stepShares, stopsEvery } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -106,7 +106,12 @@ export function ScrubBar({
 	// The thumb and fill chase `shown` on a spring that can turn mid-way
 	const position = useMotionValue(shown)
 	const trackRef = useRef<HTMLDivElement>(null)
-	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), onPan: () => follow() })
+	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), rest: steps ? () => shown : undefined, onPan: () => follow() })
+	// Of the steps, a drag stops at those that have a dot
+	const stopAt = (share: number, from?: number) => {
+		const unit = (steps ?? 0) / (totalValue || 1)
+		return unit ? restStep(share, unit, stopsEvery(unit, trackRef.current?.clientWidth ?? 0, zoom.view.get().zoom), from) : share
+	}
 	const seen = useTransform(() => clamp(toView(position.get(), zoom.view.get())))
 	const left = useTransform(seen, p => `${p * 100}%`)
 	const markLeft = useTransform(zoom.view, view => `${toView(mark, view) * 100}%`)
@@ -156,7 +161,7 @@ export function ScrubBar({
 		const grabbed = Math.abs(fromThumb) <= GRAB
 		const offset = grabbed ? fromThumb : 0
 		const place = fractionAt(track, event.clientX - offset)
-		const at = nearestStep(zoom.toShare(place), stops)
+		const at = grabbed ? shown : stopAt(zoom.toShare(place))
 		const landed = scrolls && event.pointerType === "touch" ? { x: event.clientX, y: event.clientY } : null
 		press.current = { pointer: event.pointerId, landed, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
 		// Keeps the drag going when the pointer leaves the bar
@@ -169,7 +174,7 @@ export function ScrubBar({
 	function move(event: React.PointerEvent<HTMLDivElement>) {
 		const current = press.current
 		if (!current) {
-			if (enabled && event.pointerType === "mouse") setHover(nearestStep(fractionAt(event.currentTarget, event.clientX), stops))
+			if (enabled && event.pointerType === "mouse") setHover(stopAt(fractionAt(event.currentTarget, event.clientX)))
 			return
 		}
 		if (event.pointerId !== current.pointer) return
@@ -194,7 +199,7 @@ export function ScrubBar({
 		const current = press.current
 		if (!current) return
 		const pointer = zoom.toShare(current.place)
-		const at = steps ? holdStep(pointer, steps / totalValue, current.at) : pointer
+		const at = stopAt(pointer, current.at)
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
 		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
@@ -229,9 +234,9 @@ export function ScrubBar({
 		step: steps && steps / (totalValue || 1),
 		share: shown,
 		disabled: !enabled,
-		onTurn(to) {
+		onTurn(to, side) {
 			if (scrolled.current === null) began.current = shown
-			const at = nearestStep(to, stops)
+			const at = side ? stopAt(to, shown) : nearestStep(to, stops)
 			scrolled.current = at
 			setHover(null)
 			setHeld(at)
