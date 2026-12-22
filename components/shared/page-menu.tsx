@@ -155,9 +155,17 @@ export function PageMenu() {
 		let start = { x: 0, y: 0 }
 		let held = false
 		let byKey = false
+		let late = 0
 		const stop = () => clearTimeout(timer)
+		const lift = () => {
+			stop()
+			clearTimeout(late)
+			// A click comes right after, or not at all
+			late = window.setTimeout(() => (held = false), 300)
+		}
 		const press = (event: PointerEvent) => {
 			stop()
+			clearTimeout(late)
 			held = byKey = false
 			// The button of a pen is a right-click
 			touched = event.pointerType !== "mouse" && event.button !== 2
@@ -199,16 +207,17 @@ export function PageMenu() {
 		}
 		window.addEventListener("pointerdown", press, true)
 		window.addEventListener("pointermove", move, true)
-		window.addEventListener("pointerup", stop, true)
-		window.addEventListener("pointercancel", stop, true)
+		window.addEventListener("pointerup", lift, true)
+		window.addEventListener("pointercancel", lift, true)
 		window.addEventListener("click", click, true)
 		window.addEventListener("keydown", key, true)
 		window.addEventListener("contextmenu", ask)
 		return () => {
 			stop()
+			clearTimeout(late)
 			window.removeEventListener("pointermove", move, true)
-			window.removeEventListener("pointerup", stop, true)
-			window.removeEventListener("pointercancel", stop, true)
+			window.removeEventListener("pointerup", lift, true)
+			window.removeEventListener("pointercancel", lift, true)
 			window.removeEventListener("click", click, true)
 			window.removeEventListener("pointerdown", press, true)
 			window.removeEventListener("keydown", key, true)

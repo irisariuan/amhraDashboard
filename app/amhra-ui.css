@@ -274,6 +274,10 @@ textarea {
 html[data-glow-selection] ::selection {
   background-color: transparent;
 }
+::highlight(amhra-held) {
+  background-color: Highlight;
+  color: HighlightText;
+}
 .amhra-selection {
   position: fixed;
   inset: 0;

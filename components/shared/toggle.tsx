@@ -60,7 +60,7 @@ export function Toggle({
 	useContextActions(row, () => [
 		// It names a side, as a drag does
 		{ label: t(checked ? "menu.turnOff" : "menu.turnOn"), icon: checked ? <X /> : <Check />, disabled, run: () => onChange(!checked, true) },
-		...(onReset && !isDefault && resetLabel ? [{ label: resetLabel, icon: <RotateCcw />, disabled, run: onReset }] : []),
+		...(onReset && !isDefault ? [{ label: resetLabel ?? t("admin.useDefault"), icon: <RotateCcw />, disabled, run: onReset }] : []),
 	])
 	const on = held === null ? checked : held > REACH / 2
 

@@ -25,7 +25,7 @@ function forTick(target: Element, t: T): Action[] {
 	if (!box) return []
 	// Only where they are one setting: others may each do something of their own
 	const list = box.closest("[data-ticks]")
-	const all = list ? Array.from(list.querySelectorAll<HTMLInputElement>("input[type=checkbox]:not(:disabled, [data-muted])")) : []
+	const all = list ? Array.from(list.querySelectorAll<HTMLInputElement>("input[type=checkbox]:not(:disabled)")) : []
 	const set = (to: boolean) => async () => {
 		for (const each of all) {
 			if (each.checked === to) continue
@@ -35,8 +35,8 @@ function forTick(target: Element, t: T): Action[] {
 		}
 	}
 	return [
-		// A click on a gray one only confirms the default, whatever this would say
-		...(box.hasAttribute("data-muted")
+		// A click on a gray one only confirms the default, whatever this would say. In a list it changes the list
+		...(!list && box.hasAttribute("data-muted")
 			? []
 			: [{ label: t(box.checked ? "menu.untick" : "menu.tick"), icon: box.checked ? <Square /> : <Check />, disabled: box.disabled, run: () => press(box) }]),
 		...(all.length > 1

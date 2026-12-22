@@ -37,11 +37,16 @@ const FIGURE = "[data-figure]"
 
 /** Whether an element shows text of its own that a finger can select */
 export function isText(el: Element) {
-	if (el.closest(PARTS) || el.closest(FIGURE) || el.closest("[popover]:not([role=dialog])")) return false
+	if (el.closest(PARTS) || el.closest(FIGURE) || el.closest("[aria-hidden=true]") || el.closest("[popover]:not([role=dialog])")) return false
 	return [...el.childNodes].some((node) => node instanceof Text && node.data.trim())
 }
 
-const shown = (el: Element) => !el.closest(CROSSED) && !el.closest(UNSEEN) && el.checkVisibility?.() !== false
+const shown = (el: Element) =>
+	!el.closest(CROSSED) &&
+	!el.closest(UNSEEN) &&
+	// The digits of a number that rolls are hidden from screen readers, and it is read as one
+	(!!el.closest(FIGURE) || !el.closest("[aria-hidden=true]")) &&
+	el.checkVisibility?.({ visibilityProperty: true }) !== false
 
 /** The texts in an element, or in a range of it */
 export function* textsIn(root: Node, range?: Range): Generator<Text> {
@@ -63,8 +68,8 @@ const part = (node: Text, from: number, to: number) => {
 	return range
 }
 
-/** The place between two letters nearest to a point on the screen */
-export function spotAt(x: number, y: number, least?: Element | null): Spot | null {
+/** The place between two letters nearest to a point on the screen, or in front of the letter that is there (`letter`) */
+export function spotAt(x: number, y: number, least?: Element | null, letter = false): Spot | null {
 	let el = document.elementsFromPoint(x, y).find((one) => !one.closest("[data-page-menu]")) ?? null
 	if (least && el && !least.contains(el)) el = least
 	for (let up = el; up; up = up === least ? null : up.parentElement) {
@@ -89,7 +94,7 @@ export function spotAt(x: number, y: number, least?: Element | null): Spot | nul
 			if (!box) return null
 			if (box.bottom < middle) return true
 			if (box.top > middle) return false
-			return box.left + box.width / 2 < x
+			return (letter ? box.right : box.left + box.width / 2) < x
 		}
 		let [low, high] = [0, node.length]
 		while (low < high) {
@@ -99,19 +104,21 @@ export function spotAt(x: number, y: number, least?: Element | null): Spot | nul
 			if (at < high && before(at)) low = at + 1
 			else high = Math.min((low + high) >> 1, at)
 		}
+		// Past the end of a line it is the last letter of that line
+		if (letter && low > 0 && (low === node.length || before(low) === null || part(node, low, low + 1).getBoundingClientRect().top > middle)) low--
 		return { node, offset: low }
 	}
 	return null
 }
 
-/** The word around a place, also in languages without spaces */
+/** The word that the letter after a place is in, or else the one before it, also in languages without spaces */
 export function wordAt({ node, offset }: Spot): Range {
 	const lang = node.parentElement?.closest<HTMLElement>("[lang]")?.lang || undefined
 	let last: { index: number; segment: string } | undefined
 	for (const word of new Intl.Segmenter(lang, { granularity: "word" }).segment(node.data)) {
 		if (word.isWordLike) last = word
 		else if (!last) continue
-		if (word.index + word.segment.length >= offset && last) break
+		if (word.index + word.segment.length > offset && last) break
 	}
 	return last ? part(node, last.index, last.index + last.segment.length) : part(node, 0, node.length)
 }
@@ -148,21 +155,33 @@ export function textOf(el: Element) {
 
 /** The selected text as it is read: each block on a line of its own, numbers as one */
 export function wordsIn(range: Range) {
+	const top = range.commonAncestorContainer
+	const walker = document.createTreeWalker(top instanceof Text ? top.parentNode! : top, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
 	let words = ""
 	let last: Element | null = null
 	const figures = new Set<Element>()
-	for (const node of textsIn(range.commonAncestorContainer, range)) {
-		const el = node.parentElement!
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (!range.intersectsNode(node)) continue
+		if (node instanceof HTMLBRElement) words = `${words.trimEnd()}\n`
+		const el = node.parentElement
+		if (!(node instanceof Text) || !el || !shown(el)) continue
 		const figure = el.closest(FIGURE)
 		if (figure && figures.has(figure)) continue
 		if (figure) figures.add(figure)
 		const from = node === range.startContainer ? range.startOffset : 0
 		const to = node === range.endContainer ? range.endOffset : node.length
 		const raw = figure ? (figure.querySelector(".sr-only") ?? figure).textContent!.trim() : node.data.slice(from, to)
+		const pre = getComputedStyle(el).whiteSpace.startsWith("pre")
+		if (!raw.trim() && !pre) {
+			// The space between two words that look different
+			if (raw && !/\s$/.test(words)) words += " "
+			continue
+		}
 		const around = block(figure ?? el)
 		if (last && around !== last) words = `${words.trimEnd()}\n`
 		last = around
-		words += getComputedStyle(el).whiteSpace.startsWith("pre") ? raw : raw.replace(/\s+/g, " ")
+		const text = pre ? raw : raw.replace(/\s+/g, " ")
+		words += !pre && /\s$/.test(words) ? text.trimStart() : text
 	}
 	return words.trim()
 }
