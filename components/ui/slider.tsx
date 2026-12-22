@@ -81,13 +81,19 @@ export function Slider({
   const holdRef = React.useRef<{ id: number; off: number; at: number; x: number; y: number; from: number; live: boolean } | null>(null)
   const stayRef = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   const [held, setHeld] = React.useState(false)
-
+  // What was asked for last, until the page has a new value
+  const askedRef = React.useRef<number | null>(null)
+  React.useEffect(() => {
+    askedRef.current = null
+  }, [value])
   const at = useMotionValue(share)
   const put = (to: number) => {
     const input = inputRef.current!
     const most = min + Math.floor(range / step + 1e-6) * step
     const next = Number(Math.min(Math.max(min + Math.round((to * range) / step) * step, min), most).toFixed(8))
-    if (Number(input.value) === next) return
+    // On a value between two steps, the browser's slider already says the nearest one
+    if (Number(input.value) === next && (value === next || askedRef.current === next)) return
+    askedRef.current = next
     // As if the browser's own slider had moved, so `onChange` gets its usual event
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(next))
     input.dispatchEvent(new Event("input", { bubbles: true }))
