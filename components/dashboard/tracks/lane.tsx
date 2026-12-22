@@ -144,6 +144,7 @@ export function Fader({
 				aria-label={label}
 				onChange={event => setHeld(Number(event.target.value) / 100)}
 				onPointerUp={release}
+				onPointerCancel={() => setHeld(null)}
 				onKeyUp={release}
 				onBlur={release}
 				className="flex-1"

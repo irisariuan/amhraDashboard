@@ -7,7 +7,7 @@ import { Check, Delete, Grip } from "lucide-react"
 import { useI18n } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { INSIDE_BUTTON } from "@/components/ui/field"
-import { PadKey, PadPanel } from "@/components/ui/pad"
+import { PadKey, PadPanel, useOpened } from "@/components/ui/pad"
 import { groupTyped, readTyped, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
 import { SlideHighlight } from "@/components/shared/slide-highlight"
 import { WipeOut } from "@/components/shared/wipe-out"
@@ -56,6 +56,7 @@ export function TimePad({
 }) {
   const { t } = useI18n()
   const keep = React.useRef<() => void>(null)
+  const opened = useOpened(open)
   return (
     <>
       {/* With a finger, the field itself opens it */}
@@ -73,7 +74,7 @@ export function TimePad({
       >
         <Grip className="size-4" aria-hidden />
       </button>
-      <AnimatePresence>{open && <Pad {...pad} keep={keep} close={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Pad key={opened} {...pad} keep={keep} close={() => setOpen(false)} />}</AnimatePresence>
     </>
   )
 }
@@ -153,7 +154,7 @@ function Pad({
     const current = Math.floor(fitted / one) % above
     setNow(fitted + (amount - current) * one)
     // Full, also if any further digit would be too many
-    const full = digits.length === size || amount * 10 >= above
+    const full = digits.length === size || (of !== "ms" && amount * 10 >= above)
     setEditing(full && key !== "back" && after ? { of: after, typed: "" } : { of, typed: full && key !== "back" ? "" : digits })
   }
 

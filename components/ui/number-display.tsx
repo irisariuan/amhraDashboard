@@ -22,7 +22,6 @@ export function NumberDisplay({ value, format, className }: { value: number; for
   const [seen, setSeen] = React.useState<{ value: number; way: 1 | -1; changed: boolean }>({ value, way: 1, changed: false })
   if (seen.value !== value) setSeen({ value, way: value >= seen.value ? 1 : -1, changed: true })
   const text = format ? format(value) : new Intl.NumberFormat(LANG_TAGS[t.lang]).format(value)
-  if (reduce) return <span className={cn("tabular-nums", className)}>{text}</span>
 
   // Counted from the end of the whole number, so ones stay ones when a digit joins
   const signs = Array.from(text)
@@ -30,12 +29,12 @@ export function NumberDisplay({ value, format, className }: { value: number; for
   let whole = Math.max(firstDigit, 0)
   while (whole < signs.length && (isDigit(signs[whole]) || (/[,.\u00a0\u202f\u2019]/.test(signs[whole]) && isDigit(signs[whole + 3] ?? "") && isDigit(signs[whole + 1] ?? "") && !isDigit(signs[whole + 4] ?? "")))) whole++
   return (
-    <span className={cn("inline-block whitespace-pre tabular-nums", className)}>
+    <span data-figure className={cn("inline-block whitespace-pre tabular-nums", className)}>
       <span className="sr-only">{text}</span>
       {/* The room above and below is where the digits fade as they roll */}
       <span
         aria-hidden
-        className="-my-[0.12em] inline-flex py-[0.12em] mask-[linear-gradient(transparent,#000_18%,#000_82%,transparent)]"
+        className="-my-[0.12em] inline-flex select-none py-[0.12em] mask-[linear-gradient(transparent,#000_18%,#000_82%,transparent)]"
       >
         <AnimatePresence initial={false}>
           {signs.map((sign, i) => (
@@ -45,9 +44,9 @@ export function NumberDisplay({ value, format, className }: { value: number; for
               initial={{ width: 0, opacity: 0 }}
               animate={{ width: "auto", opacity: 1 }}
               exit={{ width: 0, opacity: 0, filter: "blur(4px)" }}
-              transition={SPRING}
+              transition={reduce ? { duration: 0 } : SPRING}
             >
-              <Digit now={sign} first={seen.changed && isDigit(sign) ? "" : sign} way={seen.way} />
+              <Digit now={sign} first={seen.changed && isDigit(sign) && !reduce ? "" : sign} way={seen.way} still={!!reduce} />
             </motion.span>
           ))}
         </AnimatePresence>

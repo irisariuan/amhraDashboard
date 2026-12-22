@@ -182,8 +182,10 @@ export function PrivacyView() {
 							<Button
 								key={id}
 								variant={id === "all" ? "destructive" : "outline"}
-								disabled={busy}
+								// Not `disabled`: it gets the focus back after the question
+								aria-disabled={busy || undefined}
 								onClick={() =>
+									!busy &&
 									ask({
 										title: t("privacy.deleteAsk", { what }),
 										body: t("privacy.deleteFinal"),
