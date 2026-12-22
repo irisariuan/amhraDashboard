@@ -195,6 +195,8 @@ function PresenceEditor({
 						</Label>
 						<Input
 							id={`${idPrefix}-text`}
+							type="search"
+							resetTo={value?.activity?.text ?? ""}
 							value={text}
 							maxLength={128}
 							placeholder={t("botProfile.activityTextPlaceholder")}
@@ -210,8 +212,11 @@ function PresenceEditor({
 					</Label>
 					<Input
 						id={`${idPrefix}-url`}
+						type="search"
+						inputMode="url"
+						pattern="\s*https?://\S+\s*"
+						resetTo={value?.activity?.url ?? ""}
 						value={url}
-						type="url"
 						placeholder="https://twitch.tv/…"
 						onChange={e => setUrl(e.target.value)}
 					/>
@@ -309,6 +314,8 @@ function ProfileEditor({
 				<div className="flex gap-2">
 					<Input
 						id={`${target}-name`}
+						type="search"
+						resetTo={username ?? ""}
 						value={name}
 						minLength={2}
 						maxLength={32}

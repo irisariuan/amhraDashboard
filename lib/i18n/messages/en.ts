@@ -129,6 +129,7 @@ export const en = {
 	"field.showPassword": "Show password",
 	"field.hidePassword": "Hide password",
 	"field.clear": "Clear",
+	"field.reset": "Back to what was saved",
 	"numpad.open": "Open calculator",
 	"numpad.dialog": "Calculator",
 	"numpad.openDigits": "Open number pad",

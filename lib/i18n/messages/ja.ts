@@ -123,6 +123,7 @@ export const ja: Messages = {
 	"field.showPassword": "パスワードを表示",
 	"field.hidePassword": "パスワードを隠す",
 	"field.clear": "クリア",
+	"field.reset": "保存した内容に戻す",
 	"numpad.open": "電卓を開く",
 	"numpad.dialog": "電卓",
 	"numpad.openDigits": "テンキーを開く",

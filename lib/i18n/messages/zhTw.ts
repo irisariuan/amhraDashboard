@@ -123,6 +123,7 @@ export const zhTw: Messages = {
 	"field.showPassword": "顯示密碼",
 	"field.hidePassword": "隱藏密碼",
 	"field.clear": "清除",
+	"field.reset": "還原成已儲存的內容",
 	"numpad.open": "開啟計算機",
 	"numpad.dialog": "計算機",
 	"numpad.openDigits": "開啟數字鍵盤",

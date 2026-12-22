@@ -123,6 +123,7 @@ export const ko: Messages = {
 	"field.showPassword": "비밀번호 표시",
 	"field.hidePassword": "비밀번호 숨기기",
 	"field.clear": "지우기",
+	"field.reset": "저장된 내용으로 되돌리기",
 	"numpad.open": "계산기 열기",
 	"numpad.dialog": "계산기",
 	"numpad.openDigits": "숫자 패드 열기",
