@@ -19,7 +19,7 @@ export interface LegalDoc {
 }
 
 /** When either document last changed; shown at the top of both */
-export const LEGAL_UPDATED = "2026-12-21"
+export const LEGAL_UPDATED = "2026-12-22"
 
 /**
  * Who runs this Amhra, how to reach them and where its server is, from the
