@@ -49,23 +49,26 @@ export function useGaugeNumber({
   // The number last put in, which `value` may not have come round to yet
   const picked = React.useRef<number | null>(null)
   const pick = (typed: string) => {
-    if (!typed.trim() || Number.isNaN(Number(typed))) return
+    if (disabled || !typed.trim() || Number.isNaN(Number(typed))) return
     picked.current = fit(Number(typed), limits)
     onPick(picked.current)
   }
 
   const leave = () => {
+    finish(true)
     if (!pad) return
     keep.current?.()
     setPad(false)
   }
   // Said once: giving the focus back leaves the field too
   const open = React.useRef(false)
+  const first = React.useRef("")
   const finish = (take: boolean) => {
     if (!open.current || text === null) return
     open.current = false
     setText(null)
-    if (take) pick(text)
+    // Only what was typed: the number may have changed from elsewhere meanwhile
+    if (take && text !== first.current) pick(text)
   }
 
   React.useLayoutEffect(() => {
@@ -85,7 +88,8 @@ export function useGaugeNumber({
       picked.current = null
       leave()
       open.current = true
-      setText(String(picked.current ?? value))
+      first.current = String(picked.current ?? value)
+      setText(first.current)
       // At once: a phone only shows its keyboard for a focus during the tap
       input.current?.focus({ preventScroll: true })
     },
@@ -93,16 +97,24 @@ export function useGaugeNumber({
       <>
         <input
           ref={input}
-          type="number"
+          // As a number field, some browsers would drop the comma of "1,5"
+          type="text"
           {...limits}
+          autoComplete="off"
+          // Escape only leaves the field, not a dialog around it
+          data-own-escape={typing || undefined}
           inputMode={min !== undefined && min >= 0 ? "decimal" : undefined}
           aria-label={label}
           aria-hidden={!typing || undefined}
           tabIndex={-1}
           value={text ?? String(value)}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setText(event.target.value.replace(",", ".").replace(/[^\d.-]/g, ""))}
           onBlur={() => finish(true)}
           onKeyDown={(event) => {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault()
+              return setText(String(fit((Number(text) || 0) + (event.key === "ArrowUp" ? step : -step), limits)))
+            }
             if (event.key !== "Enter" && event.key !== "Escape") return
             // Neither sends a form nor closes a dialog around it
             event.preventDefault()
@@ -114,7 +126,7 @@ export function useGaugeNumber({
           style={{ fontSize: Math.max(fontSize, 16) }}
           className={
             typing
-              ? "absolute inset-x-[18%] top-1/2 -translate-y-1/2 rounded-lg bg-ink/[0.07] text-center font-semibold tabular-nums text-ink outline-hidden [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              ? "absolute inset-x-[18%] top-1/2 -translate-y-1/2 rounded-lg bg-ink/[0.07] text-center font-semibold tabular-nums text-ink outline-hidden"
               : "pointer-events-none absolute inset-x-[18%] top-1/2 -translate-y-1/2 opacity-0"
           }
         />

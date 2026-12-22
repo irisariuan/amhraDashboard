@@ -127,6 +127,12 @@ export function Timeline({
   const closest = Math.min(CLOSEST * one, widest)
 
   const [carried, setCarried] = React.useState<Carried | null>(null)
+  // The same at once, for a release that comes before the next render
+  const landing = React.useRef<Carried | null>(null)
+  const hold = (next: Carried | null) => {
+    landing.current = next
+    setCarried(next)
+  }
   const press = React.useRef<{
     id: number
     x: number
@@ -166,9 +172,11 @@ export function Timeline({
   useMotionValueEvent(zoom, "change", see)
   useMotionValueEvent(at, "change", see)
 
-  // A new width keeps the whole in view if it was, or else the same place
+  // A new width or length keeps the whole in view if it was, or else the same place
+  const wasLong = React.useRef(0)
   const resize = React.useEffectEvent((next: number) => {
-    const whole = !width || view.per >= widest * 0.999
+    const whole = !width || !wasLong.current || view.per >= (wasLong.current / width) * 0.999
+    wasLong.current = length
     const scale = whole ? length / next : Math.min(view.per, length / next)
     const start = clamp(whole ? 0 : view.from, 0, length - next * scale)
     setWidth(next)
@@ -205,6 +213,14 @@ export function Timeline({
     see()
   }
 
+  /** Moves the view so that `ms` is in it */
+  function bring(ms: number) {
+    const seen = look()
+    const to = seen.from + width * seen.per
+    if (ms < seen.from) panBy((ms - seen.from) / seen.per - EDGE)
+    else if (ms > to) panBy((ms - to) / seen.per + EDGE)
+  }
+
   const place = (event: { clientX: number }) => event.clientX - track.current!.getBoundingClientRect().left
   const whole = (ms: number) => Math.round(ms / one) * one
 
@@ -224,7 +240,7 @@ export function Timeline({
       const met = snapTo(ms, size, edges, SNAP * seen.per)
       const start = clamp(met.edge === null ? whole(met.start) : met.start, 0, length - size)
       const free = freePlace(others, row, start, size, length)
-      setCarried({ id: clip.id, part: "move", row, start, end: start + size, edge: free === start ? met.edge : null, land: free === null ? null : { row, start: free, end: free + size } })
+      hold({ id: clip.id, part: "move", row, start, end: start + size, edge: free === start ? met.edge : null, land: free === null ? null : { row, start: free, end: free + size } })
       return
     }
     const room = roomAround(clips, clip, length)
@@ -234,7 +250,7 @@ export function Timeline({
     const end = held.part === "end" ? clamp(time, clip.start + shortest, room.to) : clip.end
     held.value = held.part === "start" ? start : end
     const to = { row: clip.row, start, end }
-    setCarried({ id: clip.id, part: held.part, ...to, land: to, edge: (held.part === "start" ? start : end) === met.edge ? met.edge : null })
+    hold({ id: clip.id, part: held.part, ...to, land: to, edge: (held.part === "start" ? start : end) === met.edge ? met.edge : null })
   }
 
   // Held still, it looks closer and closer; off the timeline, further and further away
@@ -357,12 +373,12 @@ export function Timeline({
   function up(event: React.PointerEvent) {
     if (!fingers.current.delete(event.pointerId) || press.current?.id !== event.pointerId) return
     const held = press.current
+    const last = landing.current
     drop()
     // Not closer again, if it was held off the timeline for longer
     const seen = look()
     if (held.before !== null && held.value !== null && seen.per < held.before * 0.999) zoomTo(held.before, clamp((held.value - seen.from) / seen.per, 0, width), held.value)
-    const land = event.type === "pointerup" ? carried?.land : null
-    if (carried && land) put(carried.id, land)
+    if (event.type === "pointerup" && last?.land) put(last.id, last.land)
   }
   function put(id: string, to: { row: string; start: number; end: number }) {
     const clip = clips.find((one) => one.id === id)
@@ -372,7 +388,7 @@ export function Timeline({
   function drop() {
     clearTimeout(waiting.current)
     press.current = null
-    setCarried(null)
+    hold(null)
     setHolding(false)
     setSeeking(false)
   }
@@ -427,10 +443,7 @@ export function Timeline({
     if (by) {
       const start = clamp(clip.start + by * step, room.from, room.to - size)
       put(clip.id, { row: clip.row, start, end: start + size })
-      const seen = look()
-      const edge = by < 0 ? start : start + size
-      if (edge < seen.from || edge > seen.from + width * seen.per) panBy((edge - (by < 0 ? seen.from : seen.from + width * seen.per)) / seen.per + by * EDGE)
-      return
+      return bring(by < 0 ? start : start + size)
     }
     // The next row that way with room for it
     const others = clips.filter((other) => other.id !== clip.id)
@@ -476,7 +489,15 @@ export function Timeline({
           onPointerUp={up}
           onPointerCancel={up}
           onLostPointerCapture={(event) => event.target === event.currentTarget && up(event)}
-          className={cn("relative min-w-0 flex-1 touch-pan-y select-none overflow-hidden", carried ? "cursor-grabbing" : !all && (holding ? "cursor-grabbing" : "cursor-grab"))}
+          onFocus={(event) => {
+            // Reached with the keys while out of view. The browser may not scroll to it, as the ruler would stay
+            if (!(event.target as Element).matches(":focus-visible")) return
+            const clip = clips.find((one) => one.id === (event.target as HTMLElement).dataset.clip)
+            const seen = look()
+            if (!clip) return now === undefined ? undefined : bring(now)
+            if (clip.end < seen.from || clip.start > seen.from + width * seen.per) bring(clip.start)
+          }}
+          className={cn("relative min-w-0 flex-1 touch-pan-y select-none overflow-clip", carried ? "cursor-grabbing" : !all && (holding ? "cursor-grabbing" : "cursor-grab"))}
           style={{ height }}
         >
           <div data-ruler aria-hidden className={cn("absolute inset-x-0 top-0", onSeek && "cursor-pointer touch-none")} style={{ height: RULER }} />
@@ -636,7 +657,7 @@ function ClipBox({
         </motion.span>
         {movable &&
           (["start", "end"] as const).map((part) => (
-            <span key={part} data-part={part} className={cn(grip, part === "start" ? "left-0" : "right-0", held === part && "opacity-100")} style={{ width: GRIP }}>
+            <span key={part} data-part={part} data-no-hold="" className={cn(grip, part === "start" ? "left-0" : "right-0", held === part && "opacity-100")} style={{ width: GRIP }}>
               <span className="h-4 w-[3px] rounded-full bg-white shadow-[0_0_3px_rgb(0_0_0/0.6)]" />
             </span>
           ))}
