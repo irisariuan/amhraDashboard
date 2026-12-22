@@ -1,11 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion"
+import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "framer-motion"
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { smear } from "@/components/shared/motion-blur"
 import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
@@ -500,19 +501,20 @@ export function TimeRange({
                     key={n * small}
                     className={cn("absolute bottom-0 w-px", major ? "h-4" : "h-2", inside ? "bg-ink/60" : "bg-ink/25")}
                     style={{ left: 0, transform: `translateX(${xOf(n * small)}px)` }}
-                  >
-                    {major && (
-                      <span
-                        className={cn("absolute bottom-6 left-0 -translate-x-1/2 whitespace-nowrap text-[11px] tabular-nums", inside ? "text-ink" : "text-zinc-400")}
-                        // The first and last stay inside
-                        style={{ marginLeft: clamp(xOf(n * small), 18, width - 18) - xOf(n * small) }}
-                      >
-                        {unit === "ms" ? writeSpan(n * small, parts, hours) : write(n * small)}
-                      </span>
-                    )}
-                  </span>
+                  />
                 )
               })}
+              <RulerView value={{ ...view, width }}>
+                <AnimatePresence initial={false}>
+                  {Array.from({ length: marks }, (_, i) => (first + i) * small)
+                    .filter((ms) => ms % step === 0)
+                    .map((ms) => (
+                      <RulerLabel key={ms} ms={ms} inside={ms >= shown.start && ms <= shown.end}>
+                        {unit === "ms" ? writeSpan(ms, parts, hours) : write(ms)}
+                      </RulerLabel>
+                    ))}
+                </AnimatePresence>
+              </RulerView>
             </div>
           </div>
           {handle("start")}
@@ -542,6 +544,33 @@ export function TimeRange({
         </Button>
       </div>
     </div>
+  )
+}
+
+// Also for labels on their way out, which get no new props any more
+const RulerView = React.createContext({ from: 0, per: 1, width: 0 })
+
+/** The time at a mark: it rises into its place and on out of it, blurred along the way */
+function RulerLabel({ ms, inside, children }: { ms: number; inside: boolean; children: React.ReactNode }) {
+  const { from, per, width } = React.useContext(RulerView)
+  const reduce = useReducedMotion()
+  const y = useMotionValue(0)
+  const filter = useTransform(y, (now) => (reduce ? "none" : smear(0, Math.abs(now) * 0.4, false) || "none"))
+  const away = reduce ? 0 : 12
+  return (
+    // The first and last stay inside
+    <span className="absolute bottom-6 left-0" style={{ transform: `translateX(${clamp((ms - from) / per, 18, width - 18)}px) translateX(-50%)` }}>
+      <motion.span
+        className={cn("block whitespace-nowrap text-[11px] tabular-nums transition-colors duration-200", inside ? "text-ink" : "text-zinc-400")}
+        style={{ y, filter }}
+        initial={{ y: away, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: -away, opacity: 0 }}
+        transition={SPRING}
+      >
+        {children}
+      </motion.span>
+    </span>
   )
 }
 

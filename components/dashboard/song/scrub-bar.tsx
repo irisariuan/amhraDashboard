@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { StepDots } from "@/components/shared/step-dots"
+import { useFadedEnds } from "@/components/ui/slider"
+import { toView, useSliderZoom } from "@/hooks/use-slider-zoom"
+import { nearestStep, stepShares } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -22,7 +26,9 @@ const BUBBLE =
  * anywhere to jump there, drag to fine-tune, or use the keyboard; Escape
  * drops a drag. While dragging, a mark shows the current value; the thumb
  * snaps back onto it, and letting go there changes nothing. The value is sent once, on release, and the bar holds it
- * until `onRelease` settles, so it never flicks back to the old value.
+ * until `onRelease` settles, so it never flicks back to the old value. With
+ * `steps`, it only stops at every so many, shown as white dots. Holding it still
+ * zooms in around the pointer, for a finer choice.
  */
 export function ScrubBar({
 	label,
@@ -30,6 +36,7 @@ export function ScrubBar({
 	totalValue,
 	onRelease,
 	enabled = false,
+	steps,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -39,9 +46,11 @@ export function ScrubBar({
 	/** Return a promise that settles once `now` is up to date again */
 	onRelease?: (value: number) => unknown
 	enabled?: boolean
+	steps?: number
 	formatter: (value: number) => string
 }) {
 	const reduce = useReducedMotion()
+	const stops = stepShares(steps, 0, totalValue)
 	// All positions below are fractions of the track, 0 to 1
 	const live = totalValue > 0 ? clamp(now / totalValue) : 0
 	const [held, setHeld] = useState<number | null>(null)
@@ -51,6 +60,8 @@ export function ScrubBar({
 	const [hover, setHover] = useState<number | null>(null)
 	const press = useRef<{
 		pointer: number
+		/** Where on the shown part the pointer is, 0 to 1 */
+		place: number
 		offset: number
 		at: number
 		moved: boolean
@@ -67,14 +78,19 @@ export function ScrubBar({
 
 	// The thumb and fill chase `shown` on a spring that can turn mid-way
 	const position = useMotionValue(shown)
-	const left = useTransform(position, p => `${clamp(p) * 100}%`)
+	const trackRef = useRef<HTMLDivElement>(null)
+	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), onPan: () => follow() })
+	const seen = useTransform(() => clamp(toView(position.get(), zoom.view.get())))
+	const left = useTransform(seen, p => `${p * 100}%`)
+	const markLeft = useTransform(zoom.view, view => `${toView(mark, view) * 100}%`)
+	const maskImage = useFadedEnds(zoom.view)
 	// The mesh spans the whole track and is cut at the value, so its colours
 	// stay put. The negative insets leave room for the glow around it; without
 	// a thumb to cover the cut, the fill drops the glow for a round end
 	const room = enabled ? "-10px" : "0px"
 	const clipPath = useTransform(
-		position,
-		p => `inset(${room} ${100 - clamp(p) * 100}% ${room} ${room} round 9999px)`,
+		seen,
+		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
 	)
 	useEffect(() => {
 		// The small steps of a playing song need no spring
@@ -88,11 +104,14 @@ export function ScrubBar({
 		return width > 0 ? clamp((clientX - left) / width) : 0
 	}
 
+	// Without the tail that shares of a whole leave, as in 31.000000000000004
+	const valueAt = (fraction: number) => Number((fraction * totalValue).toFixed(6))
+
 	async function send(fraction: number) {
 		const turn = ++sends.current
 		setSent(fraction)
 		try {
-			await onRelease?.(fraction * totalValue)
+			await onRelease?.(valueAt(fraction))
 		} catch {
 			// Falls back to the real value below
 		}
@@ -104,34 +123,48 @@ export function ScrubBar({
 		if (!enabled || !event.isPrimary || event.button !== 0) return
 		const track = event.currentTarget
 		const { left, width } = track.getBoundingClientRect()
-		const fromThumb = event.clientX - (left + shown * width)
+		const fromThumb = event.clientX - (left + clamp(toView(shown, zoom.view.get())) * width)
 		const grabbed = Math.abs(fromThumb) <= GRAB
 		const offset = grabbed ? fromThumb : 0
-		const at = fractionAt(track, event.clientX - offset)
-		press.current = { pointer: event.pointerId, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
+		const place = fractionAt(track, event.clientX - offset)
+		const at = nearestStep(zoom.toShare(place), stops)
+		press.current = { pointer: event.pointerId, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
 		// Keeps the drag going when the pointer leaves the bar
 		track.setPointerCapture(event.pointerId)
 		setHover(null)
 		setHeld(at)
+		zoom.press(place)
 	}
 
 	function move(event: React.PointerEvent<HTMLDivElement>) {
 		const current = press.current
 		if (!current) {
-			if (enabled && event.pointerType === "mouse") setHover(fractionAt(event.currentTarget, event.clientX))
+			if (enabled && event.pointerType === "mouse") setHover(nearestStep(fractionAt(event.currentTarget, event.clientX), stops))
 			return
 		}
 		if (event.pointerId !== current.pointer) return
-		const at = fractionAt(event.currentTarget, event.clientX - current.offset)
-		if (at === current.at) return
-		current.at = at
-		current.moved = true
+		const place = fractionAt(event.currentTarget, event.clientX - current.offset)
+		if (place === current.place) return
+		current.place = place
+		zoom.move(place)
+		follow()
+	}
+
+	function follow() {
+		const current = press.current
+		if (!current) return
+		const pointer = zoom.toShare(current.place)
+		const at = nearestStep(pointer, stops)
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
-		const near = Math.abs(at - mark) * event.currentTarget.getBoundingClientRect().width <= SNAP
+		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
 		if (!near) current.away = true
-		current.snapped = near && current.away
-		setSnapped(current.snapped)
+		const snap = near && current.away
+		if (at === current.at && snap === current.snapped) return
+		current.at = at
+		current.moved = true
+		current.snapped = snap
+		setSnapped(snap)
 		setHeld(at)
 	}
 
@@ -144,13 +177,14 @@ export function ScrubBar({
 	}
 
 	function cancel() {
+		if (press.current) zoom.release(press.current.snapped ? mark : press.current.at)
 		press.current = null
 		setSnapped(false)
 		setHeld(null)
 	}
 
 	// Arrow keys move a twentieth of the way, Page keys a fifth. Steps start
-	// from what is shown, so quick presses add up before the server answers
+	// (or are its own) from what is shown, so quick presses add up before the server answers
 	function key(event: React.KeyboardEvent) {
 		if (!enabled) return
 		if (press.current) {
@@ -161,19 +195,21 @@ export function ScrubBar({
 			cancel()
 			return
 		}
+		const one = stops[1] ?? 0.05
+		const page = Math.max(0.2, one)
 		const moves: Record<string, number> = {
-			ArrowRight: shown + 0.05,
-			ArrowUp: shown + 0.05,
-			ArrowLeft: shown - 0.05,
-			ArrowDown: shown - 0.05,
-			PageUp: shown + 0.2,
-			PageDown: shown - 0.2,
+			ArrowRight: shown + one,
+			ArrowUp: shown + one,
+			ArrowLeft: shown - one,
+			ArrowDown: shown - one,
+			PageUp: shown + page,
+			PageDown: shown - page,
 			Home: 0,
 			End: 1,
 		}
 		if (!(event.key in moves)) return
 		event.preventDefault()
-		send(clamp(moves[event.key]))
+		send(nearestStep(clamp(moves[event.key]), stops))
 	}
 
 	return (
@@ -189,7 +225,7 @@ export function ScrubBar({
 			aria-label={label}
 			aria-valuemin={0}
 			aria-valuemax={totalValue}
-			aria-valuenow={shown * totalValue}
+			aria-valuenow={valueAt(shown)}
 			aria-valuetext={formatter(shown * totalValue)}
 			aria-disabled={!enabled || undefined}
 			tabIndex={enabled ? 0 : -1}
@@ -201,7 +237,9 @@ export function ScrubBar({
 			onLostPointerCapture={cancel}
 			onPointerLeave={() => setHover(null)}
 		>
-			<div
+			<motion.div
+				ref={trackRef}
+				style={{ maskImage }}
 				aria-hidden
 				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
@@ -211,7 +249,8 @@ export function ScrubBar({
 				>
 					<MeshCanvas className="rounded-full" />
 				</motion.div>
-			</div>
+				{totalValue > 0 && <StepDots unit={steps ? steps / totalValue : 0.01} view={zoom.view} zoomedOnly={!steps} />}
+			</motion.div>
 			{enabled && (
 				<>
 					<div
@@ -226,13 +265,13 @@ export function ScrubBar({
 						<span className={cn(BUBBLE, "text-zinc-400")}>{formatter((hover ?? shown) * totalValue)}</span>
 					</div>
 					{/* The mark at the current value, a dot inside the track. Snapped on, the thumb covers it and swells */}
-					<div
+					<motion.div
 						aria-hidden
 						className={cn(
 							"pointer-events-none absolute top-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_3px_rgb(0_0_0/0.55)] transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
 							dragging ? "scale-100 opacity-100" : "scale-0 opacity-0",
 						)}
-						style={{ left: `${mark * 100}%` }}
+						style={{ left: markLeft }}
 					/>
 					{/* The thumb blurs as it moves; its value beside it stays sharp */}
 					<Moving

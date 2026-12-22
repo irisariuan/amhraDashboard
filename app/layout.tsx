@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next"
 import { LoadingCursor } from "@/components/shared/loading-cursor"
+import { ButtonGlow } from "@/components/shared/button-glow"
 import { GlowCaret } from "@/components/shared/glow-caret"
+import { GlowSelection } from "@/components/shared/glow-selection"
 import { PlaceholderSlide } from "@/components/shared/placeholder-slide"
 import { Tooltips } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
@@ -60,6 +62,8 @@ export default async function RootLayout({
 					</I18nProvider>
 				</ThemeProvider>
 				<GlowCaret />
+				<GlowSelection />
+				<ButtonGlow />
 				<PlaceholderSlide />
 				<Tooltips />
 			</body>

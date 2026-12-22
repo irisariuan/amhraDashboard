@@ -214,6 +214,43 @@ textarea {
   }
 }
 
+/*
+  Selected text (components/shared/glow-selection.tsx). The layer over the page
+  is mixed in per colour: on dark only what is darker than it changes, on light
+  only what is lighter, so the letters stay as they are.
+*/
+::selection {
+  background-color: rgb(124 108 255 / 0.4);
+}
+html[data-glow-selection] ::selection {
+  background-color: transparent;
+}
+.amhra-selection {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: lighten;
+  transition: opacity 160ms ease-out;
+}
+html[data-glow-selection] .amhra-selection {
+  opacity: 0.6;
+}
+.light .amhra-selection {
+  mix-blend-mode: darken;
+}
+
 /* Amhra's loader stands in for the pointer (components/shared/loading-cursor.tsx) */
 html[data-loading-cursor],
 html[data-loading-cursor] * {
@@ -256,7 +293,9 @@ html[data-loading-cursor] * {
 /*
   The glow comes out from behind the button and spreads outwards; on leaving
   it draws back in. Shadows, as those are never painted over the button's own
-  background. It grows instead of fading, and turns around mid-way.
+  background. It grows instead of fading, and turns around mid-way. The side
+  the mouse is on (components/shared/button-glow.tsx) is brighter, and reaches
+  a little further.
 */
 .amhra-ring-flow::after {
   content: "";
@@ -274,11 +313,17 @@ html[data-loading-cursor] * {
 }
 .amhra-ring-flow:hover:not([aria-busy])::after,
 .amhra-ring-flow:focus-visible::after {
+  --x: var(--amhra-near-x, 0);
+  --y: var(--amhra-near-y, 0);
   box-shadow:
-    -4px -2px 12px -3px rgb(var(--amhra-glow-a) / 0.22),
-    5px 1px 12px -3px rgb(var(--amhra-glow-b) / 0.2),
-    -3px 4px 14px -4px rgb(var(--amhra-glow-c) / 0.17),
-    3px -3px 14px -4px rgb(var(--amhra-glow-d) / 0.19);
+    calc(-4px + var(--x) * 3px) calc(-2px + var(--y) * 2px) 12px -3px
+      rgb(var(--amhra-glow-a) / calc(0.2 + 0.26 * max(0, var(--x) * -0.9 + var(--y) * -0.45))),
+    calc(5px + var(--x) * 3px) calc(1px + var(--y) * 2px) 12px -3px
+      rgb(var(--amhra-glow-b) / calc(0.18 + 0.26 * max(0, var(--x) + var(--y) * 0.2))),
+    calc(-3px + var(--x) * 3px) calc(4px + var(--y) * 2px) 14px -4px
+      rgb(var(--amhra-glow-c) / calc(0.15 + 0.26 * max(0, var(--x) * -0.6 + var(--y) * 0.8))),
+    calc(3px + var(--x) * 3px) calc(-3px + var(--y) * 2px) 14px -4px
+      rgb(var(--amhra-glow-d) / calc(0.17 + 0.26 * max(0, var(--x) * 0.7 + var(--y) * -0.7)));
 }
 /* Quiet edge that lights up only on focus or when open */
 .amhra-ring-quiet::before {

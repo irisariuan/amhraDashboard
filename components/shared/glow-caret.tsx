@@ -2,34 +2,8 @@
 import { useEffect, useRef } from "react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import { motionBlur } from "@/components/shared/motion-blur"
+import { copyText, TEXT_FIELDS, type TextField } from "@/lib/field-text"
 
-type Field = HTMLInputElement | HTMLTextAreaElement
-
-// Fields that say where their caret is; the others keep the browser's own
-const FIELDS =
-	'input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="tel"], textarea'
-// What makes text wrap and sit the way it does in the field
-const COPIED = [
-	"boxSizing",
-	"borderWidth",
-	"borderStyle",
-	"padding",
-	"fontFamily",
-	"fontSize",
-	"fontWeight",
-	"fontStyle",
-	"fontStretch",
-	"fontVariantNumeric",
-	"fontFeatureSettings",
-	"fontKerning",
-	"letterSpacing",
-	"wordSpacing",
-	"lineHeight",
-	"textAlign",
-	"textIndent",
-	"textTransform",
-	"tabSize",
-] as const
 const GLIDE = { type: "spring", stiffness: 2600, damping: 85, mass: 0.7 } as const
 // It swings a little past its height and back
 const APPEAR = { type: "spring", stiffness: 620, damping: 19, mass: 0.7 } as const
@@ -39,20 +13,12 @@ const LIT = 450
 const SETTLED = 2
 
 /** Where the caret is, from the top left of the field, found with a hidden copy */
-function measure(field: Field, copy: HTMLElement, at: number) {
-	const style = getComputedStyle(field)
+function measure(field: TextField, copy: HTMLElement, at: number) {
+	const { style, text } = copyText(field, copy)
 	const many = field instanceof HTMLTextAreaElement
-	for (const name of COPIED) copy.style[name] = style[name]
-	// Without the scrollbar, which takes room from the text but not from the copy
-	const bar = field.offsetWidth - field.clientWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
-	copy.style.width = `${field.offsetWidth - (many ? Math.max(bar, 0) : 0)}px`
-	copy.style.whiteSpace = many ? "pre-wrap" : "pre"
-	copy.style.overflowWrap = many ? "break-word" : "normal"
-	// The last character has no width, so the end of the text has a place too
-	copy.textContent = `${field.value}\u200b`
 	const range = document.createRange()
-	range.setStart(copy.firstChild!, at)
-	range.setEnd(copy.firstChild!, at + 1)
+	range.setStart(text, at)
+	range.setEnd(text, at + 1)
 	const box = copy.getBoundingClientRect()
 	const spot = range.getClientRects()[0] ?? range.getBoundingClientRect()
 	const height = parseFloat(style.fontSize) * 1.25
@@ -83,7 +49,7 @@ export function GlowCaret() {
 	useEffect(() => {
 		if (!window.matchMedia("(pointer: fine)").matches || window.matchMedia("(forced-colors: active)").matches) return
 		const holder = frame.current!
-		let field: Field | null = null
+		let field: TextField | null = null
 		let loop = 0
 		let composing = false
 		let before = ""
@@ -161,8 +127,9 @@ export function GlowCaret() {
 			const target = document.activeElement
 			if (target === field) return
 			if (field) leave()
-			if (!target?.matches(FIELDS)) return
-			field = target as Field
+			// Popups lie above everything else, this caret included
+			if (!target?.matches(TEXT_FIELDS) || target.closest("[popover]")) return
+			field = target as TextField
 			field.setAttribute("data-glow-caret", "")
 			loop = requestAnimationFrame(look)
 		}

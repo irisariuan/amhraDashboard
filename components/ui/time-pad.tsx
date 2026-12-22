@@ -9,6 +9,7 @@ import { LANG_TAGS } from "@/lib/i18n/config"
 import { INSIDE_BUTTON } from "@/components/ui/field"
 import { PadKey, PadPanel } from "@/components/ui/pad"
 import { groupTyped, readTyped, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
+import { SlideHighlight } from "@/components/shared/slide-highlight"
 import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
@@ -16,6 +17,11 @@ const KEYS = ["7", "8", "9", "back", "4", "5", "6", ":", "1", "2", "3", ".", "00
 type Key = (typeof KEYS)[number] | "clear"
 
 const TYPED: Record<string, Key> = { ",": ".", ";": ":", "：": ":", Backspace: "back", Delete: "clear", Enter: "done" }
+
+// From the end of a written time to its front
+const UNITS: readonly TimeUnit[] = ["ms", "second", "minute", "hour"]
+
+const ALOUD = { ms: "millisecond", second: "second", minute: "minute", hour: "hour" } as const
 
 // Steps down and up for each unit
 const NUDGES: Record<TimeUnit, readonly (readonly [number, TimeUnit])[]> = {
@@ -28,7 +34,8 @@ const NUDGES: Record<TimeUnit, readonly (readonly [number, TimeUnit])[]> = {
 /**
  * A pad for times inside a song. Digits fill up from the seconds, so 1 2 3 is
  * 1:23; "." goes on with the milliseconds, also of the time already there.
- * It only has the keys its `unit` needs.
+ * It only has the keys its `unit` needs. Pressing the hours, minutes, seconds
+ * or milliseconds above the keys types over only those, then over the next.
  */
 export function TimePad({
   open,
@@ -94,12 +101,16 @@ function Pad({
   const reduce = useReducedMotion()
   const [gone, setGone] = React.useState<{ text: string; key: number } | null>(null)
   const [lit, setLit] = React.useState<Key | null>(null)
+  // The part that is typed over, and what was typed there so far
+  const [editing, setEditing] = React.useState<{ of: TimeUnit; typed: string } | null>(null)
 
   const read = typed === null ? now : readTyped(typed, unit)
   const fitted = Math.min(Math.max(read, 0), max)
   const [whole, part] = (typed ?? "").split(".")
   const colons = unit === "hour" ? 0 : unit === "minute" || !hours ? 1 : 2
   const can = (key: Key) => {
+    // On to the next part, if there is one
+    if (editing && (key === ":" || key === ".")) return editing.of !== unit
     if (key === ":") return typed !== null && part === undefined && /\d$/.test(whole) && whole.split(":").length <= colons
     if (key === ".") return unit === "ms" && part === undefined
     return true
@@ -109,8 +120,36 @@ function Pad({
     if (fitted !== ms) onChange(fitted)
   }
 
+  /** Goes on with one part of the time there is */
+  function edit(of: TimeUnit | null) {
+    setNow(fitted)
+    setTyped(null)
+    setGone(null)
+    setEditing(of && { of, typed: "" })
+  }
+
+  function pressPart({ of, typed: before }: { of: TimeUnit; typed: string }, key: Key) {
+    const next = UNITS[UNITS.indexOf(of) - 1]
+    const after = of === unit ? null : next
+    if (key === ":" || key === ".") return edit(after)
+    const size = of === "ms" ? 3 : 2
+    const digits = key === "back" ? before.slice(0, -1) : (before + key).slice(0, size)
+    // Milliseconds fill up from the front, as they do after a point
+    const amount = Number(of === "ms" ? digits.padEnd(3, "0") : digits)
+    const above = of === "hour" || (of === "minute" && !hours) ? Infinity : of === "ms" ? 1000 : 60
+    if (amount >= above) return
+    const one = UNIT_MS[of]
+    const current = Math.floor(fitted / one) % above
+    setNow(fitted + (amount - current) * one)
+    // Full, also if any further digit would be too many
+    const full = digits.length === size || amount * 10 >= above
+    setEditing(full && key !== "back" && after ? { of: after, typed: "" } : { of, typed: full && key !== "back" ? "" : digits })
+  }
+
   function press(key: Key) {
     if (!can(key)) return
+    if (editing && key !== "done" && key !== "clear") return pressPart(editing, key)
+    setEditing(null)
     if (key === "done") {
       save()
       close()
@@ -152,6 +191,14 @@ function Pad({
   const rest =
     typed === null ? "" : part !== undefined ? "000".slice(part.length) : `${shown.endsWith(":") ? "00" : ""}${fraction}`
   const lead = typed !== null && colons && !shown.includes(":") ? `0:${shown.split(".")[0].length < 2 ? "0" : ""}` : ""
+  // Cut at the ":" and "." into parts to press, each with its typed and its gray letters
+  const pieces = (lead + shown + rest).split(/([:.])/).reduce<{ text: string; from: number; face: React.ReactNode }[]>((all, text) => {
+    const from = all.length ? all[all.length - 1].from + all[all.length - 1].text.length : 0
+    const start = Math.min(Math.max(lead.length - from, 0), text.length)
+    const end = Math.max(Math.min(lead.length + shown.length - from, text.length), start)
+    const gray = (letters: string) => letters && <span className="text-zinc-500">{letters}</span>
+    return [...all, { text, from, face: <>{gray(text.slice(0, start))}{text.slice(start, end)}{gray(text.slice(end))}</> }]
+  }, [])
   const final = writeTime(fitted, unit, hours)
   const differs = fitted !== read || (typed !== null && lead + shown + rest !== final)
 
@@ -192,10 +239,28 @@ function Pad({
       <div className="mb-3 flex items-end gap-2">
         {face("clear", "AC", "h-9 w-11 shrink-0 text-sm")}
         <div className="relative min-w-0 flex-1 text-right tabular-nums">
-          <div className={cn("whitespace-nowrap text-2xl font-semibold leading-8 transition-opacity duration-200", gone && "opacity-0 duration-0")}>
-            <span className="text-zinc-500">{lead}</span>
-            {shown}
-            <span className="text-zinc-500">{rest}</span>
+          <div className={cn("relative whitespace-nowrap text-2xl font-semibold leading-8 transition-opacity duration-200", gone && "opacity-0 duration-0")}>
+            <SlideHighlight selector='[aria-pressed="true"]' className="rounded-lg bg-ink/[0.14] shadow-[0_0_14px_-3px_rgb(92_225_255/0.7)]" />
+            {pieces.map((piece, i) => {
+              if (i % 2) return <React.Fragment key={pieces.length - i}>{piece.face}</React.Fragment>
+              const of = UNITS[UNITS.indexOf(unit) + (pieces.length - 1 - i) / 2]
+              const on = editing?.of === of
+              return (
+                <button
+                  key={pieces.length - i}
+                  type="button"
+                  aria-label={new Intl.NumberFormat(LANG_TAGS[lang], { style: "unit", unit: ALOUD[of], unitDisplay: "long" }).format(Number(piece.text) || 0)}
+                  aria-pressed={on}
+                  // The pad keeps the focus, so the keyboard goes on working
+                  onPointerDown={(event) => event.pointerType === "mouse" && event.preventDefault()}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => edit(on ? null : of)}
+                  className="relative z-10 -mx-0.5 min-w-3 touch-manipulation rounded-lg px-0.5 transition-colors hover:text-sky-300 focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:outline-hidden"
+                >
+                  {piece.face}
+                </button>
+              )
+            })}
           </div>
           {gone && (
             <WipeOut key={gone.key} done={() => setGone(null)} className="bottom-auto right-0 h-8 max-w-full text-2xl font-semibold">
