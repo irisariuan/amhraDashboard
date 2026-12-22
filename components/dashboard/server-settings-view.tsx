@@ -95,6 +95,10 @@ function describe(
 		if (ids.length > 1) return t("serverSet.nChannels", { n: ids.length })
 		return channels.find(c => c.id === ids[0])?.name ?? t("serverSet.unknownChannel")
 	}
+	if (entry.type === "choices") {
+		const chosen = Array.isArray(value) ? value : []
+		return t("serverSet.nChosen", { n: chosen.length, max: entry.options?.length ?? 0 })
+	}
 	if (value === null) {
 		if (entry.key === "language") return t("serverSet.eachMember")
 		if (entry.type === "textChannels") return t("serverSet.everyChannel")
@@ -316,6 +320,47 @@ function ChannelField({
 	)
 }
 
+/** A setting that takes any number of its options, none included: a box for each */
+function ChoicesField({ entry, onSet }: { entry: ServerSettingEntry; onSet: (value: ServerSettingValue) => void | Promise<unknown> }) {
+	const t = useT()
+	const unset = entry.value === null
+	// What was ticked last, until every save is through: ticks can come faster than answers
+	const [draft, setDraft] = useState<string[] | null>(null)
+	const saving = useRef(0)
+	const save = async (values: string[]) => {
+		setDraft(values)
+		saving.current++
+		try {
+			await onSet(values)
+		} finally {
+			// Also when it failed, so the boxes never show what was not saved
+			if (--saving.current === 0) setDraft(null)
+		}
+	}
+	const value = draft ?? (unset ? entry.inherited : entry.value)
+	const chosen = Array.isArray(value) ? value : []
+	const gray = unset && draft === null
+	return (
+		<div id={`server-${entry.key}`} role="group" aria-label={settingLabel(t, entry)} className="grid">
+			{(entry.options ?? []).map(option => (
+				<label key={option} className="flex items-start gap-2.5 py-1 text-sm text-zinc-200">
+					<Checkbox
+						className="mt-0.5"
+						disabled={!entry.editable}
+						muted={gray}
+						checked={chosen.includes(option)}
+						// As for the single boxes: the first click on a gray one keeps the shown choice
+						onChange={event =>
+							void save(gray ? chosen : event.target.checked ? [...chosen, option] : chosen.filter(other => other !== option))
+						}
+					/>
+					<span>{botText(t, `serverSet.choice.${entry.key}.${option}`, entry.optionLabels?.[option] ?? option)}</span>
+				</label>
+			))}
+		</div>
+	)
+}
+
 function SettingRow({
 	entry,
 	scope,
@@ -412,6 +457,8 @@ function SettingRow({
 					onSet={onSet}
 					onUnset={onUnset}
 				/>
+			) : entry.type === "choices" ? (
+				<ChoicesField entry={entry} onSet={onSet} />
 			) : entry.type === "enum" ? (
 				<Select
 					// Radix keeps the last value shown when it goes back to none

@@ -33,7 +33,7 @@ export async function getManagedServers(): Promise<ManagedServers> {
 	return res.json()
 }
 
-/** A list is a "textChannels" or "channel" setting's channel ids */
+/** A list is a "textChannels" or "channel" setting's channel ids, or what is picked of a "choices" one */
 export type ServerSettingValue = boolean | number | string | string[]
 
 export interface ServerSettingEntry {
@@ -42,14 +42,17 @@ export interface ServerSettingEntry {
 	/**
 	 * "textChannel" is one text channel's id, "textChannels" a list of them (moderation);
 	 * "channel" is a list of the server's voice channels, by id, up to `max` (24/7 mode).
-	 * From a bot with a single 24/7 channel it is one id, and `max` is null. Newer bots only.
+	 * From a bot with a single 24/7 channel it is one id, and `max` is null.
+	 * "choices" is a list of any of the `options`, none included. Newer bots only.
 	 */
-	type: "boolean" | "integer" | "number" | "enum" | "textChannel" | "textChannels" | "channel"
+	type: "boolean" | "integer" | "number" | "enum" | "textChannel" | "textChannels" | "channel" | "choices"
 	label: string
 	description: string
 	min: number | null
 	max: number | null
 	options: string[] | null
+	/** The options of a "choices" setting in English words. Newer bots only. */
+	optionLabels?: Record<string, string> | null
 	/** Why it cannot work on this bot as things stand: a code and its English. Older bots send none */
 	note?: { code: string; text: string } | null
 	/** What this level chose; null when it chose nothing */
