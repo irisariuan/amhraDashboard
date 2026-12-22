@@ -92,6 +92,10 @@ export const en = {
 	"dateTime.thisWeek": "This week",
 	"dateTime.nextWeek": "Next week",
 	"dateTime.thisMonth": "This month",
+	"timeRange.length": "Length",
+	"timeRange.zoomIn": "Zoom in",
+	"timeRange.zoomOut": "Zoom out",
+	"timeRange.whole": "Show all of it",
 	// Navigation
 	"theme.label": "Theme",
 	"theme.dark": "Dark",
