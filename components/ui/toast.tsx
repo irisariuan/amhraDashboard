@@ -3,6 +3,7 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { cn } from "@/lib/utils"
 
 export interface ToastAction {
@@ -70,9 +71,10 @@ function Side({ way, action, run }: { way: "left" | "right"; action: ToastAction
       className={cn(
         "group/side absolute inset-y-0 w-[max(var(--amhra-swipe,0px)-0.5rem,0px)] overflow-hidden rounded-xl text-white outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
         way === "left" ? "left-[calc(100%+0.5rem)]" : "right-[calc(100%+0.5rem)]",
-        action.danger ? "bg-rose-700" : "amhra-static-mesh",
+        action.danger && "bg-rose-700",
       )}
     >
+      {!action.danger && <MeshCanvas />}
       <span
         className={cn(
           // Far enough to count, it jumps up

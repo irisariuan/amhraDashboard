@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
 import { useLoadingEnd } from "@/components/shared/loading-end"
 import "@/components/shared/loading-start"
+import { loadShape, wearShape } from "@/components/shared/loader-shape"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
-// Each SVG is one animated black shape, used as a mask over the brand's
-// moving colour mesh (or plain white), so it takes those colours instead.
+// Each SVG is one moving shape, cut out of the brand's moving colour mesh (or
+// plain white), so it takes those colours. The page itself keeps it moving.
 export const LOADERS = {
 	fluid: "/loaders/loader-1-fluid.svg",
 	infinity: "/loaders/loader-2-infinity.svg",
@@ -54,38 +55,41 @@ export function Spinner({
 	)
 	const picked = kind ?? (ready ? random : null)
 	const src = picked ? LOADERS[picked] : STILL
-	// The animated file once it has loaded; the still logo stands in till then
-	const [loaded, setLoaded] = useState<string | null>(null)
+	const cut = useRef<HTMLSpanElement>(null)
+	// The still logo stands in until the moving one is here
+	const [moves, setMoves] = useState(false)
 	useEffect(() => {
 		if (src === STILL) return
 		// Not fetched at all for people who turn animations off
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-		const image = new Image()
-		image.crossOrigin = "anonymous"
-		image.onload = () => setLoaded(src)
-		image.src = src
+		let stop: (() => void) | undefined
+		let gone = false
+		loadShape(src).then(
+			(shape) => {
+				if (gone || !cut.current) return
+				stop = wearShape(cut.current, shape)
+				setMoves(true)
+			},
+			() => {},
+		)
 		return () => {
-			image.onload = null
+			gone = true
+			stop?.()
 		}
 	}, [src])
-	const shown = loaded === src ? src : STILL
 	const shape = (
 		<span
+			ref={cut}
+			data-loader
 			role={decorative ? undefined : "status"}
 			aria-hidden={decorative || undefined}
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
 				"relative overflow-hidden",
-				"[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
-				"[mask-image:var(--loader)] motion-reduce:[mask-image:var(--loader-still)]",
+				!moves && "[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
 				className,
 			)}
-			style={
-				{
-					"--loader": `url(${shown})`,
-					"--loader-still": `url(${STILL})`,
-				} as React.CSSProperties
-			}
+			style={moves ? undefined : { maskImage: `url(${STILL})` }}
 		>
 			{white ? <span className="absolute inset-0 bg-white" /> : <MeshCanvas />}
 			{!decorative && <span className="sr-only">{t("common.loading")}</span>}
@@ -100,7 +104,7 @@ export function Spinner({
 	)
 }
 
-/** A loading animation centred in the space where content will appear. It zooms in over what was there, and away when loading is done */
+/** A loading animation centred in the space where content will appear. It flies in over what was there, and the page through it when loading is done */
 export function LoadingBlock({ className }: { className?: string }) {
 	const icon = useRef<HTMLSpanElement>(null)
 	useLoadingEnd(icon, "icon")

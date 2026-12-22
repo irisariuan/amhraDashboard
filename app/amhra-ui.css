@@ -32,23 +32,14 @@
   --amhra-glow-d: 163 92 255;
   /* The empty part of a slider */
   --amhra-track: rgb(39 39 44);
+  /* The handles of a time range, and the strip they fold into */
+  --amhra-handle: #25253a;
+  --amhra-handle-edge: #59598a;
+  --amhra-handle-grip: #a3adff;
+  --amhra-handle-strip: #8c98ff;
+  --amhra-handle-glow: rgb(110 122 255 / 0.55);
   /* The dark shadow under popups */
   --amhra-shade: rgb(0 0 0 / 0.8);
-  /*
-    A still copy of the brand mesh (components/shared/mesh-canvas.tsx) for
-    places too small to need the moving one: scrollbar thumb, range fill.
-  */
-  --amhra-mesh-static:
-    radial-gradient(60% 70% at 8% 95%, #c8fa8c, transparent 70%),
-    radial-gradient(45% 45% at 62% 22%, #e16932, transparent 70%),
-    radial-gradient(50% 60% at 40% 85%, #68bdea, transparent 75%),
-    linear-gradient(90deg, #844ba0 0%, #4754e5 35%, #675ac2 60%, #dc524b 100%);
-  /*
-    Its four layers at a fixed size, like the moving mesh, so a thin slider
-    or scrollbar shows a calm slice instead of the whole mesh squeezed in
-  */
-  --amhra-mesh-size: max(100%, 300px) 200px, max(100%, 300px) 200px, max(100%, 300px) 200px,
-    max(100%, 300px) 200px;
 }
 
 
@@ -68,6 +59,11 @@
   --amhra-surface: #fff;
   --amhra-shade: rgb(38 28 82 / 0.28);
   --amhra-track: #dfdbee;
+  --amhra-handle: #fff;
+  --amhra-handle-edge: #b9a8f8;
+  --amhra-handle-grip: #6d4df0;
+  --amhra-handle-strip: #6d4df0;
+  --amhra-handle-glow: rgb(109 77 240 / 0.6);
 
   /* Its own colours, like a morning sky: coral, pink, violet, blue and mint */
   --amhra-rainbow: linear-gradient(135deg, #ff9354 0%, #ff5f9e 28%, #8f6bff 54%, #2fa4ff 78%, #1fc9a8 100%);
@@ -76,12 +72,6 @@
   --amhra-glow-b: 255 147 84;
   --amhra-glow-c: 47 164 255;
   --amhra-glow-d: 255 95 158;
-  /* As in components/shared/mesh-canvas.tsx */
-  --amhra-mesh-static:
-    radial-gradient(60% 70% at 8% 95%, #4fd6b8, transparent 70%),
-    radial-gradient(45% 45% at 62% 22%, #ff9a6b, transparent 70%),
-    radial-gradient(50% 60% at 40% 85%, #45bdf2, transparent 75%),
-    linear-gradient(90deg, #a874ff 0%, #5f8dff 35%, #9a80ff 60%, #ff7aa8 100%);
 
   --color-zinc-50: #100c22;
   --color-zinc-100: #1b1730;
@@ -440,31 +430,14 @@ input[type="password"]:not(:placeholder-shown),
   }
 }
 
-/* The still mesh behind something small, such as a key */
-.amhra-static-mesh {
-  background: var(--amhra-mesh-static);
-  background-size: 300px 200px;
-  background-position: 30% 40%;
-}
-
-/*
-  A colourful edge and a tint of the same colours inside; give it a border
-  width. --amhra-cover is how much of the colours inside is covered.
-*/
+/* Lies over colours that show around it, and through it as a tint (MeshEdge in components/shared/mesh-seed.tsx) */
 @property --amhra-cover {
   syntax: "<percentage>";
   inherits: true;
   initial-value: 85%;
 }
-.amhra-tinted {
-  border-color: transparent;
-  background:
-    linear-gradient(
-        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover), transparent),
-        color-mix(in srgb, var(--amhra-surface) var(--amhra-cover), transparent)
-      )
-      padding-box,
-    var(--amhra-rainbow) border-box;
+.amhra-cover {
+  background: color-mix(in srgb, var(--amhra-surface) var(--amhra-cover), transparent);
 }
 
 /*
@@ -501,24 +474,11 @@ input[type="password"]:not(:placeholder-shown),
   scale: calc(1.5 - 0.5 * var(--amhra-in));
 }
 
-/* Scrollbar thumb in the rainbow */
-.amhra-thumb {
-  background: var(--amhra-mesh-static);
-  background-size: 300px 200px;
-  background-position: 30% 40%;
-  opacity: 0.45;
-}
-.amhra-thumb:hover {
-  opacity: 0.8;
-}
-
 /*
-  A native range in the Amhra look: thin track, rainbow fill up to the
-  value (set --pct from the value), white thumb. The rainbow spans the
-  whole track and is masked off past the value so its colours stay put.
+  A native range in the Amhra look: a white thumb. What lies under it draws
+  the track (components/ui/slider.tsx), except for the hues further down.
 */
 .amhra-range {
-  --pct: 50%;
   appearance: none;
   -webkit-appearance: none;
   height: 14px;
@@ -531,26 +491,11 @@ input[type="password"]:not(:placeholder-shown),
 .amhra-range::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;
-  background:
-    linear-gradient(to right, transparent var(--pct), var(--amhra-track) var(--pct)),
-    var(--amhra-mesh-static);
-  background-size: 100% 100%, var(--amhra-mesh-size);
-  background-position: 0 50%;
-  box-shadow: 0 0 12px -4px rgba(104, 189, 234, 0.5);
 }
 .amhra-range::-moz-range-track {
   height: 6px;
   border-radius: 9999px;
-  background: var(--amhra-track);
-}
-.amhra-range::-moz-range-progress {
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--amhra-mesh-static);
-  /* Kept track-wide (set from the value) and at the fixed size, so the colours stay put */
-  background-size: max(var(--pct-size, 100%), 300px) 200px;
-  background-position: 0 50%;
-  box-shadow: 0 0 12px -4px rgba(104, 189, 234, 0.5);
+  background: none;
 }
 .amhra-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -577,7 +522,6 @@ input[type="password"]:not(:placeholder-shown),
 .amhra-range[data-hue]::-webkit-slider-runnable-track {
   height: 10px;
   background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
-  box-shadow: none;
 }
 .amhra-range[data-hue]::-webkit-slider-thumb {
   margin-top: -2px;
@@ -585,10 +529,6 @@ input[type="password"]:not(:placeholder-shown),
 .amhra-range[data-hue]::-moz-range-track {
   height: 10px;
   background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
-}
-.amhra-range[data-hue]::-moz-range-progress {
-  background: none;
-  box-shadow: none;
 }
 .amhra-range:hover::-webkit-slider-thumb {
   transform: scale(1.1);

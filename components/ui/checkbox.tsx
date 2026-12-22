@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { MeshEdge } from "@/components/shared/mesh-seed"
 import { cn } from "@/lib/utils"
 
 // The box or circle itself. The real input lies over it, unseen, so forms,
@@ -10,12 +12,11 @@ const MARK =
   "pointer-events-none grid size-full place-items-center overflow-hidden text-white transition-[box-shadow,scale] duration-200 ease-out peer-active:scale-90 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-300/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-zinc-950 motion-reduce:transition-none"
 // Not ticked: colours on the edge, and a breath of them inside while
 // pointed at; gray for a value nobody chose or a disabled one. It gives way to the fill, which covers its edge as well
-const EMPTY = "empty col-start-1 row-start-1 size-full rounded-[inherit] border transition-[opacity,--amhra-cover] duration-200 motion-reduce:transition-none"
-const EMPTY_GRAY = "border-ink/25 bg-field"
+const EMPTY = "empty relative overflow-hidden col-start-1 row-start-1 size-full rounded-[inherit] transition-[opacity,--amhra-cover] duration-200 motion-reduce:transition-none"
+const EMPTY_GRAY = "border border-ink/25 bg-field"
 // Amhra's colours, or gray for a value nobody chose, growing from the middle
 const FILL =
-  "fill col-start-1 row-start-1 size-full scale-0 rounded-[inherit] opacity-0 transition-[scale,opacity] duration-250 ease-[cubic-bezier(0.2,0.9,0.3,1.3)] motion-reduce:transition-none"
-const COLOURS = "bg-[image:var(--amhra-mesh-static)] bg-[length:180%_180%] bg-[position:35%_55%]"
+  "fill relative overflow-hidden col-start-1 row-start-1 size-full scale-0 rounded-[inherit] opacity-0 transition-[scale,opacity] duration-250 ease-[cubic-bezier(0.2,0.9,0.3,1.3)] motion-reduce:transition-none"
 const REAL = "peer absolute inset-0 z-10 m-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
 
 type Props = Omit<React.ComponentProps<"input">, "type"> & {
@@ -44,8 +45,8 @@ export function Checkbox({ className, muted, indeterminate, ref, ...props }: Pro
           !gray && "peer-hover:[&>.empty]:[--amhra-cover:78%] peer-hover:shadow-[0_0_10px_-2px_rgba(104,189,234,0.6)] peer-checked:shadow-[0_0_14px_-2px_rgba(163,92,255,0.75)]",
         )}
       >
-        <span className={cn(EMPTY, gray ? EMPTY_GRAY : "amhra-tinted [--amhra-cover:100%]")} />
-        <span className={cn(FILL, gray ? "bg-zinc-500" : COLOURS)} />
+        <span className={cn(EMPTY, gray ? EMPTY_GRAY : "[--amhra-cover:100%]")}>{!gray && <MeshEdge className="rounded-[4px]" />}</span>
+        <span className={cn(FILL, gray && "bg-zinc-500")}>{!gray && <MeshCanvas />}</span>
         <svg
           viewBox="0 0 16 16"
           fill="none"
@@ -77,8 +78,8 @@ export function Radio({ className, muted, ...props }: Props) {
           !gray && "peer-hover:[&>.empty]:[--amhra-cover:78%] peer-hover:shadow-[0_0_10px_-2px_rgba(104,189,234,0.6)] peer-checked:shadow-[0_0_14px_-2px_rgba(163,92,255,0.75)]",
         )}
       >
-        <span className={cn(EMPTY, gray ? EMPTY_GRAY : "amhra-tinted [--amhra-cover:100%]")} />
-        <span className={cn(FILL, gray ? "bg-zinc-500" : COLOURS)} />
+        <span className={cn(EMPTY, gray ? EMPTY_GRAY : "[--amhra-cover:100%]")}>{!gray && <MeshEdge className="rounded-full" />}</span>
+        <span className={cn(FILL, gray && "bg-zinc-500")}>{!gray && <MeshCanvas />}</span>
         <span className="fill z-10 col-start-1 row-start-1 size-[40%] scale-0 rounded-full bg-white opacity-0 shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1.6)] motion-reduce:transition-none" />
       </span>
     </span>

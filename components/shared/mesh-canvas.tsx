@@ -110,9 +110,11 @@ const CHROMA = 1.15
 const clampIdx = (i: number) => Math.min(Math.max(i, 0), N - 1)
 const mix = (a: Lab, b: Lab, t: number): Lab => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 
-// Drawn this small, then stretched smooth by the browser
+// Drawn this small, then stretched smooth by the browser. A small element
+// shows few of these pixels, so its canvas has fewer still
 const W = 36
 const H = 24
+const LEAST = 5
 
 // The mesh has a fixed size on screen (in CSS pixels). A smaller element
 // shows a slice of it, so a switch or a slider gets a calm patch of a few
@@ -139,6 +141,14 @@ function fit(mesh: Mesh, width: number, height: number) {
 	const w = width / (MESH_W * scale)
 	const h = height / (MESH_H * scale)
 	mesh.view = { x: mesh.spot.x * (1 - w), y: mesh.spot.y * (1 - h), w, h }
+	const across = Math.max(Math.ceil(W * w), LEAST)
+	const down = Math.max(Math.ceil(H * h), LEAST)
+	if (across === mesh.image.width && down === mesh.image.height) return
+	mesh.image = mesh.ctx.createImageData(across, down)
+	// This empties the canvas, so it is drawn again right away
+	mesh.canvas.width = across
+	mesh.canvas.height = down
+	draw(mesh, performance.now() / 1000)
 }
 
 function draw(mesh: Mesh, time: number) {
@@ -155,12 +165,12 @@ function draw(mesh: Mesh, time: number) {
 			now[r][c] = mix(LAB[from[0]][from[1]], LAB[to[0]][to[1]], pos - Math.floor(pos))
 		})
 	})
-	const data = mesh.image.data
+	const { data, width, height } = mesh.image
 	const view = mesh.view
-	for (let py = 0; py < H; py++) {
-		const v0 = view.y + (py / (H - 1)) * view.h
-		for (let px = 0; px < W; px++) {
-			const u0 = view.x + (px / (W - 1)) * view.w
+	for (let py = 0; py < height; py++) {
+		const v0 = view.y + (py / (height - 1)) * view.h
+		for (let px = 0; px < width; px++) {
+			const u0 = view.x + (px / (width - 1)) * view.w
 			// A gentle, smooth wobble of the whole surface so the colours drift
 			const u = Math.min(1, Math.max(0, u0 + Math.sin(v0 * 5 + t * 0.35) * 0.09 + Math.sin(v0 * 9 - t * 0.5) * 0.03))
 			const v = Math.min(1, Math.max(0, v0 + Math.sin(u0 * 5.5 + t * 0.3 + 1.3) * 0.09 + Math.sin(u0 * 8 + t * 0.45) * 0.03))
@@ -185,7 +195,7 @@ function draw(mesh: Mesh, time: number) {
 			}
 			// A touch more colour, so the blends stay lively
 			const [R, G, Bl] = labToRgb([L, A * CHROMA, B * CHROMA])
-			const o = (py * W + px) * 4
+			const o = (py * width + px) * 4
 			data[o] = R
 			data[o + 1] = G
 			data[o + 2] = Bl
@@ -195,7 +205,9 @@ function draw(mesh: Mesh, time: number) {
 	mesh.ctx.putImageData(mesh.image, 0, 0)
 }
 
-// One loop for every mesh on the page, about 30 frames a second
+// One loop for every mesh on the page, about 30 frames a second, that stops
+// drawing this long (ms) into a frame
+const BUDGET = 7
 const meshes = new Set<Mesh>()
 let frame = 0
 let last = 0
@@ -205,14 +217,26 @@ function loop(now: number) {
 	last = now
 	const way = wanted() - tone
 	setTone(Math.abs(way) < 0.02 ? wanted() : tone + way * 0.18)
-	for (const mesh of meshes) if (mesh.visible) draw(mesh, now / 1000)
+	// With more of them than there is time for, the ones that waited longest go
+	// first next time: they take turns rather than slow the page down
+	const start = performance.now()
+	for (const mesh of [...meshes]) {
+		if (!mesh.visible) continue
+		draw(mesh, now / 1000)
+		meshes.delete(mesh)
+		meshes.add(mesh)
+		if (performance.now() - start > BUDGET) break
+	}
 }
 function reduced() {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
-/** Fills its (positioned) parent with the flowing brand mesh */
-export function MeshCanvas({ className }: { className?: string }) {
+/**
+ * Fills its (positioned) parent with the flowing brand mesh. Meshes with the
+ * same `seed` (0 to 1) flow alike; `row` (0 to 1) is how far down in it one sits.
+ */
+export function MeshCanvas({ className, seed, row }: { className?: string; seed?: number; row?: number }) {
 	const ref = useRef<HTMLCanvasElement>(null)
 	useEffect(() => {
 		const canvas = ref.current
@@ -222,15 +246,15 @@ export function MeshCanvas({ className }: { className?: string }) {
 			canvas,
 			ctx,
 			image: ctx.createImageData(W, H),
-			seed: Math.random() * 1000,
-			speed: 0.8 + Math.random() * 0.5,
+			seed: (seed ?? Math.random()) * 1000,
+			speed: seed === undefined ? 0.8 + Math.random() * 0.5 : 1,
 			visible: true,
 			view: { x: 0, y: 0, w: 1, h: 1 },
-			spot: { x: Math.random(), y: Math.random() },
+			spot: { x: seed ?? Math.random(), y: row ?? seed ?? Math.random() },
 		}
-		fit(mesh, canvas.clientWidth, canvas.clientHeight)
 		// With other meshes about, the loop below may be half way through a change
 		if (meshes.size === 0) setTone(wanted())
+		fit(mesh, canvas.clientWidth, canvas.clientHeight)
 		draw(mesh, performance.now() / 1000)
 		const still = reduced()
 		const sized = new ResizeObserver(([entry]) => {
@@ -255,7 +279,7 @@ export function MeshCanvas({ className }: { className?: string }) {
 		seen.observe(canvas)
 		meshes.add(mesh)
 		if (!frame) frame = requestAnimationFrame(loop)
-		return () => {
+		const stop = () => {
 			sized.disconnect()
 			seen.disconnect()
 			meshes.delete(mesh)
@@ -264,7 +288,9 @@ export function MeshCanvas({ className }: { className?: string }) {
 				frame = 0
 			}
 		}
-	}, [])
+		// At the end of loading (loading-end.ts) the colours flow on until they have left
+		return () => void requestAnimationFrame(() => (canvas.closest("[data-loading-end]") ? setTimeout(stop, 900) : stop()))
+	}, [seed, row])
 	return (
 		<canvas
 			ref={ref}

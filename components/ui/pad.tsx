@@ -3,6 +3,7 @@
 import * as React from "react"
 import { motion, useReducedMotion } from "framer-motion"
 
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { useOnScreen } from "@/hooks/use-on-screen"
@@ -153,6 +154,7 @@ export function PadKey({
   label,
   strong,
   lit,
+  colourful,
   disabled,
   onPress,
   className,
@@ -164,6 +166,8 @@ export function PadKey({
   strong?: boolean
   /** Pressed on the keyboard right now */
   lit?: boolean
+  /** On Amhra's colours: the key that finishes */
+  colourful?: boolean
   disabled?: boolean
   onPress: () => void
   className?: string
@@ -184,10 +188,11 @@ export function PadKey({
       transition={SPRING}
       className={cn(
         "grid h-11 touch-manipulation select-none place-items-center rounded-xl text-lg font-medium tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-35",
-        strong ? "bg-ink/[0.07] text-zinc-100 hover:bg-ink/[0.13]" : "bg-ink/[0.03] text-sky-300 hover:bg-ink/[0.1]",
+        colourful ? "relative isolate overflow-hidden text-white hover:brightness-110" : strong ? "bg-ink/[0.07] text-zinc-100 hover:bg-ink/[0.13]" : "bg-ink/[0.03] text-sky-300 hover:bg-ink/[0.1]",
         className,
       )}
     >
+      {colourful && <MeshCanvas className="-z-10" />}
       {children}
     </motion.button>
   )

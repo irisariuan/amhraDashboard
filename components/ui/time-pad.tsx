@@ -155,12 +155,13 @@ function Pad({
   const final = writeTime(fitted, unit, hours)
   const differs = fitted !== read || (typed !== null && lead + shown + rest !== final)
 
-  const face = (key: Key, label: React.ReactNode, className?: string) => (
+  const face = (key: Key, label: React.ReactNode, className?: string, colourful?: boolean) => (
     <PadKey
       key={key}
       label={key === "back" ? t("numpad.back") : key === "clear" ? t("numpad.clear") : key === "done" ? t("numpad.done") : undefined}
       strong={/\d/.test(key)}
       lit={lit === key}
+      colourful={colourful}
       disabled={!can(key)}
       onPress={() => press(key)}
       className={className}
@@ -218,7 +219,7 @@ function Pad({
           key === "back"
             ? face(key, <Delete className="size-5" aria-hidden />)
             : key === "done"
-              ? face(key, <Check className="size-5 drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)]" strokeWidth={3} aria-hidden />, cn("amhra-static-mesh text-white hover:brightness-110", !colons ? "col-start-4 row-span-3 row-start-2 h-full" : unit === "ms" ? "col-span-2" : "col-start-4 row-span-2 row-start-3 h-full"))
+              ? face(key, <Check className="size-5 drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)]" strokeWidth={3} aria-hidden />, !colons ? "col-start-4 row-span-3 row-start-2 h-full" : unit === "ms" ? "col-span-2" : "col-start-4 row-span-2 row-start-3 h-full", true)
               : face(key, key, key === "0" && unit !== "ms" ? "col-span-2" : undefined),
         )}
       </div>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area"
 
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { cn } from "@/lib/utils"
 
 /**
@@ -45,7 +46,9 @@ const ScrollBar = React.forwardRef<
     )}
     {...props}
   >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="amhra-thumb relative flex-1 rounded-full transition-opacity" />
+    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 overflow-hidden rounded-full opacity-45 transition-opacity hover:opacity-80">
+      <MeshCanvas />
+    </ScrollAreaPrimitive.ScrollAreaThumb>
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName

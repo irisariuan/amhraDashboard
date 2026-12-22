@@ -1,16 +1,20 @@
-import { animate } from "framer-motion"
+import { animate, cubicBezier } from "framer-motion"
 import { useLayoutEffect, type RefObject } from "react"
+
+import { flownTo, iconFlight } from "@/components/shared/icon-flight"
 
 /*
   How loading ends: the colours run from the middle out to the border of the
-  box, which cuts them off, while the loading icon swells a little and zooms
-  away. What was loaded shows through the opening middle.
+  box, which cuts them off, while the page flies through the empty middle of
+  the loading icon (icon-flight.ts). What was loaded shows through the opening
+  middle.
 
   The loading box is gone from React by then, so its own element plays this
   once more on a layer above the page, and is thrown away after.
 */
 
 const clamp = (n: number) => Math.min(Math.max(n, 0), 1)
+export const EASE = cubicBezier(0.3, 0.1, 0.4, 1)
 export const part = (at: number, from: number, to: number) => clamp((at - from) / (to - from))
 
 /** A mask with a hole in the middle, open up to `edge` percent of the way to the corners */
@@ -41,25 +45,13 @@ function layer(parent: HTMLElement, box: { left: number; top: number; width: num
 }
 
 /**
- * Plays the end of loading for `el`, on the place it had. `anchor` is what it
- * stood in, whose moves the layer follows while the page scrolls.
+ * A layer over the page, cut off by `box`, or by all that shows of the page
+ * around `anchor` without one. Null where nothing of it would show.
  */
-export function playLoadingEnd({
-	el,
-	box,
-	icon,
-	anchor,
-}: {
-	/** A box filled with a mesh canvas, or null for an icon alone */
-	el: HTMLElement | null
-	box: DOMRect
-	icon: HTMLElement | null
-	anchor: HTMLElement
-}) {
-	if (!box.width || !box.height || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+export function overlay(anchor: HTMLElement, box: DOMRect | null, round = "") {
 	const view = cutBox(anchor)
-	if (box.bottom < view.top || box.top > view.bottom) return
-
+	const own = box ?? view
+	if (!own.width || !own.height || own.bottom < view.top || own.top > view.bottom) return null
 	const host = document.createElement("div")
 	host.setAttribute("aria-hidden", "true")
 	host.dataset.loadingEnd = ""
@@ -72,31 +64,69 @@ export function playLoadingEnd({
 		height: `${view.height}px`,
 		overflow: "clip",
 		pointerEvents: "none",
-		zIndex: "30",
+		zIndex: anchor.closest("[role=dialog]") ? "60" : "30",
 	})
-	const place = layer(host, { left: box.left - view.left, top: box.top - view.top, width: box.width, height: box.height })
+	const place = layer(host, { left: own.left - view.left, top: own.top - view.top, width: own.width, height: own.height })
+	Object.assign(place.style, { overflow: "clip", borderRadius: round })
+	document.body.append(host)
+	return { host, place, left: own.left, top: own.top }
+}
 
-	const canvas = el?.querySelector("canvas")
+/**
+ * Plays the end of loading for `el`, on the place it had. `anchor` is what it
+ * stood in, whose moves the layer follows while the page scrolls.
+ */
+export function playLoadingEnd({
+	el,
+	box,
+	icon,
+	iconBox,
+	round = "",
+	anchor,
+}: {
+	/** A box filled with a mesh canvas, or null for an icon alone */
+	el: HTMLElement | null
+	/** What cuts it off: the box, or null for all of the page that shows */
+	box: DOMRect | null
+	icon: HTMLElement | null
+	iconBox: DOMRect | null
+	/** The corners of the box, as in CSS */
+	round?: string
+	anchor: HTMLElement
+}) {
+	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+	const over = overlay(anchor, box, round)
+	if (!over) return
+	const { host, place } = over
+
+	const canvas = el?.querySelector<HTMLElement>(":scope > canvas")
 	if (el) {
 		el.removeAttribute("role")
 		el.removeAttribute("data-loading")
 		Object.assign(el.style, { position: "absolute", inset: "0", width: "100%", height: "100%", margin: "0", overflow: "hidden" })
 		place.append(el)
 	}
-	if (icon) {
-		const middle = layer(place, { left: 0, top: 0, width: box.width, height: box.height })
-		Object.assign(middle.style, { display: "grid", placeItems: "center" })
-		middle.append(icon)
-	}
-
+	const seconds = el ? 0.75 : 0.55
 	// Loading may have only just started (loading-start.ts), so this goes on from there
 	const wide = Number(canvas?.style.scale || 1)
-	const size = Number(icon?.style.scale || 1)
+	const flown = icon ? flownTo(icon) : 0
+	let flight: ReturnType<typeof iconFlight> | null = null
+	if (icon && iconBox?.width) {
+		const left = iconBox.left - over.left
+		const top = iconBox.top - over.top
+		const live = layer(place, { left, top, width: iconBox.width, height: iconBox.height })
+		live.append(icon)
+		flight = iconFlight(place, icon, { x: left + iconBox.width / 2, y: top + iconBox.height / 2, size: iconBox.width }, seconds)
+	}
+
 	const from = anchor.getBoundingClientRect()
-	const paint = (at: number) => {
+	const paint = (time: number) => {
+		const at = EASE(time)
 		// Goes along when the page scrolls or shifts
 		const now = anchor.getBoundingClientRect()
 		place.style.translate = `${now.left - from.left}px ${now.top - from.top}px`
+		// A button is another width without its icon
+		if (anchor.matches("button")) place.style.width = `${now.width}px`
 		if (el) {
 			// The hole ends past the corners, so the last of the colours leaves there
 			const mask = cutAt(part(at, 0.1, 1) * 145)
@@ -104,17 +134,13 @@ export function playLoadingEnd({
 			// The colours move outwards themselves
 			if (canvas) canvas.style.scale = `${wide + (1.5 - wide) * at}`
 		}
-		if (icon) {
-			const away = part(at, 0, el ? 0.55 : 1)
-			icon.style.scale = `${size * (away < 0.3 ? 1 + (away / 0.3) * 0.18 : 1.18 * (1 - ((away - 0.3) / 0.7) ** 2))}`
-			icon.style.opacity = `${1 - part(away, 0.7, 1)}`
-		}
+		// Flown at a steady pace: it is the growing that speeds up
+		flight?.paint(flown + (1 - flown) * time)
 	}
-	document.body.append(host)
 	paint(0)
 	animate(0, 1, {
-		duration: el ? 0.75 : 0.35,
-		ease: [0.3, 0.1, 0.4, 1],
+		duration: seconds,
+		ease: "linear",
 		onUpdate: paint,
 		onComplete: () => host.remove(),
 	})
@@ -141,12 +167,19 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 	useLayoutEffect(() => {
 		const el = ref.current
 		if (!el) return
+		const icon = kind === "icon" ? el : el.querySelector<HTMLElement>("[data-loading-icon]")
+		// The icon of a button is cut off by the button
+		const button = kind === "icon" ? el.closest<HTMLElement>("button") : null
 		const at = el.closest<HTMLElement>("[data-view]")
 		const view = at?.dataset.view
-		loading.add(el)
+		const parts = [el, icon, button].filter((each) => each !== null)
+		for (const each of parts) loading.add(each)
 		return () => {
 			const box = placeOf(el)
-			loading.delete(el)
+			const iconBox = icon && placeOf(icon)
+			const buttonBox = button && placeOf(button)
+			const round = getComputedStyle(button ?? el).borderRadius
+			for (const each of parts) loading.delete(each)
 			const around: HTMLElement[] = []
 			for (let up = el.parentElement; up; up = up.parentElement) around.push(up)
 			queueMicrotask(() => {
@@ -155,8 +188,8 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 				// The nearest thing around it that stayed
 				const anchor = around.find((up) => up.isConnected)
 				if (!anchor) return
-				if (kind === "icon") playLoadingEnd({ el: null, box, icon: el, anchor })
-				else playLoadingEnd({ el, box, icon: el.querySelector<HTMLElement>("[data-loading-icon]"), anchor })
+				if (kind === "icon") playLoadingEnd({ el: null, box: buttonBox, icon, iconBox, round: button ? round : "", anchor })
+				else playLoadingEnd({ el, box, icon, iconBox, round, anchor })
 			})
 		}
 	}, [ref, kind])

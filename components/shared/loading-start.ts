@@ -1,11 +1,12 @@
 import { animate } from "framer-motion"
 
-import { cutAt, part } from "@/components/shared/loading-end"
+import { iconFlight } from "@/components/shared/icon-flight"
+import { cutAt, EASE, overlay, part } from "@/components/shared/loading-end"
 
 /*
   How loading starts where there was content: the end of loading in reverse.
   The colours come in from the border of the box and close over the old
-  content, then the loading icon zooms in.
+  content, while the loading icon comes in from past the edges.
 
   React has already swapped the two by the time a loading box knows of itself,
   so one observer watches the page for loading boxes that take the place of
@@ -33,30 +34,44 @@ function play(box: HTMLElement, old: HTMLElement | undefined) {
 		box.prepend(under)
 	}
 
-	const paint = (at: number) => {
+	// On a loading box the box cuts the icon off, otherwise what shows of the page
+	const over = canvas ? null : overlay(box, null)
+	const place = canvas ? box : over?.place
+	const seconds = canvas ? 0.75 : 0.55
+	let flight: ReturnType<typeof iconFlight> | null = null
+	if (icon && place) {
+		const from = over ?? { left: box.getBoundingClientRect().left, top: box.getBoundingClientRect().top }
+		const { left, top, width, height } = icon.getBoundingClientRect()
+		flight = iconFlight(place, icon, { x: left + width / 2 - from.left, y: top + height / 2 - from.top, size: width }, seconds)
+	}
+
+	const paint = (time: number) => {
+		const at = EASE(time)
 		if (canvas) {
 			canvas.style.maskImage = canvas.style.webkitMaskImage = at < 1 ? cutAt((1 - part(at, 0, 0.9)) * 145) : ""
 			canvas.style.scale = at < 1 ? `${1.5 - at * 0.5}` : ""
 		}
-		if (icon) {
-			// Out of the middle a little too large, then to its size
-			const come = part(at, canvas ? 0.45 : 0, 1)
-			icon.style.scale = come < 1 ? `${come < 0.7 ? 1.18 * (1 - (1 - come / 0.7) ** 2) : 1.18 - ((come - 0.7) / 0.3) * 0.18}` : ""
-			icon.style.opacity = come < 1 ? `${part(come, 0, 0.3)}` : ""
-		}
+		flight?.paint(1 - time)
+	}
+	const done = (goesOn = false) => {
+		under?.remove()
+		flight?.remove(goesOn)
+		over?.host.remove()
 	}
 	paint(0)
 	const run = animate(0, 1, {
-		duration: canvas ? 0.75 : 0.35,
-		ease: [0.3, 0.1, 0.4, 1],
+		duration: seconds,
+		ease: "linear",
 		onUpdate: (at) => {
 			// Loaded already: the end goes on from here
-			if ((canvas ?? icon)?.closest("[data-loading-end]")) run.stop()
-			else paint(at)
+			if (!box.isConnected || box.closest("[data-loading-end]")) {
+				run.stop()
+				done(true)
+			} else paint(at)
 		},
 		onComplete: () => {
 			paint(1)
-			under?.remove()
+			done()
 		},
 	})
 }

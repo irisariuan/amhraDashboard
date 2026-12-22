@@ -192,7 +192,7 @@ function Pad({
     else setSum(add(sum, key, whole))
   }
 
-  const face = (key: Key, label: React.ReactNode, className?: string) => (
+  const face = (key: Key, label: React.ReactNode, className?: string, colourful?: boolean) => (
     <PadKey
       key={key}
       label={
@@ -200,6 +200,7 @@ function Pad({
       }
       strong={/[\d.]/.test(key)}
       lit={lit === key}
+      colourful={colourful}
       onPress={() => press(key)}
       className={className}
     >
@@ -268,7 +269,8 @@ function Pad({
                       {ready ? <Check className="size-5" strokeWidth={3} aria-hidden /> : "="}
                     </motion.span>
                   </AnimatePresence>,
-                  cn("amhra-static-mesh text-white hover:brightness-110", digits && "col-span-3"),
+                  digits ? "col-span-3" : undefined,
+                  true,
                 )
               : face(key, key, key === "0" && !point ? "col-span-2" : undefined),
         )}

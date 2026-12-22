@@ -1,4 +1,6 @@
-import { useLayoutEffect } from "react"
+import { useEffect, useLayoutEffect } from "react"
+
+import { visibleScreen, watchScreen } from "@/lib/visible-screen"
 
 /** Gap (px) a popup keeps to the edges of the screen; for Radix `collisionPadding` too */
 export const SCREEN_GAP = 12
@@ -40,6 +42,7 @@ export function useOnScreen({
 	/** Height (px) after which it scrolls even where there is more room */
 	tallest?: number
 }) {
+	useEffect(() => watchScreen(() => {}), [])
 	useLayoutEffect(() => {
 		const by = anchor.current
 		const el = popup.current
@@ -49,12 +52,11 @@ export function useOnScreen({
 		// The side is picked once, so it does not jump over while you scroll
 		let above: boolean | undefined
 		const place = () => {
-			// What is really in view: less than the window with a phone's keyboard up
-			const view = window.visualViewport
-			const top = (view?.offsetTop ?? 0) + SCREEN_GAP
-			const bottom = top + (view?.height ?? window.innerHeight) - SCREEN_GAP * 2
-			const left = (view?.offsetLeft ?? 0) + SCREEN_GAP
-			const right = left + (view?.width ?? document.documentElement.clientWidth) - SCREEN_GAP * 2
+			const view = visibleScreen()
+			const top = view.top + SCREEN_GAP
+			const bottom = view.bottom - SCREEN_GAP
+			const left = view.left + SCREEN_GAP
+			const right = view.right - SCREEN_GAP
 			const at = by.getBoundingClientRect()
 
 			el.style.setProperty("max-width", `${right - left}px`)
@@ -78,6 +80,7 @@ export function useOnScreen({
 		const sizes = new ResizeObserver(place)
 		sizes.observe(el)
 		sizes.observe(by)
+		const unwatch = watchScreen(place)
 		const view = window.visualViewport
 		window.addEventListener("scroll", place, { capture: true, passive: true })
 		window.addEventListener("resize", place)
@@ -85,6 +88,7 @@ export function useOnScreen({
 		view?.addEventListener("scroll", place)
 		return () => {
 			sizes.disconnect()
+			unwatch()
 			window.removeEventListener("scroll", place, { capture: true })
 			window.removeEventListener("resize", place)
 			view?.removeEventListener("resize", place)

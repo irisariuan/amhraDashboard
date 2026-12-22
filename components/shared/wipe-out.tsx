@@ -3,6 +3,7 @@
 import * as React from "react"
 import { animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform } from "framer-motion"
 
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { cn } from "@/lib/utils"
@@ -39,7 +40,9 @@ function useWipe() {
 }
 
 function Streak({ style, className }: { style: ReturnType<typeof useWipe>["streak"]; className?: string }) {
-  return <motion.span aria-hidden className={cn("amhra-static-mesh pointer-events-none absolute left-0 h-5 w-6 rounded-full blur-[5px]", className)} style={style} />
+  return <motion.span aria-hidden className={cn("pointer-events-none absolute left-0 h-5 w-6 overflow-hidden rounded-full blur-[5px]", className)} style={style}>
+      <MeshCanvas />
+    </motion.span>
 }
 
 /** What was just cleared, wiped off. `className` puts it over the field's own text */

@@ -97,6 +97,7 @@ export function SlideHighlight({
 	as = "span",
 	held,
 	spring = SPRING,
+	children,
 }: {
 	selector: string
 	className?: string
@@ -105,6 +106,8 @@ export function SlideHighlight({
 	/** Where a finger holds it; it glides back to the choice once let go */
 	held?: Box | null
 	spring?: Transition
+	/** What it is filled with */
+	children?: React.ReactNode
 }) {
 	const self = useRef<HTMLElement>(null)
 	const chosen = useTarget(self, selector)
@@ -130,7 +133,9 @@ export function SlideHighlight({
 							"pointer-events-none absolute left-0 top-0 z-0 rounded-lg bg-ink/10",
 							className,
 						)}
-					/>
+					>
+						{children}
+					</Moving>
 				)}
 			</AnimatePresence>
 		</>

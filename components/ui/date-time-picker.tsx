@@ -5,6 +5,7 @@ import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, use
 import { CalendarIcon, ChevronLeft, ChevronRight, Clock } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
@@ -1150,6 +1151,8 @@ function Picker({
  */
 function RangeBand({ from, to }: { from: number; to: number }) {
   const reduce = useReducedMotion()
+  // One mesh over all the weeks
+  const [seed] = React.useState(Math.random)
   const start = useMotionValue(from)
   const end = useMotionValue(from)
   React.useEffect(() => {
@@ -1160,10 +1163,10 @@ function RangeBand({ from, to }: { from: number; to: number }) {
       else animate(value, place, { ...SOFT_SPRING, damping: 36 })
     }
   }, [from, to, start, end, reduce])
-  return Array.from({ length: 6 }, (_, week) => <BandWeek key={week} week={week} start={start} end={end} />)
+  return Array.from({ length: 6 }, (_, week) => <BandWeek key={week} week={week} seed={seed} start={start} end={end} />)
 }
 
-function BandWeek({ week, start, end }: { week: number; start: MotionValue<number>; end: MotionValue<number> }) {
+function BandWeek({ week, seed, start, end }: { week: number; seed: number; start: MotionValue<number>; end: MotionValue<number> }) {
   const inWeek = (day: number) => Math.min(Math.max(day - week * 7, 0), 7)
   const left = useTransform(start, (day) => `${(inWeek(day) / 7) * 100}%`)
   const right = useTransform(end, (day) => `${(1 - inWeek(day + 1) / 7) * 100}%`)
@@ -1174,7 +1177,9 @@ function BandWeek({ week, start, end }: { week: number; start: MotionValue<numbe
       className="pointer-events-none absolute p-px"
       style={{ left, right, opacity, top: `${(week / 6) * 100}%`, height: `${100 / 6}%` }}
     >
-      <span className="block h-full overflow-hidden rounded-lg bg-[image:var(--amhra-mesh-static)] bg-[length:var(--amhra-mesh-size)] opacity-30" />
+      <span className="relative block h-full overflow-hidden rounded-lg opacity-30">
+        <MeshCanvas seed={seed} row={week / 5} />
+      </span>
     </motion.span>
   )
 }

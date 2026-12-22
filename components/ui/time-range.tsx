@@ -44,6 +44,9 @@ const STILL = 3
 // While dragging this near a side (px), the view moves along, at most this fast (px a frame)
 const EDGE = 22
 const PAN = 9
+// A handle's width (px), and that of the strip it folds into at the side of the view
+const HANDLE = 14
+const STRIP = 4
 // A handle can be taken from this far away (px)
 const REACH = 14
 
@@ -272,12 +275,14 @@ export function TimeRange({
     const nearStart = x - s >= -reach && x - s <= inner
     const nearEnd = e - x >= -reach && e - x <= inner
     // Of two that are close together, the one on the pointer's side
+    const strip = folded(x, s, e, width, reach)
     const what: Held =
-      nearStart && (!nearEnd || x < (s + e) / 2) ? "start" : nearEnd ? "end" : x > s && x < e && (s >= 0 || e <= width) ? "both" : "view"
+      strip ?? (nearStart && (!nearEnd || x < (s + e) / 2) ? "start" : nearEnd ? "end" : x > s && x < e && (s >= 0 || e <= width) ? "both" : "view")
     drag.current = {
       id: event.pointerId,
       what,
-      off: what === "end" ? x - e : what === "view" ? 0 : x - s,
+      // A strip is pulled out to the pointer
+      off: strip ? 0 : what === "end" ? x - e : what === "view" ? 0 : x - s,
       x,
       still: x,
       moved: false,
@@ -398,7 +403,9 @@ export function TimeRange({
 
   const handle = (which: "start" | "end") => {
     const x = which === "start" ? left : right
-    const seen = x >= -1 && x <= width + 1
+    const [at, thick] = handleBox(which, x, width)
+    // From a whole handle (0) to a strip (1)
+    const fold = (HANDLE - thick) / (HANDLE - STRIP)
     const ms = which === "start" ? start : end
     return (
       <div
@@ -414,29 +421,34 @@ export function TimeRange({
         onKeyDown={(event) => onKey(event, which)}
         data-no-pull
         className={cn(
-          "group absolute inset-y-0 z-10 grid w-7 cursor-ew-resize touch-none place-items-center outline-hidden transition-opacity duration-150",
-          !seen && "pointer-events-none opacity-0",
+          "group absolute inset-y-0 z-10 w-(--thick) cursor-ew-resize touch-none outline-hidden after:absolute after:inset-y-0 after:-inset-x-[7px]",
           held === which && "z-20",
         )}
         // Beside the time it marks, so the two never lie on each other
-        style={{ left: 0, transform: `translateX(${x - (which === "start" ? 21 : 7)}px)` }}
+        style={{ left: 0, transform: `translateX(${at}px)`, "--thick": `${thick}px` } as React.CSSProperties}
       >
         <span
           className={cn(
-            "grid h-full w-3.5 place-items-center border border-black/15 bg-white shadow-[0_0_14px_-2px_rgba(92,225,255,0.7)] transition-[scale,box-shadow] duration-200 group-focus-visible:shadow-[0_0_0_2px_var(--color-sky-300),0_0_18px_rgba(92,225,255,0.8)]",
+            "grid h-full w-full place-items-center overflow-hidden border shadow-[0_0_14px_-2px_var(--amhra-handle-glow)] transition-[scale,box-shadow] duration-200 group-focus-visible:shadow-[0_0_0_2px_var(--color-sky-300),0_0_18px_var(--amhra-handle-glow)]",
             which === "start" ? "origin-right rounded-l-lg" : "origin-left rounded-r-lg",
-            held === which && "scale-x-125",
+            held === which && fold < 0.5 && "scale-x-125",
           )}
+          // As a strip it is round at both ends, and bright enough to be found
+          style={{
+            borderRadius: fold > 0.5 ? STRIP : undefined,
+            background: `color-mix(in srgb, var(--amhra-handle-strip) ${fold * 100}%, var(--amhra-handle))`,
+            borderColor: `color-mix(in srgb, var(--amhra-handle-strip) ${fold * 100}%, var(--amhra-handle-edge))`,
+          }}
         >
-          <span className="h-5 w-0.5 rounded-full bg-black/35" />
+          <span className="h-5 w-0.5 rounded-full bg-(--amhra-handle-grip)" style={{ opacity: 1 - fold * 2 }} />
         </span>
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute bottom-full mb-1.5 whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-[opacity,translate] duration-150 motion-reduce:transition-none",
+            "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-[opacity,translate] duration-150 motion-reduce:transition-none",
             held === which ? "opacity-100" : "translate-y-1 opacity-0",
           )}
-          style={{ marginLeft: clamp(x, 34, width - 34) - x }}
+          style={{ marginLeft: clamp(at + thick / 2, 34, width - 34) - at - thick / 2 }}
         >
           {write(ms)}
         </span>
@@ -531,6 +543,31 @@ export function TimeRange({
       </div>
     </div>
   )
+}
+
+/**
+ * Where a handle is and how wide. It lies beside the time it marks, so the two
+ * never lie on each other; out of view it is squashed into a strip against the
+ * side. With both on one side, the strips stand next to each other.
+ */
+function handleBox(which: "start" | "end", x: number, width: number): [left: number, thick: number] {
+  const aside = STRIP + 2
+  const least = -HANDLE + (which === "end" ? aside : 0)
+  const most = width + HANDLE - (which === "start" ? aside : 0)
+  const from = which === "start" ? x - HANDLE : x
+  const left = clamp(from, least, most - STRIP)
+  return [left, clamp(from + HANDLE, least + STRIP, most) - left]
+}
+
+/** The strip, if any, that a press at `x` is on */
+function folded(x: number, start: number, end: number, width: number, reach: number): Held | undefined {
+  const hits = ([["start", start], ["end", end]] as const).flatMap(([which, at]) => {
+    if (at >= 0 && at <= width) return []
+    const [left, thick] = handleBox(which, at, width)
+    const off = Math.abs(x - left - thick / 2)
+    return off <= reach ? [{ which, off }] : []
+  })
+  return hits.sort((a, b) => a.off - b.off)[0]?.which
 }
 
 /** All of it, small: what is picked, and the part in view, which can be dragged */

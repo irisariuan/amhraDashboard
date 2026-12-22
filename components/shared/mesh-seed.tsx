@@ -11,3 +11,17 @@ export function MeshFill({ className, children, ...props }: React.HTMLAttributes
 		</span>
 	)
 }
+
+/**
+ * A flowing colourful edge around its (positioned, clipped) parent, with a
+ * tint of the same colours inside. `--amhra-cover` is how much of those is
+ * covered; `className` gives the inside its corners, 1px less than the parent's.
+ */
+export function MeshEdge({ className }: { className?: string }) {
+	return (
+		<>
+			<MeshCanvas />
+			<span aria-hidden className={cn("amhra-cover absolute inset-px", className)} />
+		</>
+	)
+}

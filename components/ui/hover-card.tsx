@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { Moving } from "@/components/shared/motion-blur"
 import { SCREEN_GAP } from "@/hooks/use-on-screen"
+import { screenInsets } from "@/lib/visible-screen"
 import { cn } from "@/lib/utils"
 import { SPRING } from "@/components/shared/slide-highlight"
 
@@ -81,12 +82,19 @@ function HoverCardTrigger({
   )
 }
 
+/** What a card keeps free on each side of the window */
+function cardRoom() {
+  const { top, right, bottom, left } = screenInsets()
+  return { top: top + SCREEN_GAP, right: right + SCREEN_GAP, bottom: bottom + SCREEN_GAP, left: left + SCREEN_GAP }
+}
+
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>
->(({ className, align = "center", sideOffset = 6, collisionPadding = SCREEN_GAP, children, ...props }, ref) => {
+>(({ className, align = "center", sideOffset = 6, collisionPadding, children, ...props }, ref) => {
   const open = React.useContext(OpenContext)
   const reduce = useReducedMotion()
+  const room = React.useMemo(() => (open ? cardRoom() : undefined), [open])
   return (
     <AnimatePresence>
       {open && (
@@ -95,7 +103,7 @@ const HoverCardContent = React.forwardRef<
             ref={ref}
             align={align}
             sideOffset={sideOffset}
-            collisionPadding={collisionPadding}
+            collisionPadding={collisionPadding ?? room}
             forceMount
             asChild
             {...props}

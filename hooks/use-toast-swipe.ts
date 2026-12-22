@@ -5,8 +5,11 @@ import { animate, motionValue, type MotionValue } from "framer-motion"
 import { motionBlur } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
 
-// Before a press this far away (px) becomes a swipe
-const START = 4
+// Before a press this far away (px) becomes a swipe; a finger wobbles more as it taps
+const START = 5
+const START_TOUCH = 10
+// The browser's own click may come this long (ms) after a press that was dealt with here
+const ECHO = 400
 // Let go past this share of the toast, or faster than this (px/s), it leaves
 const FAR = 0.35
 const FAST = 450
@@ -80,8 +83,7 @@ function letGo(toast: HTMLElement, axis: Axis, speed = 0) {
 	// Thrown back the other way, it stays however far it was
 	const back = Math.abs(speed) > FAST && Math.sign(speed) !== Math.sign(by)
 	if (!close || back || (axis === "y" && by < 0) || (!flung && Math.abs(by) < size * FAR)) {
-		animate(at.x, 0, SPRING)
-		animate(at.y, 0, SPRING)
+		putBack(toast)
 		return false
 	}
 	at.left = true
@@ -93,9 +95,24 @@ function letGo(toast: HTMLElement, axis: Axis, speed = 0) {
 	return true
 }
 
+/** Brings a toast back to its place, whatever it was swiped to */
+function putBack(toast: HTMLElement) {
+	animate(placeOf(toast).x, 0, SPRING)
+	animate(placeOf(toast).y, 0, SPRING)
+}
+
+/** Whether a toast is part of a pile that has not been spread out */
+const piled = (toast: HTMLElement) =>
+	toast.dataset.expanded !== "true" && !!toast.parentElement?.querySelector("[data-sonner-toast]:not([data-removed=true]) ~ [data-sonner-toast]:not([data-removed=true])")
+
+// Sonner spreads the pile, and closes it up, by how the mouse moves
+const spread = (toast: Element) => toast.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }))
+const closeUp = (list: Element) => list.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }))
+
 /**
  * Lets toasts be swiped with a finger, a held mouse, or two fingers on a
- * touchpad: away, or for the actions that `notify` gave them.
+ * touchpad: away, or for the actions that `notify` gave them. A click does
+ * its action too, but in a pile the first one only spreads the pile.
  */
 export function useToastSwipe() {
 	useEffect(() => {
@@ -104,20 +121,28 @@ export function useToastSwipe() {
 			return toast && !known.get(toast)?.left && toast.dataset.removed !== "true" ? toast : null
 		}
 
-		let drag: { id: number; toast: HTMLElement; x: number; y: number; from: number; axis: Axis | null; trail: [number, number][] } | null = null
+		let drag: { id: number; toast: HTMLElement; x: number; y: number; from: number; axis: Axis | null; trail: [number, number][]; piled: boolean } | null = null
 		const down = (event: PointerEvent) => {
 			const toast = toastOf(event)
+			// A finger never leaves the pile as a mouse does, so a touch elsewhere closes it up
+			if (event.pointerType !== "mouse" && !(event.target as Element).closest?.("[data-sonner-toaster]")) {
+				document.querySelectorAll("[data-sonner-toaster]:has([data-expanded=true])").forEach(closeUp)
+			}
 			if (drag || !toast || event.button !== 0 || (event.target as Element).closest("button:not([data-press]), a")) return
-			drag = { id: event.pointerId, toast, x: event.clientX, y: event.clientY, from: 0, axis: null, trail: [] }
+			drag = { id: event.pointerId, toast, x: event.clientX, y: event.clientY, from: 0, axis: null, trail: [], piled: piled(toast) }
 		}
 		const move = (event: PointerEvent) => {
 			if (!drag || event.pointerId !== drag.id) return
+			// Let go outside the window, which nobody told us
+			if (event.pointerType === "mouse" && !(event.buttons & 1)) return cancel()
 			const x = event.clientX - drag.x
 			const y = event.clientY - drag.y
 			if (!drag.axis) {
-				if (Math.hypot(x, y) < START) return
+				if (Math.hypot(x, y) < (event.pointerType === "mouse" ? START : START_TOUCH)) return
 				drag.axis = Math.abs(x) >= Math.abs(y) ? "x" : "y"
 				// Caught on its way back, it goes on from there
+				// Keeps it when the pointer leaves the toast, or the toast moves in the pile
+				if (drag.toast.isConnected) drag.toast.setPointerCapture(event.pointerId)
 				const at = placeOf(drag.toast)[drag.axis]
 				at.stop()
 				drag.from = at.get() - (drag.axis === "x" ? x : y)
@@ -127,27 +152,65 @@ export function useToastSwipe() {
 			while (drag.trail.length > 2 && event.timeStamp - drag.trail[0][0] > 80) drag.trail.shift()
 			follow(drag.toast, drag.axis, by)
 		}
+		/** After a press. Sonner holds the toasts' time as long as it thinks one is pressed, and only hears of it on the toasts */
+		const over = (toast: HTMLElement, event?: PointerEvent) => {
+			handled = performance.now()
+			const list = toast.closest("[data-sonner-toaster]") ?? document.querySelector("[data-sonner-toaster]")
+			if (!list || (event?.type === "pointerup" && list.contains(event.target as Node))) return
+			list.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))
+			// The pointer is elsewhere by now, so the pile closes up as well
+			setTimeout(() => !list.matches(":hover") && closeUp(list))
+		}
 		const up = (event: PointerEvent) => {
 			if (!drag || event.pointerId !== drag.id) return
-			const { toast, axis, trail } = drag
+			const { toast, axis, trail, piled } = drag
 			drag = null
-			if (!axis) return
-			dragged = true
-			setTimeout(() => (dragged = false))
+			over(toast, event)
+			if (!axis) {
+				// Done here, not by the browser's click: that one gets lost when the
+				// toast moves on between press and release, as when the pile spreads
+				if (piled) spread(toast)
+				else if (known.get(toast)?.left !== true) toast.querySelector<HTMLButtonElement>("[data-press]")?.click()
+				return
+			}
 			const [t0, from] = trail[0]
 			const [t1, to] = trail[trail.length - 1]
 			const span = event.timeStamp - t0
 			// A finger that rested before letting go does not throw
-			const speed = event.type === "pointercancel" || event.timeStamp - t1 > 60 || span <= 0 ? 0 : ((to - from) / span) * 1000
+			const speed = event.timeStamp - t1 > 60 || span <= 0 ? 0 : ((to - from) / span) * 1000
 			letGo(toast, axis, speed)
 		}
+		// Taken away by the browser or the system: nobody meant to swipe that far
+		const cancel = (event?: PointerEvent) => {
+			if (!drag || (event && event.pointerId !== drag.id)) return
+			const { toast } = drag
+			drag = null
+			over(toast, event)
+			putBack(toast)
+		}
+		const blur = () => cancel()
 
-		// Letting go of a swipe is no click on what is under it
-		let dragged = false
+		// The browser's own click after a press, which has been dealt with above.
+		// Keys (detail 0) and other buttons on the toast still click
+		let handled = -Infinity
 		const click = (event: MouseEvent) => {
-			if (!dragged || !event.isTrusted) return
+			if (!event.isTrusted || event.detail === 0 || performance.now() - handled > ECHO) return
+			const target = event.target as Element
+			if (!target.closest("[data-sonner-toaster]") || target.closest("a, button:not([data-press], [data-swipe])")) return
 			event.preventDefault()
 			event.stopPropagation()
+		}
+
+		// After a tap the browser acts as if a mouse came by and left, which would close
+		// the pile that was just spread. `closeUp` does that instead
+		let touched = false
+		const kind = (event: PointerEvent) => {
+			touched = event.pointerType !== "mouse"
+		}
+		const pass = (event: MouseEvent) => {
+			if (!touched || !event.isTrusted) return
+			const on = [event.target, event.relatedTarget].some((el) => el instanceof Element && el.closest("[data-sonner-toaster]"))
+			if (on) event.stopPropagation()
 		}
 
 		// The keyboard's way to an action
@@ -190,7 +253,10 @@ export function useToastSwipe() {
 		document.addEventListener("pointerdown", down)
 		document.addEventListener("pointermove", move)
 		document.addEventListener("pointerup", up)
-		document.addEventListener("pointercancel", up)
+		document.addEventListener("pointercancel", cancel)
+		for (const type of ["pointerdown", "pointermove"] as const) document.addEventListener(type, kind, true)
+		for (const type of ["mouseover", "mouseout"] as const) document.addEventListener(type, pass, true)
+		window.addEventListener("blur", blur)
 		document.addEventListener("click", click, true)
 		document.addEventListener("focusin", focus)
 		document.addEventListener("focusout", focus)
@@ -200,7 +266,10 @@ export function useToastSwipe() {
 			document.removeEventListener("pointerdown", down)
 			document.removeEventListener("pointermove", move)
 			document.removeEventListener("pointerup", up)
-			document.removeEventListener("pointercancel", up)
+			document.removeEventListener("pointercancel", cancel)
+			for (const type of ["pointerdown", "pointermove"] as const) document.removeEventListener(type, kind, true)
+			for (const type of ["mouseover", "mouseout"] as const) document.removeEventListener(type, pass, true)
+			window.removeEventListener("blur", blur)
 			document.removeEventListener("click", click, true)
 			document.removeEventListener("focusin", focus)
 			document.removeEventListener("focusout", focus)

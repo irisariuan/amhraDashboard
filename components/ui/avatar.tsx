@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { cn } from "@/lib/utils"
 
 const SIZES = {
@@ -30,7 +31,7 @@ function initials(name: string) {
 function place(name: string) {
   let sum = 7
   for (const letter of name) sum = (sum * 31 + letter.codePointAt(0)!) % 9973
-  return `${sum % 100}% ${Math.floor(sum / 100)}%`
+  return sum / 9973
 }
 
 /**
@@ -87,7 +88,7 @@ export function Avatar({
           </>
         ) : (
           <>
-            <span className="amhra-static-mesh absolute inset-0" style={{ backgroundPosition: place(name) }} />
+            <MeshCanvas seed={place(name)} />
             <span className="relative font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">{initials(name)}</span>
           </>
         )}
