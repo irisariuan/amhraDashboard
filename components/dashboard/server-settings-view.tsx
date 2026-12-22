@@ -103,6 +103,8 @@ function describe(
 	return String(value)
 }
 
+const SERVER_ID = /^\d{5,25}$/
+
 function serverName(t: T, server: ManagedServer) {
 	const name = server.name ?? t("serverSet.serverN", { id: server.id })
 	return server.joined ? name : t("serverSet.notJoined", { name })
@@ -711,9 +713,13 @@ export function ServerSettingsView() {
 	const [chosen, setChosen] = useState<string | null>(null)
 	// Servers a web admin opened by ID, which the bot does not list until saved
 	const [extra, setExtra] = useState<ManagedServer[]>([])
-	const [typedId, setTypedId] = useState("")
 
-	if (isLoading) return <ServersSkeleton />
+	const legend = (
+		<p className="mt-2 max-w-2xl text-sm text-zinc-500">
+			<DefaultTick label={t("admin.default")} /> {t("serverSet.defaultLegend")}
+		</p>
+	)
+	if (isLoading) return <ServersSkeleton legend={legend} />
 	if (error instanceof ServersUnsupported) {
 		return (
 			<Notice tone="critical">
@@ -731,15 +737,10 @@ export function ServerSettingsView() {
 	]
 	const id = chosen ?? (data.webAdmin ? GLOBAL : (servers[0]?.id ?? null))
 
-	const openTyped = () => {
-		const typed = typedId.trim()
-		if (!/^\d{5,25}$/.test(typed)) return notify.error(t("serverSet.badServerId"))
-		if (!servers.some(server => server.id === typed)) {
-			setExtra(current => [...current, { id: typed, name: null, joined: false }])
-		}
-		setChosen(typed)
-		setTypedId("")
-	}
+	const options = [
+		...(data.webAdmin ? [{ value: GLOBAL, label: t("admins.flag.servers") }] : []),
+		...servers.map(server => ({ value: server.id, label: serverName(t, server), hint: server.name ? server.id : undefined })),
+	]
 
 	return (
 		<div className="mx-auto max-w-5xl space-y-6 pb-8">
@@ -753,51 +754,27 @@ export function ServerSettingsView() {
 						? t("serverSet.introAdmin")
 						: t("serverSet.introServer")}
 				</p>
-				<p className="mt-2 max-w-2xl text-sm text-zinc-500">
-					<DefaultTick label={t("admin.default")} /> {t("serverSet.defaultLegend")}
-				</p>
+				{legend}
 
-				<div className="mt-5 flex flex-wrap items-center gap-2">
-					<div className="w-full max-w-xs">
-						<Select
-							value={id ?? undefined}
-							onValueChange={setChosen}
-							disabled={!data.webAdmin && servers.length === 0}
-						>
-							<SelectTrigger aria-label={t("overview.colServer")}>
-								<SelectValue placeholder={t("serverSet.noServers")} />
-							</SelectTrigger>
-							<SelectContent>
-								{data.webAdmin && <SelectItem value={GLOBAL}>{t("admins.flag.servers")}</SelectItem>}
-								{servers.map(server => (
-									<SelectItem key={server.id} value={server.id}>
-										{serverName(t, server)}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
-					{data.webAdmin && (
-						<form
-							className="flex w-full max-w-xs gap-2"
-							onSubmit={event => {
-								event.preventDefault()
-								openTyped()
-							}}
-						>
-							<Input
-								aria-label={t("serverSet.openById")}
-								placeholder={t("serverSet.anyServerId")}
-								inputMode="numeric"
-								value={typedId}
-								onChange={event => setTypedId(event.target.value)}
-							/>
-							<Button type="submit" variant="outline">
-								{t("serverSet.open")}
-							</Button>
-						</form>
-					)}
-				</div>
+				<Combobox
+					className="mt-5 max-w-sm"
+					aria-label={t("overview.colServer")}
+					placeholder={options.length ? t("serverSet.searchServer") : t("serverSet.noServers")}
+					disabled={!options.length}
+					options={options}
+					value={id ?? ""}
+					onValueChange={value => {
+						if (!options.some(option => option.value === value)) {
+							setExtra(current => [...current, { id: value, name: null, joined: false }])
+						}
+						setChosen(value)
+					}}
+					// A web admin may open any server, also one the bot does not list
+					{...(data.webAdmin && {
+						own: typed => (SERVER_ID.test(typed) ? { value: typed, label: t("serverSet.useAsId", { id: typed }) } : null),
+						tip: t("serverSet.serverTip"),
+					})}
+				/>
 			</div>
 
 			{id ? (

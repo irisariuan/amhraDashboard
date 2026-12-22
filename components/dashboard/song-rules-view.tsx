@@ -38,7 +38,9 @@ import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
-import { RulesSkeleton } from "./skeletons"
+import { AiReviewSkeleton, RulesSkeleton } from "./skeletons"
+import { useAccount } from "@/hooks/use-account"
+import { holdsAdminFlag } from "@/lib/api/types"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
@@ -435,8 +437,15 @@ export function AiReviewSection({ id }: { id: string }) {
 	const [testing, setTesting] = useState(false)
 	const [tested, setTested] = useState<{ verdict: AiVerdict; rules: string[] } | null>(null)
 
-	// Nothing while it loads either: many may not see it (403), and get no card, like those on older bots
-	if (isLoading) return null
+	const { account } = useAccount()
+	const frame = { icon: <Bot aria-hidden />, title: t("songRules.aiTitle"), hint: id === "global" ? t("songRules.aiIntroAll") : t("songRules.aiIntro") }
+	// Not again each time a failed one is retried
+	if (isLoading && !error) {
+		// For every server, only those with this flag may see it
+		const may = id !== "global" || (!!account && holdsAdminFlag(account, "aiReview"))
+		return may ? <AiReviewSkeleton {...frame} server={id !== "global"} /> : null
+	}
+	// Older bots, and people who may not see it (403), get no card
 	if (error || !data) return null
 
 	const apply = async (done: Promise<{ view: AiReviewView } | { error: string }>) => {
@@ -475,7 +484,7 @@ export function AiReviewSection({ id }: { id: string }) {
 	}
 
 	return (
-		<Card icon={<Bot aria-hidden />} title={t("songRules.aiTitle")} hint={isServer ? t("songRules.aiIntro") : t("songRules.aiIntroAll")}>
+		<Card {...frame}>
 
 			{!data.modelReady && (
 				<Notice tone="warning" className="mb-4">
