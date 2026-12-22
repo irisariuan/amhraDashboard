@@ -5,7 +5,10 @@ import { authHeaderFromCookies } from "@/lib/server/session"
 // Next waits for open answers before it stops, and this one never ends by
 // itself: without this, each restart would hang until the last page closed
 const stopping = new AbortController()
-for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => stopping.abort())
+// Not in development, which loads this file again at every edit
+if (process.env.NODE_ENV === "production") {
+	for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => stopping.abort())
+}
 
 export const dynamic = "force-dynamic"
 

@@ -596,7 +596,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 		)
 	}
 
-	// The page refreshes every 10 s, so the time it was made is close enough to now
+	// The status comes in every few seconds, so the time it was made is close enough to now
 	const now = Date.parse(status.generatedAt)
 	const { activity, bot, logs } = status
 	const refresh = () => void mutate()
