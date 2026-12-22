@@ -6,9 +6,10 @@ import { Maximize2, Trash2, ZoomIn, ZoomOut } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { RulerLabel, rulerSteps, RulerView } from "@/components/shared/ruler"
+import { RulerLabel, RulerLine, rulerSteps, RulerView } from "@/components/shared/ruler"
 import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
+import { AWAY } from "@/hooks/use-slider-zoom"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { freePlace, roomAround, snapTo, type Clip } from "@/lib/clips"
 import { UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
@@ -31,6 +32,9 @@ const ROW = 52
 const CLOSEST = 0.05
 /** One press of a zoom button looks this much closer */
 const ZOOM = 2
+/** Holding a time still this long (ms) looks this much closer, or further away while held off the timeline */
+const HOLD = 450
+const HOLD_ZOOM = 6
 /** Nearer than this (px), an edge pulls */
 const SNAP = 9
 /** Moved further than this (px), a press is a drag */
@@ -44,8 +48,10 @@ const GRIP = 10
 const CARRY = { type: "spring", stiffness: 1400, damping: 75, mass: 0.8 } as const
 
 const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, least), Math.max(most, least))
-/** A colour of its own for each clip, the same every time */
-const seedOf = (id: string) => [...id].reduce((sum, sign) => (sum * 31 + sign.charCodeAt(0)) % 9973, 7)
+/** How much of the colours a clip shows, zoomed in or out */
+const SHARE = [0.6, 0.3] as const
+/** Colours of its own for each clip, the same every time: 0 to 1 */
+const seedOf = (id: string) => ([...id].reduce((sum, sign) => (sum * 31 + sign.charCodeAt(0)) % 9973, 7) * 0.618034) % 1
 
 type Part = "move" | "start" | "end"
 /** What is carried, and where it would come down */
@@ -67,7 +73,9 @@ interface Carried {
  * another one, or drag its ends; it snaps to the others and to the playhead,
  * and goes to the nearest free place on letting go. Drag the space between
  * them or scroll sideways to look elsewhere; pinch, Ctrl + scroll or the
- * buttons zoom. On a clip that has the focus, the arrow keys move it, and with
+ * buttons zoom. Holding the playhead or the end of a clip still zooms in under
+ * it, holding it above or below the timeline zooms out, and letting go goes
+ * back. On a clip that has the focus, the arrow keys move it, and with
  * Shift change its end. Without `onChange`, it is only to look at.
  */
 export function Timeline({
@@ -119,7 +127,26 @@ export function Timeline({
   const closest = Math.min(CLOSEST * one, widest)
 
   const [carried, setCarried] = React.useState<Carried | null>(null)
-  const press = React.useRef<{ id: number; x: number; y: number; moved: boolean; clip?: TimelineClip; part: Part | "view" | "seek"; grab: number } | null>(null)
+  const press = React.useRef<{
+    id: number
+    x: number
+    y: number
+    moved: boolean
+    clip?: TimelineClip
+    part: Part | "view" | "seek"
+    /** From the time that is held to the pointer, px */
+    grab: number
+    /** The time that is held; null for a whole clip and the view */
+    value: number | null
+    /** Where it was last held still */
+    still: [number, number]
+    /** Zoom to go back to, once holding still has changed it */
+    before: number | null
+    /** Held above or below the timeline */
+    away: boolean
+  } | null>(null)
+  const waiting = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const [seeking, setSeeking] = React.useState(false)
   const fingers = React.useRef(new Map<number, number>())
   const [holding, setHolding] = React.useState(false)
 
@@ -132,6 +159,9 @@ export function Timeline({
     from.set(seen.from)
     per.set(seen.per)
     setView(seen)
+    // The time that is held stays the same while it zooms, wherever that takes it
+    const held = press.current
+    if (held && held.value !== null && zoom.isAnimating()) held.grab = held.x - track.current!.getBoundingClientRect().left - (held.value - seen.from) / seen.per
   }
   useMotionValueEvent(zoom, "change", see)
   useMotionValueEvent(at, "change", see)
@@ -202,19 +232,39 @@ export function Timeline({
     const time = met.edge === null ? whole(met.start) : met.start
     const start = held.part === "start" ? clamp(time, room.from, clip.end - shortest) : clip.start
     const end = held.part === "end" ? clamp(time, clip.start + shortest, room.to) : clip.end
+    held.value = held.part === "start" ? start : end
     const to = { row: clip.row, start, end }
     setCarried({ id: clip.id, part: held.part, ...to, land: to, edge: (held.part === "start" ? start : end) === met.edge ? met.edge : null })
   }
 
+  // Held still, it looks closer and closer; off the timeline, further and further away
+  const closer = React.useEffectEvent(() => {
+    const held = press.current
+    if (!held || held.value === null) return
+    const seen = look()
+    if (held.away ? seen.per >= widest * 0.99 : seen.per <= closest * 1.01) return
+    held.before ??= seen.per
+    // Away, first back to where it began
+    const to = !held.away ? seen.per / HOLD_ZOOM : seen.per < held.before * 0.99 ? Math.min(seen.per * HOLD_ZOOM, held.before) : seen.per * HOLD_ZOOM
+    zoomTo(to, clamp((held.value - seen.from) / seen.per, 0, width), held.value)
+    waiting.current = setTimeout(() => closer(), HOLD * 2)
+  })
+  const waitStill = React.useEffectEvent(() => {
+    clearTimeout(waiting.current)
+    if (press.current?.value != null) waiting.current = setTimeout(() => closer(), HOLD)
+  })
+  React.useEffect(() => () => clearTimeout(waiting.current), [])
+
   // Near a side, the view goes along
   const along = React.useEffectEvent(() => {
     const held = press.current
-    if (!held?.moved || held.part === "view") return
+    if (!held?.moved || held.part === "view" || held.away || zoom.isAnimating()) return
     const box = track.current!.getBoundingClientRect()
     const x = held.x - box.left
     const into = x < EDGE ? x - EDGE : x > width - EDGE ? x - width + EDGE : 0
     const seen = look()
     if (!into || (into < 0 ? seen.from <= 0 : seen.from >= length - width * seen.per - 0.01)) return
+    clearTimeout(waiting.current)
     panBy(clamp(into / EDGE, -1, 1) * PAN)
     if (held.part === "seek") seek(x)
     else carry(held.x, held.y)
@@ -230,7 +280,9 @@ export function Timeline({
 
   function seek(x: number) {
     const seen = look()
-    const ms = clamp(whole(seen.from + clamp(x, 0, width) * seen.per), 0, length)
+    const held = press.current
+    const ms = clamp(whole(seen.from + clamp(x - (held?.grab ?? 0), 0, width) * seen.per), 0, length)
+    if (held) held.value = ms
     if (ms !== now) onSeek?.(ms)
   }
 
@@ -241,9 +293,7 @@ export function Timeline({
     event.currentTarget.setPointerCapture(event.pointerId)
     if (fingers.current.size > 1) {
       // A second finger: from now on it is a pinch
-      press.current = null
-      setCarried(null)
-      setHolding(false)
+      drop()
       return
     }
     const target = event.target as Element
@@ -251,13 +301,28 @@ export function Timeline({
     const clip = onChange && el ? clips.find((one) => one.id === el.dataset.clip && !one.fixed) : undefined
     const part = clip ? ((target.closest<HTMLElement>("[data-part]")?.dataset.part as Part | undefined) ?? "move") : target.closest("[data-ruler]") && onSeek ? "seek" : "view"
     const seen = look()
-    const held = clip ? (part === "end" ? clip.end : clip.start) : 0
-    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, clip, part, grab: clip ? x - (held - seen.from) / seen.per : 0 }
+    // The playhead itself is taken where it is; beside it, it comes to the pointer
+    const held = clip ? (part === "end" ? clip.end : clip.start) : part === "seek" && target.closest("[role=slider]") ? now! : null
+    press.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      clip,
+      part,
+      grab: held === null ? 0 : x - (held - seen.from) / seen.per,
+      value: part === "move" ? null : held,
+      still: [event.clientX, event.clientY],
+      before: null,
+      away: false,
+    }
     setHolding(true)
     if (part === "seek") {
       press.current.moved = true
+      setSeeking(true)
       seek(x)
     }
+    waitStill()
   }
   function move(event: React.PointerEvent) {
     const known = fingers.current
@@ -279,14 +344,23 @@ export function Timeline({
     held.moved = true
     held.x = event.clientX
     held.y = event.clientY
+    const box = track.current!.getBoundingClientRect()
+    const away = event.clientY < box.top - AWAY || event.clientY > box.bottom + AWAY
+    if (away !== held.away || Math.hypot(held.x - held.still[0], held.y - held.still[1]) > STILL) {
+      held.away = away
+      held.still = [held.x, held.y]
+      waitStill()
+    }
     if (held.part === "seek") seek(x)
     else carry(event.clientX, event.clientY)
   }
   function up(event: React.PointerEvent) {
     if (!fingers.current.delete(event.pointerId) || press.current?.id !== event.pointerId) return
-    press.current = null
-    setHolding(false)
-    setCarried(null)
+    const held = press.current
+    drop()
+    // Not closer again, if it was held off the timeline for longer
+    const seen = look()
+    if (held.before !== null && held.value !== null && seen.per < held.before * 0.999) zoomTo(held.before, clamp((held.value - seen.from) / seen.per, 0, width), held.value)
     const land = event.type === "pointerup" ? carried?.land : null
     if (carried && land) put(carried.id, land)
   }
@@ -295,11 +369,14 @@ export function Timeline({
     if (clip && (clip.row !== to.row || clip.start !== to.start || clip.end !== to.end)) onChange?.(id, to)
   }
 
-  const drop = React.useEffectEvent(() => {
+  function drop() {
+    clearTimeout(waiting.current)
     press.current = null
     setCarried(null)
     setHolding(false)
-  })
+    setSeeking(false)
+  }
+  const cancel = React.useEffectEvent(drop)
   const carrying = carried !== null
   React.useEffect(() => {
     if (!carrying) return
@@ -308,7 +385,7 @@ export function Timeline({
       if (event.key !== "Escape") return
       event.preventDefault()
       event.stopPropagation()
-      drop()
+      cancel()
     }
     window.addEventListener("keydown", key, true)
     return () => window.removeEventListener("keydown", key, true)
@@ -373,6 +450,7 @@ export function Timeline({
   const parts = step >= 1000 ? 0 : step >= 100 ? 1 : step >= 10 ? 2 : 3
   const first = Math.ceil(view.from / small)
   const marks = width ? Math.max(Math.floor(Math.min(view.from + width * view.per, length) / small) - first + 1, 0) : 0
+  const majors = Array.from({ length: marks }, (_, i) => (first + i) * small).filter((ms) => ms % step === 0)
   const all = view.per >= widest * 0.999
   const xOf = (ms: number) => (ms - view.from) / view.per
   const land = carried?.part === "move" ? carried.land : null
@@ -410,30 +488,29 @@ export function Timeline({
                 style={{ top: RULER + i * ROW, height: ROW }}
               />
             ))}
-            {Array.from({ length: marks }, (_, i) => {
-              const ms = (first + i) * small
-              const major = ms % step === 0
-              return (
-                <span
-                  key={ms}
-                  className={cn("absolute left-0 w-px", major ? "bg-ink/10" : "bg-ink/25")}
-                  style={{ top: major ? RULER - 10 : RULER - 5, height: major ? height : 5, transform: `translateX(${xOf(ms)}px)` }}
-                />
-              )
-            })}
-            <div className="absolute inset-x-0 top-0" style={{ height: RULER + 10 }}>
-              <RulerView value={{ ...view, width }}>
+            {Array.from({ length: marks }, (_, i) => (
+              <span
+                key={(first + i) * small}
+                className="absolute left-0 h-[5px] w-px bg-ink/25"
+                style={{ top: RULER - 5, transform: `translateX(${xOf((first + i) * small)}px)` }}
+              />
+            ))}
+            <RulerView value={{ ...view, width }}>
+              <AnimatePresence initial={false}>
+                {majors.map((ms) => (
+                  <RulerLine key={ms} ms={ms} className="bottom-0 bg-ink/10" style={{ top: RULER - 10 }} />
+                ))}
+              </AnimatePresence>
+              <div className="absolute inset-x-0 top-0" style={{ height: RULER + 10 }}>
                 <AnimatePresence initial={false}>
-                  {Array.from({ length: marks }, (_, i) => (first + i) * small)
-                    .filter((ms) => ms % step === 0)
-                    .map((ms) => (
-                      <RulerLabel key={ms} ms={ms} inside={now !== undefined && Math.abs(ms - now) < step / 2}>
-                        {unit === "ms" ? writeSpan(ms, parts, hours) : write(ms)}
-                      </RulerLabel>
-                    ))}
+                  {majors.map((ms) => (
+                    <RulerLabel key={ms} ms={ms} inside={now !== undefined && Math.abs(ms - now) < step / 2}>
+                      {unit === "ms" ? writeSpan(ms, parts, hours) : write(ms)}
+                    </RulerLabel>
+                  ))}
                 </AnimatePresence>
-              </RulerView>
-            </div>
+              </div>
+            </RulerView>
             {/* Where it comes down */}
             {land && carried && (
               <div
@@ -470,7 +547,7 @@ export function Timeline({
           {carried?.edge != null && (
             <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-20 w-px bg-sky-300 shadow-[0_0_10px_1px_rgb(92_225_255/0.7)]" style={{ transform: `translateX(${xOf(carried.edge)}px)` }} />
           )}
-          {now !== undefined && <Playhead now={now} from={from} per={per} label={onSeek && t("timeline.playhead")} text={write(now)} max={length} step={Math.max(small, one)} onSeek={onSeek} />}
+          {now !== undefined && <Playhead now={now} from={from} per={per} label={onSeek && t("timeline.playhead")} text={write(now)} held={seeking} width={width} max={length} step={Math.max(small, one)} onSeek={onSeek} />}
         </div>
       </div>
       <div className="flex justify-end gap-1">
@@ -553,7 +630,7 @@ function ClipBox({
         transition={reduce ? { duration: 0 } : SPRING}
         className={cn("relative isolate h-full overflow-hidden rounded-lg transition-shadow duration-200", held && "shadow-[0_12px_28px_-10px_var(--amhra-shade),0_0_24px_-6px_rgba(92,225,255,0.6)]")}
       >
-        {clip.fixed ? <span className="absolute inset-0 -z-10 bg-zinc-600" /> : <MeshCanvas className="-z-10" seed={seedOf(clip.id)} />}
+        {clip.fixed ? <span className="absolute inset-0 -z-10 bg-zinc-600" /> : <MeshCanvas className="-z-10" seed={seedOf(clip.id)} share={SHARE} />}
         <motion.span style={{ x: inset }} className="absolute inset-y-0 left-0 flex max-w-full items-center px-3 text-xs font-medium text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.65)]">
           <span className="truncate">{clip.label}</span>
         </motion.span>
@@ -587,11 +664,16 @@ function Playhead({
   per,
   label,
   text,
+  held,
+  width,
   max,
   step,
   onSeek,
 }: {
   now: number
+  /** Shows its time while it is held */
+  held: boolean
+  width: number
   from: MotionValue<number>
   per: MotionValue<number>
   label?: string
@@ -608,6 +690,8 @@ function Playhead({
     else animate(at, now, CARRY)
   }, [now, at, per, reduce])
   const x = useTransform(() => (at.get() - from.get()) / per.get())
+  // Its time stays inside at the sides
+  const aside = useTransform(x, (px) => clamp(px, 34, width - 34) - px)
   return (
     <motion.span
       data-ruler
@@ -638,6 +722,16 @@ function Playhead({
         )}
         style={{ top: RULER - 6 }}
       />
+      <motion.span className="absolute left-0 top-1" style={{ x: aside }}>
+        <span
+          className={cn(
+            "absolute -translate-x-1/2 whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950 px-1.5 py-0.5 text-xs tabular-nums text-zinc-100 shadow-lg transition-[opacity,translate] duration-150 motion-reduce:transition-none",
+            held ? "opacity-100" : "translate-y-1 opacity-0",
+          )}
+        >
+          {text}
+        </span>
+      </motion.span>
     </motion.span>
   )
 }

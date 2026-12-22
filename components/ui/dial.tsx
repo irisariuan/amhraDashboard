@@ -42,7 +42,7 @@ function band(size: number, width: number, turns: number) {
     return `path(evenodd, "${ring(outer)} ${ring(inner)}")`
   }
   const start = Math.min(turns, 0)
-  const end = Math.max(turns, start + 0.0005)
+  const end = Math.max(turns, 0, start + 0.0005)
   const large = end - start > 0.5 ? 1 : 0
   const at = (where: number, radius: number) => point(size, where, radius).join(" ")
   const cap = width / 2

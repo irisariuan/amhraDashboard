@@ -50,3 +50,19 @@ export function RulerLabel({ ms, inside, children }: { ms: number; inside: boole
     </span>
   )
 }
+
+/** A line down from a mark. It fades in and out, as zooming changes which marks have one */
+export function RulerLine({ ms, className, style }: { ms: number; className?: string; style?: React.CSSProperties }) {
+  const { from, per } = React.useContext(RulerView)
+  const reduce = useReducedMotion()
+  return (
+    <motion.span
+      className={cn("absolute left-0 w-px", className)}
+      style={{ ...style, x: (ms - from) / per }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduce ? 0 : 0.25 }}
+    />
+  )
+}

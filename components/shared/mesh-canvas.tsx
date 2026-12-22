@@ -162,13 +162,14 @@ interface Mesh {
 	view: { x: number; y: number; w: number; h: number }
 	/** Where in the mesh the slice sits, picked at random once */
 	spot: { x: number; y: number }
+	/** The element always shows this much of it, however large it is */
+	share?: readonly [number, number]
 }
 
 function fit(mesh: Mesh, width: number, height: number) {
 	if (!width || !height) return
 	const scale = Math.max(1, width / MESH_W, height / MESH_H)
-	const w = width / (MESH_W * scale)
-	const h = height / (MESH_H * scale)
+	const [w, h] = mesh.share ?? [width / (MESH_W * scale), height / (MESH_H * scale)]
 	mesh.view = { x: mesh.spot.x * (1 - w), y: mesh.spot.y * (1 - h), w, h }
 	const across = Math.max(Math.ceil(W * w), LEAST)
 	const down = Math.max(Math.ceil(H * h), LEAST)
@@ -282,8 +283,10 @@ function reduced() {
 /**
  * Fills its (positioned) parent with the flowing brand mesh. Meshes with the
  * same `seed` (0 to 1) flow alike; `row` (0 to 1) is how far down in it one sits.
+ * One that changes size all the time gets a `share` of the mesh (across and
+ * down, 0 to 1) to stretch along with it, or its colours would run about.
  */
-export function MeshCanvas({ className, seed, row }: { className?: string; seed?: number; row?: number }) {
+export function MeshCanvas({ className, seed, row, share }: { className?: string; seed?: number; row?: number; share?: readonly [number, number] }) {
 	const ref = useRef<HTMLCanvasElement>(null)
 	useEffect(() => {
 		const canvas = ref.current
@@ -298,6 +301,7 @@ export function MeshCanvas({ className, seed, row }: { className?: string; seed?
 			visible: true,
 			view: { x: 0, y: 0, w: 1, h: 1 },
 			spot: { x: seed ?? Math.random(), y: row ?? seed ?? Math.random() },
+			share,
 		}
 		// With other meshes about, the loop below may be half way through a change
 		if (meshes.size === 0) setTone(wanted())
@@ -321,6 +325,8 @@ export function MeshCanvas({ className, seed, row }: { className?: string; seed?
 			}
 		}
 		const seen = new IntersectionObserver(([entry]) => {
+			// Back in view it shows today's colours at once, not those it left with
+			if (entry.isIntersecting && !mesh.visible) draw(mesh, performance.now() / 1000)
 			mesh.visible = entry.isIntersecting
 		})
 		seen.observe(canvas)
@@ -340,7 +346,7 @@ export function MeshCanvas({ className, seed, row }: { className?: string; seed?
 		}
 		// At the end of loading (loading-end.ts) the colours flow on until they have left
 		return () => void requestAnimationFrame(() => (canvas.closest("[data-loading-end]") ? setTimeout(stop, 900) : stop()))
-	}, [seed, row])
+	}, [seed, row, share])
 	return (
 		<canvas
 			ref={ref}
