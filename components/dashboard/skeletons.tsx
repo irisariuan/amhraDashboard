@@ -135,8 +135,8 @@ function TableSkeleton({
 						{live && <Bone className="ml-auto h-9 w-20" />}
 					</div>
 				)}
-				{item && <ListSkeleton rows={rows} item={item} className="rounded-none border-0 bg-transparent @2xl:hidden" />}
-				<table className={cn("w-full text-sm", item && "hidden @2xl:table")}>
+				{item && <ListSkeleton rows={rows} item={item} className="rounded-none border-0 bg-transparent @[54rem]:hidden" />}
+				<table className={cn("w-full text-sm", item && "hidden @[54rem]:table")}>
 					<TableHeader>
 						<TableRow>
 							{columns.map(column => (

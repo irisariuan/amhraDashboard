@@ -393,7 +393,6 @@ export function SongBansSection({ id }: { id: string }) {
 		if (!value.trim()) return
 		if (await apply(addSongBan(id, { kind, value, until: until ?? null, reason: reason || null }))) {
 			showAdded()
-			setFilter("")
 			setValue("")
 			setReason("")
 		}
