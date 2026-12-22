@@ -130,7 +130,7 @@ export function PlaybackBarSkeleton() {
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
 				<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-1 sm:justify-start">
 					<Bone className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md" />
-					{["skip", "stop", "loop", "radio", "fade", "speed"].map(name => (
+					{["skip", "stop", "settings"].map(name => (
 						<span key={name} className="grid h-10 w-10 place-items-center">
 							<Bone className="h-5 w-5 rounded-md" />
 						</span>
