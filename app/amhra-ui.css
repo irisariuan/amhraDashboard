@@ -349,8 +349,8 @@ html[data-loading-cursor] * {
   transition: opacity 150ms;
 }
 /*
-  Safari on the Mac rounds the ring above off as a circle, also around a
-  squircle. So where it can, the ring is cut out along its own outline: one
+  Some browsers (seen in Firefox on the Mac) round the ring above off as a
+  circle, also around a squircle. So where it can, the ring is cut out along its own outline: one
   curve per corner, which is off by a seventh of a pixel at most. --ring-r is
   the radius of the box it is on, --ring-bend how far the curve's handles
   reach. What is a pill or a circle is drawn as above.
@@ -609,6 +609,12 @@ input[type="password"]:not(:placeholder-shown),
   /* Above a phone's keyboard (lib/keyboard.ts) */
   translate: 0 calc(-1 * var(--keyboard, 0px));
   transition: translate 0.3s ease-out;
+}
+/* As wide as the screen there, so it would lie over the player's buttons */
+@media (max-width: 600px) {
+  [data-sonner-toaster] {
+    translate: 0 calc(-1 * max(var(--keyboard, 0px), var(--playback-bar, 0px)));
+  }
 }
 
 /*

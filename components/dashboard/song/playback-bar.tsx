@@ -1,4 +1,5 @@
 "use client"
+import { useEffect, useRef } from "react"
 import {
 	ExitIcon,
 	LoopIcon,
@@ -50,15 +51,34 @@ const DONE: Record<Undoable | SongEditType.Skip | SongEditType.Stop | SongEditTy
 	[SongEditType.Quit]: { button: "player.disconnect", text: "songEdit.quit", icon: <ExitIcon />, hint: "player.quitHint" },
 }
 
-const FRAME =
-	"border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3"
+function Frame({ children }: { children: React.ReactNode }) {
+	const bar = useRef<HTMLDivElement>(null)
+	// On a phone, toasts stay above it (app/amhra-ui.css)
+	useEffect(() => {
+		const root = document.documentElement
+		const sizes = new ResizeObserver(() => root.style.setProperty("--playback-bar", `${bar.current?.offsetHeight ?? 0}px`))
+		sizes.observe(bar.current!)
+		return () => {
+			sizes.disconnect()
+			root.style.removeProperty("--playback-bar")
+		}
+	}, [])
+	return (
+		<div
+			ref={bar}
+			className="border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3"
+		>
+			{children}
+		</div>
+	)
+}
 
 /** The bar before it is known what plays, or on which server */
 export function LoadingBar() {
 	return (
-		<div className={FRAME}>
+		<Frame>
 			<PlaybackBarSkeleton />
-		</div>
+		</Frame>
 	)
 }
 
@@ -86,7 +106,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				cover: hint ? undefined : cover,
 				action: back && undo(t, () => void run(back)),
 			})
-		} else songFailed(t, "player.actionFailed", () => void run(action), { what: t(button) })
+		} else songFailed(t, "player.actionFailed", () => void run(action), { what: t(button) }, action === SongEditType.Skip)
 		await mutate(songKey(guildId))
 	}
 	async function setLoop(loop: boolean) {
@@ -132,7 +152,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
 	return (
-		<div className={FRAME}>
+		<Frame>
 			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
 				{/* seek */}
 				<div className="flex items-center gap-3 text-xs tabular-nums text-zinc-400">
@@ -257,6 +277,6 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 					</Button>
 				</div>
 			</div>
-		</div>
+		</Frame>
 	)
 }

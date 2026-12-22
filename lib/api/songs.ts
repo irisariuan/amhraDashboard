@@ -24,11 +24,11 @@ async function noteRefusal(res: Response) {
 /** Asking again changes nothing about these */
 const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member"])
 
-/** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again */
-export function failure(t: T): { why: string; final: boolean } {
+/** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again, `known` when it surely did not happen */
+export function failure(t: T): { why: string; final: boolean; known: boolean } {
 	const refusal = lastRefusal
 	lastRefusal = null
-	return refusal ? { why: t(REFUSALS[refusal]), final: FINAL.has(refusal) } : { why: t("toast.refused"), final: false }
+	return refusal ? { why: t(REFUSALS[refusal]), final: FINAL.has(refusal), known: true } : { why: t("toast.refused"), final: false, known: false }
 }
 
 type EditDetailMap = {

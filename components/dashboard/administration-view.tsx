@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import useSWR from "swr"
 import { RefreshCw } from "lucide-react"
 import { notify, retry } from "@/components/ui/toast"
@@ -626,9 +626,14 @@ export function AdministrationView() {
 			})
 			mutate()
 		} else {
-			notify.error(t("admin.saveFailed"), { description: t("toast.refused"), action: retry(t, () => void save()) })
+			notify.error(t("admin.saveFailed"), { description: t("toast.refused"), action: retry(t, () => void newest.current()) })
 		}
 	}
+	// "Try again" saves what is in the form by then
+	const newest = useRef(save)
+	useEffect(() => {
+		newest.current = save
+	})
 
 	// Also while it is tried again. A form that is open already stays
 	if (!settings && (error || (!isLoading && !data))) {
