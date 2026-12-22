@@ -187,7 +187,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 			) : null}
 			{upgrade.failed && (
 				<div className="mt-3">
-					<Pill tone="critical">
+					<Pill tone="critical" className="max-w-full shrink whitespace-normal [&>svg]:shrink-0">
 						{t("overview.buildFailed", { sha: version(upgrade.failed.sha), step: upgrade.failed.step })}
 					</Pill>
 				</div>

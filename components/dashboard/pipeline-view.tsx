@@ -68,12 +68,12 @@ function Version({ sha, repo, ...known }: { sha: string | null | undefined; repo
 	)
 	if (!tag) return commit
 	return (
-		<span className="whitespace-nowrap">
+		<>
 			<a href={`${repo.url}/releases/tag/${tag}`} target="_blank" rel="noreferrer" className="hover:underline">
 				{tag}
 			</a>{" "}
 			({commit})
-		</span>
+		</>
 	)
 }
 
@@ -210,7 +210,7 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 
 			{deploy.failed && (
 				<div className="mt-3">
-					<Pill tone="critical">
+					<Pill tone="critical" className="max-w-full shrink whitespace-normal [&>svg]:shrink-0">
 						{t("overview.buildFailed", { sha: version(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
@@ -298,7 +298,7 @@ function DashboardCard({ pipeline, repo }: { pipeline: Pipeline; repo: RepoPipel
 			</dl>
 			{deploy?.failed && (
 				<div className="mt-3">
-					<Pill tone="critical">
+					<Pill tone="critical" className="max-w-full shrink whitespace-normal [&>svg]:shrink-0">
 						{t("overview.buildFailed", { sha: version(deploy.failed.sha), step: deploy.failed.step })}
 					</Pill>
 				</div>
@@ -407,7 +407,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 				<ul className="divide-y divide-ink/5">
 					{builds.map((release) => (
 						<li key={release.tag} className="flex items-center justify-between gap-3 py-2 text-sm">
-							<span className="min-w-0 truncate text-zinc-100">
+							<span className="min-w-0 text-zinc-100">
 								<ReleaseVersion release={release} repo={repo} />
 							</span>
 							<span className="flex shrink-0 items-center gap-2">
