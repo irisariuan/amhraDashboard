@@ -27,6 +27,8 @@ const GIVE = 0.03
 const CORE = 0.16
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
 const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
+/** Where a finger can take hold of the thumb, in px across */
+const REACH = 44
 /** A pause this long (ms) between two typed digits starts a new number */
 const TYPING = 1000
 
@@ -56,8 +58,8 @@ function band(size: number, width: number, start: number, share: number) {
   return `path("M ${at(start, outer)} A ${outer} ${outer} 0 ${large} 1 ${at(end, outer)} A ${cap} ${cap} 0 0 1 ${at(end, inner)} A ${inner} ${inner} 0 ${large} 0 ${at(start, inner)} A ${cap} ${cap} 0 0 1 ${at(start, outer)} Z")`
 }
 
-/** `last` is where on the shown part of the arc the pointer is, 0 to 1. `turned` is its angle from the start, below 0 or above the arc's in the gap */
-type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number; turned: number; across?: boolean; moved?: boolean }
+/** `last` is where on the shown part of the arc the pointer is, 0 to 1. `turned` is its angle from the start, below 0 or above the arc's in the gap. `grab` is how far (degrees) from the thumb it took hold of it. While it `rests`, it only scrolls or taps */
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number; turned: number; across?: boolean; moved?: boolean; grab?: number; rests?: boolean }
 
 /**
  * A number set on a dial. Press or drag along the arc, or drag up and down (or
@@ -73,6 +75,7 @@ export function Gauge({
   max = 100,
   steps,
   sparks,
+  scrolls,
   step = steps ?? 1,
   size = 168,
   label,
@@ -89,6 +92,8 @@ export function Gauge({
   steps?: number
   /** Sparks fly off the thumb as it moves */
   sparks?: boolean
+  /** In something that scrolls: a finger turns it only by its thumb, and scrolls from anywhere else on it */
+  scrolls?: boolean
   /** Its width and height in px */
   size?: number
   label: string
@@ -160,6 +165,10 @@ export function Gauge({
   const edit = useGaugeNumber({ root: rootRef, value, min, max, step, label, fontSize, disabled, onPick: send })
 
   const move = (hold: Hold, clientX: number, clientY: number) => {
+    if (hold.rests) {
+      hold.moved ||= Math.hypot(clientX - hold.x, clientY - hold.y) >= TAP
+      return
+    }
     if (hold.way === "lift" && !hold.moved) {
       // So little is still a tap on the number
       if (Math.hypot(clientX - hold.x, clientY - hold.y) < TAP) return
@@ -183,7 +192,7 @@ export function Gauge({
         hold.across = true
         return
       }
-      const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM + 720) % 360
+      const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM - (hold.grab ?? 0) + 1080) % 360
       if (hold.across) hold.turned = beside(turned)
       hold.across = false
       // On from where it was, by the shorter way round
@@ -206,16 +215,25 @@ export function Gauge({
     const box = event.currentTarget.getBoundingClientRect()
     const dx = event.clientX - box.left - box.width / 2
     const dy = event.clientY - box.top - box.height / 2
-    const onArc = Math.hypot(dx, dy) > size / 2 - width * 2.2
-    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share, turned: 0 }
+    const byFinger = scrolls && event.pointerType === "touch"
+    const grabbed = byFinger && (event.target as Element).closest("[data-thumb]") !== null
+    const onArc = byFinger ? grabbed : Math.hypot(dx, dy) > size / 2 - width * 2.2
+    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share, turned: 0, rests: byFinger && !grabbed }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
     tapRef.current = false
+    if (hold.rests) return
     setHeld(true)
     if (!onArc) return
     edit.leave()
     // A press goes straight there, from wherever it was
     const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM + 720) % 360
+    if (grabbed) {
+      // Taken hold of beside its middle, it does not jump under the finger
+      hold.turned = share * SWEEP
+      hold.grab = beside(turned) - hold.turned
+      return zoom.press(share)
+    }
     hold.turned = beside(turned)
     hold.last = clamp(hold.turned / SWEEP, 0, 1)
     zoom.press(hold.last)
@@ -303,7 +321,8 @@ export function Gauge({
         onKeyDown={key}
         style={{ width: size, height: size }}
         className={cn(
-          "group/gauge relative touch-none rounded-full outline-none select-none",
+          "group/gauge relative rounded-full outline-none select-none",
+          scrolls ? "touch-pan-y" : "touch-none",
           disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
         )}
       >
@@ -334,6 +353,9 @@ export function Gauge({
         />
         {sparks && <Sparks moves={seen} place={() => [x.get(), y.get()]} share={() => at.get()} />}
         <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
+          {scrolls && !disabled && (
+            <span data-thumb="" className="pointer-events-auto absolute -translate-1/2 touch-none rounded-full" style={{ width: REACH, height: REACH }} />
+          )}
           <span
             className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
             style={{ width: width - 4, height: width - 4, padding: (width - 4) * 0.28 }}
