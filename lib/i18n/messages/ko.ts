@@ -966,7 +966,7 @@ export const ko: Messages = {
 	"join.title": "채널로 Amhra 부르기",
 	"join.body": "Amhra가 들어오고 플레이어가 열립니다. 다른 채널에서 사용 중이면 도우미 봇이 대신 옵니다.",
 	"join.server": "서버",
-	"join.none": "들어갈 수 있는 빈 채널이 없습니다",
+	"join.none": "봇을 부를 수 있는 채널이 없습니다",
 	"join.people_one": "{count}명",
 	"join.people_other": "{count}명",
 	"join.failedIn": "#{channel}에 들어가지 못했습니다",

@@ -966,7 +966,7 @@ export const ja: Messages = {
 	"join.title": "Amhra をチャンネルに呼ぶ",
 	"join.body": "Amhra が参加し、プレイヤーが開きます。ほかのチャンネルで使用中なら、代わりにヘルパーボットが参加します。",
 	"join.server": "サーバー",
-	"join.none": "参加できる空きチャンネルがありません",
+	"join.none": "ボットを呼べるチャンネルがありません",
 	"join.people_one": "{count}人",
 	"join.people_other": "{count}人",
 	"join.failedIn": "#{channel} に参加できませんでした",

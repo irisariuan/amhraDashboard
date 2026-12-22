@@ -34,9 +34,22 @@ export function NoPlayer({
 		</Button>
 	)
 	if (!players) return <Empty icon={<Music />} title={t("auth.botOffline")} className={place} />
+	// The channel they are in, when a bot can be sent there
+	const { channelName: name = null, guildId, channelId, canJoin } = players.voice ?? {}
+	const bring = canJoin && guildId && channelId && (
+		<Button loading={joining === channelId} disabled={joining !== null} onClick={() => onJoin({ guildId, channelId, channelName: name })}>
+			{t("shell.bringHere")}
+		</Button>
+	)
+	const actions = (bring || choose) && (
+		<>
+			{bring}
+			{choose}
+		</>
+	)
 	if (left && players.content.length > 0) {
 		return (
-			<Empty icon={<Music />} title={t("shell.botLeft")} action={choose} className={place}>
+			<Empty icon={<Music />} title={t("shell.botLeft")} action={actions} className={place}>
 				{t("shell.botLeftBody")}
 			</Empty>
 		)
@@ -73,24 +86,12 @@ export function NoPlayer({
 			</Empty>
 		)
 	}
-	const { channelName, guildId, channelId, canJoin } = players.voice
-	const bring = canJoin && guildId && channelId && (
-		<Button loading={joining === channelId} disabled={joining !== null} onClick={() => onJoin({ guildId, channelId, channelName })}>
-			{t("shell.bringHere")}
-		</Button>
-	)
+	const { channelName } = players.voice
 	return (
 		<Empty
 			icon={<Music />}
 			title={channelName ? t("shell.noBotIn", { channel: channelName }) : t("shell.noBotHere")}
-			action={
-				(bring || choose) && (
-					<>
-						{bring}
-						{choose}
-					</>
-				)
-			}
+			action={actions}
 			className={place}
 		>
 			{t(bring ? "shell.bringBody" : "shell.noBotBody")}

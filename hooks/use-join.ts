@@ -32,29 +32,32 @@ export function useJoin(onJoined: (player: PlayerChoice) => void) {
 	/** The channel a bot is on its way to */
 	const [joining, setJoining] = useState<string | null>(null)
 
+	/** Whether the bot is in and its player given to `onJoined` */
 	async function join(target: JoinTarget): Promise<boolean> {
+		const refused = (error: JoinError) => {
+			notify.error(target.channelName ? t("join.failedIn", { channel: target.channelName }) : t("join.failed"), {
+				description: t(ERROR_TEXT[error]),
+				action: FINAL.has(error) ? undefined : retry(t, () => void join(target)),
+			})
+			return false
+		}
 		setJoining(target.channelId)
 		try {
 			const result = await joinChannel(target.guildId, target.channelId)
 			void mutate("/api/joinable")
-			if ("error" in result) {
-				notify.error(target.channelName ? t("join.failedIn", { channel: target.channelName }) : t("join.failed"), {
-					description: t(ERROR_TEXT[result.error]),
-					action: FINAL.has(result.error) ? undefined : retry(t, () => void join(target)),
-				})
-				return false
-			}
+			if ("error" in result) return refused(result.error)
 			// Discord may tell the bot of its new seat a moment after it is in
-			for (let tries = 0; tries < 3; tries++) {
-				if (tries) await new Promise(resolve => setTimeout(resolve, 700))
+			for (let tries = 0; tries < 8; tries++) {
+				if (tries) await new Promise(resolve => setTimeout(resolve, 1000))
 				const list = await mutate<PlayerList>("/api/players", getPlayers()).catch(() => undefined)
 				const player = list?.content.find(({ id }) => id === result.id)
 				if (player) {
 					onJoined(player)
-					break
+					return true
 				}
 			}
-			return true
+			// It left again, or its player never came
+			return refused("failed")
 		} finally {
 			setJoining(null)
 		}

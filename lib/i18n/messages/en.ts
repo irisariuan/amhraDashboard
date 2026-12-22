@@ -989,7 +989,7 @@ export const en = {
 	"join.title": "Bring Amhra to a channel",
 	"join.body": "Amhra joins, and its player opens. If it's busy in another channel, a helper bot comes instead.",
 	"join.server": "Server",
-	"join.none": "No free channel to join",
+	"join.none": "No channels to bring a bot to",
 	"join.people_one": "{count} person",
 	"join.people_other": "{count} people",
 	"join.failedIn": "Couldn't join #{channel}",

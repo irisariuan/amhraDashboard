@@ -133,7 +133,11 @@ export function DashboardShell({
 		// Kept fresh while they pick from it
 		refreshInterval: choosing ? 5000 : 60_000,
 	});
-	const { joining, join } = useJoin((player) => setHeld({ id: player.id, picked: !player.mine, gone: false }));
+	const { joining, join } = useJoin((player) => {
+		setHeld({ id: player.id, picked: !player.mine, gone: false });
+		// Also when a second try, from the message about the first, got it in
+		setChoosing(false);
+	});
 	// Their own channel has a button of its own; this is for those who may pick others
 	const onChoose = joinable.some((channel) => !channel.mine) ? () => setChoosing(true) : undefined;
 	const noPlayer = (
@@ -287,7 +291,7 @@ export function DashboardShell({
 								onValueChange={openPlayer}
 								disabled={choices.length === 0}
 							>
-								<SelectTrigger aria-label={t("nav.player")} className="[&_[data-mine]]:hidden">
+								<SelectTrigger aria-label={t("nav.player")} className="min-w-0 [&_[data-mine]]:hidden">
 									<SelectValue
 										placeholder={
 											choices.length
@@ -388,7 +392,7 @@ export function DashboardShell({
 					onOpenChange={setChoosing}
 					channels={joinable}
 					joining={joining}
-					onJoin={(channel) => void join(channel).then((joined) => joined && setChoosing(false))}
+					onJoin={join}
 				/>
 
 				<AccountLanguageSync enabled={!isVisitor} />

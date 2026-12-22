@@ -22,7 +22,8 @@ export function JoinDialog({
 	channels: JoinableChannel[]
 	/** The channel a bot is on its way to */
 	joining: string | null
-	onJoin: (channel: JoinTarget) => void
+	/** Answers whether a bot got in */
+	onJoin: (channel: JoinTarget) => Promise<boolean>
 }) {
 	const t = useT()
 	const [picked, setPicked] = useState<string | null>(null)
@@ -63,7 +64,11 @@ export function JoinDialog({
 										className="h-11 w-full justify-start px-3 font-normal"
 										loading={joining === channel.channelId}
 										disabled={joining !== null}
-										onClick={() => onJoin(channel)}
+										onClick={async event => {
+											const row = event.currentTarget
+											// Off while the bot was on its way, the row lost the focus
+											if (!(await onJoin(channel))) setTimeout(() => row.focus())
+										}}
 									>
 										{joining !== channel.channelId && <Volume2 aria-hidden className="h-4 w-4 shrink-0 text-zinc-400" />}
 										<span className="min-w-0 truncate">{channel.channelName}</span>
