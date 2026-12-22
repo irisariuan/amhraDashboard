@@ -225,13 +225,12 @@ export function ScrubBar({
 						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" />
 						<span className={cn(BUBBLE, "text-zinc-400")}>{formatter((hover ?? shown) * totalValue)}</span>
 					</div>
-					{/* The mark at the current value; it swells when the thumb snaps on */}
+					{/* The mark at the current value, a dot inside the track. Snapped on, the thumb covers it and swells */}
 					<div
 						aria-hidden
 						className={cn(
-							"pointer-events-none absolute top-1/2 z-10 h-4.5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_1.5px_rgba(9,9,11,0.75)] transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
-							dragging ? "opacity-100" : "opacity-0",
-							snapped ? "scale-y-150" : dragging ? "scale-100" : "scale-y-50",
+							"pointer-events-none absolute top-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_3px_rgb(0_0_0/0.55)] transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none",
+							dragging ? "scale-100 opacity-100" : "scale-0 opacity-0",
 						)}
 						style={{ left: `${mark * 100}%` }}
 					/>
@@ -241,7 +240,12 @@ export function ScrubBar({
 						className="pointer-events-none absolute top-1/2 z-20 -mt-[7px] -ml-[7px] size-3.5"
 						style={{ left }}
 					>
-						<div className="size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-data-[dragging]:scale-125 motion-reduce:transition-none" />
+						<div
+							className={cn(
+								"size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none",
+								snapped ? "group-data-[dragging]:scale-150" : "group-data-[dragging]:scale-125",
+							)}
+						/>
 					</Moving>
 					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
 						<span
