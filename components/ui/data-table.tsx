@@ -485,7 +485,7 @@ export function DataTable<Row>({
 
   return (
     <div ref={root} className={cn("space-y-4", item && "@container", className)}>
-      <div className="rounded-xl border border-ink/10 bg-panel">
+      <div className="relative rounded-xl border border-ink/10 bg-panel">
         {(searched || choiceColumns.length > 0 || live) && (
           <div className="group/bar relative flex flex-wrap items-center gap-1 border-b border-ink/10 p-1.5">
             {/* The line under it lights up while something is searched for */}
