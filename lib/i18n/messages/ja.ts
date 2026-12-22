@@ -397,6 +397,7 @@ export const ja: Messages = {
 	"log.area.update": "アップデート",
 	"log.area.data": "保存データ",
 	"logs.loadFailed": "ログを読み込めませんでした。接続は自動で再試行されます。",
+	"logs.offline": "ボットに接続できないため、新しい行は届きません。ボットが戻ると自動的に再開します。",
 	"logs.eyebrow": "リアルタイムの動き",
 	"logs.description": "ボットの動作と問題をリアルタイムで表示します。",
 	"logs.latest": "最新の記録 {when}",

@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { MoreRows, TableFilter } from "@/components/ui/data-table"
 
 /** While somebody types, a search waits this long (ms) for the next letter */
@@ -22,18 +22,22 @@ export function useMoreRows<Row, Place>({
 	load,
 	add,
 	share,
+	current,
 }: {
 	next: Place | null
 	load: (from: Place, filter: TableFilter, signal: AbortSignal) => Promise<{ rows: Row[]; next: Place | null }>
 	/** `from` is where they were asked from. If the rows end elsewhere by now, leave these out */
 	add: (rows: Row[], next: Place | null, from: Place) => void
 	share?: (place: Place) => number | undefined
+	/** A found row as it is by now, or the same one. A new function once some have changed */
+	current?: (row: Row) => Row
 }): MoreRows<Row> {
 	const [found, setFound] = useState<{ key: string; start: Place; rows: Row[]; next: Place | null } | null>(null)
 	const [asked, setAsked] = useState<{ key: string; failed: boolean } | null>(null)
 	const asking = useRef<AbortController>(undefined)
 	useEffect(() => () => asking.current?.abort(), [])
 
+	const rows = useMemo(() => (current ? found?.rows.map(current) : found?.rows), [found, current])
 	const foundFor = (key: string) => (key !== NONE && found?.key === key && found.start === next ? found : null)
 	const placeOf = (key: string) => {
 		const mine = foundFor(key)
@@ -68,7 +72,7 @@ export function useMoreRows<Row, Place>({
 			return placeOf(key) === null ? "all" : "more"
 		},
 		found(filter) {
-			return foundFor(keyOf(filter))?.rows ?? NOTHING
+			return (foundFor(keyOf(filter)) && rows) ?? NOTHING
 		},
 		share(filter) {
 			const place = placeOf(keyOf(filter))

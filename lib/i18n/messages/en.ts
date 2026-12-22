@@ -410,6 +410,7 @@ export const en = {
 	"log.area.update": "Updates",
 	"log.area.data": "Saved data",
 	"logs.loadFailed": "Unable to load logs. The connection will retry automatically.",
+	"logs.offline": "The bot can't be reached right now, so no new lines come in. It goes on by itself once the bot is back.",
 	"logs.eyebrow": "Live activity",
 	"logs.description": "What the bot did and what went wrong, as it happens.",
 	"logs.latest": "Latest event {when}",

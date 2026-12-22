@@ -18,7 +18,7 @@ export function LogView() {
 	// Not again each time a failed one is retried, nor once live lines are there
 	if (isLoading && !data && !error) return <LogsSkeleton />
 
-	if (error) {
+	if (error && !data) {
 		return <Notice tone="critical">{t("logs.loadFailed")}</Notice>
 	}
 
@@ -39,6 +39,9 @@ export function LogView() {
 				<p className="text-xs text-zinc-500">{latest ? t("logs.latest", { when: formatLogDate(latest, t.lang) }) : t("logs.none")}</p>
 			</div>
 
+			{/* What is there stays, with its search and its page */}
+			{error && <Notice live tone="warning">{t("logs.offline")}</Notice>}
+
 			<div className="grid grid-cols-3 gap-2 sm:gap-3">
 				<Stat label={t("logs.inMemory")}>
 					<NumberDisplay value={lines} />
@@ -56,7 +59,7 @@ export function LogView() {
 			</div>
 
 			<Card>
-				<LogTable logs={logs} next={data?.next ?? null} oldest={oldest} addOlder={addOlder} />
+				<LogTable logs={logs} next={data?.next ?? null} oldest={oldest} again={data?.again} addOlder={addOlder} />
 			</Card>
 		</div>
 	)

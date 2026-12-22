@@ -1,12 +1,12 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import useSWR from "swr"
 import { DataTable, type DataColumn } from "@/components/ui/data-table"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useMoreRows } from "@/hooks/use-more-rows"
-import { getLogs } from "@/lib/api/logs"
+import { getLogs, latestOf, type LogPage } from "@/lib/api/logs"
 import { getManagedServers } from "@/lib/api/servers"
 import { LogAreas, LogLevels, type Log, type LogLevel } from "@/lib/api/types"
 import { formatLogTime } from "@/lib/format"
@@ -142,11 +142,13 @@ export function LogTable({
 	logs,
 	next,
 	oldest,
+	again,
 	addOlder,
 }: {
 	logs: Log[]
 	next: number | null
 	oldest: number | null
+	again: LogPage["again"]
 	addOlder: (lines: Log[], next: number | null, from: number) => void
 }) {
 	const t = useT()
@@ -178,6 +180,13 @@ export function LogTable({
 		return columnsFor(t, rows, next === null, new Map([...others.map((server): [string, string] => [server.id, server.name ?? server.id]), ...seen]))
 	}, [t, rows, next, known, seen])
 	const newest = logs[0]?.id
+	const current = useCallback(
+		(row: LogRow) => {
+			const log = latestOf(row.log, again)
+			return log === row.log ? row : rowOf(t, log)
+		},
+		[t, again],
+	)
 	const more = useMoreRows<LogRow, number>({
 		next,
 		load: async (before, { text, picked }, signal) => {
@@ -188,6 +197,7 @@ export function LogTable({
 			return { rows: found, next: page.next }
 		},
 		add: (older, place, from) => addOlder(older.map(row => row.log), place, from),
+		current,
 		// Their ids are times
 		share: place => (!oldest || newest === undefined || newest <= oldest ? undefined : Math.min(Math.max((newest - place) / (newest - oldest), 0), 1)),
 	})
