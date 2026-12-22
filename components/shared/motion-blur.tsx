@@ -11,6 +11,11 @@ const STEP = 0.5
 // Frames without movement before an element is let go
 const REST = 6
 
+// Safari, and every browser on an iPhone or iPad. SVG filters are worked out
+// there without the graphics chip, again for each frame, which stutters; its
+// own blur() is quick, only not in one direction
+const webkit = () => typeof navigator !== "undefined" && navigator.vendor.startsWith("Apple")
+
 const made = new Set<string>()
 
 /**
@@ -21,6 +26,8 @@ const made = new Set<string>()
 export function smear(x: number, y: number, large: boolean): string {
 	const steps = [x, y].map((v) => Math.round(Math.min(v, MOST) / STEP))
 	if (!steps[0] && !steps[1]) return ""
+	// Weaker, as it also blurs across the way
+	if (webkit()) return `blur(${Math.hypot(steps[0], steps[1]) * STEP * 0.4}px)`
 	const id = `amhra-smear-${steps.join("-")}${large ? "-l" : ""}`
 	if (!made.has(id)) {
 		made.add(id)
@@ -84,6 +91,8 @@ function step(now: number) {
 export function motionBlur(el: HTMLElement | null) {
 	if (!el || moving.has(el)) return
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+	// Popups and dialogs only grow in place, which shows no blur worth its price there
+	if (webkit() && el.matches("[popover], [role=dialog]")) return
 	moving.set(el, { x: Number.NaN, y: Number.NaN, still: 0, filter: "" })
 	if (!frame) {
 		last = performance.now()

@@ -7,7 +7,10 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { BOX, FIELD, INNER, INSIDE_BUTTON } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
 
-const DOT = "•"
+// Any letter, which the browser draws as its own dot: that differs in size and
+// shape between browsers, and has to match the field's once this is over
+const DOT = "a"
+const AS_DOT = "[-webkit-text-security:disc]"
 // How much later the last letter turns than the first, as a share of one turn
 const WAVE = 1.4
 // Longer ones just switch
@@ -17,11 +20,11 @@ const limit = (n: number) => Math.min(Math.max(n, 0), 1)
 const mix = (a: number, b: number, at: number) => a + (b - a) * at
 
 /** Where every letter starts, as letters and as dots, and where the text ends */
-function measure(input: HTMLInputElement, text: string[]) {
+function measure(input: HTMLInputElement, over: HTMLElement, text: string[]) {
   const pen = document.createElement("canvas").getContext("2d")!
   const style = getComputedStyle(input)
   pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-  const dot = pen.measureText(DOT).width
+  const dot = over.querySelector("[data-dot]")!.getBoundingClientRect().width
   const letters = [0]
   let before = ""
   for (const letter of text) {
@@ -61,7 +64,7 @@ export function PasswordInput({
       turn.jump(shown ? 1 : 0)
       return
     }
-    const { dot, letters } = measure(input, text)
+    const { dot, letters } = measure(input, over, text)
     const paint = (at: number) => {
       over.style.setProperty("translate", `${-input.scrollLeft}px 0`)
       Array.from(over.children as HTMLCollectionOf<HTMLElement>).forEach((el, i) => {
@@ -122,7 +125,7 @@ export function PasswordInput({
           <span ref={layer} className="relative block h-[1lh] w-full">
             {text.map((letter, i) => (
               <span key={i} className="absolute left-0 top-0">
-                <span className="absolute left-0 top-0">{DOT}</span>
+                <span data-dot className={cn("absolute left-0 top-0", AS_DOT)}>{DOT}</span>
                 <span className="absolute left-0 top-0">{letter}</span>
               </span>
             ))}

@@ -57,9 +57,9 @@ export default async function RootLayout({
 					<I18nProvider initialLang={lang}>
 						<main className="h-full w-full">{children}</main>
 						<LoadingCursor />
+						<Toaster />
 					</I18nProvider>
 				</ThemeProvider>
-				<Toaster />
 				<GlowCaret />
 				<TapTitle />
 			</body>

@@ -17,9 +17,9 @@ import { SPRING } from "@/components/shared/slide-highlight"
 import { cn } from "@/lib/utils"
 
 // How far (px) to pull past the edge before the page turns
-const FULL = 110
+export const FULL = 110
 // How far (px) it can be pulled where there is no further page
-const STOP = 64
+export const STOP = 64
 // How far the page can follow the pull at most
 const LIMIT = 140
 // A trackpad says nothing when the fingers lift; this long (ms) without

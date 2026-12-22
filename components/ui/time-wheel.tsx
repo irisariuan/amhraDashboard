@@ -93,7 +93,8 @@ export function TimeWheel({
         const row = rows[i] as HTMLElement
         const away = mod(i - at + count / 2, count) - count / 2
         const far = Math.abs(away)
-        row.style.visibility = far > REACH ? "hidden" : "visible"
+        // Not merely unseen: each one would still be a layer to put together
+        row.style.display = far > REACH ? "none" : ""
         if (far > REACH) continue
         row.style.transform = `translateZ(${-RADIUS}px) rotateX(${-away * TURN}deg) translateZ(${RADIUS}px)`
         row.style.opacity = String(Math.max(0.08, 1 - Math.min(far, 1) * 0.5 - Math.max(far - 1, 0) * 0.2))

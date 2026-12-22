@@ -331,6 +331,42 @@ html[data-loading-cursor] * {
   animation: amhra-fresh 1.6s ease-out;
 }
 
+/* Sonner's own styles are in no layer, so these have to insist */
+.amhra-toast-close {
+  left: auto !important;
+  right: 0 !important;
+  transform: translate(35%, -35%) scale(0.6) !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms, transform 250ms cubic-bezier(0.3, 1.5, 0.5, 1), color 150ms !important;
+  background: var(--amhra-surface) !important;
+}
+.amhra-toast-close:focus-visible,
+[data-sonner-toast]:hover .amhra-toast-close {
+  transform: translate(35%, -35%) !important;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  [data-sonner-toast]:hover .amhra-toast-close:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/*
+  In Safari and on iPhones, blurring the page behind a popup and drawing its
+  shadows for every step of its animation costs most of the frames. It gets a
+  layer of its own, and no blur, which its nearly solid background hides anyway.
+*/
+@supports (font: -apple-system-body) {
+  [popover] {
+    will-change: transform, opacity;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
 /* The still mesh behind something small, such as a key */
 .amhra-static-mesh {
   background: var(--amhra-mesh-static);

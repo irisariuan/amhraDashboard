@@ -8,7 +8,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
-import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
+import { FULL, PullEdge, STOP, usePullToPage } from "@/components/ui/pull-to-page"
 import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/time-wheel"
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { LANG_TAGS } from "@/lib/i18n/config"
@@ -189,6 +189,10 @@ export const MonthPicker = (props: OneProps) => <OnePicker kind="month" {...prop
 /** A week from Monday to Sunday, for <input type="week">: "2026-W52" */
 export const WeekPicker = (props: OneProps) => <OnePicker kind="week" {...props} />
 
+// While dragging: px from the side of the calendar that count as its margin,
+// and how long (s) to hold there before the page turns
+const EDGE = 8
+const HOLD = 0.6
 const TITLE =
   "rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
 
@@ -239,10 +243,14 @@ function Picker({
   const [hover, setHover] = React.useState<Date | null>(null)
   // A drag across the days: `moving` is the end that follows the pointer (its
   // time stays), `fixed` the other one
-  const drag = React.useRef<{ id: number; at: Date; moving: Date; fixed: Date | null; moved: boolean } | null>(null)
+  const drag = React.useRef<{ id: number; at: Date; moving: Date; fixed: Date | null; moved: boolean; x: number } | null>(null)
   const swallowClick = React.useRef(false)
   // Side of the calendar a drag is held at, where the months flip along
   const [edge, setEdge] = React.useState<1 | -1 | 0>(0)
+  // How long it has been held there, drawn as a pull past that side
+  const hold = useMotionValue(0)
+  const [holding, setHolding] = React.useState(false)
+  const [holdLevel, setHoldLevel] = React.useState(0)
   const minDate = parseValue(min)
   const maxDate = parseValue(max)
 
@@ -463,31 +471,52 @@ function Picker({
   const withTime = (d: Date, time: Date | null) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate(), time?.getHours() ?? suggested[0], time?.getMinutes() ?? suggested[1])
 
-  // The start and the end can be dragged to another day. Dragging from any
-  // other day makes a new range; a finger only takes the ends
+  // The picked day or week, or the start and end of a range, can be dragged to
+  // another day. In a range, dragging from any other day makes a new one; a
+  // finger only takes the ends
   function onDragStart(event: React.PointerEvent) {
     swallowClick.current = false
     const at = dayUnder(event)
-    if (!range || mode !== "days" || !at || event.button !== 0 || drag.current || dayDisabled(at)) return
+    if (mode !== "days" || !at || event.button !== 0 || drag.current || dayDisabled(at)) return
     const id = event.pointerId
-    if (to && sameDay(at, to)) drag.current = { id, at, moving: to, fixed: from, moved: false }
-    else if (from && sameDay(at, from)) drag.current = { id, at, moving: from, fixed: to, moved: false }
+    if (!range) {
+      if (from && isPicked(at)) drag.current = { id, at, moving: from, fixed: null, moved: false, x: event.clientX }
+      return
+    }
+    if (to && sameDay(at, to)) drag.current = { id, at, moving: to, fixed: from, moved: false, x: event.clientX }
+    else if (from && sameDay(at, from)) drag.current = { id, at, moving: from, fixed: to, moved: false, x: event.clientX }
     else if (event.pointerType !== "touch")
-      drag.current = { id, at, moving: to ?? withTime(at, from), fixed: withTime(at, from), moved: false }
+      drag.current = { id, at, moving: to ?? withTime(at, from), fixed: withTime(at, from), moved: false, x: event.clientX }
   }
 
+  /** Is it the picked day, or in the picked week? */
+  const isPicked = (d: Date) => !!from && sameDay(kind === "week" ? weekOf(d) : d, from)
+
   function onDragMove(event: React.PointerEvent<HTMLElement>) {
-    if (!range || mode !== "days") return
+    if (mode !== "days") return
     const now = drag.current
     const at = dayUnder(event)
     if (!now) {
-      if (event.pointerType !== "touch") setHover(at)
+      if (range && event.pointerType !== "touch") setHover(at)
       return
     }
     if (now.id !== event.pointerId) return
-    if (now.moved) {
-      const box = event.currentTarget.getBoundingClientRect()
-      setEdge(event.clientX > box.right + 4 ? 1 : event.clientX < box.left - 4 ? -1 : 0)
+    const box = event.currentTarget.getBoundingClientRect()
+    const top = gridRef.current?.getBoundingClientRect().top ?? box.top
+    const { clientX: x, clientY: y } = event
+    // A press on a day beside the margin is not yet a drag into it
+    const dragged = now.moved || Math.abs(x - now.x) > 6 || at === null
+    const side = !dragged ? 0 : x > box.right - EDGE ? 1 : x < box.left + EDGE ? -1 : y > box.bottom + 4 ? 1 : y < top - 4 ? -1 : 0
+    if (side !== edge) {
+      setEdge(side)
+      if (side) {
+        setHolding(true)
+        setHoldLevel(Math.min(Math.max(y - box.top, 28), box.height - 28))
+      }
+    }
+    if (side && !now.moved) {
+      now.moved = true
+      event.currentTarget.setPointerCapture(event.pointerId)
     }
     if (!at || sameDay(at, now.at) || dayDisabled(at)) return
     now.at = at
@@ -495,6 +524,10 @@ function Picker({
       now.moved = true
       setHover(null)
       event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    if (!range) {
+      onPick([toValue(clamp(kind === "week" ? weekOf(at) : withTime(at, now.moving)))])
+      return
     }
     let moving = clamp(withTime(at, now.moving))
     // Both at the same moment would be no range
@@ -515,14 +548,29 @@ function Picker({
     look(now.at)
   }
 
-  const flipAtEdge = React.useEffectEvent((way: 1 | -1) => {
-    if (canFlip(way)) flip(way)
-  })
+  // Held at a side, the glow of a pull fills up, the page turns, and so on
+  // until it is let go or taken back in
+  const canFlipNow = React.useEffectEvent(canFlip)
+  const flipNow = React.useEffectEvent(flip)
   React.useEffect(() => {
-    if (!edge) return
-    const timer = setInterval(() => flipAtEdge(edge), 650)
-    return () => clearInterval(timer)
-  }, [edge])
+    let run: ReturnType<typeof animate>
+    const fill = () => {
+      const more = canFlipNow(edge as 1 | -1)
+      run = animate(hold, edge * (more ? FULL : STOP), {
+        duration: more ? HOLD : 0.25,
+        ease: "linear",
+        onComplete: () => {
+          if (!more) return
+          flipNow(edge as 1 | -1)
+          hold.jump(0)
+          fill()
+        },
+      })
+    }
+    if (edge) fill()
+    else run = animate(hold, 0, { ...SPRING, onComplete: () => setHolding(false) })
+    return () => run.stop()
+  }, [edge, hold])
 
   function pickLength(count: number, unit: "hour" | "day") {
     const now = new Date()
@@ -751,20 +799,22 @@ function Picker({
 
       <AnimatePresence>
         {open && (
-          <Moving
+          // Its opening runs on the graphics chip: `transform` as a whole can, a
+          // `scale` of its own or a blur along the way cannot
+          <motion.div
             ref={panelRef}
             id={panelId}
             popover="manual"
             role="dialog"
             aria-label={ariaLabel ?? t(range ? "dateTime.rangeDialog" : kind === "datetime" ? "dateTime.dialog" : HINTS[kind])}
             onKeyDown={onPanelKey}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, transform: "scale(0.95)" }}
+            animate={{ opacity: 1, transform: "scale(1)" }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, transform: "scale(0.97)" }}
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
             className={cn(
               kind === "time" ? "w-64" : "w-[19rem]",
-              "fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md",
+              "fixed inset-auto z-50 m-0 will-change-transform overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md",
             )}
           >
             {/* Which end is being picked */}
@@ -874,6 +924,12 @@ function Picker({
               {/* The glow at the edges sticks out; cut off here, it does not
                   look like room to scroll */}
               <div className="relative overflow-hidden">
+              {holding && (
+                <>
+                  <PullEdge pull={hold} level={holdLevel} blocked={edge !== 0 && !canFlip(edge)} way={1} />
+                  <PullEdge pull={hold} level={holdLevel} blocked={edge !== 0 && !canFlip(edge)} way={-1} />
+                </>
+              )}
               {pulling && (
                 <>
                   <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
@@ -971,7 +1027,7 @@ function Picker({
                               aria-label={[fmt.full.format(day), ...(range ? ends : [])].join(", ")}
                               data-day={day.getTime()}
                               // Dragging an end must not pull the page or scroll
-                              data-no-pull={(range && isSelected) || undefined}
+                              data-no-pull={isSelected || (kind === "week" && within) || undefined}
                               onClick={() => {
                                 // The end of a drag, not a click
                                 if (swallowClick.current) return
@@ -983,7 +1039,7 @@ function Picker({
                                 inMonth ? "text-zinc-200" : "text-zinc-600",
                                 isSelected ? "font-semibold text-ink" : "hover:bg-ink/[0.06] hover:text-ink",
                                 isToday && !isSelected && "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_22%,transparent)]",
-                                range && isSelected && "cursor-grab touch-none active:cursor-grabbing",
+                                (isSelected || (kind === "week" && within)) && "cursor-grab touch-none active:cursor-grabbing",
                                 off && "cursor-not-allowed text-zinc-700 line-through decoration-zinc-700 hover:bg-transparent hover:text-zinc-700",
                               )}
                             >
@@ -1072,7 +1128,7 @@ function Picker({
               )}
             </div>
             )}
-          </Moving>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
