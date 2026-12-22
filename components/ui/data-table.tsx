@@ -10,6 +10,7 @@ import { useContextActions } from "@/hooks/use-context-actions"
 import { textOf } from "@/lib/held-text"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
+import type { T } from "@/lib/i18n/translate"
 import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
@@ -44,9 +45,30 @@ export interface DataColumn<Row> {
   className?: string
 }
 
+/** The last column, with a row's buttons: no words above it, only for screen readers */
+export function actionsColumn<Row>(t: T, buttons: (row: Row) => React.ReactNode): DataColumn<Row> {
+  return {
+    id: "actions",
+    header: <span className="sr-only">{t("table.colActions")}</span>,
+    cell: (row) => <div className="ml-auto flex w-max gap-1">{buttons(row)}</div>,
+  }
+}
+
+/** Text of any length in a column: it wraps, but never down to a few letters a line */
+export function LongText({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("min-w-20 [overflow-wrap:anywhere]", className)}>{children}</div>
+}
+
 export interface DataTableProps<Row> {
   rows: Row[]
-  columns: DataColumn<Row>[]
+  /** Without columns it is a list, each row drawn by `item` */
+  columns?: DataColumn<Row>[]
+  /**
+   * A row as an item of a list, without columns. With columns as well, it is a
+   * list where there is no room for them (a phone, a narrow card) and a table
+   * where there is.
+   */
+  item?: (row: Row) => React.ReactNode
   /** A key that stays the same for a row across updates */
   rowKey: (row: Row) => string
   /** Words for the search box; without them there is no search box */
@@ -60,10 +82,18 @@ export interface DataTableProps<Row> {
    * Pause freezes the table and counts what came in meanwhile.
    */
   live?: boolean
+  /** Takes the place of a row's cells, all of them, while it gives something: a form to edit it */
+  instead?: (row: Row) => React.ReactNode
+  /** A click anywhere on a row opens it. Give the row a button or link too, for the keyboard */
+  onOpen?: (row: Row) => void
+  /** The key of a row that was just added: its page is shown once the row is there */
+  reveal?: string
   className?: string
 }
 
 const ALL = "\u0000all"
+const NO_COLUMNS: never[] = []
+const PARTS = "a, button, input, select, textarea, label, [role=button], [role=menuitem]"
 
 // Where the reader is: following the newest rows, or pinned to a row
 type View = { top: true } | { top: false; anchor: string; fallback: number }
@@ -94,16 +124,29 @@ function lift(body: HTMLElement) {
   body.inert = true
 }
 
-/** Amhra's table: search, drop-down filters, pages and live rows. */
+// The parts of a table that is a list while it is narrow
+const WIDE = "hidden @2xl:table-cell"
+const NARROW = "@2xl:hidden"
+
+/** What a column's drop-down is set to. A value that went away counts as all */
+function choiceOf<Row>({ id, choices }: DataColumn<Row>, picked: Record<string, string>) {
+  return choices?.options.some((option) => option.value === picked[id]) ? picked[id] : ALL
+}
+
+/** Amhra's table and list: search, drop-down filters, pages and live rows. */
 export function DataTable<Row>({
   rows,
-  columns,
+  columns = NO_COLUMNS,
+  item,
   rowKey,
   searchLabel,
   searchPlaceholder,
   emptyMessage,
   pageSizes = [10, 25, 50],
   live,
+  instead,
+  onOpen,
+  reveal,
   className,
 }: DataTableProps<Row>) {
   const t = useT()
@@ -127,6 +170,8 @@ export function DataTable<Row>({
     const sizes = new ResizeObserver(() => {
       // Pages sliding away are out of the table, so they do not count
       const next = table.offsetHeight
+      // Not on the page for now
+      if (!next) return
       if (reduce || height.get() === "auto") height.jump(next)
       else animate(height, next, SLIDE)
     })
@@ -148,10 +193,8 @@ export function DataTable<Row>({
     const words = query.trim().toLowerCase()
     return source.filter((row) => {
       for (const column of columns) {
-        const choice = picked[column.id]
-        if (column.choices && choice && choice !== ALL && column.choices.value(row) !== choice) {
-          return false
-        }
+        const choice = choiceOf(column, picked)
+        if (choice !== ALL && column.choices!.value(row) !== choice) return false
       }
       if (!words) return true
       return columns.some((column) => column.text?.(row).toLowerCase().includes(words))
@@ -162,11 +205,20 @@ export function DataTable<Row>({
   const total = filtered.length
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
-  // The first row shown. Pinned pages find their row again after an update
+  const pageStart = (index: number) => Math.floor(index / pageSize) * pageSize
+  const [revealed, setRevealed] = React.useState<string>()
+  if (reveal !== undefined && reveal !== revealed && keys.includes(reveal)) {
+    const first = pageStart(keys.indexOf(reveal))
+    setRevealed(reveal)
+    setView(first === 0 ? TOP : { top: false, anchor: keys[first], fallback: first })
+  }
+
+  // The first row shown. Pinned pages find their row again after an update,
+  // or show the page it was on. What fits on one page starts at the top
   let start = 0
-  if (!view.top) {
+  if (!view.top && total > pageSize) {
     const found = keys.indexOf(view.anchor)
-    start = found >= 0 ? found : Math.min(view.fallback, Math.max(0, total - 1))
+    start = found >= 0 ? found : pageStart(Math.min(view.fallback, total - 1))
   }
   const shown = filtered.slice(start, start + pageSize)
   const page = Math.min(pages, Math.floor(start / pageSize) + 1)
@@ -210,13 +262,16 @@ export function DataTable<Row>({
   }, [page, pages])
 
   const choiceColumns = columns.filter((column) => column.choices)
+  const list = columns.length === 0
+  // All rows fit on the smallest page: nothing to turn or to choose
+  const paged = rows.length > Math.min(...pageSizes) || start > 0
 
   const root = React.useRef<HTMLDivElement>(null)
   const copyOut = useCopyOut()
   useContextActions(root, (target) => {
     const cell = target.closest<HTMLElement>("tbody td")
     const row = cell?.closest("tr")
-    const narrowed = !!query || Object.values(picked).some((choice) => choice !== ALL)
+    const narrowed = !!query || choiceColumns.some((column) => choiceOf(column, picked) !== ALL)
     return [
       ...(cell && row && total > 0
         ? [
@@ -225,7 +280,7 @@ export function DataTable<Row>({
               label: t("menu.copyRow"),
               icon: <Rows3 />,
               // Tabs in between, so it pastes into a spreadsheet
-              run: () => void copyOut(Array.from(row.cells, textOf).join("\t")),
+              run: () => void copyOut(Array.from(row.cells).filter((one) => one.offsetParent).map((one) => textOf(one)).join("\t")),
             },
           ]
         : []),
@@ -249,78 +304,80 @@ export function DataTable<Row>({
   })
 
   return (
-    <div ref={root} className={cn("space-y-4", className)}>
-      <div className="flex flex-wrap items-center gap-2">
-        {searchLabel && (
-          <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500"
-            />
-            <Input
-              type="search"
-              aria-label={searchLabel}
-              placeholder={searchPlaceholder}
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
+    <div ref={root} className={cn("space-y-4", item && "@container", className)}>
+      {(searchLabel || choiceColumns.length > 0 || live) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {searchLabel && (
+            <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500"
+              />
+              <Input
+                type="search"
+                aria-label={searchLabel}
+                placeholder={searchPlaceholder}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setView(TOP)
+                }}
+                className="pl-9"
+              />
+            </div>
+          )}
+          {choiceColumns.map((column) => (
+            <Select
+              key={column.id}
+              value={choiceOf(column, picked)}
+              onValueChange={(value) => {
+                setPicked((now) => ({ ...now, [column.id]: value }))
                 setView(TOP)
               }}
-              className="pl-9"
-            />
-          </div>
-        )}
-        {choiceColumns.map((column) => (
-          <Select
-            key={column.id}
-            value={picked[column.id] ?? ALL}
-            onValueChange={(value) => {
-              setPicked((now) => ({ ...now, [column.id]: value }))
-              setView(TOP)
-            }}
-          >
-            <SelectTrigger aria-label={column.choices!.label} className="w-auto min-w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>
-                {t("table.allOf", { label: column.choices!.label })}
-              </SelectItem>
-              {column.choices!.options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ))}
-        {live && (
-          <div className="ml-auto flex items-center gap-2">
-            {paused && waiting > 0 && (
-              <Button size="sm" variant="secondary" onClick={() => setFrozen(null)}>
-                {t.plural("table.newRows", waiting)}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              aria-label={paused ? undefined : t("table.pause")}
-              title={t(paused ? "table.resume" : "table.pause")}
-              onClick={() => setFrozen(paused ? null : rows)}
             >
-              {paused ? (
-                <Play aria-hidden className="h-3.5 w-3.5" />
-              ) : (
-                <span aria-hidden className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                </span>
+              <SelectTrigger aria-label={column.choices!.label} className="w-auto min-w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>
+                  {t("table.allOf", { label: column.choices!.label })}
+                </SelectItem>
+                {column.choices!.options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ))}
+          {live && (
+            <div className="ml-auto flex items-center gap-2">
+              {paused && waiting > 0 && (
+                <Button size="sm" variant="secondary" onClick={() => setFrozen(null)}>
+                  {t.plural("table.newRows", waiting)}
+                </Button>
               )}
-              {paused ? t("table.resume") : t("table.live")}
-            </Button>
-          </div>
-        )}
-      </div>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={paused ? undefined : t("table.pause")}
+                title={t(paused ? "table.resume" : "table.pause")}
+                onClick={() => setFrozen(paused ? null : rows)}
+              >
+                {paused ? (
+                  <Play aria-hidden className="h-3.5 w-3.5" />
+                ) : (
+                  <span aria-hidden className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  </span>
+                )}
+                {paused ? t("table.resume") : t("table.live")}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div ref={scroller} className="overflow-x-auto rounded-xl border border-ink/10 bg-panel">
         {/* As wide as the table, to cut off pages sliding in and out */}
@@ -331,18 +388,21 @@ export function DataTable<Row>({
               <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
             </>
           )}
-          <table className="relative w-full caption-bottom text-sm">
-            <TableHeader>
-              <TableRow>
-                {columns.map((column) => (
-                  <TableHead key={column.id} className={column.className}>
-                    {column.header}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
+          <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@2xl:table-auto")}>
+            {!list && (
+              <TableHeader className={cn(item && "hidden @2xl:table-header-group")}>
+                <TableRow>
+                  {columns.map((column) => (
+                    <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
+                      {column.header}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+            )}
             <AnimatePresence initial={false} custom={turn.way}>
               <Moving as="tbody"
+                role={list ? "presentation" : undefined}
                 key={turn.count}
                 custom={turn.way}
                 variants={pageSlide}
@@ -361,8 +421,10 @@ export function DataTable<Row>({
                   {shown.map((row) => {
                     const key = rowKey(row)
                     const isNew = fresh.has(key)
+                    const whole = instead?.(row)
                     return (
                       <Moving as="tr"
+                        role={list ? "listitem" : undefined}
                         key={key}
                         sharp={shown.length > 25}
                         // Mid-slide, the page's own movement would be mistaken
@@ -374,20 +436,54 @@ export function DataTable<Row>({
                         className={cn(
                           "border-b border-ink/5 transition-colors hover:bg-ink/[0.03]",
                           isNew && "amhra-fresh",
+                          onOpen && "cursor-pointer",
                         )}
+                        onClick={
+                          onOpen &&
+                          ((event: React.MouseEvent) => {
+                            // Its own buttons and links do their own thing, and selecting text is not a click
+                            const target = event.target as HTMLElement
+                            if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
+                            if (window.getSelection()?.toString()) return
+                            onOpen(row)
+                          })
+                        }
                       >
-                        {columns.map((column) => (
-                          <TableCell key={column.id} className={column.className}>
-                            {column.cell(row)}
+                        {whole ? (
+                          <TableCell
+                            role={list ? "presentation" : undefined}
+                            colSpan={columns.length || 1}
+                            // A swipe in its fields is for their text
+                            data-no-pull
+                            className={cn(item && "p-2 @2xl:p-4")}
+                          >
+                            {whole}
                           </TableCell>
-                        ))}
+                        ) : (
+                          <>
+                            {item && (
+                              <TableCell
+                                role={list ? "presentation" : undefined}
+                                colSpan={columns.length || 1}
+                                className={cn("p-3", !list && NARROW)}
+                              >
+                                {item(row)}
+                              </TableCell>
+                            )}
+                            {columns.map((column) => (
+                              <TableCell key={column.id} className={cn(column.className, item && WIDE)}>
+                                {column.cell(row)}
+                              </TableCell>
+                            ))}
+                          </>
+                        )}
                       </Moving>
                     )
                   })}
                 </AnimatePresence>
                 {shown.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-400">
+                    <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
                       {emptyMessage ?? t("common.noResults")}
                     </TableCell>
                   </TableRow>
@@ -398,81 +494,83 @@ export function DataTable<Row>({
         </motion.div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="mr-auto text-xs tabular-nums text-zinc-400" aria-live="polite">
-          {total === 0
-            ? t("table.rangeNone")
-            : t("table.range", {
-                from: start + 1,
-                to: Math.min(start + pageSize, total),
-                total,
-              })}
-        </p>
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <span>{t("table.rowsPerPage")}</span>
-          <Select
-            value={String(pageSize)}
-            onValueChange={(value) => {
-              setPageSize(Number(value))
-              setView(TOP)
-            }}
-          >
-            <SelectTrigger aria-label={t("table.rowsPerPage")} className="h-8 w-[4.5rem] text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {pageSizes.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {size}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <nav aria-label={t("table.pages")} className="flex items-center gap-1">
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            aria-label={t("common.previous")}
-            disabled={start === 0}
-            onClick={() => goTo(start - pageSize)}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <div className="relative flex items-center gap-1">
-            <SlideHighlight
-              selector='[aria-current="page"]'
-              className="amhra-ring bg-zinc-950 [--amhra-ring-opacity:0.8]"
-            />
-            {numbers.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-label={t("table.page", { page: n })}
-                aria-current={n === page ? "page" : undefined}
-                onClick={() => goTo((n - 1) * pageSize)}
-                className={cn(
-                  "relative z-10 grid h-8 min-w-8 place-items-center rounded-lg px-2 text-xs tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
-                  n === page ? "text-ink" : "text-zinc-400 hover:text-ink",
-                )}
-              >
-                {n}
-              </button>
-            ))}
+      {paged && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="mr-auto text-xs tabular-nums text-zinc-400" aria-live="polite">
+            {total === 0
+              ? t("table.rangeNone")
+              : t("table.range", {
+                  from: start + 1,
+                  to: Math.min(start + pageSize, total),
+                  total,
+                })}
+          </p>
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <span>{t("table.rowsPerPage")}</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(value) => {
+                setPageSize(Number(value))
+                setView(TOP)
+              }}
+            >
+              <SelectTrigger aria-label={t("table.rowsPerPage")} className="h-8 w-[4.5rem] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {pageSizes.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            aria-label={t("common.next")}
-            disabled={start + pageSize >= total}
-            onClick={() => goTo(start + pageSize)}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </nav>
-      </div>
+          <nav aria-label={t("table.pages")} className="flex items-center gap-1">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              aria-label={t("common.previous")}
+              disabled={start === 0}
+              onClick={() => goTo(start - pageSize)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <div className="relative flex items-center gap-1">
+              <SlideHighlight
+                selector='[aria-current="page"]'
+                className="amhra-ring bg-zinc-950 [--amhra-ring-opacity:0.8]"
+              />
+              {numbers.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={t("table.page", { page: n })}
+                  aria-current={n === page ? "page" : undefined}
+                  onClick={() => goTo((n - 1) * pageSize)}
+                  className={cn(
+                    "relative z-10 grid h-8 min-w-8 place-items-center rounded-lg px-2 text-xs tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
+                    n === page ? "text-ink" : "text-zinc-400 hover:text-ink",
+                  )}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              aria-label={t("common.next")}
+              disabled={start + pageSize >= total}
+              onClick={() => goTo(start + pageSize)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </nav>
+        </div>
+      )}
     </div>
   )
 }

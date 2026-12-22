@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import useSWR from "swr"
 import { CalendarClock, ScrollText, ShieldAlert, Trash2 } from "lucide-react"
 import { notify, undo } from "@/components/ui/toast"
@@ -27,12 +27,14 @@ import {
 } from "@/lib/api/moderation"
 import { FeatureUnsupported } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
+import { useAdded } from "@/hooks/use-added"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
 import { Avatar } from "@/components/ui/avatar"
 import { Combobox } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
 import { RulesSkeleton } from "./skeletons"
 import { Empty } from "@/components/ui/empty"
 import { Pill, type Tone } from "@/components/ui/pill"
@@ -119,35 +121,60 @@ function endText(t: T, block: MemberBlock) {
 	return t("songRules.endsAt", { time: new Date(block.until).toLocaleString() })
 }
 
-function BlockRow({ block, onRemove }: { block: MemberBlock; onRemove?: () => void }) {
+function BlockTable({ blocks, added, onRemove }: { blocks: MemberBlock[]; /** The one to show, just added */ added?: string; onRemove?: (block: MemberBlock) => void }) {
 	const t = useT()
-	const name = block.name ?? block.userId
+	const who = (block: MemberBlock) => (
+		<div className="flex items-center gap-3">
+			<Avatar name={block.name ?? block.userId} size="sm" />
+			<p className="min-w-0 font-medium text-zinc-100 [overflow-wrap:anywhere]">
+				{block.name ?? block.userId} <span className="text-xs font-normal text-zinc-500">{block.userId}</span>
+			</p>
+		</div>
+	)
+	const button = (block: MemberBlock) => (
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon-sm"
+			title={t("moderation.unblock")}
+			aria-label={t("moderation.unblockN", { name: block.name ?? block.userId })}
+			onClick={() => onRemove?.(block)}
+			className="shrink-0 text-zinc-400 hover:text-red-300"
+		>
+			<Trash2 aria-hidden="true" />
+		</Button>
+	)
+	const columns: DataColumn<MemberBlock>[] = [
+		{ id: "member", header: t("moderation.member"), className: "w-1/2", cell: block => <div className="min-w-48">{who(block)}</div> },
+		{
+			id: "ends",
+			header: t("table.colEnds"),
+			className: "whitespace-nowrap",
+			cell: block => (block.until === null ? t("songRules.permanent") : new Date(block.until).toLocaleString()),
+		},
+		{ id: "by", header: t("table.colSetBy"), cell: block => <LongText>{block.by}</LongText> },
+		{ id: "reason", header: t("songRules.reason"), cell: block => <LongText className="min-w-28">{block.reason ?? "—"}</LongText> },
+		...(onRemove ? [actionsColumn(t, button)] : []),
+	]
 	return (
-		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
-			<Avatar name={name} size="sm" className="mt-0.5" />
-			<div className="min-w-0 flex-1 space-y-0.5">
-				<p className="break-words text-sm font-medium text-zinc-100">
-					{name} <span className="text-xs font-normal text-zinc-500">{block.userId}</span>
-				</p>
-				<p className="text-xs text-zinc-500">
-					{endText(t, block)} · {t("songRules.byName", { name: block.by })}
-					{block.reason && <span className="block text-zinc-400">{block.reason}</span>}
-				</p>
-			</div>
-			{onRemove && (
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					title={t("moderation.unblock")}
-					aria-label={t("moderation.unblockN", { name })}
-					onClick={onRemove}
-					className="shrink-0 text-zinc-400 hover:text-red-300"
-				>
-					<Trash2 aria-hidden="true" />
-				</Button>
+		<DataTable
+			rows={blocks}
+			columns={columns}
+			rowKey={block => block.id}
+			reveal={added}
+			item={block => (
+				<div className="flex items-start gap-3">
+					<div className="min-w-0 flex-1 space-y-1">
+						{who(block)}
+						<p className="text-xs text-zinc-500">
+							{endText(t, block)} · {t("songRules.byName", { name: block.by })}
+							{block.reason && <span className="block text-zinc-400">{block.reason}</span>}
+						</p>
+					</div>
+					{onRemove && button(block)}
+				</div>
 			)}
-		</li>
+		/>
 	)
 }
 
@@ -221,9 +248,10 @@ export function BlocksSection({ id }: { id: string }) {
 	const [reason, setReason] = useState("")
 	const [duration, setDuration] = useState<Duration>("1d")
 	const [date, setDate] = useState("")
+	const { added, showAdded } = useAdded(data?.blocks.map(entry => entry.id) ?? [])
 
 	const frame = { icon: <ShieldAlert aria-hidden />, title: t("moderation.blocksTitle"), hint: id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro") }
-	if (isLoading) return <RulesSkeleton quiet {...frame} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} columns={["moderation.member", "table.colEnds", "table.colSetBy", "songRules.reason"]} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.blocksFailed")}</Notice>
 
@@ -255,6 +283,7 @@ export function BlocksSection({ id }: { id: string }) {
 		const until = untilOf(duration, date)
 		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 		if (await apply(addBlock(id, { userId: picked.id, until: until ?? null, reason: reason || null }))) {
+			showAdded()
 			setPicked(null)
 			setReason("")
 		}
@@ -286,32 +315,94 @@ export function BlocksSection({ id }: { id: string }) {
 			{data.blocks.length === 0 ? (
 				<Empty small icon={<ShieldAlert />} title={t("moderation.noBlocks")} />
 			) : (
-				<ul className="space-y-2">
-					{data.blocks.map(entry => (
-						<BlockRow
-							key={entry.id}
-							block={entry}
-							onRemove={data.canEdit ? () => void unblock(entry) : undefined}
-						/>
-					))}
-				</ul>
+				<BlockTable blocks={data.blocks} added={added} onRemove={data.canEdit ? block => void unblock(block) : undefined} />
 			)}
 
 			{data.global.length > 0 && (
 				<div className="mt-5">
 					<h4 className="mb-2 text-sm font-medium text-zinc-300">{t("moderation.globalBlocks")}</h4>
-					<ul className="space-y-2">
-						{data.global.map(entry => (
-							<BlockRow key={entry.id} block={entry} />
-						))}
-					</ul>
+					<BlockTable blocks={data.global} />
 				</div>
 			)}
 		</Card>
 	)
 }
 
-const PAGE = 50
+/** A log entry, with what its cells show worked out */
+interface LogRow {
+	entry: LogEntry
+	kind: string
+	who: string | null
+	details: string
+}
+
+function LogSong({ entry }: { entry: LogEntry }) {
+	if (!entry.title) return null
+	return entry.url ? (
+		<a href={entry.url} target="_blank" rel="noreferrer" className="text-zinc-100 [overflow-wrap:anywhere] hover:underline">
+			{entry.title}
+		</a>
+	) : (
+		<span className="text-zinc-100 [overflow-wrap:anywhere]">{entry.title}</span>
+	)
+}
+
+function LogTime({ at }: { at: number }) {
+	return (
+		<time className="whitespace-nowrap text-xs tabular-nums text-zinc-500" dateTime={new Date(at).toISOString()}>
+			{new Date(at).toLocaleString()}
+		</time>
+	)
+}
+
+function logColumns(t: T, present: LogKind[]): DataColumn<LogRow>[] {
+	return [
+		{ id: "time", header: t("logs.colTime"), cell: row => <LogTime at={row.entry.at} /> },
+		{
+			id: "event",
+			header: t("table.colEvent"),
+			choices: {
+				label: t("table.colEvent"),
+				value: row => row.entry.kind,
+				options: present.map(kind => ({ value: kind, label: kindLabel(t, kind) })),
+			},
+			cell: row => (
+				<Pill plain tone={KIND_TONE[row.entry.kind]}>
+					{row.kind}
+				</Pill>
+			),
+		},
+		{
+			id: "song",
+			header: t("table.colSong"),
+			className: "w-1/2",
+			cell: row => <LongText className="min-w-36">{row.entry.title ? <LogSong entry={row.entry} /> : "—"}</LongText>,
+		},
+		{ id: "member", header: t("moderation.member"), cell: row => <LongText className="text-zinc-300">{row.who ?? "—"}</LongText> },
+		{
+			id: "details",
+			header: t("table.colDetails"),
+			className: "w-1/2",
+			cell: row => <LongText className="min-w-28 text-xs text-zinc-500">{row.details || "—"}</LongText>,
+		},
+	]
+}
+
+function LogItem({ row }: { row: LogRow }) {
+	return (
+		<div className="space-y-1">
+			<LogTime at={row.entry.at} />
+			<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+				<Pill plain tone={KIND_TONE[row.entry.kind]}>
+					{row.kind}
+				</Pill>
+				<LogSong entry={row.entry} />
+				{row.who && <span className="min-w-0 text-zinc-300 [overflow-wrap:anywhere]">{row.who}</span>}
+			</p>
+			{row.details && <p className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{row.details}</p>}
+		</div>
+	)
+}
 
 export function ModLogSection({ id }: { id: string }) {
 	const t = useT()
@@ -319,93 +410,32 @@ export function ModLogSection({ id }: { id: string }) {
 		shouldRetryOnError: false,
 		refreshInterval: 30_000,
 	})
-	const [kind, setKind] = useState<string>("all")
-	const [shown, setShown] = useState(PAGE)
+	const rows = useMemo(
+		() =>
+			(data?.entries ?? []).map((entry): LogRow => ({
+				entry,
+				kind: kindLabel(t, entry.kind),
+				who: entry.userId ? (data?.names[entry.userId] ?? entry.userId) : null,
+				details: entryDetails(t, entry).join(" · "),
+			})),
+		[data, t],
+	)
+	const columns = useMemo(
+		() => logColumns(t, (data?.kinds ?? []).filter(kind => data?.entries.some(entry => entry.kind === kind))),
+		[data, t],
+	)
 
 	const frame = { icon: <ScrollText aria-hidden />, title: t("moderation.logTitle"), hint: t("moderation.logIntro") }
-	if (isLoading) return <RulesSkeleton quiet {...frame} form={false} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} log columns={["logs.colTime", "table.colEvent", "table.colSong", "moderation.member", "table.colDetails"]} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.logFailed")}</Notice>
 
-	const entries = kind === "all" ? data.entries : data.entries.filter(entry => entry.kind === kind)
-	const present = data.kinds.filter(k => data.entries.some(entry => entry.kind === k))
-
 	return (
-		<Card
-			{...frame}
-			action={
-				<div className="w-full sm:w-56">
-					<Select
-						value={kind}
-						onValueChange={value => {
-							setKind(value)
-							setShown(PAGE)
-						}}
-					>
-						<SelectTrigger aria-label={t("moderation.filter")}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="all">{t("moderation.allKinds")}</SelectItem>
-							{present.map(k => (
-								<SelectItem key={k} value={k}>
-									{kindLabel(t, k)}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
-			}
-		>
-
-			{entries.length === 0 ? (
+		<Card {...frame}>
+			{rows.length === 0 ? (
 				<Empty small icon={<ScrollText />} title={t("moderation.noLog")} />
 			) : (
-				<ol className="divide-y divide-ink/5">
-					{entries.slice(0, shown).map(entry => {
-						const who = entry.userId ? (data.names[entry.userId] ?? entry.userId) : null
-						const details = entryDetails(t, entry)
-						return (
-							<li key={entry.id} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-start sm:gap-3">
-								<time
-									className="shrink-0 text-xs tabular-nums text-zinc-500 sm:w-44 sm:pt-0.5"
-									dateTime={new Date(entry.at).toISOString()}
-								>
-									{new Date(entry.at).toLocaleString()}
-								</time>
-								<div className="min-w-0 flex-1 space-y-0.5">
-									<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-										<Pill plain tone={KIND_TONE[entry.kind]}>
-											{kindLabel(t, entry.kind)}
-										</Pill>
-										{entry.title &&
-											(entry.url ? (
-												<a
-													href={entry.url}
-													target="_blank"
-													rel="noreferrer"
-													className="break-words text-zinc-100 hover:underline"
-												>
-													{entry.title}
-												</a>
-											) : (
-												<span className="break-words text-zinc-100">{entry.title}</span>
-											))}
-										{who && <span className="text-zinc-300">{who}</span>}
-									</p>
-									{details.length > 0 && (
-										<p className="break-words text-xs text-zinc-500">{details.join(" · ")}</p>
-									)}
-								</div>
-							</li>
-						)
-					})}
-				</ol>
-			)}
-			{entries.length > shown && (
-				<Button variant="outline" size="sm" className="mt-3" onClick={() => setShown(n => n + PAGE)}>
-					{t("moderation.showMore")}
-				</Button>
+				<DataTable rows={rows} columns={columns} item={row => <LogItem row={row} />} rowKey={row => row.entry.id} />
 			)}
 		</Card>
 	)
