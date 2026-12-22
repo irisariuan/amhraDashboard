@@ -11,7 +11,10 @@ import { useLayoutEffect, type RefObject } from "react"
 */
 
 const clamp = (n: number) => Math.min(Math.max(n, 0), 1)
-const part = (at: number, from: number, to: number) => clamp((at - from) / (to - from))
+export const part = (at: number, from: number, to: number) => clamp((at - from) / (to - from))
+
+/** A mask with a hole in the middle, open up to `edge` percent of the way to the corners */
+export const cutAt = (edge: number) => `radial-gradient(ellipse farthest-corner, transparent ${edge - 45}%, #000 ${edge}%)`
 
 /** The box around `el` that cuts off what sticks out: the nearest one that scrolls */
 function cutBox(el: Element | null) {
@@ -86,6 +89,9 @@ export function playLoadingEnd({
 		middle.append(icon)
 	}
 
+	// Loading may have only just started (loading-start.ts), so this goes on from there
+	const wide = Number(canvas?.style.scale || 1)
+	const size = Number(icon?.style.scale || 1)
 	const from = anchor.getBoundingClientRect()
 	const paint = (at: number) => {
 		// Goes along when the page scrolls or shifts
@@ -93,14 +99,14 @@ export function playLoadingEnd({
 		place.style.translate = `${now.left - from.left}px ${now.top - from.top}px`
 		if (el) {
 			// The hole ends past the corners, so the last of the colours leaves there
-			const edge = part(at, 0.1, 1) * 145
-			el.style.maskImage = el.style.webkitMaskImage = `radial-gradient(ellipse farthest-corner, transparent ${edge - 45}%, #000 ${edge}%)`
+			const mask = cutAt(part(at, 0.1, 1) * 145)
+			el.style.maskImage = el.style.webkitMaskImage = mask
 			// The colours move outwards themselves
-			if (canvas) canvas.style.scale = `${1 + part(at, 0, 1) * 0.5}`
+			if (canvas) canvas.style.scale = `${wide + (1.5 - wide) * at}`
 		}
 		if (icon) {
 			const away = part(at, 0, el ? 0.55 : 1)
-			icon.style.scale = `${away < 0.3 ? 1 + (away / 0.3) * 0.18 : 1.18 * (1 - ((away - 0.3) / 0.7) ** 2)}`
+			icon.style.scale = `${size * (away < 0.3 ? 1 + (away / 0.3) * 0.18 : 1.18 * (1 - ((away - 0.3) / 0.7) ** 2))}`
 			icon.style.opacity = `${1 - part(away, 0.7, 1)}`
 		}
 	}

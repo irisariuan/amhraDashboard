@@ -13,7 +13,8 @@ import { useT } from "@/components/i18n/i18n-provider"
  * and blend behind it (a mesh gradient), with Amhra's loading animation in
  * the middle. It tells screen readers "Loading…" once; when several sit
  * side by side, pass aria-hidden to all but one so it is not repeated. When
- * the content takes its place, the colours run out to its border.
+ * the content takes its place, the colours run out to its border; when it takes
+ * the place of content, they come in from there.
  */
 function Skeleton({
   className,

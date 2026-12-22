@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/utils"
 import { useLoadingEnd } from "@/components/shared/loading-end"
+import "@/components/shared/loading-start"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -99,13 +100,13 @@ export function Spinner({
 	)
 }
 
-/** A loading animation centred in the space where content will appear, and zooming away when it does */
+/** A loading animation centred in the space where content will appear. It zooms in over what was there, and away when loading is done */
 export function LoadingBlock({ className }: { className?: string }) {
 	const icon = useRef<HTMLSpanElement>(null)
 	useLoadingEnd(icon, "icon")
 	return (
 		<div data-loading className={cn("grid place-items-center py-10", className)}>
-			<span ref={icon} className="grid">
+			<span ref={icon} data-loading-icon className="grid">
 				<Spinner />
 			</span>
 		</div>
