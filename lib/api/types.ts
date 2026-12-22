@@ -76,8 +76,8 @@ export interface SongReply {
 	 */
 	queues?: MixTrack[]
 	/**
-	 * Helper bots playing in other voice channels of this server, beside the
-	 * main bot this page controls. Absent on a bot without helpers
+	 * The other bots in voice channels of this server, beside the one whose
+	 * player this is. Absent on a bot without helpers
 	 */
 	helpers?: HelperPlaying[]
 	/** When this reply arrived, by this browser's clock; set by `getSong`, not the bot */
@@ -278,6 +278,23 @@ export interface Guild {
 	name: string
 }
 
+/** A player the account may open: one bot's, in one voice channel */
+export interface PlayerChoice {
+	id: string
+	guildName: string | null
+	channelName: string | null
+	/** It is in the voice channel they are in */
+	mine: boolean
+}
+
+export interface PlayerList {
+	content: PlayerChoice[]
+	/** The account's Discord user is known; absent on older bots */
+	linked?: boolean
+	/** The voice channel they are in, null in none; absent on older bots */
+	voice?: { guildName: string; channelName: string | null } | null
+}
+
 const YOUTUBE_HOSTS = new Set([
 	"youtube.com",
 	"www.youtube.com",
@@ -384,8 +401,10 @@ export interface LyricsDelayReply {
 	delayMs: number
 }
 
-/** A helper bot playing in another voice channel of the same server */
+/** Another bot, a helper or the main one, in another voice channel of the same server */
 export interface HelperPlaying {
+	/** To open its player by; absent on a bot from before helpers had a page */
+	playerId?: string
 	botId: string
 	name: string | null
 	/** Its picture on Discord; absent on older bots */

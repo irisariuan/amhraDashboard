@@ -1,4 +1,5 @@
 import { apiFetch } from "./client"
+import { playerTarget } from "./players"
 import type { ScheduledPlay } from "./types"
 
 export type ScheduleError = "not_connected" | "need_time" | "not_found" | "invalid"
@@ -8,7 +9,7 @@ export type ScheduleError = "not_connected" | "need_time" | "not_found" | "inval
  * upcoming premiere to its start; anything else is refused with `need_time`.
  */
 export async function addSchedule(
-	guildId: string,
+	playerId: string,
 	url: string,
 	at?: number,
 	/** The queue to cut in on; queue 1 when left out */
@@ -17,7 +18,7 @@ export async function addSchedule(
 	const res = await apiFetch("/api/schedule/add", {
 		method: "POST",
 		body: {
-			guildId,
+			...playerTarget(playerId),
 			url,
 			...(at !== undefined ? { at } : {}),
 			...(queue !== undefined && queue !== 1 ? { queue } : {}),
@@ -41,13 +42,13 @@ export async function addSchedule(
  * play next instead of cutting in. False once it has already started.
  */
 export async function respondToSchedule(
-	guildId: string,
+	playerId: string,
 	id: string,
 	action: "cancel" | "queue",
 ): Promise<boolean> {
 	const res = await apiFetch("/api/schedule/respond", {
 		method: "POST",
-		body: { guildId, id, action },
+		body: { ...playerTarget(playerId), id, action },
 	})
 	return res.ok
 }

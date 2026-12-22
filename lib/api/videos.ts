@@ -47,8 +47,8 @@ export async function getVideoDetails(url: string): Promise<YoutubeVideoData> {
 }
 
 /** Related-track suggestions for a guild's current/recent songs. */
-export async function getSuggestions(guildId: string): Promise<Suggestion[]> {
-	const res = await apiFetch(`/api/suggestions/${guildId}`)
+export async function getSuggestions(playerId: string): Promise<Suggestion[]> {
+	const res = await apiFetch(`/api/suggestions/${playerId}`)
 	if (!res.ok) return []
 	const { content }: { content: Suggestion[] } = await res.json()
 	return content ?? []
@@ -72,11 +72,11 @@ export async function getPlaylistDetails(
  * lyrics service is down".
  */
 export async function getLyrics(
-	guildId: string,
+	playerId: string,
 	query?: string,
 ): Promise<LyricsReply> {
 	const search = query ? `?q=${encodeURIComponent(query)}` : ""
-	const res = await apiFetch(`/api/lyrics/${guildId}${search}`)
+	const res = await apiFetch(`/api/lyrics/${playerId}${search}`)
 	if (!res.ok) throw new Error(`Lyrics request failed (${res.status})`)
 	return res.json()
 }
@@ -87,11 +87,11 @@ export async function getLyrics(
  * when the request failed or the song changed meanwhile.
  */
 export async function setLyricsDelay(
-	guildId: string,
+	playerId: string,
 	link: string,
 	delayMs: number | null,
 ): Promise<LyricsDelayReply | null> {
-	const res = await apiFetch(`/api/lyrics/${guildId}/delay`, {
+	const res = await apiFetch(`/api/lyrics/${playerId}/delay`, {
 		method: "POST",
 		body: { link, delayMs },
 	}).catch(() => null)

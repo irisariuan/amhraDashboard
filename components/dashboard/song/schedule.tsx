@@ -34,9 +34,9 @@ const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 	invalid: "schedule.error.invalid",
 }
 
-async function respond(t: T, guildId: string, entry: ScheduledPlay, action: "cancel" | "queue") {
+async function respond(t: T, playerId: string, entry: ScheduledPlay, action: "cancel" | "queue") {
 	const cover = thumbnailFor(entry.url)
-	if (await respondToSchedule(guildId, entry.id, action)) {
+	if (await respondToSchedule(playerId, entry.id, action)) {
 		if (action === "queue") {
 			notify.success(t("schedule.willPlayNext"), { description: entry.title, icon: <ListPlus />, cover })
 		} else {
@@ -45,18 +45,18 @@ async function respond(t: T, guildId: string, entry: ScheduledPlay, action: "can
 				icon: <CalendarX2 />,
 				cover,
 				// Its time may have passed by then, which the bot says
-				action: undo(t, () => void schedule(t, guildId, entry.url, entry.premiere ? undefined : entry.at, entry.queue)),
+				action: undo(t, () => void schedule(t, playerId, entry.url, entry.premiere ? undefined : entry.at, entry.queue)),
 			})
 		}
 	} else {
 		notify.error(t("schedule.tooLate"), { description: t("schedule.tooLateHint", { title: entry.title }), cover })
 	}
-	mutate(songKey(guildId))
+	mutate(songKey(playerId))
 }
 
 /** Schedules a video and says when it plays, or why it can't */
-async function schedule(t: T, guildId: string, url: string, at?: number, queue?: number) {
-	const result = await addSchedule(guildId, url, at, queue)
+async function schedule(t: T, playerId: string, url: string, at?: number, queue?: number) {
+	const result = await addSchedule(playerId, url, at, queue)
 	if ("error" in result) {
 		notify.error(t("schedule.failed"), { description: t(ERROR_TEXT[result.error]) })
 		return false
@@ -67,9 +67,9 @@ async function schedule(t: T, guildId: string, url: string, at?: number, queue?:
 		description: entry.title,
 		icon: <CalendarClock />,
 		cover: thumbnailFor(entry.url),
-		action: undo(t, () => void respond(t, guildId, entry, "cancel")),
+		action: undo(t, () => void respond(t, playerId, entry, "cancel")),
 	})
-	mutate(songKey(guildId))
+	mutate(songKey(playerId))
 	return true
 }
 
@@ -80,12 +80,12 @@ async function schedule(t: T, guildId: string, url: string, at?: number, queue?:
  * ten-second warning in Discord and here; the interrupted song resumes after.
  */
 export function Schedules({
-	guildId,
+	playerId,
 	schedules,
 	isPlaying,
 	queues,
 }: {
-	guildId: string
+	playerId: string
 	schedules: ScheduledPlay[]
 	isPlaying: boolean
 	/** The guild's queues by id; the choice is offered once there is more than one */
@@ -114,7 +114,7 @@ export function Schedules({
 		}
 		setBusy(true)
 		try {
-			if (!(await schedule(t, guildId, url.trim(), at, Number(queue)))) return
+			if (!(await schedule(t, playerId, url.trim(), at, Number(queue)))) return
 			setUrl("")
 			setTime("")
 		} finally {
@@ -213,7 +213,7 @@ export function Schedules({
 											title={t("schedule.playNextInstead")}
 											aria-label={t("schedule.playNextInstead")}
 											className="text-zinc-400"
-											onClick={() => respond(t, guildId, entry, "queue")}
+											onClick={() => respond(t, playerId, entry, "queue")}
 										>
 											<TrackNextIcon />
 										</Button>
@@ -224,7 +224,7 @@ export function Schedules({
 										title={t("common.cancel")}
 										aria-label={t("common.cancel")}
 										className="text-zinc-400 hover:text-red-300"
-										onClick={() => respond(t, guildId, entry, "cancel")}
+										onClick={() => respond(t, playerId, entry, "cancel")}
 									>
 										<Cross2Icon />
 									</Button>
@@ -243,11 +243,11 @@ export function Schedules({
  * tab is open. Mirrors the buttons the bot posts in Discord.
  */
 export function ScheduleBanner({
-	guildId,
+	playerId,
 	schedules,
 	isPlaying,
 }: {
-	guildId: string
+	playerId: string
 	schedules: ScheduledPlay[]
 	isPlaying: boolean
 }) {
@@ -266,11 +266,11 @@ export function ScheduleBanner({
 			action={
 				<>
 					{isPlaying && (
-						<Button size="sm" variant="secondary" onClick={() => respond(t, guildId, entry, "queue")}>
+						<Button size="sm" variant="secondary" onClick={() => respond(t, playerId, entry, "queue")}>
 							{t("schedule.playNextInstead")}
 						</Button>
 					)}
-					<Button size="sm" variant="destructive" onClick={() => respond(t, guildId, entry, "cancel")}>
+					<Button size="sm" variant="destructive" onClick={() => respond(t, playerId, entry, "cancel")}>
 						{isPlaying ? t("schedule.dontCutIn") : t("common.cancel")}
 					</Button>
 				</>
