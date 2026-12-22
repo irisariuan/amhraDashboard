@@ -1,0 +1,777 @@
+/*
+  Amhra's own component look: the icon's rainbow as a thin edge, glow and
+  loading shimmer. Kept apart from globals.css so the UI parts own their
+  style in one place. Plain CSS: the classes are used by components/ui.
+*/
+
+:root {
+  /* The rainbow of amhra-icon-colored.svg and the loaders */
+  --amhra-rainbow: linear-gradient(
+    135deg,
+    #ffe66d 0%,
+    #5ce1ff 25%,
+    #3b6cff 45%,
+    #ff6a3d 70%,
+    #a35cff 100%
+  );
+  /* The same colours in a loop, so it can slide without a seam */
+  --amhra-rainbow-loop: linear-gradient(
+    90deg,
+    #ffe66d,
+    #5ce1ff,
+    #3b6cff,
+    #ff6a3d,
+    #a35cff,
+    #ffe66d
+  );
+  --amhra-surface: #0c0c10;
+  /* What the cursor does to the colours of a border near it: brighter and more vivid */
+  --amhra-edge-blend: color-dodge;
+  --amhra-edge-plain: #000;
+  --amhra-edge-lit: #636363;
+  /* The four lights of a button's glow */
+  --amhra-glow-a: 71 84 229;
+  --amhra-glow-b: 225 105 50;
+  --amhra-glow-c: 104 189 234;
+  --amhra-glow-d: 163 92 255;
+  /* The empty part of a slider */
+  --amhra-track: rgb(39 39 44);
+  /* The handles of a time range, and the strip they fold into */
+  --amhra-handle: #25253a;
+  --amhra-handle-edge: #59598a;
+  --amhra-handle-grip: #a3adff;
+  --amhra-handle-strip: #8c98ff;
+  --amhra-handle-glow: rgb(110 122 255 / 0.55);
+  /* The dark shadow under popups */
+  --amhra-shade: rgb(0 0 0 / 0.8);
+}
+
+
+/*
+  The light theme: the same classes with other values. Greys turn round, so
+  zinc-950 is what lies on the page and zinc-100 its text; the pale colours meant for text
+  on dark become deep ones.
+*/
+.light {
+  /* White cards on a page with a breath of violet, and indigo ink */
+  --color-ink: #2a1a6e;
+  --color-page: #f3f1fa;
+  --color-panel: #fff;
+  --color-field: #fff;
+  --color-scrim: rgb(38 28 82 / 0.32);
+  --color-shade: rgb(38 28 82 / 0.16);
+  --amhra-surface: #fff;
+  --amhra-edge-blend: color-burn;
+  --amhra-edge-plain: #fff;
+  --amhra-edge-lit: #8c8c8c;
+  --amhra-shade: rgb(38 28 82 / 0.28);
+  --amhra-track: #dfdbee;
+  --amhra-handle: #fff;
+  --amhra-handle-edge: #b9a8f8;
+  --amhra-handle-grip: #6d4df0;
+  --amhra-handle-strip: #6d4df0;
+  --amhra-handle-glow: rgb(109 77 240 / 0.6);
+
+  /* Its own colours, like a morning sky: coral, pink, violet, blue and mint */
+  --amhra-rainbow: linear-gradient(135deg, #ff9354 0%, #ff5f9e 28%, #8f6bff 54%, #2fa4ff 78%, #1fc9a8 100%);
+  --amhra-rainbow-loop: linear-gradient(90deg, #ff9354, #ff5f9e, #8f6bff, #2fa4ff, #1fc9a8, #ff9354);
+  --amhra-glow-a: 143 107 255;
+  --amhra-glow-b: 255 147 84;
+  --amhra-glow-c: 47 164 255;
+  --amhra-glow-d: 255 95 158;
+
+  --color-zinc-50: #100c22;
+  --color-zinc-100: #1b1730;
+  --color-zinc-200: #2b2644;
+  --color-zinc-300: #423d5c;
+  --color-zinc-400: #57526f;
+  --color-zinc-500: #6b6684;
+  --color-zinc-600: #87829f;
+  --color-zinc-700: #bbb6cf;
+  --color-zinc-800: #e2deee;
+  --color-zinc-900: #f8f7fd;
+  --color-zinc-950: #fff;
+
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+
+  --color-emerald-100: oklch(37.8% 0.077 168.94);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+
+  --color-sky-100: oklch(39.1% 0.09 240.876);
+  --color-sky-200: oklch(44.3% 0.11 240.79);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+
+  --color-indigo-100: oklch(35.9% 0.144 278.697);
+  --color-indigo-200: oklch(39.8% 0.195 277.366);
+  --color-indigo-300: oklch(45.7% 0.24 277.023);
+  --color-indigo-400: oklch(51.1% 0.262 276.966);
+
+  --color-violet-100: oklch(38% 0.189 293.745);
+  --color-violet-200: oklch(43.2% 0.232 292.759);
+  --color-violet-300: oklch(49.1% 0.27 292.581);
+  --color-violet-400: oklch(54.1% 0.281 293.009);
+}
+
+/*
+  Where the cursor is in an element with a colourful border, in px, and how
+  much it counts (components/shared/edge-glow.tsx). Not handed down, so that
+  what is inside need not be worked out again at each move.
+*/
+@property --amhra-at-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -999px;
+}
+@property --amhra-at-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -999px;
+}
+@property --amhra-lit {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@layer components {
+.amhra-ring::before,
+.amhra-edge-focus {
+  --amhra-edge-light: radial-gradient(
+    circle 150px at var(--amhra-at-x) var(--amhra-at-y),
+    color-mix(in srgb, var(--amhra-edge-lit) calc(var(--amhra-lit) * 100%), var(--amhra-edge-plain)),
+    var(--amhra-edge-plain)
+  );
+}
+/* The colours of a border run along it; the light of the cursor, the layer before them, stays */
+@keyframes amhra-edge-flow {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 200% 0;
+  }
+}
+@keyframes amhra-edge-flow-filled {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 0 0, 200% 0;
+  }
+}
+
+@keyframes amhra-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/*
+  A 1px rainbow edge drawn as a second background under the fill, so it
+  follows rounded corners and works on <input> too (no pseudo-elements).
+  --amhra-fill sets the inside colour. Shown only while focused (fields).
+*/
+.amhra-edge-focus:focus-visible,
+.amhra-edge-focus:has(> :is(input, textarea):focus-visible),
+.amhra-edge-focus[data-state="open"] {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--amhra-fill, var(--amhra-surface)), var(--amhra-fill, var(--amhra-surface))) padding-box,
+    var(--amhra-edge-light) border-box,
+    var(--amhra-rainbow-loop) border-box;
+  background-size: 100% 100%, 100% 100%, 200% 100%;
+  background-blend-mode: normal, var(--amhra-edge-blend), normal;
+  animation: amhra-edge-flow-filled 7s linear infinite;
+  box-shadow: 0 0 0 3px rgb(92 225 255 / 0.12), 0 0 18px -4px rgb(163 92 255 / 0.45);
+}
+
+
+/*
+  The text caret (components/shared/glow-caret.tsx). Its glow is a second,
+  wider bar behind it, which flares up while the caret moves.
+*/
+input,
+textarea {
+  caret-color: #5ce1ff;
+}
+.light :is(input, textarea) {
+  caret-color: #8f6bff;
+}
+[data-glow-caret][data-glow-caret] {
+  caret-color: transparent;
+}
+.amhra-caret,
+.amhra-caret::after {
+  border-radius: 9999px;
+  background: linear-gradient(#5ce1ff, #7c6cff 55%, #ff6ac1);
+}
+.light :is(.amhra-caret, .amhra-caret::after) {
+  background: linear-gradient(#2fa4ff, #8f6bff 55%, #ff5f9e);
+}
+.amhra-caret {
+  animation: amhra-caret-blink 1.15s ease-in-out infinite;
+}
+.amhra-caret::before,
+.amhra-caret::after {
+  content: "";
+  position: absolute;
+}
+.amhra-caret::before {
+  inset: -7px -10px;
+  background: radial-gradient(closest-side, rgb(124 108 255 / 0.6), rgb(92 225 255 / 0.22) 55%, transparent);
+  opacity: 0.7;
+  transition: opacity 260ms ease-out, scale 260ms ease-out;
+}
+.amhra-caret::after {
+  inset: 0;
+}
+.amhra-caret[data-lit] {
+  animation: none;
+}
+.amhra-caret[data-lit]::before {
+  opacity: 1;
+  scale: 1.35 1.1;
+}
+@keyframes amhra-caret-blink {
+  0%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+  65%,
+  80% {
+    opacity: 0.08;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amhra-caret {
+    animation: none;
+  }
+}
+
+/*
+  Selected text (components/shared/glow-selection.tsx). The layer over the page
+  is mixed in per colour: on dark only what is darker than it changes, on light
+  only what is lighter, so the letters stay as they are.
+*/
+::selection {
+  background-color: rgb(124 108 255 / 0.4);
+}
+html[data-glow-selection] ::selection {
+  background-color: transparent;
+}
+::highlight(amhra-held) {
+  background-color: Highlight;
+  color: HighlightText;
+}
+.amhra-selection {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: lighten;
+  transition: opacity 160ms ease-out;
+}
+html[data-glow-selection] .amhra-selection {
+  opacity: 0.6;
+}
+.light .amhra-selection {
+  mix-blend-mode: darken;
+}
+
+/* Amhra's loader stands in for the pointer (components/shared/loading-cursor.tsx) */
+html[data-loading-cursor],
+html[data-loading-cursor] * {
+  cursor: none !important;
+}
+
+/*
+  The rainbow edge drawn by a ::before ring, so it works over any fill a
+  caller picks (the Discord buttons keep their blurple).
+*/
+.amhra-ring {
+  position: relative;
+  isolation: isolate;
+}
+.amhra-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  --amhra-at-x: inherit;
+  --amhra-at-y: inherit;
+  --amhra-lit: inherit;
+  background: var(--amhra-edge-light), var(--amhra-rainbow-loop);
+  background-size: 100% 100%, 200% 100%;
+  background-blend-mode: var(--amhra-edge-blend), normal;
+  animation: amhra-edge-flow 7s linear infinite;
+  /* Away from the cursor it is a little fainter */
+  -webkit-mask:
+    radial-gradient(circle 150px at var(--amhra-at-x) var(--amhra-at-y), rgb(0 0 0 / calc(0.72 + 0.28 * var(--amhra-lit))), rgb(0 0 0 / 0.72)),
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: source-in, xor;
+  mask:
+    radial-gradient(circle 150px at var(--amhra-at-x) var(--amhra-at-y), rgb(0 0 0 / calc(0.72 + 0.28 * var(--amhra-lit))), rgb(0 0 0 / 0.72)) intersect,
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: var(--amhra-ring-opacity, 0.9);
+  transition: opacity 150ms;
+}
+.amhra-ring-flow:is(:hover:not(html[data-finger] *), [data-touched])::before,
+.amhra-ring-flow:focus-visible::before {
+  opacity: 1;
+}
+/*
+  The glow comes out from behind the button and spreads outwards; on leaving
+  it draws back in. Shadows, as those are never painted over the button's own
+  background. It grows instead of fading, and turns around mid-way. The side
+  the mouse or a finger is on (components/shared/edge-glow.tsx) is brighter, and reaches
+  a little further.
+*/
+.amhra-ring-flow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 -10px rgb(var(--amhra-glow-a) / 0.22),
+    0 0 0 -10px rgb(var(--amhra-glow-b) / 0.2),
+    0 0 0 -10px rgb(var(--amhra-glow-c) / 0.17),
+    0 0 0 -10px rgb(var(--amhra-glow-d) / 0.19);
+  transition: box-shadow 600ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.amhra-ring-flow:is(:hover:not(html[data-finger] *), [data-touched]):not([aria-busy])::after,
+.amhra-ring-flow:focus-visible::after {
+  --x: var(--amhra-near-x, 0);
+  --y: var(--amhra-near-y, 0);
+  box-shadow:
+    calc(-4px + var(--x) * 3px) calc(-2px + var(--y) * 2px) 12px -3px
+      rgb(var(--amhra-glow-a) / calc(0.2 + 0.26 * max(0, var(--x) * -0.9 + var(--y) * -0.45))),
+    calc(5px + var(--x) * 3px) calc(1px + var(--y) * 2px) 12px -3px
+      rgb(var(--amhra-glow-b) / calc(0.18 + 0.26 * max(0, var(--x) + var(--y) * 0.2))),
+    calc(-3px + var(--x) * 3px) calc(4px + var(--y) * 2px) 14px -4px
+      rgb(var(--amhra-glow-c) / calc(0.15 + 0.26 * max(0, var(--x) * -0.6 + var(--y) * 0.8))),
+    calc(3px + var(--x) * 3px) calc(-3px + var(--y) * 2px) 14px -4px
+      rgb(var(--amhra-glow-d) / calc(0.17 + 0.26 * max(0, var(--x) * 0.7 + var(--y) * -0.7)));
+}
+/* Quiet edge that lights up only on focus or when open */
+.amhra-ring-quiet::before {
+  opacity: 0;
+  animation-play-state: paused;
+}
+.amhra-ring-quiet:focus-visible::before,
+.amhra-ring-quiet[data-state="open"]::before,
+.amhra-ring-quiet[data-state="active"]::before {
+  opacity: 0.9;
+  animation-play-state: running;
+}
+
+/* A light running along a progress bar while the work goes on */
+@keyframes amhra-progress-light {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+.amhra-progress-light {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: amhra-progress-light 1.8s cubic-bezier(0.4, 0, 0.4, 1) infinite;
+}
+/* How far it is is not known: a piece of the bar goes round and round */
+@keyframes amhra-progress-unknown {
+  from {
+    left: -45%;
+  }
+  to {
+    left: 100%;
+  }
+}
+.amhra-progress-unknown {
+  right: auto;
+  width: 45%;
+  animation: amhra-progress-unknown 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .amhra-progress-light {
+    display: none;
+  }
+  .amhra-progress-unknown {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
+}
+
+/* A soft rainbow light sweeping across a loading box */
+.amhra-shimmer {
+  background:
+    linear-gradient(
+      110deg,
+      transparent 30%,
+      rgb(92 225 255 / 0.06) 42%,
+      rgb(163 92 255 / 0.08) 50%,
+      rgb(255 106 61 / 0.06) 58%,
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--color-ink) 4%, transparent);
+  background-size: 250% 100%, 100% 100%;
+  animation: amhra-shimmer 2.2s linear infinite;
+}
+
+/* A row that just arrived glows in the rainbow, then settles */
+@keyframes amhra-fresh {
+  from {
+    background-color: rgb(92 225 255 / 0.12);
+    box-shadow: inset 2px 0 0 #5ce1ff;
+  }
+  to {
+    background-color: transparent;
+    box-shadow: inset 2px 0 0 transparent;
+  }
+}
+.amhra-fresh {
+  animation: amhra-fresh 1.6s ease-out;
+}
+
+/* The rounded fonts of app/fonts.ts, the page's own language first */
+body {
+  font-family: var(--font-allo), var(--font-ja), var(--font-zh), var(--font-ko), system-ui, sans-serif;
+}
+:lang(zh) body {
+  font-family: var(--font-allo), var(--font-zh), var(--font-ja), var(--font-ko), system-ui, sans-serif;
+}
+:lang(ko) body {
+  font-family: var(--font-allo), var(--font-ko), var(--font-ja), var(--font-zh), system-ui, sans-serif;
+}
+/*
+  The dots of a hidden password in the system's font: iPhones look for theirs in
+  Allo in vain, and drew its box for a missing letter in place of each.
+*/
+input[type="password"]:not(:placeholder-shown),
+.amhra-dots {
+  font-family: -apple-system, system-ui, sans-serif;
+}
+.amhra-dots {
+  -webkit-text-security: disc;
+}
+/*
+  Held with a finger, everything shows Amhra's own menus, tooltips and text
+  selection (page-menu.tsx and touch-selection.tsx in components/shared) instead
+  of the phone's. Only text fields keep the phone's.
+*/
+@media (pointer: coarse) {
+  body {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+[data-sonner-toaster] {
+  font-family: inherit !important;
+  /* Above a phone's keyboard (lib/keyboard.ts) */
+  translate: 0 calc(-1 * var(--keyboard, 0px));
+  transition: translate 0.3s ease-out;
+}
+
+/* Sonner's own styles are in no layer, so these have to insist */
+.amhra-toast-close {
+  left: auto !important;
+  right: 0 !important;
+  transform: translate(35%, -35%) scale(0.6) !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms, transform 250ms cubic-bezier(0.3, 1.5, 0.5, 1), color 150ms !important;
+  background: var(--amhra-surface) !important;
+}
+.amhra-toast-close:focus-visible,
+[data-sonner-toast]:hover .amhra-toast-close {
+  transform: translate(35%, -35%) !important;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  [data-sonner-toast]:hover .amhra-toast-close:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/*
+  In Safari and on iPhones, blurring the page behind a popup and drawing its
+  shadows for every step of its animation costs most of the frames. It gets a
+  layer of its own, and a solid background in place of the blur. Not so the
+  see-through layers of selected text, which cover the whole page.
+*/
+@supports (font: -apple-system-body) {
+  [popover]:not(.amhra-selection, [data-clear]) {
+    will-change: transform, opacity;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: var(--color-zinc-950) !important;
+  }
+}
+
+/* Lies over colours that show around it, and through it as a tint (MeshEdge in components/shared/mesh-seed.tsx) */
+@property --amhra-cover {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 85%;
+}
+.amhra-cover {
+  background: color-mix(in srgb, var(--amhra-surface) var(--amhra-cover), transparent);
+}
+
+/*
+  A switch turning on: colours come in from its edge and close in the middle,
+  the end of a loading box (components/shared/loading-end.ts) in reverse.
+  Turning off lets them out the same way. --amhra-in goes from 0 to 1, as a
+  transition, so a tap mid-way turns it round.
+*/
+@property --amhra-in {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.amhra-draw-in {
+  transition:
+    --amhra-in 600ms cubic-bezier(0.3, 0.2, 0.2, 1),
+    background-color 200ms,
+    box-shadow 200ms;
+}
+.amhra-draw-in[data-held] {
+  transition-duration: 60ms, 200ms, 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .amhra-draw-in {
+    transition: none;
+  }
+}
+.amhra-draw-in-fill {
+  --amhra-hole: calc((1 - var(--amhra-in)) * 150%);
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
+  mask-image: radial-gradient(ellipse farthest-corner, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
+}
+.amhra-draw-in-fill > canvas {
+  scale: calc(1.5 - 0.5 * var(--amhra-in));
+}
+
+/*
+  A native range in the Amhra look: a white thumb. What lies under it draws
+  the track (components/ui/slider.tsx), except for the hues further down.
+*/
+.amhra-range {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+.amhra-range:focus-visible {
+  outline: none;
+}
+.amhra-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+}
+.amhra-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: none;
+}
+.amhra-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+.amhra-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+/* All the hues, for picking one (components/ui/color-input.tsx) */
+.amhra-range[data-hue]::-webkit-slider-runnable-track {
+  height: 10px;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+}
+.amhra-range[data-hue]::-webkit-slider-thumb {
+  margin-top: -2px;
+}
+.amhra-range[data-hue]::-moz-range-track {
+  height: 10px;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+}
+.amhra-range:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+.amhra-range:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+.amhra-range:hover::-moz-range-thumb {
+  transform: scale(1.1);
+}
+.amhra-range:active::-moz-range-thumb {
+  transform: scale(1.25);
+}
+.amhra-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--color-zinc-950), 0 0 0 5px rgb(125 211 252 / 0.6);
+}
+.amhra-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--color-zinc-950), 0 0 0 5px rgb(125 211 252 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amhra-ring::before,
+  .amhra-edge-focus.amhra-edge-focus.amhra-edge-focus,
+  .amhra-shimmer,
+  .amhra-fresh {
+    animation: none;
+  }
+  .amhra-ring-flow::after {
+    transition: none;
+  }
+  /* Kept apart: one unknown pseudo-element would void the whole rule */
+  .amhra-range::-webkit-slider-thumb {
+    transition: none;
+  }
+  .amhra-range::-moz-range-thumb {
+    transition: none;
+  }
+}
+}
+
+/*
+  Placeholders too long for their field, sliding to their end and back
+  (components/shared/placeholder-slide.tsx). Both ends fade out: the front one
+  only once it has moved.
+*/
+@property --amhra-slide {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --amhra-slide-from {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+input[placeholder]::placeholder {
+  text-overflow: ellipsis;
+}
+input[data-placeholder-slides]::placeholder,
+span[data-placeholder-slides] {
+  text-indent: var(--amhra-slide);
+  text-overflow: clip;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-zinc-400) var(--amhra-slide-from),
+    var(--color-zinc-400) calc(100% - 14px),
+    transparent
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+span[data-placeholder-slides] {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/*
+  An emptied number field's placeholder coming in from blurred to sharp
+  (components/ui/input.tsx). A placeholder takes no filter, so its shadow is the
+  blurred text. Its own fill shows while the field's digits are unseen.
+*/
+@property --amhra-unsharp {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+input[type="number"]:not([data-placeholder-slides])::placeholder {
+  -webkit-text-fill-color: color-mix(in srgb, var(--color-zinc-400) calc((1 - var(--amhra-unsharp)) * 100%), transparent);
+  text-shadow: 0 0 calc(var(--amhra-unsharp) * 10px)
+    color-mix(in srgb, var(--color-zinc-400) calc(var(--amhra-unsharp) * (1 - var(--amhra-unsharp)) * 400%), transparent);
+}
+
+/*
+  Red for a field with something wrong in it, green for a right one. Each can be
+  turned off (`showInvalid`, `showValid`). :user-invalid and :user-valid only
+  count after the field was changed and left or the form was sent. Callers that
+  check a value themselves say so with `aria-invalid`, which waits until the
+  field is left. Fields in which nothing can be wrong never turn green. In no
+  layer, to win over the edge of a focused field.
+*/
+.amhra-edge-focus:is(:not([data-no-invalid]):user-invalid, [aria-invalid="true"]:not([data-no-invalid], :focus, [data-state="open"])),
+.amhra-edge-focus:has(> :is(input, textarea):not([data-no-invalid]):is(:user-invalid, [aria-invalid="true"]:not(:focus))) {
+  --amhra-verdict: var(--amhra-wrong);
+  border-color: var(--amhra-verdict);
+  background: var(--amhra-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amhra-verdict) 14%, transparent), 0 0 16px -6px var(--amhra-verdict);
+}
+.amhra-edge-focus:user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid], [type="email"], [type="url"]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus),
+.amhra-edge-focus:has(> :is(input, textarea):user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus)) {
+  --amhra-verdict: var(--amhra-right);
+  border-color: var(--amhra-verdict);
+  background: var(--amhra-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amhra-verdict) 14%, transparent), 0 0 16px -6px var(--amhra-verdict);
+}
+:root {
+  --amhra-wrong: #f87171;
+  --amhra-right: #34d399;
+}
+.light {
+  --amhra-wrong: #dc2626;
+  --amhra-right: #059669;
+}

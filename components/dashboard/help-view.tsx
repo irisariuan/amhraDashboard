@@ -1,9 +1,10 @@
 "use client"
-import { ArrowLeftIcon, PlusIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
 import useSWR from "swr"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
+import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
+import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -26,19 +27,19 @@ import {
 	type TicketStatus,
 	type TicketSummary,
 } from "@/lib/api/tickets"
+import { Empty } from "@/components/ui/empty"
+import { Avatar } from "@/components/ui/avatar"
+import { PageHeader } from "@/components/ui/card"
+import { Notice } from "@/components/ui/notice"
+import { Pill, type Tone } from "@/components/ui/pill"
+import { Segmented } from "@/components/ui/segmented"
+import { ArrowLeft, Plus, Inbox } from "lucide-react"
 
 type Screen = { kind: "list" } | { kind: "new" } | { kind: "ticket"; id: string }
 type Scope = "mine" | "all"
 type Filter = TicketStatus | "any"
 
-const STATUS_STYLE: Record<TicketStatus, string> = {
-	open: "bg-amber-500/15 text-amber-300",
-	answered: "bg-emerald-500/15 text-emerald-300",
-	closed: "bg-zinc-500/15 text-zinc-400",
-}
-
-const textareaClass =
-	"w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+const STATUS_TONE: Record<TicketStatus, Tone> = { open: "warning", answered: "good", closed: "neutral" }
 
 function refusalText(t: T, refusal: TicketRefusal) {
 	return t(`help.refused.${refusal}` as MessageKey)
@@ -49,18 +50,16 @@ function StatusBadge({ status, staff }: { status: TicketStatus; staff: boolean }
 	// The same state reads differently from each side
 	const key = status === "open" ? (staff ? "help.status.waitingTeam" : "help.status.open") : `help.status.${status}`
 	return (
-		<span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLE[status])}>
+		<Pill plain tone={STATUS_TONE[status]}>
 			{t(key as MessageKey)}
-		</span>
+		</Pill>
 	)
 }
 
 function CategoryBadge({ category }: { category: TicketCategory }) {
 	const t = useT()
 	return (
-		<span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-xs text-zinc-400">
-			{t(`help.category.${category}` as MessageKey)}
-		</span>
+		<Pill plain>{t(`help.category.${category}` as MessageKey)}</Pill>
 	)
 }
 
@@ -106,66 +105,62 @@ export function HelpView({ accountId }: { accountId: string }) {
 	const failed = scope === "all" ? all.data === null || !!all.error : mine.data === null || !!mine.error
 
 	return (
-		<div className="max-w-2xl">
-			<div className="mb-2 flex flex-wrap items-center gap-3">
-				<h2 className="text-2xl font-bold">{t("nav.help")}</h2>
-				<Button className="ml-auto" onClick={() => setScreen({ kind: "new" })}>
-					<PlusIcon className="mr-1" />
-					{t("help.new")}
-				</Button>
-			</div>
-			<p className="mb-5 text-sm text-zinc-500">{t("help.intro")}</p>
+		<div className="mx-auto max-w-2xl">
+			<PageHeader
+				title={t("nav.help")}
+				action={
+					<Button onClick={() => setScreen({ kind: "new" })}>
+						<Plus aria-hidden className="h-4 w-4" />
+						{t("help.new")}
+					</Button>
+				}
+			>
+				{t("help.intro")}
+			</PageHeader>
 
 			{staff && (
-				<div role="tablist" className="mb-4 inline-flex rounded-lg bg-white/5 p-1 text-sm">
-					{(["mine", "all"] as const).map((s) => (
-						<button
-							key={s}
-							type="button"
-							role="tab"
-							aria-selected={scope === s}
-							onClick={() => setScope(s)}
-							className={cn(
-								"rounded-md px-3 py-1.5 text-zinc-400 transition-colors hover:text-white",
-								scope === s && "bg-white/10 text-white",
-							)}
-						>
-							{s === "mine" ? t("help.scope.mine") : t("help.scope.all")}
-							{s === "all" && waiting > 0 && (
-								<span className="ml-2 rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-black">{waiting}</span>
-							)}
-						</button>
-					))}
-				</div>
-			)}
-
-			{staff && scope === "all" && (
-				<div className="mb-4 flex flex-wrap gap-2" aria-label={t("help.filterLabel")}>
-					{(["open", "answered", "closed", "any"] as const).map((f) => (
-						<button
-							key={f}
-							type="button"
-							aria-pressed={filter === f}
-							onClick={() => setFilter(f)}
-							className={cn(
-								"rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-400 hover:text-white",
-								filter === f && "border-white/30 bg-white/10 text-white",
-							)}
-						>
-							{t(`help.filter.${f}` as MessageKey)}
-						</button>
-					))}
+				<div className="mb-4 flex flex-wrap items-center gap-2">
+					<Segmented
+						aria-label={t("nav.help")}
+						value={scope}
+						onChange={setScope}
+						options={[
+							{ value: "mine", label: t("help.scope.mine") },
+							{
+								value: "all",
+								label: (
+									<>
+										{t("help.scope.all")}
+										{waiting > 0 && (
+											<span className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-black">{waiting}</span>
+										)}
+									</>
+								),
+							},
+						]}
+					/>
+					{scope === "all" && (
+						<Segmented
+							small
+							wrap
+							aria-label={t("help.filterLabel")}
+							value={filter}
+							onChange={setFilter}
+							options={(["open", "answered", "closed", "any"] as const).map((f) => ({
+								value: f,
+								label: t(`help.filter.${f}` as MessageKey),
+							}))}
+						/>
+					)}
 				</div>
 			)}
 
 			{loading ? (
 				<Skeleton className="h-40 w-full" />
 			) : failed ? (
-				<p className="text-zinc-400">{t("help.loadFailed")}</p>
+				<Notice tone="critical">{t("help.loadFailed")}</Notice>
 			) : !list?.length ? (
-				<div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-zinc-500">
-					{scope === "all" ? t("help.emptyAll") : t("help.empty")}
-				</div>
+				<Empty icon={<Inbox />} title={scope === "all" ? t("help.emptyAll") : t("help.empty")} />
 			) : (
 				<ul className="flex flex-col gap-2">
 					{list.map((ticket) => (
@@ -192,7 +187,7 @@ function TicketRow({ ticket, staff, onOpen }: { ticket: TicketSummary; staff: bo
 			<button
 				type="button"
 				onClick={onOpen}
-				className="flex w-full flex-col gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left transition-colors hover:bg-white/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/40"
+				className="flex w-full flex-col gap-1.5 rounded-xl border border-ink/10 bg-panel p-3 text-left transition-colors hover:bg-ink/5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
 			>
 				<div className="flex min-w-0 items-center gap-2">
 					{fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />}
@@ -225,13 +220,13 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 		setBusy(true)
 		const made = await openTicket({ category, subject, body }).catch(() => "failed" as const)
 		setBusy(false)
-		if (typeof made === "string") return toast(refusalText(t, made))
-		toast(t("help.sent"))
+		if (typeof made === "string") return notify.error(refusalText(t, made))
+		notify.success(t("help.sent"))
 		onOpened(made)
 	}
 
 	return (
-		<div className="max-w-2xl">
+		<div className="mx-auto max-w-2xl">
 			<BackButton onBack={onBack} />
 			<h2 className="mb-4 text-2xl font-bold">{t("help.new")}</h2>
 			<form
@@ -243,32 +238,21 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 			>
 				<fieldset>
 					<legend className="mb-2 text-sm font-medium">{t("help.kindLabel")}</legend>
-					<div className="grid gap-2 sm:grid-cols-2">
+					<RadioGroup
+						value={category}
+						onValueChange={(c) => setCategory(c as TicketCategory)}
+						className="sm:grid-cols-2"
+					>
 						{TICKET_CATEGORIES.map((c) => (
-							<label
-								key={c}
-								className={cn(
-									"flex cursor-pointer gap-3 rounded-xl border border-white/10 p-3 transition-colors hover:bg-white/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white/40",
-									category === c && "border-indigo-400/60 bg-indigo-500/10",
-								)}
-							>
-								<input
-									type="radio"
-									name="category"
-									value={c}
-									checked={category === c}
-									onChange={() => setCategory(c)}
-									className="mt-1 h-4 w-4 shrink-0 accent-indigo-500"
-								/>
-								<span>
-									<span className="block text-sm font-medium">{t(`help.category.${c}` as MessageKey)}</span>
-									<span className="block text-xs text-zinc-500">{t(`help.categoryDesc.${c}` as MessageKey)}</span>
-								</span>
-							</label>
+							<RadioItem key={c} value={c} description={t(`help.categoryDesc.${c}` as MessageKey)}>
+								{t(`help.category.${c}` as MessageKey)}
+							</RadioItem>
 						))}
-					</div>
+					</RadioGroup>
 					{category === "privacy" && (
-						<p className="mt-3 rounded-lg bg-indigo-500/10 p-3 text-sm text-indigo-200">{t("help.privacyHint")}</p>
+						<Notice live className="mt-3">
+							{t("help.privacyHint")}
+						</Notice>
 					)}
 				</fieldset>
 
@@ -284,13 +268,14 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 
 				<label className="flex flex-col gap-2">
 					<span className="text-sm font-medium">{t("help.message")}</span>
-					<textarea
+					<Textarea
+						resizable
+						aria-label={t("help.message")}
 						value={body}
 						maxLength={BODY_MAX}
 						rows={8}
 						onChange={(e) => setBody(e.target.value)}
 						placeholder={t(`help.messagePlaceholder.${category}` as MessageKey)}
-						className={textareaClass}
 					/>
 					<span className="self-end text-xs text-zinc-500">
 						{body.length} / {BODY_MAX}
@@ -298,7 +283,7 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 				</label>
 
 				<p className="text-xs text-zinc-500">{t("help.keepNote")}</p>
-				<Button type="submit" disabled={!ready || busy} className="h-11">
+				<Button type="submit" disabled={!ready} loading={busy} className="h-11">
 					{busy ? t("help.sending") : t("help.send")}
 				</Button>
 			</form>
@@ -309,14 +294,10 @@ function NewTicket({ onBack, onOpened }: { onBack: () => void; onOpened: (ticket
 function BackButton({ onBack }: { onBack: () => void }) {
 	const t = useT()
 	return (
-		<button
-			type="button"
-			onClick={onBack}
-			className="mb-3 -ml-1 flex items-center gap-1 rounded-md px-1 py-1 text-sm text-zinc-400 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/40"
-		>
-			<ArrowLeftIcon />
+		<Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-3 mb-3">
+			<ArrowLeft aria-hidden className="h-4 w-4" />
 			{t("help.back")}
-		</button>
+		</Button>
 	)
 }
 
@@ -336,12 +317,12 @@ function TicketThread({
 	const [reply, setReply] = useState("")
 	const [busy, setBusy] = useState(false)
 
-	if (isLoading) return <Skeleton className="h-60 w-full max-w-2xl" />
+	if (isLoading) return <Skeleton className="mx-auto h-60 w-full max-w-2xl" />
 	if (!data) {
 		return (
-			<div className="max-w-2xl">
+			<div className="mx-auto max-w-2xl">
 				<BackButton onBack={onBack} />
-				<p className="text-zinc-400">{t("help.ticketMissing")}</p>
+				<Notice tone="critical">{t("help.ticketMissing")}</Notice>
 			</div>
 		)
 	}
@@ -362,7 +343,7 @@ function TicketThread({
 		setBusy(false)
 		if (typeof after === "string") {
 			// In an existing ticket, "too many open" means writing would open this closed one again
-			return toast(after === "too-many-open" ? t("help.refused.reopen") : refusalText(t, after))
+			return notify.error(after === "too-many-open" ? t("help.refused.reopen") : refusalText(t, after))
 		}
 		setReply("")
 		mutate(after, { revalidate: false })
@@ -374,15 +355,15 @@ function TicketThread({
 		const after = await setTicketStatus(id, status).catch(() => "failed" as const)
 		setBusy(false)
 		if (typeof after === "string") {
-			return toast(after === "too-many-open" ? t("help.refused.reopen") : t("common.saveFailed"))
+			return notify.error(after === "too-many-open" ? t("help.refused.reopen") : t("common.saveFailed"))
 		}
 		mutate(after, { revalidate: false })
-		toast(status === "closed" ? t("help.closedToast") : t("help.reopenedToast"))
+		notify.success(status === "closed" ? t("help.closedToast") : t("help.reopenedToast"))
 		onChange()
 	}
 
 	return (
-		<div className="max-w-2xl">
+		<div className="mx-auto max-w-2xl">
 			<BackButton onBack={onBack} />
 			<div className="mb-1 flex flex-wrap items-start gap-2">
 				<h2 className="min-w-0 flex-1 break-words text-2xl font-bold">{ticket.subject}</h2>
@@ -394,7 +375,7 @@ function TicketThread({
 			</div>
 
 			{asStaff && (
-				<dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-white/10 p-3 text-sm">
+				<dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-ink/10 p-3 text-sm">
 					<dt className="text-zinc-500">{t("help.from")}</dt>
 					<dd className="min-w-0 break-words">{ticket.displayName ?? t("help.someone")}</dd>
 					<dt className="text-zinc-500">{t("help.discord")}</dt>
@@ -422,11 +403,12 @@ function TicketThread({
 							key={m.id}
 							className={cn(
 								"rounded-xl border p-3",
-								team ? "border-indigo-400/30 bg-indigo-500/10" : "border-white/10 bg-white/[0.02]",
+								team ? "border-sky-400/25 bg-sky-400/10" : "border-ink/10 bg-panel",
 							)}
 						>
-							<div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-								<span className={cn("font-semibold", team ? "text-indigo-200" : "text-zinc-300")}>{nameOf(m)}</span>
+							<div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
+								<Avatar name={nameOf(m)} size="xs" />
+								<span className={cn("font-semibold", team ? "text-sky-200" : "text-zinc-300")}>{nameOf(m)}</span>
 								<span className="text-zinc-500">{formatLogDate(m.at, t.lang)}</span>
 							</div>
 							<p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
@@ -445,25 +427,25 @@ function TicketThread({
 				<label className="text-sm font-medium" htmlFor="ticket-reply">
 					{!mine ? t("help.answer") : t("help.addMessage")}
 				</label>
-				<textarea
+				<Textarea
+					resizable
 					id="ticket-reply"
 					value={reply}
 					maxLength={BODY_MAX}
 					rows={4}
 					onChange={(e) => setReply(e.target.value)}
-					className={textareaClass}
 				/>
 				{ticket.status === "closed" && <p className="text-xs text-zinc-500">{t("help.closedNote")}</p>}
 				<div className="flex flex-wrap gap-2">
-					<Button type="submit" disabled={!reply.trim() || busy}>
+					<Button type="submit" disabled={!reply.trim()} loading={busy}>
 						{busy ? t("help.sending") : t("help.send")}
 					</Button>
 					{ticket.status === "closed" ? (
-						<Button type="button" variant="secondary" disabled={busy} onClick={() => changeStatus("open")}>
+						<Button type="button" variant="outline" disabled={busy} onClick={() => changeStatus("open")}>
 							{t("help.reopen")}
 						</Button>
 					) : (
-						<Button type="button" variant="secondary" disabled={busy} onClick={() => changeStatus("closed")}>
+						<Button type="button" variant="outline" disabled={busy} onClick={() => changeStatus("closed")}>
 							{t("help.close")}
 						</Button>
 					)}

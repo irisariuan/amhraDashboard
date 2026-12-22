@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
+import { LoadingCursor } from "@/components/shared/loading-cursor"
+import { PageMenu } from "@/components/shared/page-menu"
+import { EdgeGlow } from "@/components/shared/edge-glow"
+import { TouchSelection } from "@/components/shared/touch-selection"
+import { RubberPull } from "@/components/shared/rubber-pull"
+import { GlowCaret } from "@/components/shared/glow-caret"
+import { GlowSelection } from "@/components/shared/glow-selection"
+import { PlaceholderSlide } from "@/components/shared/placeholder-slide"
+import { Tooltips } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
+import { FONTS } from "./fonts"
 import "./globals.css"
+import "./amhra-ui.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { I18nProvider } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { requestLang } from "@/lib/i18n/server"
-
-const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
 	title: "Amhra Dashboard",
@@ -40,9 +48,9 @@ export default async function RootLayout({
 }>) {
 	const lang = await requestLang()
 	return (
-		<html lang={LANG_TAGS[lang]} suppressHydrationWarning className="dark">
+		<html lang={LANG_TAGS[lang]} suppressHydrationWarning className={`${FONTS} dark`}>
 			<body
-				className={`${inter.className} bg-zinc-950 text-zinc-100 h-screen supports-[height:100dvh]:h-dvh w-full p-0 m-0`}
+				className="bg-page text-zinc-100 h-screen supports-[height:100dvh]:h-dvh w-full p-0 m-0"
 			>
 				<ThemeProvider
 					attribute="class"
@@ -52,9 +60,18 @@ export default async function RootLayout({
 				>
 					<I18nProvider initialLang={lang}>
 						<main className="h-full w-full">{children}</main>
+						<LoadingCursor />
+						<PageMenu />
+						<TouchSelection />
+						<Toaster />
 					</I18nProvider>
 				</ThemeProvider>
-				<Toaster />
+				<GlowCaret />
+				<GlowSelection />
+				<EdgeGlow />
+				<RubberPull />
+				<PlaceholderSlide />
+				<Tooltips />
 			</body>
 		</html>
 	)

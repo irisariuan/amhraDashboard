@@ -1,8 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { UpdateIcon } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { RefreshCw, Server } from "lucide-react"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -25,10 +25,18 @@ import {
 	formatUptime,
 } from "@/lib/format"
 import { HelpersCard } from "./helpers-card"
-import { Card, ConfirmButton, Pill, type Tone } from "./overview-parts"
+import { Card, Stat } from "@/components/ui/card"
+import { ConfirmButton } from "@/components/ui/confirm"
+import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Avatar } from "@/components/ui/avatar"
+import { Progress } from "@/components/ui/progress"
+import { Notice } from "@/components/ui/notice"
+import { NumberDisplay } from "@/components/ui/number-display"
+import { Empty } from "@/components/ui/empty"
+import { DataTable, type DataColumn } from "@/components/ui/data-table"
 
 /**
  * The admin landing page: is the bot healthy, who is using it, and what is
@@ -56,54 +64,12 @@ export function short(sha: string | null | undefined) {
 	return sha ? sha.slice(0, 7) : "—"
 }
 
-/** One headline number. Text stays in text colours; no colour carries meaning here. */
-function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
-	return (
-		<div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:p-4">
-			<p className="truncate text-xs font-medium text-zinc-400">{label}</p>
-			<p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-100 sm:text-3xl">
-				{value}
-			</p>
-			{sub && <p className="mt-0.5 truncate text-xs text-zinc-500">{sub}</p>}
-		</div>
-	)
-}
-
 /** A label and its value, as rows in a definition list. */
 export function Row({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
-		<div className="flex items-baseline justify-between gap-3 border-b border-white/5 py-2 last:border-0">
+		<div className="flex items-baseline justify-between gap-3 border-b border-ink/5 py-2 last:border-0">
 			<dt className="shrink-0 text-sm text-zinc-400">{label}</dt>
 			<dd className="min-w-0 truncate text-right text-sm text-zinc-100">{children}</dd>
-		</div>
-	)
-}
-
-/** How full something is, as a thin bar with the numbers written beside it. */
-function Meter({ used, max, label }: { used: number; max: number; label: string }) {
-	const t = useT()
-	const share = Math.min(1, used / max)
-	return (
-		<div>
-			<div className="flex justify-between text-sm">
-				<span className="text-zinc-400">{label}</span>
-				<span className="tabular-nums text-zinc-100">
-					{t("overview.usedOf", { used: formatBytes(used), max: formatBytes(max) })}
-				</span>
-			</div>
-			<div
-				className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"
-				role="meter"
-				aria-label={label}
-				aria-valuemin={0}
-				aria-valuemax={max}
-				aria-valuenow={used}
-			>
-				<div
-					className="h-full rounded-full bg-violet-400"
-					style={{ width: `${share * 100}%` }}
-				/>
-			</div>
 		</div>
 	)
 }
@@ -137,7 +103,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 
 	async function act(action: "applyUpdate" | "restart") {
 		const result = await updateAction(action)
-		toast(
+		notify[result === "ok" ? "success" : "error"](
 			result === "ok"
 				? action === "applyUpdate"
 					? t("overview.updating")
@@ -303,7 +269,7 @@ function MaintenanceCard({
 			reason: reason.trim() || undefined,
 		})
 		setBusy(false)
-		toast(
+		notify[result === "ok" ? "success" : "error"](
 			result === "ok"
 				? t("overview.mxScheduled")
 				: result === "not-supervised"
@@ -315,7 +281,8 @@ function MaintenanceCard({
 	}
 
 	async function cancel() {
-		toast((await cancelMaintenance()) ? t("overview.mxCancelled") : t("overview.mxNothing"))
+		if (await cancelMaintenance()) notify.success(t("overview.mxCancelled"))
+		else notify.message(t("overview.mxNothing"))
 		onChanged()
 	}
 
@@ -357,12 +324,13 @@ function MaintenanceCard({
 				</Button>
 			)}
 
-			<form onSubmit={schedule} className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+			<form onSubmit={schedule} className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-4">
 				<div className="space-y-1.5">
 					<Label htmlFor="mx-in">{t("overview.startIn")}</Label>
 					<Input
 						id="mx-in"
 						type="number"
+						numpad="calculator"
 						inputMode="numeric"
 						min={0}
 						max={10080}
@@ -375,6 +343,7 @@ function MaintenanceCard({
 					<Input
 						id="mx-len"
 						type="number"
+						numpad="calculator"
 						inputMode="numeric"
 						min={1}
 						max={240}
@@ -429,7 +398,13 @@ function SystemCard({ status }: { status: BotStatus }) {
 			{cache.bytes !== null && (
 				<div className="mt-4">
 					{cache.maxBytes ? (
-						<Meter used={cache.bytes} max={cache.maxBytes} label={t("overview.songCache")} />
+						<Progress
+							meter
+							value={cache.bytes}
+							max={cache.maxBytes}
+							label={t("overview.songCache")}
+							detail={t("overview.usedOf", { used: formatBytes(cache.bytes), max: formatBytes(cache.maxBytes) })}
+						/>
 					) : (
 						<Row label={t("overview.songCache")}>{formatBytes(cache.bytes)}</Row>
 					)}
@@ -446,17 +421,6 @@ function serverState(t: T, s: ServerStatus): { tone: Tone; text: string } {
 	return { tone: "neutral", text: t("overview.sIdle") }
 }
 
-function ServerIcon({ server }: { server: ServerStatus }) {
-	return server.iconUrl ? (
-		// eslint-disable-next-line @next/next/no-img-element
-		<img src={server.iconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg" />
-	) : (
-		<div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-xs font-semibold text-zinc-300">
-			{server.name.slice(0, 2).toUpperCase()}
-		</div>
-	)
-}
-
 function ServersCard({ servers }: { servers: ServerStatus[] }) {
 	const t = useT()
 	const [showIdle, setShowIdle] = useState(false)
@@ -470,6 +434,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 			),
 		[servers, t.lang],
 	)
+	const columns = useMemo(() => serverColumns(t), [t])
 	const active = sorted.filter(s => s.voiceChannel || s.queues > 0 || s.scheduled)
 	const shown = showIdle ? sorted : active
 
@@ -483,9 +448,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 			}
 		>
 			{shown.length === 0 ? (
-				<p className="py-6 text-center text-sm text-zinc-500">
-					{t("overview.noServers")}
-				</p>
+				<Empty small icon={<Server />} title={t("overview.noServers")} />
 			) : (
 				<>
 					{/* Phones: one card per server */}
@@ -493,9 +456,9 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 						{shown.map(s => {
 							const state = serverState(t, s)
 							return (
-								<li key={s.id} className="rounded-lg border border-white/10 p-3">
+								<li key={s.id} className="rounded-lg border border-ink/10 p-3">
 									<div className="flex items-center gap-3">
-										<ServerIcon server={s} />
+										<Avatar src={s.iconUrl} name={s.name} square />
 										<div className="min-w-0 flex-1">
 											<p className="truncate text-sm font-medium">{s.name}</p>
 											<p className="truncate text-xs text-zinc-500">
@@ -519,53 +482,74 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 					</ul>
 
 					{/* Wider screens: a table */}
-					<div className="hidden overflow-x-auto md:block">
-						<table className="w-full text-left text-sm">
-							<thead className="text-xs text-zinc-500">
-								<tr className="border-b border-white/10">
-									<th className="py-2 pr-3 font-medium">{t("overview.colServer")}</th>
-									<th className="py-2 pr-3 font-medium">{t("overview.colVoice")}</th>
-									<th className="py-2 pr-3 text-right font-medium">{t("overview.colListeners")}</th>
-									<th className="py-2 pr-3 font-medium">{t("overview.colNowPlaying")}</th>
-									<th className="py-2 pr-3 text-right font-medium">{t("overview.colQueued")}</th>
-									<th className="py-2 font-medium">{t("overview.colState")}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{shown.map(s => {
-									const state = serverState(t, s)
-									return (
-										<tr key={s.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.02]">
-											<td className="py-2 pr-3">
-												<div className="flex items-center gap-2">
-													<ServerIcon server={s} />
-													<div className="min-w-0">
-														<p className="max-w-48 truncate font-medium">{s.name}</p>
-														<p className="text-xs text-zinc-500">{t("overview.members", { count: s.members ?? "?" })}</p>
-													</div>
-												</div>
-											</td>
-											<td className="max-w-40 truncate py-2 pr-3 text-zinc-300">{s.voiceChannel ?? "—"}</td>
-											<td className="py-2 pr-3 text-right tabular-nums">{s.listeners ?? "—"}</td>
-											<td className="max-w-64 truncate py-2 pr-3 text-zinc-300">{s.nowPlaying ?? "—"}</td>
-											<td className="py-2 pr-3 text-right tabular-nums">{s.queued}</td>
-											<td className="py-2">
-												<div className="flex flex-wrap items-center gap-1.5">
-													<Pill tone={state.tone}>{state.text}</Pill>
-													<ServerFlags server={s} inline />
-												</div>
-											</td>
-										</tr>
-									)
-								})}
-							</tbody>
-						</table>
-					</div>
+					<DataTable
+						className="hidden md:block"
+						rows={shown}
+						columns={columns}
+						rowKey={s => s.id}
+						searchLabel={t("overview.searchServers")}
+						searchPlaceholder={t("overview.searchServers")}
+						emptyMessage={t("overview.noServerFound")}
+					/>
 				</>
 			)}
 		</Card>
 	)
 }
+
+const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
+	{
+		id: "server",
+		header: t("overview.colServer"),
+		text: s => s.name,
+		cell: s => (
+			<div className="flex items-center gap-3">
+				<Avatar src={s.iconUrl} name={s.name} square />
+				<div className="min-w-0">
+					<p className="max-w-48 truncate font-medium">{s.name}</p>
+					<p className="text-xs text-zinc-500">{t("overview.members", { count: s.members ?? "?" })}</p>
+				</div>
+			</div>
+		),
+	},
+	{
+		id: "voice",
+		header: t("overview.colVoice"),
+		text: s => s.voiceChannel ?? "",
+		cell: s => <p className="max-w-40 truncate text-zinc-300">{s.voiceChannel ?? "—"}</p>,
+	},
+	{
+		id: "listeners",
+		header: t("overview.colListeners"),
+		className: "text-right tabular-nums",
+		cell: s => (s.listeners === null || s.listeners === undefined ? "—" : <NumberDisplay value={s.listeners} />),
+	},
+	{
+		id: "playing",
+		header: t("overview.colNowPlaying"),
+		text: s => s.nowPlaying ?? "",
+		cell: s => <p className="max-w-64 truncate text-zinc-300">{s.nowPlaying ?? "—"}</p>,
+	},
+	{
+		id: "queued",
+		header: t("overview.colQueued"),
+		className: "text-right tabular-nums",
+		cell: s => <NumberDisplay value={s.queued} />,
+	},
+	{
+		id: "state",
+		header: t("overview.colState"),
+		cell: s => {
+			const state = serverState(t, s)
+			return (
+				<div className="flex flex-wrap items-center gap-1.5">
+					<Pill tone={state.tone}>{state.text}</Pill>
+					<ServerFlags server={s} inline />
+				</div>
+			)
+		},
+	},
+]
 
 /** The extra states worth seeing: a scheduled song, an old voice build, holding an update. */
 function ServerFlags({ server, inline }: { server: ServerStatus; inline?: boolean }) {
@@ -588,27 +572,27 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 				<Skeleton className="h-20 w-full rounded-xl" />
 				<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 					{Array.from({ length: 6 }, (_, i) => (
-						<Skeleton key={i} className="h-24 rounded-xl" />
+						<Skeleton key={i} aria-hidden className="h-24 rounded-xl" />
 					))}
 				</div>
-				<Skeleton className="h-72 w-full rounded-xl" />
+				<Skeleton aria-hidden className="h-72 w-full rounded-xl" />
 			</div>
 		)
 	}
 
 	if (error instanceof StatusUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">
+			<Notice tone="warning" className="mx-auto max-w-3xl">
 				{t("overview.tooOldBefore")}<code>/api/admin/status</code>{t("overview.tooOldAfter")}
-			</div>
+			</Notice>
 		)
 	}
 
 	if (!status) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-sm text-red-200">
+			<Notice tone="critical" className="mx-auto max-w-3xl">
 				{t("overview.unreachableLong")}
-			</div>
+			</Notice>
 		)
 	}
 
@@ -620,7 +604,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 	return (
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
 			{/* Who and how */}
-			<div className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-4 sm:pb-6">
+			<div className="flex flex-wrap items-center gap-3 border-b border-ink/10 pb-4 sm:pb-6">
 				{bot.avatarUrl && (
 					// eslint-disable-next-line @next/next/no-img-element
 					<img src={bot.avatarUrl} alt="" className="h-12 w-12 rounded-xl" />
@@ -640,23 +624,19 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 						<Pill tone="good">{t("overview.online")}</Pill>
 					)}
 					<Button variant="ghost" size="sm" onClick={refresh} aria-label={t("common.refresh")}>
-						<UpdateIcon />
+						<RefreshCw aria-hidden className="h-4 w-4" />
 					</Button>
 				</div>
 			</div>
 
 			{/* Headline numbers */}
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-				<Stat label={t("overview.statPlaying")} value={activity.playing} sub={t("overview.statInVoice", { servers: t.plural("common.servers", activity.inVoice) })} />
-				<Stat label={t("overview.colListeners")} value={activity.listeners} sub={t("overview.statListenersSub")} />
-				<Stat label={t("overview.statServers")} value={activity.servers} sub={activity.scheduled ? t("overview.statScheduledSub", { count: activity.scheduled }) : t("overview.statServersSub")} />
-				<Stat label={t("overview.statQueued")} value={activity.queued} sub={t("overview.statQueuedSub")} />
-				<Stat label={t("overview.statUptime")} value={formatUptime(bot.uptimeMs, t)} sub={t("overview.version", { sha: short(bot.version.sha) })} />
-				<Stat
-					label={t("overview.statErrors")}
-					value={logs.errors24h}
-					sub={t.plural("overview.warnings", logs.warnings24h)}
-				/>
+				<Stat label={t("overview.statPlaying")} note={t("overview.statInVoice", { servers: t.plural("common.servers", activity.inVoice) })}>{activity.playing}</Stat>
+				<Stat label={t("overview.colListeners")} note={t("overview.statListenersSub")}>{activity.listeners}</Stat>
+				<Stat label={t("overview.statServers")} note={activity.scheduled ? t("overview.statScheduledSub", { count: activity.scheduled }) : t("overview.statServersSub")}>{activity.servers}</Stat>
+				<Stat label={t("overview.statQueued")} note={t("overview.statQueuedSub")}>{activity.queued}</Stat>
+				<Stat label={t("overview.statUptime")} note={t("overview.version", { sha: short(bot.version.sha) })}>{formatUptime(bot.uptimeMs, t)}</Stat>
+				<Stat label={t("overview.statErrors")} note={t.plural("overview.warnings", logs.warnings24h)}>{logs.errors24h}</Stat>
 			</div>
 
 			<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 sm:gap-6">

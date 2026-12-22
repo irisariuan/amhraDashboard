@@ -2,19 +2,10 @@
 
 import { useMemo, useState } from "react"
 import useSWR from "swr"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { DefaultTick, describeDefault, ResetButton } from "@/components/shared/default-tick"
 import { Button } from "@/components/ui/button"
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -24,6 +15,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select"
+import { Card } from "@/components/ui/card"
+import { ConfirmButton } from "@/components/ui/confirm"
+import { Appear, Notice } from "@/components/ui/notice"
+import { TagsInput } from "@/components/ui/tags-input"
 import {
 	getAdminSettings,
 	getAdminSettingsSchema,
@@ -35,6 +30,7 @@ import {
 } from "@/lib/api/settings"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { LoadingBlock } from "@/components/shared/spinner"
 
 /**
  * Which section a setting belongs to, and what to call it.
@@ -240,13 +236,9 @@ function SettingSection({
 	children: React.ReactNode
 }) {
 	return (
-		<section className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-			<div className="mb-5">
-				<h3 className="text-base font-semibold text-zinc-100">{title}</h3>
-				<p className="mt-1 text-sm text-zinc-400">{description}</p>
-			</div>
+		<Card title={title} hint={description}>
 			<div className="grid gap-4 md:grid-cols-2">{children}</div>
-		</section>
+		</Card>
 	)
 }
 
@@ -312,7 +304,7 @@ function FieldShell({
 			/>
 			{children}
 			{error ? (
-				<p className="text-xs text-red-400">{error}</p>
+				<p className="text-xs text-red-300">{error}</p>
 			) : (
 				hint && <p className="text-xs text-zinc-500">{hint}</p>
 			)}
@@ -360,13 +352,11 @@ function SettingField({
 		// false". Not a bug, so a review should not make it flip at once.
 		const checked = unset ? Boolean(property.default) : Boolean(value)
 		return (
-			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-white/10 p-3 transition-colors hover:bg-white/[0.03]">
-				<input
+			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
+				<Checkbox
 					id={settingKey}
-					type="checkbox"
-					className={`mt-0.5 h-4 w-4 shrink-0 cursor-pointer ${
-						state.showsDefault ? "accent-zinc-500 opacity-60" : "accent-violet-500"
-					}`}
+					className="mt-0.5"
+					muted={state.showsDefault}
 					checked={checked}
 					aria-describedby={hint ? `${settingKey}-hint` : undefined}
 					onChange={event =>
@@ -429,17 +419,14 @@ function SettingField({
 		return (
 			<div className="space-y-2 md:col-span-2">
 				<FieldLabel settingKey={settingKey} required={required} state={state} />
-				<div className="flex flex-wrap gap-2">
+				<div data-ticks="" className="flex flex-wrap gap-2">
 					{property.items.enum.map(option => (
 						<label
 							key={option}
-							className="flex cursor-pointer items-center gap-2 rounded-md border border-white/10 px-3 py-2 text-sm capitalize hover:bg-white/[0.03]"
+							className="flex cursor-pointer items-center gap-2 rounded-md border border-ink/10 px-3 py-2 text-sm capitalize hover:bg-ink/[0.03]"
 						>
-							<input
-								type="checkbox"
-								className={`h-4 w-4 ${
-									state.showsDefault ? "accent-zinc-500 opacity-60" : "accent-violet-500"
-								}`}
+							<Checkbox
+								muted={state.showsDefault}
 								checked={selected.includes(option)}
 								onChange={event =>
 									onChange(
@@ -459,24 +446,17 @@ function SettingField({
 		)
 	}
 
-	// A free-form list: edited as comma-separated text
+	// A free-form list
 	if (property.type === "array") {
 		const list = Array.isArray(value) ? (value as string[]) : []
 		return (
 			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint} wide>
-				<Input
+				<TagsInput
 					id={settingKey}
-					value={list.join(", ")}
+					aria-invalid={!!error}
+					values={list}
 					placeholder={placeholder ?? t("admin.commaSeparated")}
-					onChange={event =>
-						onChange(
-							settingKey,
-							event.target.value
-								.split(/[,\n]/)
-								.map(v => v.trim())
-								.filter(Boolean),
-						)
-					}
+					onChange={next => onChange(settingKey, next)}
 				/>
 			</FieldShell>
 		)
@@ -487,7 +467,9 @@ function SettingField({
 			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 				<Input
 					id={settingKey}
+					aria-invalid={!!error}
 					type="number"
+					numpad="calculator"
 					placeholder={placeholder}
 					step={property.type === "integer" ? 1 : "any"}
 					min={property.minimum ?? property.exclusiveMinimum}
@@ -510,6 +492,7 @@ function SettingField({
 		<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={hint}>
 			<Input
 				id={settingKey}
+				aria-invalid={!!error}
 				type="text"
 				placeholder={placeholder}
 				value={value === undefined || value === null ? "" : String(value)}
@@ -579,9 +562,19 @@ export function AdministrationView() {
 		return found
 	}, [schema, settings, required, t])
 
+	const changed =
+		isSaving ||
+		(!!data &&
+			!!settings &&
+			[...new Set([...Object.keys(data), ...Object.keys(settings)])].some(
+				key => JSON.stringify(data[key]) !== JSON.stringify(settings[key]),
+			))
+
 	function update(key: string, value: unknown) {
+		// Typed in and erased again, an unset field is as it was: nothing to save
+		const next = value === "" && isUnset(data?.[key]) ? undefined : value
 		setSettings(current =>
-			current ? Object.assign({}, current, { [key]: value }) : current,
+			current ? Object.assign({}, current, { [key]: next }) : current,
 		)
 	}
 
@@ -589,7 +582,7 @@ export function AdministrationView() {
 		if (!settings) return
 		const count = Object.keys(errors).length
 		if (count > 0) {
-			toast(t.plural("admin.fixInvalid", count))
+			notify.error(t.plural("admin.fixInvalid", count))
 			return
 		}
 		// Only fields changed since the page loaded are sent. The bot keeps
@@ -611,32 +604,32 @@ export function AdministrationView() {
 		setIsSaving(false)
 		if (saved) {
 			const kept = unset.filter(key => !isUnset(saved[key]))
-			toast(
+			notify[kept.length ? "warning" : "success"](
 				kept.length
 					? t("admin.savedCannotReset", { keys: kept.join(", ") })
 					: t("admin.saved"),
 			)
 			mutate()
 		} else {
-			toast(t("admin.saveFailed"))
+			notify.error(t("admin.saveFailed"))
 		}
 	}
 
 	if (isLoading || isSchemaLoading || !settings) {
-		return <div className="text-sm text-zinc-500">{t("admin.loading")}</div>
+		return <LoadingBlock />
 	}
 
 	if (!schema) {
 		return (
-			<div className="text-sm text-red-400">
+			<Notice tone="critical">
 				{t("admin.schemaFailed")}<code>/api/admin/settings/schema</code>{t("admin.schemaFailedAfter")}
-			</div>
+			</Notice>
 		)
 	}
 
 	return (
 		<div className="mx-auto max-w-5xl space-y-6 pb-8">
-			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
+			<div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-6">
 				<div>
 					<p className="text-sm font-medium text-violet-300">
 						{t("overview.adminOnly")}
@@ -650,14 +643,6 @@ export function AdministrationView() {
 					<p className="mt-2 max-w-2xl text-sm text-zinc-500">
 						<DefaultTick legend /> {t("admin.defaultLegend")}
 					</p>
-				</div>
-				<div className="flex gap-2">
-					<Button variant="outline" onClick={() => data && setSettings(data)}>
-						{t("admin.discard")}
-					</Button>
-					<Button onClick={save} disabled={isSaving}>
-						{isSaving ? t("common.saving") : t("admin.save")}
-					</Button>
 				</div>
 			</div>
 
@@ -687,57 +672,48 @@ export function AdministrationView() {
 			>
 				<div className="flex flex-wrap gap-3 md:col-span-2">
 					<Button
-						variant="secondary"
-						onClick={async () =>
-							toast(
-								(await postAction("reload"))
-									? t("admin.commandsReloaded")
-									: t("admin.commandsReloadFailed"),
-							)
-						}
+						variant="outline"
+						onClick={async () => {
+							if (await postAction("reload")) notify.success(t("admin.commandsReloaded"))
+							else notify.error(t("admin.commandsReloadFailed"))
+						}}
 					>
 						{t("admin.reloadCommands")}
 					</Button>
 					<Button
-						variant="secondary"
-						onClick={async () =>
-							toast(
-								(await postAction("reloadSetting"))
-									? t("admin.settingsReloaded")
-									: t("admin.settingsReloadFailed"),
-							)
-						}
+						variant="outline"
+						onClick={async () => {
+							if (await postAction("reloadSetting")) notify.success(t("admin.settingsReloaded"))
+							else notify.error(t("admin.settingsReloadFailed"))
+						}}
 					>
 						{t("admin.reloadSettings")}
 					</Button>
-					<Dialog>
-						<DialogTrigger asChild>
-							<Button variant="destructive">{t("admin.terminateBot")}</Button>
-						</DialogTrigger>
-						<DialogContent>
-							<DialogHeader>
-								<DialogTitle>{t("admin.terminateTitle")}</DialogTitle>
-								<DialogDescription>
-									{t("admin.terminateBody")}
-								</DialogDescription>
-							</DialogHeader>
-							<DialogFooter className="gap-2">
-								<DialogClose asChild>
-									<Button variant="outline">{t("common.cancel")}</Button>
-								</DialogClose>
-								<DialogClose asChild>
-									<Button
-										variant="destructive"
-										onClick={() => postAction("exit")}
-									>
-										{t("admin.terminate")}
-									</Button>
-								</DialogClose>
-							</DialogFooter>
-						</DialogContent>
-					</Dialog>
+					<ConfirmButton
+						size="default"
+						variant="destructive"
+						label={t("admin.terminateBot")}
+						title={t("admin.terminateTitle")}
+						body={t("admin.terminateBody")}
+						onConfirm={() => void postAction("exit")}
+					/>
 				</div>
 			</SettingSection>
+
+			{/* In reach wherever on this long page something was changed */}
+			<Appear show={changed} className="pt-1" outer="sticky bottom-0 z-20 -mx-3 px-3">
+				<div className="amhra-ring flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-zinc-950/95 p-3 pl-4 shadow-[0_8px_40px_-12px_var(--amhra-shade)] backdrop-blur-md [--amhra-ring-opacity:0.6]">
+					<p className="text-sm text-zinc-300">{t("admin.unsaved")}</p>
+					<div className="ml-auto flex gap-2">
+						<Button variant="ghost" onClick={() => data && setSettings(data)}>
+							{t("admin.discard")}
+						</Button>
+						<Button onClick={save} loading={isSaving}>
+							{isSaving ? t("common.saving") : t("admin.save")}
+						</Button>
+					</div>
+				</div>
+			</Appear>
 		</div>
 	)
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePipeline } from "@/hooks/use-pipeline"
@@ -19,10 +19,12 @@ import {
 } from "@/lib/api/pipeline"
 import { formatAgo, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Card, Pill, type Tone } from "./overview-parts"
+import { Card } from "@/components/ui/card"
+import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Row, short } from "./overview-view"
+import { Notice } from "@/components/ui/notice"
 
 /**
  * The admin CI/CD page: what CI did lately in both repositories, which
@@ -108,16 +110,16 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			const result = await checkForRelease()
 			if (result.ok) {
 				onChecked(result.pipeline)
-				toast(t("pipeline.asked"))
+				notify.success(t("pipeline.asked"))
 			} else {
-				toast(
+				notify.error(
 					result.reason === "not-supervised"
 						? t("pipeline.noSupervisorCheck")
 						: t("overview.refused"),
 				)
 			}
 		} catch {
-			toast(t("pipeline.unreachable"))
+			notify.error(t("pipeline.unreachable"))
 		} finally {
 			setChecking(false)
 		}
@@ -216,8 +218,8 @@ function BotCard({ pipeline, onChecked }: { pipeline: Pipeline; onChecked: (p: P
 			)}
 
 			<div className="mt-4 flex flex-wrap items-center gap-2">
-				<Button size="sm" variant="outline" onClick={check} disabled={checking || !deploy.supervised}>
-					<UpdateIcon className={cn(checking && "animate-spin")} />
+				<Button size="sm" variant="outline" onClick={check} disabled={!deploy.supervised} loading={checking}>
+					{!checking && <UpdateIcon />}
 					{t("pipeline.checkNow")}
 				</Button>
 				<span className="text-xs text-zinc-500">
@@ -345,7 +347,7 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 			{runs.length === 0 ? (
 				<p className="text-sm text-zinc-500">{t("pipeline.noRuns")}</p>
 			) : (
-				<ul className="divide-y divide-white/5">
+				<ul className="divide-y divide-ink/5">
 					{runs.map(({ run, repo }) => {
 						const state = runState(t, run)
 						return (
@@ -362,7 +364,7 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 									{run.title || run.workflow}
 								</a>
 								<span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500">
-									<span className="rounded bg-white/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
+									<span className="rounded bg-ink/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
 									<span className="max-w-40 truncate" title={run.branch ?? undefined}>
 										{run.branch === "main" ? "main" : run.event === "pull_request" ? t("pipeline.pullRequest") : (run.branch ?? run.event)}
 									</span>
@@ -388,7 +390,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 					href={`${repo.url}/releases`}
 					target="_blank"
 					rel="noreferrer"
-					className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
+					className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-ink"
 				>
 					{t("pipeline.all")} <ExternalLinkIcon />
 				</a>
@@ -397,7 +399,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 			{builds.length === 0 ? (
 				<p className="text-sm text-zinc-500">{repo.error ? t("pipeline.githubUnreachable") : t("pipeline.noReleases")}</p>
 			) : (
-				<ul className="divide-y divide-white/5">
+				<ul className="divide-y divide-ink/5">
 					{builds.map((release) => (
 						<li key={release.tag} className="flex items-center justify-between gap-3 py-2 text-sm">
 							<span className="min-w-0 truncate">
@@ -467,7 +469,7 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 						: t("pipeline.historyNoSupervisor")}
 				</p>
 			) : (
-				<ol className="divide-y divide-white/5">
+				<ol className="divide-y divide-ink/5">
 					{history.map((event, i) => {
 						const known = EVENT[event.kind]
 						const look = known ? { tone: known.tone, text: t(known.text) } : { tone: "neutral" as Tone, text: event.kind }
@@ -475,7 +477,7 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 						return (
 							<li key={`${event.at}-${i}`} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
 								<span className="flex w-60 shrink-0 items-center gap-2">
-									<span className="w-14 shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
+									<span className="w-14 shrink-0 rounded bg-ink/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
 										{dash ? t("pipeline.dashShort") : t("pipeline.bot")}
 									</span>
 									<Pill tone={look.tone}>{look.text}</Pill>
@@ -512,20 +514,20 @@ export function PipelineView() {
 
 	if (error instanceof PipelineUnsupported) {
 		return (
-			<div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.03] p-5 text-sm text-zinc-400">
+			<Notice tone="warning" className="mx-auto max-w-3xl">
 				{t("overview.tooOldBefore")}<code>/api/admin/pipeline</code>{t("pipeline.tooOldAfter")}
-			</div>
+			</Notice>
 		)
 	}
 	if (isLoading || !data) {
 		return (
 			<div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-2">
 				{error ? (
-					<p className="rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-sm text-red-200 md:col-span-2">
+					<Notice tone="critical" className="md:col-span-2">
 						{t("pipeline.unreachable")}
-					</p>
+					</Notice>
 				) : (
-					[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48 rounded-xl" />)
+					[0, 1, 2, 3].map((i) => <Skeleton key={i} aria-hidden={i > 0} className="h-48 rounded-xl" />)
 				)}
 			</div>
 		)
@@ -535,7 +537,7 @@ export function PipelineView() {
 	const dashboard = data.repos.find((r) => r.key === "dashboard")
 	return (
 		<div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-6">
-			<div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4 sm:pb-6">
+			<div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink/10 pb-4 sm:pb-6">
 				<div className="min-w-0">
 					<p className="text-sm font-medium text-violet-300">{t("overview.adminOnly")}</p>
 					<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">CI/CD</h2>

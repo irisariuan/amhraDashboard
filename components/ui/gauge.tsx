@@ -1,0 +1,314 @@
+"use client"
+
+import * as React from "react"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
+import { DepthDot, StepDots } from "@/components/shared/step-dots"
+import { NumberDisplay } from "@/components/ui/number-display"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
+import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
+import { holdStep, stepShares } from "@/lib/slider-steps"
+import { cn } from "@/lib/utils"
+
+// The arc, in degrees clockwise from the right: open at the bottom
+const FROM = 135
+const SWEEP = 270
+const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
+/** How far (a share of the arc) it gives when pulled past an end */
+const GIVE = 0.03
+/** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
+const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
+/** A pause this long (ms) between two typed digits starts a new number */
+const TYPING = 1000
+
+const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), high)
+const short = (n: number) => Math.round(n * 100) / 100
+
+/** The point at a share of the arc, `radius` away from the middle */
+function point(size: number, share: number, radius: number) {
+  const angle = ((FROM + share * SWEEP) * Math.PI) / 180
+  return [short(size / 2 + Math.cos(angle) * radius), short(size / 2 + Math.sin(angle) * radius)] as const
+}
+
+/** Beyond an end it gives less and less, like rubber. `by` is how far past it is, 0 to 1 */
+const give = (by: number) => GIVE * (1 - (1 - clamp(by, 0, 1)) ** 2)
+
+/** The outline of the band from one share of the arc to another, with round ends */
+function band(size: number, width: number, start: number, share: number) {
+  const outer = size / 2
+  const inner = outer - width
+  const end = Math.max(share, start + 0.001)
+  const large = (end - start) * SWEEP > 180 ? 1 : 0
+  const at = (where: number, radius: number) => point(size, where, radius).join(" ")
+  const cap = width / 2
+  return `path("M ${at(start, outer)} A ${outer} ${outer} 0 ${large} 1 ${at(end, outer)} A ${cap} ${cap} 0 0 1 ${at(end, inner)} A ${inner} ${inner} 0 ${large} 0 ${at(start, inner)} A ${cap} ${cap} 0 0 1 ${at(start, outer)} Z")`
+}
+
+/** `last` is where on the shown part of the arc the pointer is, 0 to 1 */
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number }
+
+/**
+ * A number set on a dial. Press or drag along the arc, or drag up and down (or
+ * sideways) in the middle; scroll sideways, or up and down once it has the
+ * focus; use the arrow keys or type the number. Holding the arc still zooms in for a finer choice. With
+ * `steps`, it only stops at every so many, shown as white dots. `format` writes the value, `label` names it under the arc.
+ */
+export function Gauge({
+  value,
+  onChange,
+  min = 0,
+  max = 100,
+  steps,
+  sparks,
+  step = steps ?? 1,
+  size = 168,
+  label,
+  format,
+  name,
+  disabled,
+  className,
+}: {
+  value: number
+  onChange: (value: number) => void
+  min?: number
+  max?: number
+  step?: number
+  steps?: number
+  /** Sparks fly off the thumb as it moves */
+  sparks?: boolean
+  /** Its width and height in px */
+  size?: number
+  label: string
+  format?: (value: number) => string
+  name?: string
+  disabled?: boolean
+  className?: string
+}) {
+  const t = useT()
+  const reduce = useReducedMotion()
+  const width = Math.round(size * 0.085)
+  const stops = stepShares(steps, min, max)
+  const share = max > min ? clamp((value - min) / (max - min), 0, 1) : 0
+  const at = useMotionValue(share)
+  const middle = size / 2 - width / 2
+  const arc = ((SWEEP * Math.PI) / 180) * middle
+  const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), onPan: () => follow() })
+  const seen = useTransform(() => clamp(toView(at.get(), zoom.view.get()), -GIVE, 1 + GIVE))
+  const clipPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), now))
+  // It ends where the full band does, and stretches with a pull past an end
+  const trackPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), Math.max(now, 1)))
+  const x = useTransform(seen, (now) => point(size, now, middle)[0])
+  const y = useTransform(seen, (now) => point(size, now, middle)[1])
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const holdRef = React.useRef<Hold | null>(null)
+  const sentRef = React.useRef(value)
+  const typedRef = React.useRef({ text: "", time: 0 })
+  const [held, setHeld] = React.useState(false)
+
+  const go = (to: number) => {
+    if (reduce) at.set(to)
+    else if (holdRef.current) animate(at, to, DIAL)
+    else animate(at, to, SPRING)
+  }
+  const settle = React.useEffectEvent(() => {
+    sentRef.current = value
+    if (!holdRef.current) go(share)
+  })
+  React.useEffect(() => settle(), [value, share, reduce])
+
+  const send = (next: number) => {
+    // Counted from the lowest value, and without the tail floating sums leave
+    const stepped = Number((min + Math.round((next - min) / step) * step).toFixed(8))
+    const top = stops.length ? min + stops[stops.length - 1] * (max - min) : max
+    const valid = clamp(stepped, min, top)
+    if (valid === sentRef.current) return
+    sentRef.current = valid
+    onChange(valid)
+  }
+  const sendShare = (to: number) => send(min + clamp(to, 0, 1) * (max - min))
+
+  // Turned by hand it rests on the value it snapped to, and only gives a little beyond the ends
+  const turn = (to: number) => {
+    const span = max - min || 1
+    const snapped = holdStep(clamp(to, 0, 1), step / span, (sentRef.current - min) / span)
+    sendShare(snapped)
+    go(to < 0 || to > 1 ? to : snapped)
+  }
+
+  // The view moved along under a pointer held at an end
+  const follow = () => {
+    const hold = holdRef.current
+    if (!hold || hold.way !== "turn") return
+    turn(zoom.toShare(hold.last))
+  }
+
+  const move = (hold: Hold, clientX: number, clientY: number) => {
+    const box = rootRef.current!.getBoundingClientRect()
+    let to: number
+    if (hold.way === "lift") {
+      to = hold.from + (hold.y - clientY + clientX - hold.x) / (size * 1.2)
+      to = to < 0 ? -give(-to * 1.5) : to > 1 ? 1 + give((to - 1) * 1.5) : to
+    } else {
+      const angle = (Math.atan2(clientY - box.top - box.height / 2, clientX - box.left - box.width / 2) * 180) / Math.PI
+      const turned = (angle - FROM + 720) % 360
+      if (turned > SWEEP) {
+        // In the gap it stays at the end it came from, and gives a little
+        const gap = 360 - SWEEP
+        to = hold.last > 0.5 ? 1 + give((turned - SWEEP) / gap) : -give((360 - turned) / gap)
+      } else {
+        to = turned / SWEEP
+        // Across the gap: hold on until the pointer is back on this side
+        if (Math.abs(to - hold.last) > 0.5) to = hold.last > 0.5 ? 1 + GIVE : -GIVE
+      }
+      hold.last = clamp(to, 0, 1)
+      zoom.move(hold.last, Math.hypot(clientX - box.left - box.width / 2, clientY - box.top - box.height / 2) > size / 2 + AWAY)
+      to = zoom.toShare(to)
+    }
+    turn(to)
+  }
+
+  const press = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || event.button !== 0 || holdRef.current) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const dx = event.clientX - box.left - box.width / 2
+    const dy = event.clientY - box.top - box.height / 2
+    const onArc = Math.hypot(dx, dy) > size / 2 - width * 2.2
+    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    holdRef.current = hold
+    setHeld(true)
+    if (!onArc) return
+    // A press goes straight there, from wherever it was
+    const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM + 720) % 360
+    hold.last = turned <= SWEEP ? turned / SWEEP : turned - SWEEP < (360 - SWEEP) / 2 ? 1 : 0
+    zoom.press(hold.last)
+    move(hold, event.clientX, event.clientY)
+  }
+  const letGo = (event: React.PointerEvent) => {
+    // Not another finger
+    if (event.pointerId !== holdRef.current?.id) return
+    holdRef.current = null
+    setHeld(false)
+    const to = max > min ? (sentRef.current - min) / (max - min) : 0
+    zoom.release(to)
+    go(to)
+  }
+
+  const key = (event: React.KeyboardEvent) => {
+    if (disabled || event.metaKey || event.ctrlKey || event.altKey) return
+    const now = sentRef.current
+    const steps: Record<string, number> = {
+      ArrowUp: now + step,
+      ArrowRight: now + step,
+      ArrowDown: now - step,
+      ArrowLeft: now - step,
+      PageUp: now + step * 10,
+      PageDown: now - step * 10,
+      Home: min,
+      End: max,
+    }
+    if (event.key in steps) {
+      event.preventDefault()
+      typedRef.current.text = ""
+      return send(steps[event.key])
+    }
+    if (!/^[\d.,-]$/.test(event.key)) return
+    event.preventDefault()
+    const typed = typedRef.current
+    typed.text = (event.timeStamp - typed.time < TYPING ? typed.text : "") + event.key.replace(",", ".")
+    typed.time = event.timeStamp
+    const number = Number(typed.text)
+    if (!Number.isNaN(number)) send(number)
+  }
+
+  useSliderWheel({ root: rootRef, length: () => arc, step: step / (max - min || 1), share, disabled, onTurn: sendShare, onCancel: sendShare })
+
+  const write = (n: number) => format?.(n) ?? String(n)
+  useContextActions(rootRef, () => {
+    if (disabled) return []
+    return [
+      { label: t("menu.lowest"), hint: write(min), icon: <ArrowLeftToLine />, disabled: value <= min, run: () => send(min) },
+      { label: t("menu.highest"), hint: write(max), icon: <ArrowRightToLine />, disabled: value >= max, run: () => send(max) },
+    ]
+  })
+
+  const text = format ? format(value) : undefined
+  return (
+    <div
+      ref={rootRef}
+      data-no-hold=""
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={text}
+      aria-disabled={disabled || undefined}
+      data-held={held || undefined}
+      onPointerDown={press}
+      onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+      onLostPointerCapture={letGo}
+      onKeyDown={key}
+      style={{ width: size, height: size }}
+      className={cn(
+        "group/gauge relative shrink-0 touch-none rounded-full outline-none select-none",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
+        className,
+      )}
+    >
+      <motion.span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: trackPath }} />
+      <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
+        <MeshCanvas />
+      </motion.span>
+      <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
+        {TICKS.map((where, i) => {
+          const long = i % 5 === 0
+          const [x1, y1] = point(size, where, size / 2 - width - 6)
+          const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
+          return (
+            <line
+              key={i}
+              {...{ x1, y1, x2, y2 }}
+              className={cn("transition-opacity duration-300", where <= share + 0.0001 ? "opacity-70" : "opacity-20")}
+            />
+          )
+        })}
+      </svg>
+      <StepDots
+        unit={step / (max - min || 1)}
+        view={zoom.view}
+        length={arc}
+        zoomedOnly={!steps}
+        place={(where) => point(size, where, middle)}
+      />
+      {sparks && <Sparks moves={seen} place={() => [x.get(), y.get()]} share={() => at.get()} />}
+      <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
+        <span
+          className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
+          style={{ width: width - 4, height: width - 4, padding: (width - 4) * 0.28 }}
+        >
+          <DepthDot view={zoom.view} />
+        </span>
+      </motion.span>
+      <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink" style={{ fontSize: size * 0.19 }}>
+        <NumberDisplay value={value} format={format} />
+      </span>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-[18%] bottom-[2%] truncate text-center text-xs text-zinc-400"
+      >
+        {label}
+      </span>
+      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+    </div>
+  )
+}

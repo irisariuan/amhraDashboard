@@ -35,7 +35,7 @@ Set the following variables in `.env` (see `docs/API.md` for details):
 
 ## Architecture
 - `app/` — routes (App Router)
-- `components/dashboard/` — dashboard feature components; `components/ui/` — shadcn primitives; `components/shared/` — generic building blocks
+- `components/dashboard/` — dashboard feature components; `components/ui/` — Amhra's own component library; `components/shared/` — generic building blocks
 - `hooks/` — SWR data hooks and client utilities
 - `lib/api/` — typed API client for the bot server (contract documented in [docs/API.md](docs/API.md))
 - `lib/session.ts` — admin / bearer / visitor session handling

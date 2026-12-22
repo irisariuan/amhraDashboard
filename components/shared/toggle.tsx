@@ -1,7 +1,23 @@
 "use client"
-import { useId } from "react"
+import { useId, useRef, useState } from "react"
+import { useReducedMotion } from "framer-motion"
+import { Check, RotateCcw, X } from "lucide-react"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
+import { MeshFill } from "@/components/shared/mesh-seed"
 import { DefaultTick, ResetButton } from "@/components/shared/default-tick"
+import { Moving } from "@/components/shared/motion-blur"
+import { SPRING } from "@/components/shared/slide-highlight"
+
+// Knob size and travel in px, inside a 44 x 24 track
+const KNOB = 20
+const TRAVEL = 20
+const STRETCH = 4
+// Travel of the stretched knob
+const REACH = TRAVEL - STRETCH
+// Close behind the pointer, without jumping to it
+const FOLLOW = { type: "spring", stiffness: 1600, damping: 76, mass: 0.9 } as const
 
 /**
  * Labelled switch row used across settings. With `isDefault` it shows gray,
@@ -22,7 +38,8 @@ export function Toggle({
 	label: string
 	description?: string
 	checked: boolean
-	onChange: (value: boolean) => void
+	/** `dragged` when the knob was dragged to that side, which names it, unlike a click on a gray one */
+	onChange: (value: boolean, dragged?: boolean) => void
 	disabled?: boolean
 	isDefault?: boolean
 	/** Screen-reader words for the tick, such as "Not set, using the default (on)" */
@@ -30,9 +47,55 @@ export function Toggle({
 	onReset?: () => void
 	resetLabel?: string
 }) {
+	const t = useT()
 	const id = useId()
+	const row = useRef<HTMLDivElement>(null)
+	const reduce = useReducedMotion()
+	const [pressed, setPressed] = useState(false)
+	// Where the knob is held while it is dragged, in px
+	const [held, setHeld] = useState<number | null>(null)
+	const drag = useRef<{ x: number; from: number; at: number | null } | null>(null)
+	// Swallows the click that ends a drag
+	const dragged = useRef(false)
+	useContextActions(row, () => [
+		// It names a side, as a drag does
+		{ label: t(checked ? "menu.turnOff" : "menu.turnOn"), icon: checked ? <X /> : <Check />, disabled, run: () => onChange(!checked, true) },
+		...(onReset && !isDefault ? [{ label: resetLabel ?? t("admin.useDefault"), icon: <RotateCcw />, disabled, run: onReset }] : []),
+	])
+	const on = held === null ? checked : held > REACH / 2
+
+	function down(event: React.PointerEvent<HTMLButtonElement>) {
+		if (!event.isPrimary || event.button !== 0) return
+		event.currentTarget.setPointerCapture(event.pointerId)
+		dragged.current = false
+		drag.current = { x: event.clientX, from: checked ? REACH : 0, at: null }
+		setPressed(true)
+	}
+	function move(event: React.PointerEvent) {
+		const current = drag.current
+		if (!current) return
+		const far = event.clientX - current.x
+		if (current.at === null && Math.abs(far) < 3) return
+		dragged.current = true
+		current.at = Math.min(Math.max(current.from + far, 0), REACH)
+		setHeld(current.at)
+	}
+	function letGo() {
+		const at = drag.current?.at ?? null
+		cancel()
+		if (at !== null && at > REACH / 2 !== checked) onChange(!checked, true)
+	}
+	function cancel() {
+		drag.current = null
+		setPressed(false)
+		setHeld(null)
+		// Once that click has passed, as a click on the label comes with no press here
+		setTimeout(() => {
+			dragged.current = false
+		})
+	}
 	return (
-		<div className="flex items-center justify-between gap-4 py-4">
+		<div ref={row} data-switch-row="" className="flex items-center justify-between gap-4 py-4">
 			<div className="min-w-0">
 				{/* The words are a tap target too, as the switch is small on a phone */}
 				<label htmlFor={id} className="block cursor-pointer">
@@ -51,18 +114,48 @@ export function Toggle({
 				aria-checked={checked}
 				aria-label={label}
 				disabled={disabled}
-				onClick={() => onChange(!checked)}
+				onClick={event => {
+					// Keys have no pointer (detail 0) and always count
+					if (dragged.current && event.detail > 0) return
+					onChange(!checked)
+				}}
+				onPointerDown={down}
+				onPointerMove={move}
+				onPointerUp={letGo}
+				onPointerCancel={cancel}
+				onLostPointerCapture={cancel}
+				data-held={held === null ? undefined : ""}
+				// The colours come in as the knob crosses, also under a finger
+				style={{ "--amhra-in": isDefault ? 0 : held === null ? Number(checked) : held / REACH } as React.CSSProperties}
 				className={cn(
 					// The switch keeps its own focus ring
-					"relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
-					checked ? (isDefault ? "bg-zinc-500/70" : "bg-indigo-500") : "bg-white/15",
+					"amhra-draw-in relative isolate h-6 w-11 shrink-0 touch-pan-y overflow-hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
+					on
+						? isDefault
+							? ""
+							: "shadow-[0_0_18px_-4px_rgba(92,225,255,0.55),0_0_22px_-8px_rgba(163,92,255,0.5)]"
+						: "bg-ink/10 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]",
 				)}
 			>
+				<MeshFill aria-hidden="true" className="amhra-draw-in-fill absolute inset-0 -z-10" />
 				<span
+					aria-hidden="true"
 					className={cn(
-						"absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform",
-						checked && "translate-x-5",
+						"absolute inset-0 -z-10 bg-zinc-500/70 transition-opacity duration-200",
+						on && isDefault ? "opacity-100" : "opacity-0",
 					)}
+				/>
+				{/* The knob rides a spring, so a quick second tap turns it mid-way. Held down, it stretches toward where it will go, and follows the pointer */}
+				<Moving
+					as="span"
+					aria-hidden="true"
+					initial={false}
+					animate={{
+						x: held ?? (checked ? (pressed ? REACH : TRAVEL) : 0),
+						width: KNOB + (pressed ? STRETCH : 0),
+					}}
+					transition={reduce ? { duration: 0 } : held === null ? SPRING : FOLLOW}
+					className="absolute top-0.5 left-0.5 h-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
 				/>
 			</button>
 		</div>

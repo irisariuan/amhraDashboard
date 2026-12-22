@@ -1,8 +1,10 @@
 "use client"
-import { useEffect, useState, type RefObject } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import type { SearchHit } from "@/lib/api/types"
 import { searchYoutubeMany } from "@/lib/api/videos"
 import { formatDuration } from "@/lib/format"
+import { useOnScreen } from "@/hooks/use-on-screen"
+import { SlideHighlight } from "@/components/shared/slide-highlight"
 
 /** Quiet period after the last keystroke before a search is sent */
 const DEBOUNCE_MS = 300
@@ -68,6 +70,8 @@ export function useYoutubeSearch(
 			event.preventDefault()
 			setHighlighted(i => (i - 1 + hits.length) % hits.length)
 		} else if (event.key === "Escape") {
+			// Only the list goes, not what was typed
+			event.preventDefault()
 			setOpen(false)
 		}
 	}
@@ -87,28 +91,35 @@ export function useYoutubeSearch(
 	}
 }
 
-/** The live search dropdown under an input; place it inside `containerRef`. */
+/** The live search dropdown under `anchor`; place it inside `containerRef`. */
 export function SearchResults({
+	anchor,
 	search: { open, hits, highlighted, setHighlighted },
 	disabled,
 	onPick,
 }: {
+	anchor: RefObject<HTMLElement | null>
 	search: ReturnType<typeof useYoutubeSearch>
 	disabled?: boolean
 	onPick: (hit: SearchHit) => void
 }) {
+	const list = useRef<HTMLUListElement>(null)
+	useOnScreen({ open, anchor, popup: list, clear: true, wide: "same" })
 	if (!open) return null
 	return (
 		<ul
+			ref={list}
 			role="listbox"
-			className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900/95 shadow-xl backdrop-blur"
+			popover="manual"
+			className="fixed inset-auto z-50 m-0 overflow-y-auto overscroll-contain rounded-lg border border-ink/10 bg-zinc-900/95 p-0 text-zinc-100 shadow-xl backdrop-blur"
 		>
+			<SlideHighlight as="li" selector='[aria-selected="true"]' className="rounded-none" />
 			{hits.map((hit, index) => (
-				<li key={hit.url} role="option" aria-selected={index === highlighted}>
+				<li key={hit.url} role="option" aria-selected={index === highlighted} className="relative z-10">
 					<button
 						type="button"
 						className={`flex w-full min-w-0 items-center gap-3 px-3 py-2 text-left transition-colors ${
-							index === highlighted ? "bg-white/10" : "hover:bg-white/5"
+							index === highlighted ? "" : "hover:bg-ink/5"
 						}`}
 						onMouseEnter={() => setHighlighted(index)}
 						onClick={() => onPick(hit)}

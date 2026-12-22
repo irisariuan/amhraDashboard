@@ -1,55 +1,90 @@
 "use client"
 
-import { Badge } from "@/components/ui/badge"
-import { LogFormatted, type Log } from "@/lib/api/types"
-import { formatLogDate } from "@/lib/format"
 import { useMemo } from "react"
-import { DataTable, type DataTableColumn } from "./data-table"
+import { Pill } from "@/components/ui/pill"
+import { DataTable, type DataColumn } from "@/components/ui/data-table"
+import { LogFormatted, type Log, type LogType } from "@/lib/api/types"
+import { formatLogDate } from "@/lib/format"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { T } from "@/lib/i18n/translate"
 
 interface LogRow {
-	type: string
+	key: string
+	type: LogType
+	typeLabel: string
 	extraType: string
 	time: string
 	message: string
 	isError: boolean
 }
 
-const columnsFor = (t: T): DataTableColumn<LogRow>[] => [
+const ERROR_TYPES: LogType[] = ["error", "errim", "errwn", "experr"]
+
+const columnsFor = (t: T, types: LogType[]): DataColumn<LogRow>[] => [
 	{
-		accessorKey: "type",
+		id: "type",
 		header: t("logs.colType"),
-		cell: ({ row }) => <Badge variant={row.original.isError ? "destructive" : "secondary"}>{row.original.type}</Badge>,
+		cell: row => <Pill plain={!row.isError} tone={row.isError ? "critical" : "neutral"}>{row.typeLabel}</Pill>,
+		text: row => row.typeLabel,
+		choices: {
+			label: t("logs.colType"),
+			value: row => row.type,
+			options: types.map(type => ({ value: type, label: t(LogFormatted[type]) })),
+		},
 	},
 	{
-		accessorKey: "extraType",
+		id: "context",
 		header: t("logs.colContext"),
-		cell: ({ getValue }) => getValue<string>() || <span className="text-zinc-600">—</span>,
+		cell: row => row.extraType || <span className="text-zinc-600">—</span>,
+		text: row => row.extraType,
 	},
 	{
-		accessorKey: "time",
+		id: "time",
 		header: t("logs.colTime"),
-		cell: ({ getValue }) => <span className="whitespace-nowrap font-mono text-xs text-zinc-400">{getValue<string>()}</span>,
+		cell: row => <span className="whitespace-nowrap font-mono text-xs text-zinc-400">{row.time}</span>,
 	},
 	{
-		accessorKey: "message",
+		id: "message",
 		header: t("logs.colMessage"),
-		cell: ({ getValue }) => <span className="break-words text-zinc-200">{getValue<string>()}</span>,
+		cell: row => <span className="break-words text-zinc-200">{row.message}</span>,
+		text: row => row.message,
 	},
 ]
 
-/** Searchable table of every log type, newest entries first. */
+/** Searchable, live table of every log type, newest entries first. */
 export function LogTable({ logs }: { logs: Log[] }) {
 	const t = useT()
-	const columns = useMemo(() => columnsFor(t), [t])
-	const rows: LogRow[] = logs.map(log => ({
-		message: log.message,
-		time: formatLogDate(log.time, t.lang),
-		type: t(LogFormatted[log.type]),
-		extraType: log.extraType ? t(LogFormatted[log.extraType]) : "",
-		isError: ["error", "errim", "errwn", "experr"].includes(log.type),
-	}))
+	const rows = useMemo(() => {
+		// Logs carry no id: time, type and text, counted when the same line repeats
+		const seen = new Map<string, number>()
+		return logs.map((log): LogRow => {
+			const base = `${log.time}|${log.type}|${log.extraType ?? ""}|${log.message}`
+			const n = seen.get(base) ?? 0
+			seen.set(base, n + 1)
+			return {
+				key: `${base}|${n}`,
+				type: log.type,
+				typeLabel: t(LogFormatted[log.type]),
+				message: log.message,
+				time: formatLogDate(log.time, t.lang),
+				extraType: log.extraType ? t(LogFormatted[log.extraType]) : "",
+				isError: ERROR_TYPES.includes(log.type),
+			}
+		})
+	}, [logs, t])
+	// Only the types present are offered in the filter
+	const types = useMemo(() => Array.from(new Set(logs.map(log => log.type))).sort(), [logs])
+	const columns = useMemo(() => columnsFor(t, types), [t, types])
 
-	return <DataTable columns={columns} data={rows} emptyMessage={t("logs.empty")} />
+	return (
+		<DataTable
+			live
+			rows={rows}
+			columns={columns}
+			rowKey={row => row.key}
+			searchLabel={t("logs.search")}
+			searchPlaceholder={t("logs.searchPlaceholder")}
+			emptyMessage={t("logs.empty")}
+		/>
+	)
 }

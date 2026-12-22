@@ -1,168 +1,374 @@
 "use client"
-import { Label } from "@/components/ui/label"
-import { DeviceType, useDevice } from "@/hooks/use-device"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { Moving } from "@/components/shared/motion-blur"
+import { NumberDisplay } from "@/components/ui/number-display"
+import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
+import { DepthDot, StepDots } from "@/components/shared/step-dots"
+import { useFadedEnds } from "@/components/ui/slider"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
+import { useSliderWheel } from "@/hooks/use-slider-wheel"
+import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
+import { holdStep, nearestStep, stepShares } from "@/lib/slider-steps"
+import { cn } from "@/lib/utils"
+
+const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
+
+// Pressing this close to the thumb (px) picks it up instead of moving it
+const GRAB = 9
+
+// A drag that comes back this close to where it began (px) snaps onto it
+const SNAP = 8
+
+const BUBBLE =
+	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
 
 /**
- * Draggable progress bar with a value tooltip and, on desktop, a hover
- * preview handle. Used for both seeking and volume.
+ * The player's slider, for seeking, volume, speed and fades. Click or tap
+ * anywhere to jump there, drag to fine-tune, or use the keyboard; Escape
+ * drops a drag. While dragging, a mark shows the current value; the thumb
+ * snaps back onto it, and letting go there changes nothing. The value is sent once, on release, and the bar holds it
+ * until `onRelease` settles, so it never flicks back to the old value. With
+ * `steps`, it only stops at every so many, shown as white dots, which
+ * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
+ * Scrolling sideways moves it too, and up and down once it has the focus.
  */
 export function ScrubBar({
 	label,
 	now,
 	totalValue,
-	onRelease = () => {},
+	onRelease,
 	enabled = false,
+	steps,
+	sparks,
+	seeks,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
 	label?: string
 	now: number
 	totalValue: number
-	onRelease?: (value: number) => void
+	/** Return a promise that settles once `now` is up to date again */
+	onRelease?: (value: number) => unknown
 	enabled?: boolean
+	steps?: number
+	/** Sparks fly off the thumb as it moves */
+	sparks?: boolean
+	/** It is a place in a song: its end would end the song, so the menu offers only the start */
+	seeks?: boolean
 	formatter: (value: number) => string
 }) {
-	const barRef = useRef<HTMLDivElement>(null)
-	const previewRef = useRef<HTMLDivElement>(null)
-	const device = useDevice()
-	const [dragValue, setValue] = useState(now / totalValue)
-	const [dragging, setDragging] = useState(false)
-	const value = dragging ? dragValue : now / totalValue
-	const [previewValue, setPreviewValue] = useState(0)
-	// Last value a key sent, so quick presses add up before the server answers
-	const pending = useRef<number | null>(null)
-	// Forgets a step that never landed (failed or ignored request)
-	const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const t = useT()
+	const reduce = useReducedMotion()
+	const stops = stepShares(steps, 0, totalValue)
+	// All positions below are fractions of the track, 0 to 1
+	const live = totalValue > 0 ? clamp(now / totalValue) : 0
+	const [held, setHeld] = useState<number | null>(null)
+	// Back on the mark; it then follows the mark, as a song keeps playing
+	const [snapped, setSnapped] = useState(false)
+	const [sent, setSent] = useState<number | null>(null)
+	const [hover, setHover] = useState<number | null>(null)
+	const press = useRef<{
+		pointer: number
+		/** Where on the shown part the pointer is, 0 to 1 */
+		place: number
+		offset: number
+		at: number
+		moved: boolean
+		/** Has been away from the mark, so coming near it snaps */
+		away: boolean
+		snapped: boolean
+	} | null>(null)
+	const sends = useRef(0)
+	const rootRef = useRef<HTMLDivElement>(null)
+	// Where scrolling has brought it, until that is sent
+	const scrolled = useRef<number | null>(null)
+	// Where that scroll began
+	const began = useRef(0)
+
+	const dragging = held !== null && enabled
+	// The value a drag can go back to
+	const mark = sent ?? live
+	const shown = dragging && !snapped ? held : mark
+
+	// The thumb and fill chase `shown` on a spring that can turn mid-way
+	const position = useMotionValue(shown)
+	const trackRef = useRef<HTMLDivElement>(null)
+	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), onPan: () => follow() })
+	const seen = useTransform(() => clamp(toView(position.get(), zoom.view.get())))
+	const left = useTransform(seen, p => `${p * 100}%`)
+	const markLeft = useTransform(zoom.view, view => `${toView(mark, view) * 100}%`)
+	// Zoomed in, it can lie beyond the ends
+	const markOpacity = useTransform(zoom.view, view => (Math.abs(toView(mark, view) - 0.5) > 0.5001 ? 0 : 1))
+	const maskImage = useFadedEnds(zoom.view)
+	// The mesh spans the whole track and is cut at the value, so its colours
+	// stay put. The negative insets leave room for the glow around it; without
+	// a thumb to cover the cut, the fill drops the glow for a round end
+	const room = enabled ? "-10px" : "0px"
+	const clipPath = useTransform(
+		seen,
+		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
+	)
 	useEffect(() => {
-		pending.current = null
-	}, [now])
-	useEffect(() => () => {
-		if (pendingTimer.current) clearTimeout(pendingTimer.current)
-	}, [])
+		// The small steps of a playing song need no spring
+		const step = Math.abs(shown - position.get())
+		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
+		else animate(position, shown, steps && dragging ? DAMPED_SPRING : SPRING)
+	}, [shown, position, reduce, steps, dragging])
 
-	function fractionAt(element: HTMLDivElement | null, clientX: number) {
-		if (!element) return null
-		const { left, right } = element.getBoundingClientRect()
-		return (Math.min(Math.max(clientX, left), right) - left) / (right - left)
+	function fractionAt(track: HTMLElement, clientX: number) {
+		const { left, width } = track.getBoundingClientRect()
+		return width > 0 ? clamp((clientX - left) / width) : 0
 	}
 
-	function drag(clientX: number) {
-		if (!enabled) return
-		const fraction = fractionAt(barRef.current, clientX)
-		if (fraction !== null) setValue(fraction)
+	// Without the tail that shares of a whole leave, as in 31.000000000000004
+	const valueAt = (fraction: number) => Number((fraction * totalValue).toFixed(6))
+
+	async function send(fraction: number) {
+		const turn = ++sends.current
+		setSent(fraction)
+		try {
+			await onRelease?.(valueAt(fraction))
+		} catch {
+			// Falls back to the real value below
+		}
+		// A newer value may have been sent meanwhile; that one clears itself
+		if (turn === sends.current) setSent(null)
 	}
 
-	function preview(clientX: number) {
-		if (!enabled) return
-		const fraction = fractionAt(previewRef.current, clientX)
-		if (fraction !== null) setPreviewValue(fraction)
+	function down(event: React.PointerEvent<HTMLDivElement>) {
+		if (!enabled || !event.isPrimary || event.button !== 0) return
+		const track = event.currentTarget
+		const { left, width } = track.getBoundingClientRect()
+		const fromThumb = event.clientX - (left + clamp(toView(shown, zoom.view.get())) * width)
+		const grabbed = Math.abs(fromThumb) <= GRAB
+		const offset = grabbed ? fromThumb : 0
+		const place = fractionAt(track, event.clientX - offset)
+		const at = nearestStep(zoom.toShare(place), stops)
+		press.current = { pointer: event.pointerId, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
+		// Keeps the drag going when the pointer leaves the bar
+		track.setPointerCapture(event.pointerId)
+		setHover(null)
+		setHeld(at)
+		zoom.press(place)
 	}
 
-	// Arrow keys move a twentieth of the way, Page keys a fifth
+	function move(event: React.PointerEvent<HTMLDivElement>) {
+		const current = press.current
+		if (!current) {
+			if (enabled && event.pointerType === "mouse") setHover(nearestStep(fractionAt(event.currentTarget, event.clientX), stops))
+			return
+		}
+		if (event.pointerId !== current.pointer) return
+		const place = fractionAt(event.currentTarget, event.clientX - current.offset)
+		const box = event.currentTarget.getBoundingClientRect()
+		const off = Math.max(box.top - event.clientY, event.clientY - box.bottom, box.left - event.clientX, event.clientX - box.right)
+		zoom.move(place, off > AWAY)
+		if (place === current.place) return
+		current.place = place
+		follow()
+	}
+
+	function follow() {
+		const current = press.current
+		if (!current) return
+		const pointer = zoom.toShare(current.place)
+		const at = steps ? holdStep(pointer, steps / totalValue, current.at) : pointer
+		// Small changes next to the mark stay possible: it only pulls once the
+		// drag has been away from it
+		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
+		if (!near) current.away = true
+		const snap = near && current.away
+		if (at === current.at && snap === current.snapped) return
+		current.at = at
+		current.moved = true
+		current.snapped = snap
+		setSnapped(snap)
+		setHeld(at)
+	}
+
+	function up(event: React.PointerEvent<HTMLDivElement>) {
+		const current = press.current
+		if (!current || event.pointerId !== current.pointer) return
+		cancel()
+		// Picking the thumb up and putting it down again changes nothing
+		if (enabled && current.moved && !current.snapped) send(current.at)
+	}
+
+	function cancel() {
+		if (press.current) zoom.release(press.current.snapped ? mark : press.current.at)
+		press.current = null
+		setSnapped(false)
+		setHeld(null)
+	}
+
+	useSliderWheel({
+		root: rootRef,
+		length: () => trackRef.current?.offsetWidth ?? 0,
+		step: steps && steps / (totalValue || 1),
+		share: shown,
+		disabled: !enabled,
+		onTurn(to) {
+			if (scrolled.current === null) began.current = shown
+			const at = nearestStep(to, stops)
+			scrolled.current = at
+			setHover(null)
+			setHeld(at)
+		},
+		onEnd() {
+			const at = scrolled.current
+			scrolled.current = null
+			setHeld(null)
+			// Back where it began: the song has played on meanwhile, but nobody moved it
+			if (at === null || !enabled || Math.abs(at - began.current) < 1e-6) return
+			send(at)
+		},
+		onCancel() {
+			scrolled.current = null
+			setHeld(null)
+		},
+	})
+
+	const last = stops.at(-1) ?? 1
+	useContextActions(rootRef, () => {
+		if (!enabled) return []
+		return [
+			{ label: t(seeks ? "menu.toStart" : "menu.lowest"), hint: formatter(0), icon: <ArrowLeftToLine />, disabled: mark <= 0, run: () => void send(0) },
+			...(seeks ? [] : [{ label: t("menu.highest"), hint: formatter(valueAt(last)), icon: <ArrowRightToLine />, disabled: mark >= last, run: () => void send(last) }]),
+		]
+	})
+
+	// Arrow keys move a twentieth of the way, Page keys a fifth. Steps start
+	// (or are its own) from what is shown, so quick presses add up before the server answers
 	function key(event: React.KeyboardEvent) {
 		if (!enabled) return
-		const step = totalValue / 20
-		const base = pending.current ?? now
+		if (press.current) {
+			if (event.key !== "Escape") return
+			// Only drops the drag, without also closing a dialog around it
+			event.preventDefault()
+			event.stopPropagation()
+			cancel()
+			return
+		}
+		const one = stops[1] ?? 0.05
+		const page = Math.max(0.2, one)
 		const moves: Record<string, number> = {
-			ArrowRight: base + step,
-			ArrowUp: base + step,
-			ArrowLeft: base - step,
-			ArrowDown: base - step,
-			PageUp: base + step * 4,
-			PageDown: base - step * 4,
+			ArrowRight: shown + one,
+			ArrowUp: shown + one,
+			ArrowLeft: shown - one,
+			ArrowDown: shown - one,
+			PageUp: shown + page,
+			PageDown: shown - page,
 			Home: 0,
-			End: totalValue,
+			End: 1,
 		}
 		if (!(event.key in moves)) return
 		event.preventDefault()
-		pending.current = Math.min(Math.max(moves[event.key], 0), totalValue)
-		if (pendingTimer.current) clearTimeout(pendingTimer.current)
-		pendingTimer.current = setTimeout(() => {
-			pending.current = null
-		}, 1000)
-		onRelease(pending.current)
-	}
-
-	// Picks up from where the bar is, so a press without a move seeks nowhere
-	function startDrag() {
-		setValue(now / totalValue)
-		setDragging(true)
-	}
-
-	function release() {
-		// A button let go over the bar without having been pressed on it,
-		// such as the end of a drag that started elsewhere, is not a seek
-		if (!dragging) return
-		setDragging(false)
-		if (!enabled) return
-		onRelease(value * totalValue)
+		send(nearestStep(clamp(moves[event.key]), stops))
 	}
 
 	return (
 		<div
-			// touch-none: a sideways drag moves the bar, not the page. The
-			// ::before strip widens the finger target past the bar's 16px
-			className="relative w-full bg-neutral-300 dark:bg-neutral-700 h-4 rounded-full group my-2 touch-none before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+			ref={rootRef}
+			// touch-none: a sideways drag moves the bar, not the page. The box is
+			// taller than the track, for an easy target
+			className={cn(
+				"group relative flex h-7.5 w-full touch-none select-none items-center focus-visible:outline-none",
+				enabled ? "cursor-pointer" : "opacity-60",
+			)}
+			data-dragging={dragging || undefined}
+			data-rubber={enabled ? "ends" : undefined}
 			role="slider"
 			aria-label={label}
 			aria-valuemin={0}
 			aria-valuemax={totalValue}
-			aria-valuenow={Math.min(Math.max(value * totalValue, 0), totalValue)}
-			aria-valuetext={formatter(value * totalValue)}
+			aria-valuenow={valueAt(shown)}
+			aria-valuetext={formatter(shown * totalValue)}
 			aria-disabled={!enabled || undefined}
 			tabIndex={enabled ? 0 : -1}
 			onKeyDown={key}
-			onBlur={() => {
-				pending.current = null
-			}}
-			ref={barRef}
-			onTouchStart={() => enabled && startDrag()}
-			onTouchMove={ev => enabled && dragging && drag(ev.touches[0].clientX)}
-			onTouchEnd={release}
-			onTouchCancel={() => setDragging(false)}
-			onMouseDown={() => enabled && startDrag()}
-			onMouseMove={ev => enabled && dragging && drag(ev.clientX)}
-			onMouseUp={release}
-			onMouseLeave={() => setDragging(false)}
+			onPointerDown={down}
+			onPointerMove={move}
+			onPointerUp={up}
+			onPointerCancel={cancel}
+			onLostPointerCapture={cancel}
+			onPointerLeave={() => setHover(null)}
 		>
-			<div
-				className="bg-blue-500 dark:bg-neutral-500 h-full rounded-full flex items-center justify-end transform-gpu overflow-visible relative left-0 z-0"
-				style={{ width: `${Math.min(value * 100, 100)}%` }}
+			<motion.div
+				ref={trackRef}
+				style={{ maskImage }}
+				aria-hidden
+				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
-				{enabled && (
-					<div className="min-w-2 w-2 h-6 rounded-full bg-blue-600 dark:bg-neutral-100 relative left-1 hover:cursor-grab active:cursor-grabbing flex justify-center z-0">
-						<div
-							className={`min-w-fit relative bottom-8 border border-neutral-500 bg-neutral-100 dark:bg-neutral-800 origin-center p-2 rounded justify-center items-center group-hover:flex ${dragging ? "flex" : "hidden"} transition-all`}
-						>
-							<Label className="text-neutral-700 dark:text-white font-light select-none">
-								{formatter(value * totalValue)}
-							</Label>
-						</div>
-					</div>
-				)}
-			</div>
-			{device === DeviceType.Desktop && (
-				<div
-					className="relative h-4 bottom-4 rounded-full items-center flex w-full"
-					ref={previewRef}
-					onMouseMove={ev => enabled && !dragging && preview(ev.clientX)}
+				<motion.div
+					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
+					style={{ clipPath }}
 				>
-					{enabled && !dragging && (
+					<MeshCanvas className="rounded-full" />
+				</motion.div>
+				{totalValue > 0 && <StepDots unit={steps ? steps / totalValue : 0.01} view={zoom.view} zoomedOnly={!steps} />}
+			</motion.div>
+			{enabled && (
+				<>
+					<div
+						aria-hidden
+						className={cn(
+							"pointer-events-none absolute inset-y-0 z-10 transition-opacity duration-150",
+							hover === null || dragging ? "opacity-0" : "opacity-100",
+						)}
+						style={{ left: `${(hover ?? shown) * 100}%` }}
+					>
+						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" />
+						<span className={cn(BUBBLE, "text-zinc-400")}><NumberDisplay value={valueAt(hover ?? shown)} format={formatter} /></span>
+					</div>
+					{/* The mark at the current value, a dot inside the track. Snapped on, the thumb covers it and swells */}
+					<motion.div
+						aria-hidden
+						className={cn(
+							"pointer-events-none absolute top-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_3px_rgb(0_0_0/0.55)] transition-[scale] duration-200 ease-out motion-reduce:transition-none",
+							dragging ? "scale-100" : "scale-0",
+						)}
+						style={{ left: markLeft, opacity: markOpacity }}
+					/>
+					{/* The thumb blurs as it moves; its value beside it stays sharp */}
+					<Moving
+						aria-hidden
+						className="pointer-events-none absolute top-1/2 z-20 -mt-[7px] -ml-[7px] size-3.5"
+						style={{ left }}
+					>
 						<div
-							className="w-full flex justify-end items-center z-50 h-4 rounded-full transform"
-							style={{ width: `${Math.min(previewValue * 100, 100)}%` }}
+							className={cn(
+								"size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none",
+								snapped ? "group-data-[dragging]:scale-150" : "group-data-[dragging]:scale-125",
+							)}
 						>
-							<div className="min-w-2 w-2 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 relative hover:cursor-grab active:cursor-grabbing invisible group-hover:visible flex justify-center left-1">
-								<div className="min-w-fit relative bottom-8 border border-neutral-500 bg-neutral-200 dark:bg-neutral-900 origin-center p-2 rounded justify-center items-center flex">
-									<Label className="text-neutral-500 font-light select-none">
-										{formatter(previewValue * totalValue)}
-									</Label>
-								</div>
-							</div>
+							<DepthDot view={zoom.view} />
 						</div>
+					</Moving>
+					{sparks && (
+						<Sparks
+							moves={seen}
+							place={() => [seen.get() * (rootRef.current?.clientWidth ?? 0), (rootRef.current?.clientHeight ?? 0) / 2]}
+							share={() => position.get()}
+						/>
 					)}
-				</div>
+					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
+						<span
+							className={cn(
+								BUBBLE,
+								"text-zinc-100",
+								dragging ? "opacity-100" : "opacity-0",
+								hover === null && "group-focus-visible:opacity-100",
+							)}
+						>
+							<NumberDisplay value={valueAt(shown)} format={formatter} />
+						</span>
+					</motion.div>
+				</>
 			)}
 		</div>
 	)

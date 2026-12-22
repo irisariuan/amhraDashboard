@@ -89,6 +89,7 @@ export function Clip({
 			onDragEnd={() => drag?.onEnd()}
 			style={{ width }}
 			title={`${title} · ${durationMs ? formatClock(durationMs / 1000) : t("tracks.lengthUnknown")}`}
+			data-loading={loading || undefined}
 			className={cn(
 				"group/clip relative my-2 flex shrink-0 flex-col justify-between overflow-hidden rounded-md border px-2 py-1 text-xs select-none",
 				colour,
@@ -100,7 +101,7 @@ export function Clip({
 		>
 			{playedMs !== undefined && (
 				<div
-					className="pointer-events-none absolute inset-y-0 left-0 bg-black/45"
+					className="pointer-events-none absolute inset-y-0 left-0 bg-zinc-950/45"
 					style={{ width: (playedMs / 1000) * zoom }}
 					aria-hidden
 				/>
@@ -130,7 +131,7 @@ export function Clip({
 					onClick={onRemove}
 					aria-label={t("tracks.removeTitle", { title })}
 					title={t("common.remove")}
-					className="absolute top-1 right-1 rounded bg-black/50 p-1 hover:text-red-300 can-hover:p-0.5 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:focus-visible:opacity-100"
+					className="absolute top-1 right-1 rounded-full border border-ink/10 bg-zinc-950/70 p-1 text-zinc-300 backdrop-blur-sm transition-[color,background-color,border-color,opacity] duration-150 hover:border-red-400/40 hover:bg-red-500/20 hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 can-hover:p-0.5 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:focus-visible:opacity-100"
 				>
 					<Cross2Icon />
 				</button>
@@ -164,7 +165,7 @@ export function Gap({ ms, zoom }: { ms: number; zoom: number }) {
 		<div
 			style={{ width }}
 			title={t("tracks.silence", { seconds: (ms / 1000).toFixed(1) })}
-			className="my-4 flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.07)_0_4px,transparent_4px_8px)] text-[10px] text-zinc-500"
+			className="my-4 flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--color-ink)_7%,transparent)_0_4px,transparent_4px_8px)] text-[10px] text-zinc-500"
 		>
 			{width >= 28 && `${Math.round(ms / 100) / 10}s`}
 		</div>

@@ -1,11 +1,14 @@
 "use client"
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
+import { useLoadingEnd } from "@/components/shared/loading-end"
+import "@/components/shared/loading-start"
+import { loadedShape, loadShape, takeOver, wearShape, type LoaderShape } from "@/components/shared/loader-shape"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { useT } from "@/components/i18n/i18n-provider"
 
-// Amhra's own loading animations: the logo morphs into other shapes and back.
-// Each SVG is one animated black shape, used as a mask over the brand's
-// rainbow gradient, so it takes the gradient's colours instead of black.
+// Each SVG is one moving shape, cut out of the brand's moving colour mesh (or
+// plain white), so it takes those colours. The page itself keeps it moving.
 export const LOADERS = {
 	fluid: "/loaders/loader-1-fluid.svg",
 	infinity: "/loaders/loader-2-infinity.svg",
@@ -16,69 +19,86 @@ export type LoaderKind = keyof typeof LOADERS
 
 const KINDS = Object.keys(LOADERS) as LoaderKind[]
 
-const noop = () => () => {}
-
 // The logo standing still, for people who turn animations off
-const STILL = "/loaders/loader-still.svg"
+const STAND_IN = { maskImage: "url(/loaders/loader-still.svg)" }
 
 /**
  * Shows one of the loaders. Without `kind`, each spinner picks one at random
- * when it appears. The pick happens after the first render, so the server
- * and browser agree on the page; until then, and until the animated file
- * has loaded, the logo shows still.
+ * when it appears, unless it takes the place of another: then it goes on as
+ * that one. The pick happens after the first render, so the server and browser
+ * agree on the page; until the animated file has loaded, the logo shows still.
  */
 export function Spinner({
 	kind,
 	className,
+	decorative,
+	white,
 }: {
 	kind?: LoaderKind
 	className?: string
+	/** Hidden from screen readers, for when something nearby already says it is loading */
+	decorative?: boolean
+	/** Plain white with a soft shadow, for sitting on a colourful background */
+	white?: boolean
 }) {
 	const t = useT()
-	const [random] = useState(
-		() => KINDS[Math.floor(Math.random() * KINDS.length)],
-	)
-	// false while the server renders and while the page hydrates, true after
-	const ready = useSyncExternalStore(
-		noop,
-		() => true,
-		() => false,
-	)
-	const picked = kind ?? (ready ? random : null)
-	const src = picked ? LOADERS[picked] : STILL
-	// The animated file once it has loaded; the still logo stands in till then
-	const [loaded, setLoaded] = useState<string | null>(null)
-	useEffect(() => {
-		if (src === STILL) return
+	const cut = useRef<HTMLSpanElement>(null)
+	useLayoutEffect(() => {
 		// Not fetched at all for people who turn animations off
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-		const image = new Image()
-		image.crossOrigin = "anonymous"
-		image.onload = () => setLoaded(src)
-		image.src = src
-		return () => {
-			image.onload = null
+		const before = takeOver(kind && LOADERS[kind])
+		const src = before?.src ?? LOADERS[kind ?? KINDS[Math.floor(Math.random() * KINDS.length)]]
+		let stop: (() => void) | undefined
+		let gone = false
+		const wear = (shape: LoaderShape) => {
+			if (!gone && cut.current) stop = wearShape(cut.current, shape, src, before?.since)
 		}
-	}, [src])
-	const shown = loaded === src ? src : STILL
-	return (
+		const here = loadedShape(src)
+		// Before the browser draws, so that the still logo never flashes up
+		if (here) wear(here)
+		else loadShape(src).then(wear, () => {})
+		return () => {
+			gone = true
+			stop?.()
+		}
+	}, [kind])
+	const shape = (
 		<span
-			role="status"
+			ref={cut}
+			data-loader
+			role={decorative ? undefined : "status"}
+			aria-hidden={decorative || undefined}
 			className={cn(
 				"inline-block h-10 w-10 shrink-0 lg:h-12 lg:w-12",
-				"bg-[linear-gradient(135deg,#ffe66d_0%,#5ce1ff_25%,#3b6cff_45%,#ff6a3d_70%,#a35cff_100%)]",
+				"relative overflow-hidden",
 				"[mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
-				"[mask-image:var(--loader)] motion-reduce:[mask-image:var(--loader-still)]",
 				className,
 			)}
-			style={
-				{
-					"--loader": `url(${shown})`,
-					"--loader-still": `url(${STILL})`,
-				} as React.CSSProperties
-			}
+			// The still logo stands in until the moving one is here (wearShape)
+			style={STAND_IN}
 		>
-			<span className="sr-only">{t("common.loading")}</span>
+			{white ? <span className="absolute inset-0 bg-white" /> : <MeshCanvas />}
+			{!decorative && <span className="sr-only">{t("common.loading")}</span>}
 		</span>
+	)
+	if (!white) return shape
+	// The shadow sits on a wrapper: on the masked shape itself it would be cut off
+	return (
+		<span className="inline-grid shrink-0 [filter:drop-shadow(0_3px_8px_rgb(0_0_0/0.55))]">
+			{shape}
+		</span>
+	)
+}
+
+/** A loading animation centred in the space where content will appear. It flies in over what was there, and the page through it when loading is done */
+export function LoadingBlock({ className }: { className?: string }) {
+	const icon = useRef<HTMLSpanElement>(null)
+	useLoadingEnd(icon, "icon")
+	return (
+		<div data-loading className={cn("grid place-items-center py-10", className)}>
+			<span ref={icon} data-loading-icon className="grid">
+				<Spinner />
+			</span>
+		</div>
 	)
 }

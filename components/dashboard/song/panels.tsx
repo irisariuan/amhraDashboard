@@ -9,6 +9,8 @@ import { Suggestions } from "./suggestions";
 import { TrackRow } from "./history-item";
 import { Schedules } from "./schedule";
 import { useT } from "@/components/i18n/i18n-provider"
+import { Empty } from "@/components/ui/empty"
+import { History, ListMusic } from "lucide-react"
 
 /** Right-hand column: add form plus tabbed Queue / Scheduled / Lyrics / Suggestions / History. The mix has a view of its own, Tracks. */
 export function Panels({
@@ -51,9 +53,7 @@ export function Panels({
 						{data.queue?.length > 0 ? (
 							<Queue initQueue={data.queue} guildId={guildId} />
 						) : (
-							<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-								{t("player.queueEmpty")}
-							</p>
+							<Empty small icon={<ListMusic />} title={t("player.queueEmpty")} />
 						)}
 					</TabsContent>
 					<TabsContent
@@ -84,7 +84,7 @@ export function Panels({
 						className="mt-0 w-full min-w-0"
 					>
 						{history.length > 0 ? (
-							<div className="flex flex-col gap-1">
+							<div className="flex flex-col gap-1.5">
 								{history.map((url) => (
 									<TrackRow
 										key={url}
@@ -94,9 +94,7 @@ export function Panels({
 								))}
 							</div>
 						) : (
-							<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-								{t("player.historyEmpty")}
-							</p>
+							<Empty small icon={<History />} title={t("player.historyEmpty")} />
 						)}
 					</TabsContent>
 					<ScrollBar />

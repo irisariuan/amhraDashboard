@@ -1,6 +1,6 @@
 "use client"
 import { MixerHorizontalIcon } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import {
@@ -32,9 +32,9 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 	const t = useT()
 	async function set(detail: { crossfadeMs?: number; skipFadeMs?: number }) {
 		if (!(await editSong(guildId, SongEditType.SetCrossfade, detail))) {
-			toast(failureText(t, "fade.failed"))
+			notify.error(failureText(t, "fade.failed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 
 	return (
@@ -43,7 +43,7 @@ export function FadeControls({ data, guildId }: { data: SongReply; guildId: stri
 				<Button
 					variant="ghost"
 					size="icon"
-					className={cn(data.canCrossfade && data.crossfadeMs > 0 && "text-indigo-400")}
+					className={cn(data.canCrossfade && data.crossfadeMs > 0 && "text-sky-300")}
 					title={t("fade.title")}
 					aria-label={t("fade.title")}
 				>

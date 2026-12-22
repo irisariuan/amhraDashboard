@@ -9,6 +9,7 @@ import {
 	useTransform,
 } from "framer-motion";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Moving } from "@/components/shared/motion-blur";
 import { cn } from "@/lib/utils";
 
 export interface PhoneTab<Id extends string> {
@@ -29,7 +30,7 @@ const ICON = 15;
 /** How far a finger moves before a press becomes a drag, in px */
 const DRAG_START = 6;
 /** How far the highlight can lean toward the finger, at most, in px */
-const PULL_LIMIT = 40;
+const PULL_LIMIT = 24;
 /** Apple's rubber-band stiffness: lower feels heavier */
 const RUBBER = 0.55;
 
@@ -240,6 +241,7 @@ export function PhoneTabBar<Id extends string>({
 			<LayoutGroup id={groupId}>
 				<nav
 					ref={navRef}
+					data-no-rubber=""
 					aria-label={label}
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}
@@ -315,23 +317,24 @@ export function PhoneTabBar<Id extends string>({
 									minWidth: squish && !selected ? minSquished : 0,
 								}}
 								className={cn(
-									"relative flex h-12 flex-col items-center justify-center rounded-lg px-1.5 text-zinc-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/40 active:text-white",
-									t.id !== lit && "hover:text-white",
-									t.id === lit && "text-white",
+									"relative flex h-12 flex-col items-center justify-center rounded-lg px-1.5 text-zinc-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ink/40 active:text-ink",
+									t.id !== lit && "hover:text-ink",
+									t.id === lit && "text-ink",
 								)}
 							>
 								{t.id === lit && (
-									<motion.span
+									<Moving
+										as="span"
 										layoutId="tab-highlight"
 										aria-hidden
 										style={{ translate: leanCss }}
 										className="pointer-events-none absolute inset-0 -z-0 rounded-lg"
 									>
 										<motion.span
-											className="absolute inset-0 rounded-lg bg-white/10"
+											className="absolute inset-0 rounded-lg bg-ink/10"
 											style={{ scaleX: stretch }}
 										/>
-									</motion.span>
+									</Moving>
 								)}
 								<span className="relative shrink-0">{t.icon}</span>
 								{/* Folds away when the label is hidden */}

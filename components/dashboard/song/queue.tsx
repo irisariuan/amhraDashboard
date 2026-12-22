@@ -1,7 +1,7 @@
 "use client"
 import { Reorder } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { usePlayer } from "@/hooks/use-player"
 import { SongEditType, type QueueItem } from "@/lib/api/types"
@@ -73,10 +73,10 @@ export function Queue({
 		setSyncedQueue(rest)
 		queueRef.current = rest
 		syncedRef.current = rest
-		toast(t("mix.movingToNew"))
+		notify.message(t("mix.movingToNew"))
 		const result = await moveMixSong(guildId, { track: "1", index }, { track: "new" }, item.url)
 		// Either way the next poll is the truth: without it, or back in place
-		toast("error" in result ? t(MIX_ERROR_TEXT[result.error]) : t("mix.movedToOwn"))
+		notify["error" in result ? "error" : "success"]("error" in result ? t(MIX_ERROR_TEXT[result.error]) : t("mix.movedToOwn"))
 		mutate(songKey(guildId))
 	}
 
@@ -90,7 +90,7 @@ export function Queue({
 			editSong(guildId, SongEditType.SetQueue, { queue: latest })
 				.then(ok => {
 					// Why, where the server's moderation turned it down
-					if (!ok) toast(failureText(t, "player.actionFailed"))
+					if (!ok) notify.error(failureText(t, "player.actionFailed"))
 				})
 				.finally(() => {
 					// A new drag that started meanwhile keeps polls held
@@ -99,6 +99,16 @@ export function Queue({
 		} else {
 			setBusy(false)
 		}
+	}
+
+	/** Plays a song next, or after all others */
+	function move(item: QueueItem, to: "first" | "last") {
+		const rest = queueRef.current.filter(queued => queued !== item)
+		const order = to === "first" ? [item, ...rest] : [...rest, item]
+		setBusy(true)
+		queueRef.current = order
+		setQueue(order)
+		commitReorder()
 	}
 
 	useEffect(
@@ -121,13 +131,15 @@ export function Queue({
 					window.addEventListener("pointerup", commitReorder, { once: true })
 				}
 			}}
-			className="flex flex-col w-full min-w-0 gap-1"
+			className="flex flex-col w-full min-w-0 gap-1.5"
 		>
 			{queue.map((item, index) => (
 				<QueueEntry
 					guildId={guildId}
 					index={index}
 					value={item}
+					onPlayNext={index > 0 ? () => move(item, "first") : undefined}
+					onPlayLast={index < queue.length - 1 ? () => move(item, "last") : undefined}
 					key={keys.get(item) ?? item.url}
 					onSplit={data?.canMix ? () => split(item, index) : undefined}
 				/>

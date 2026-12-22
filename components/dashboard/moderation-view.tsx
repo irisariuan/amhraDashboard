@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react"
 import useSWR from "swr"
-import { ShieldAlert, ScrollText, Trash2, UserX } from "lucide-react"
-import { toast } from "sonner"
+import { ShieldAlert, ScrollText, Trash2 } from "lucide-react"
+import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -29,6 +29,12 @@ import { FeatureUnsupported } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
+import { Avatar } from "@/components/ui/avatar"
+import { Combobox } from "@/components/ui/combobox"
+import { Notice } from "@/components/ui/notice"
+import { Card } from "@/components/ui/card"
+import { Empty } from "@/components/ui/empty"
+import { Pill, type Tone } from "@/components/ui/pill"
 
 /**
  * Two cards under a server's settings:
@@ -39,7 +45,6 @@ import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
  *   here in the last 30 days, newest first, with a filter by kind.
  */
 
-const CARD = "rounded-xl border border-white/10 bg-white/[0.03] p-5"
 const SNOWFLAKE = /^\d{5,25}$/
 
 const KIND_LABELS: Record<LogKind, MessageKey> = {
@@ -62,16 +67,16 @@ const KIND_LABELS: Record<LogKind, MessageKey> = {
 }
 
 /** Kinds shown in one color, so a glance tells refusals from people's actions */
-const KIND_TONE: Partial<Record<LogKind, string>> = {
-	blocked: "bg-red-500/15 text-red-300",
-	block_refused: "bg-red-500/15 text-red-300",
-	song_banned: "bg-amber-500/15 text-amber-300",
-	ai_refused: "bg-amber-500/15 text-amber-300",
-	play_limited: "bg-amber-500/15 text-amber-300",
-	too_long: "bg-amber-500/15 text-amber-300",
-	age_restricted: "bg-amber-500/15 text-amber-300",
-	queue_limited: "bg-amber-500/15 text-amber-300",
-	volume_capped: "bg-amber-500/15 text-amber-300",
+const KIND_TONE: Partial<Record<LogKind, Tone>> = {
+	blocked: "critical",
+	block_refused: "critical",
+	song_banned: "warning",
+	ai_refused: "warning",
+	play_limited: "warning",
+	too_long: "warning",
+	age_restricted: "warning",
+	queue_limited: "warning",
+	volume_capped: "warning",
 }
 
 /** Discord's <t:seconds:style> time marks, as a local date and time */
@@ -112,8 +117,8 @@ function BlockRow({ block, onRemove }: { block: MemberBlock; onRemove?: () => vo
 	const t = useT()
 	const name = block.name ?? block.userId
 	return (
-		<li className="flex items-start gap-3 rounded-lg border border-white/10 p-3">
-			<UserX className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
+		<li className="flex items-start gap-3 rounded-lg border border-ink/10 p-3">
+			<Avatar name={name} size="sm" className="mt-0.5" />
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="break-words text-sm font-medium text-zinc-100">
 					{name} <span className="text-xs font-normal text-zinc-500">{block.userId}</span>
@@ -124,15 +129,17 @@ function BlockRow({ block, onRemove }: { block: MemberBlock; onRemove?: () => vo
 				</p>
 			</div>
 			{onRemove && (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon-sm"
 					title={t("moderation.unblock")}
 					aria-label={t("moderation.unblockN", { name })}
 					onClick={onRemove}
-					className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-zinc-500 outline-none hover:bg-white/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-violet-400"
+					className="shrink-0 text-zinc-400 hover:text-red-300"
 				>
-					<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-				</button>
+					<Trash2 aria-hidden="true" />
+				</Button>
 			)}
 		</li>
 	)
@@ -151,79 +158,50 @@ function MemberPicker({
 	const t = useT()
 	const [query, setQuery] = useState("")
 	const [found, setFound] = useState<{ query: string; hits: MemberHit[] }>({ query: "", hits: [] })
-	const typed = query.trim()
-	const searchable = !!typed && !SNOWFLAKE.test(typed) && id !== "global"
+	const isId = SNOWFLAKE.test(query)
+	const searchable = !!query && !isId && id !== "global"
 	// Only the answer for what is typed now is shown
-	const hits = searchable && found.query === typed ? found.hits : []
+	const answered = searchable && found.query === query
 	useEffect(() => {
 		if (!searchable) return
 		let live = true
 		const timer = setTimeout(() => {
-			void searchMembers(id, typed).then(members => live && setFound({ query: typed, hits: members }))
+			void searchMembers(id, query).then(members => live && setFound({ query, hits: members }))
 		}, 250)
 		return () => {
 			live = false
 			clearTimeout(timer)
 		}
-	}, [id, typed, searchable])
+	}, [id, query, searchable])
 
-	if (picked) {
-		return (
-			<div className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm">
-				{/* eslint-disable-next-line @next/next/no-img-element */}
-				{picked.avatar && <img src={picked.avatar} alt="" className="h-6 w-6 rounded-full" />}
-				<span className="min-w-0 flex-1 truncate text-zinc-100">
-					{picked.name} <span className="text-xs text-zinc-500">{picked.username || picked.id}</span>
-				</span>
-				<button
-					type="button"
-					onClick={() => onPick(null)}
-					className="text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline"
-				>
-					{t("moderation.change")}
-				</button>
-			</div>
-		)
-	}
+	const hits: MemberHit[] = isId ? [{ id: query, name: query, username: "", avatar: "" }] : answered ? found.hits : []
+	const options = (hits.length || query || !picked ? hits : [picked]).map(hit => ({
+		value: hit.id,
+		label: hit.name,
+		hint: hit.username,
+		icon: <Avatar src={hit.avatar} name={hit.name} size="sm" />,
+	}))
 	return (
-		<div className="relative">
-			<Input
+		// Erased by hand, nobody is picked. onSearch cannot tell, as it also gets "" when the list closes
+		<div
+			onChange={event => {
+				if (!(event.target as HTMLInputElement).value.trim()) onPick(null)
+			}}
+		>
+			<Combobox
+				clearable
 				aria-label={t("moderation.member")}
 				placeholder={id === "global" ? t("moderation.userIdPlaceholder") : t("moderation.memberPlaceholder")}
-				value={query}
-				onChange={event => setQuery(event.target.value)}
-				onKeyDown={event => {
-					if (event.key === "Enter" && SNOWFLAKE.test(typed)) {
-						event.preventDefault()
-						onPick({ id: typed, name: typed, username: "", avatar: "" })
-					}
+				options={options}
+				value={picked?.id ?? ""}
+				onSearch={text => {
+					setQuery(text)
+					// Someone else is being looked for; a whole ID needs no picking
+					if (text) onPick(SNOWFLAKE.test(text) ? { id: text, name: text, username: "", avatar: "" } : null)
 				}}
-				onBlur={() => {
-					if (SNOWFLAKE.test(typed)) onPick({ id: typed, name: typed, username: "", avatar: "" })
-				}}
+				loading={searchable && !answered}
+				onValueChange={value => onPick(hits.find(hit => hit.id === value) ?? null)}
 			/>
-			{hits.length > 0 && (
-				<ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-zinc-900 shadow-lg">
-					{hits.map(hit => (
-						<li key={hit.id}>
-							<button
-								type="button"
-								onMouseDown={event => event.preventDefault()}
-								onClick={() => {
-									onPick(hit)
-									setQuery("")
-								}}
-								className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
-							>
-								{/* eslint-disable-next-line @next/next/no-img-element */}
-								<img src={hit.avatar} alt="" className="h-6 w-6 rounded-full" />
-								<span className="truncate text-zinc-100">{hit.name}</span>
-								<span className="truncate text-xs text-zinc-500">{hit.username}</span>
-							</button>
-						</li>
-					))}
-				</ul>
-			)}
 		</div>
 	)
 }
@@ -240,13 +218,13 @@ export function BlocksSection({ id }: { id: string }) {
 
 	if (isLoading) return null
 	if (error instanceof FeatureUnsupported) return null
-	if (error || !data) return <p className="text-sm text-red-400">{t("moderation.blocksFailed")}</p>
+	if (error || !data) return <Notice tone="critical">{t("moderation.blocksFailed")}</Notice>
 
 	const apply = async (done: Promise<{ view: BlocksView } | { error: string }>) => {
 		const result = await done
 		if ("error" in result) {
 			const known = BLOCK_ERRORS[result.error]
-			toast(result.error === "full" ? t("moderation.full", { max: data.max }) : known ? t(known) : result.error)
+			notify.error(result.error === "full" ? t("moderation.full", { max: data.max }) : known ? t(known) : result.error)
 			void mutate()
 			return false
 		}
@@ -255,9 +233,9 @@ export function BlocksSection({ id }: { id: string }) {
 	}
 
 	const block = async () => {
-		if (!picked) return toast(t("moderation.pickMember"))
+		if (!picked) return notify.error(t("moderation.pickMember"))
 		const until = untilOf(duration, date)
-		if (Number.isNaN(until)) return toast(t("songRules.pickDate"))
+		if (Number.isNaN(until)) return notify.error(t("songRules.pickDate"))
 		if (await apply(addBlock(id, { userId: picked.id, until: until ?? null, reason: reason || null }))) {
 			setPicked(null)
 			setReason("")
@@ -265,19 +243,14 @@ export function BlocksSection({ id }: { id: string }) {
 	}
 
 	return (
-		<section className={CARD}>
-			<div className="mb-4 flex items-start gap-3">
-				<ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-300" aria-hidden="true" />
-				<div>
-					<h3 className="text-base font-semibold text-zinc-100">{t("moderation.blocksTitle")}</h3>
-					<p className="mt-1 text-sm text-zinc-400">
-						{id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro")}
-					</p>
-				</div>
-			</div>
+		<Card
+			icon={<ShieldAlert aria-hidden />}
+			title={t("moderation.blocksTitle")}
+			hint={id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro")}
+		>
 
 			{data.canEdit && (
-				<div className="mb-4 space-y-2 rounded-lg border border-white/10 p-3">
+				<div className="mb-4 space-y-2 rounded-lg border border-ink/10 p-3">
 					<MemberPicker id={id} picked={picked} onPick={setPicked} />
 					<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} />
 					<div className="flex flex-wrap gap-2">
@@ -297,7 +270,7 @@ export function BlocksSection({ id }: { id: string }) {
 			)}
 
 			{data.blocks.length === 0 ? (
-				<p className="text-sm text-zinc-500">{t("moderation.noBlocks")}</p>
+				<Empty small icon={<ShieldAlert />} title={t("moderation.noBlocks")} />
 			) : (
 				<ul className="space-y-2">
 					{data.blocks.map(entry => (
@@ -320,7 +293,7 @@ export function BlocksSection({ id }: { id: string }) {
 					</ul>
 				</div>
 			)}
-		</section>
+		</Card>
 	)
 }
 
@@ -337,22 +310,18 @@ export function ModLogSection({ id }: { id: string }) {
 
 	if (isLoading) return null
 	if (error instanceof FeatureUnsupported) return null
-	if (error || !data) return <p className="text-sm text-red-400">{t("moderation.logFailed")}</p>
+	if (error || !data) return <Notice tone="critical">{t("moderation.logFailed")}</Notice>
 
 	const entries = kind === "all" ? data.entries : data.entries.filter(entry => entry.kind === kind)
 	const present = data.kinds.filter(k => data.entries.some(entry => entry.kind === k))
 
 	return (
-		<section className={CARD}>
-			<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-				<div className="flex items-start gap-3">
-					<ScrollText className="mt-0.5 h-5 w-5 shrink-0 text-violet-300" aria-hidden="true" />
-					<div>
-						<h3 className="text-base font-semibold text-zinc-100">{t("moderation.logTitle")}</h3>
-						<p className="mt-1 text-sm text-zinc-400">{t("moderation.logIntro")}</p>
-					</div>
-				</div>
-				<div className="w-full max-w-[14rem]">
+		<Card
+			icon={<ScrollText aria-hidden />}
+			title={t("moderation.logTitle")}
+			hint={t("moderation.logIntro")}
+			action={
+				<div className="w-full sm:w-56">
 					<Select
 						value={kind}
 						onValueChange={value => {
@@ -373,12 +342,13 @@ export function ModLogSection({ id }: { id: string }) {
 						</SelectContent>
 					</Select>
 				</div>
-			</div>
+			}
+		>
 
 			{entries.length === 0 ? (
-				<p className="text-sm text-zinc-500">{t("moderation.noLog")}</p>
+				<Empty small icon={<ScrollText />} title={t("moderation.noLog")} />
 			) : (
-				<ol className="divide-y divide-white/5">
+				<ol className="divide-y divide-ink/5">
 					{entries.slice(0, shown).map(entry => {
 						const who = entry.userId ? (data.names[entry.userId] ?? entry.userId) : null
 						const details = entryDetails(t, entry)
@@ -392,11 +362,9 @@ export function ModLogSection({ id }: { id: string }) {
 								</time>
 								<div className="min-w-0 flex-1 space-y-0.5">
 									<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-										<span
-											className={`rounded-full px-2 py-0.5 text-xs ${KIND_TONE[entry.kind] ?? "bg-white/5 text-zinc-300"}`}
-										>
+										<Pill plain tone={KIND_TONE[entry.kind]}>
 											{kindLabel(t, entry.kind)}
-										</span>
+										</Pill>
 										{entry.title &&
 											(entry.url ? (
 												<a
@@ -422,10 +390,10 @@ export function ModLogSection({ id }: { id: string }) {
 				</ol>
 			)}
 			{entries.length > shown && (
-				<Button variant="secondary" size="sm" className="mt-3" onClick={() => setShown(n => n + PAGE)}>
+				<Button variant="outline" size="sm" className="mt-3" onClick={() => setShown(n => n + PAGE)}>
 					{t("moderation.showMore")}
 				</Button>
 			)}
-		</section>
+		</Card>
 	)
 }

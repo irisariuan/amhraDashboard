@@ -37,5 +37,6 @@ export function GlitchText({
 		return () => clearInterval(interval)
 	}, [children, speed])
 
-	return <span className={className}>{text}</span>
+	// The scramble is random, so the server's differs
+	return <span className={className} suppressHydrationWarning>{text}</span>
 }

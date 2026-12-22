@@ -1,9 +1,10 @@
 "use client"
 import { ClockIcon, Cross2Icon, TrackNextIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
 import { Input } from "@/components/ui/input"
 import {
 	Select,
@@ -20,6 +21,10 @@ import { formatCountdown, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { Notice } from "@/components/ui/notice"
+import { Empty } from "@/components/ui/empty"
+import { CalendarClock } from "lucide-react"
+import { Pill } from "@/components/ui/pill"
 
 const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 	not_connected: "schedule.error.notConnected",
@@ -30,13 +35,13 @@ const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 
 async function respond(t: T, guildId: string, entry: ScheduledPlay, action: "cancel" | "queue") {
 	if (await respondToSchedule(guildId, entry.id, action)) {
-		toast(
+		notify.success(
 			action === "queue"
 				? t("schedule.willPlayNext", { title: entry.title })
 				: t("schedule.cancelled", { title: entry.title }),
 		)
 	} else {
-		toast(t("schedule.tooLate"))
+		notify.error(t("schedule.tooLate"))
 	}
 	mutate(songKey(guildId))
 }
@@ -73,21 +78,21 @@ export function Schedules({
 	async function submit(event: React.FormEvent) {
 		event.preventDefault()
 		if (!validUrl || busy) return
-		// datetime-local has no zone; Date reads it in the viewer's, which is
+		// The picker's value has no zone; Date reads it in the viewer's, which is
 		// what they meant when they picked it
 		const at = time ? new Date(time).getTime() : undefined
 		if (at !== undefined && at <= Date.now()) {
-			toast(t(ERROR_TEXT.invalid))
+			notify.error(t(ERROR_TEXT.invalid))
 			return
 		}
 		setBusy(true)
 		try {
 			const result = await addSchedule(guildId, url.trim(), at, Number(queue))
 			if ("error" in result) {
-				toast(t(ERROR_TEXT[result.error]))
+				notify.error(t(ERROR_TEXT[result.error]))
 				return
 			}
-			toast(
+			notify.success(
 				result.entry.premiere && at === undefined
 					? t("schedule.premiereScheduled", { when: formatScheduleDate(result.entry.at, t.lang) })
 					: t("schedule.scheduled", {
@@ -105,27 +110,26 @@ export function Schedules({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/5 p-3">
+			<form onSubmit={submit} className="flex flex-col gap-2 rounded-xl border border-ink/10 bg-panel p-3">
 				<Input
 					placeholder={t("schedule.linkPlaceholder")}
-					className="bg-white/5 border-white/10"
 					value={url}
 					onChange={event => setUrl(event.target.value)}
 					disabled={busy}
 					autoComplete="off"
+					aria-invalid={!!url && !validUrl}
 				/>
 				<div className="flex flex-wrap items-center gap-2">
-					<Input
-						type="datetime-local"
+					<DateTimePicker
 						aria-label={t("schedule.timeLabel")}
-						className="min-w-0 flex-1 bg-white/5 border-white/10 [color-scheme:dark]"
+						className="min-w-0 flex-1"
 						value={time}
-						onChange={event => setTime(event.target.value)}
+						onChange={setTime}
 						disabled={busy}
 					/>
 					{queues.length > 1 && (
 						<Select value={queue} onValueChange={setQueue} disabled={busy}>
-							<SelectTrigger className="w-28 border-white/10 bg-white/5" aria-label={t("schedule.queueLabel")}>
+							<SelectTrigger className="w-28" aria-label={t("schedule.queueLabel")}>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -137,7 +141,7 @@ export function Schedules({
 							</SelectContent>
 						</Select>
 					)}
-					<Button type="submit" disabled={busy || !validUrl}>
+					<Button type="submit" disabled={!validUrl} loading={busy}>
 						<ClockIcon className="mr-1.5" />
 						{t("schedule.submit")}
 					</Button>
@@ -148,16 +152,14 @@ export function Schedules({
 			</form>
 
 			{schedules.length === 0 ? (
-				<p className="text-zinc-500 italic text-sm px-2 py-6 text-center">
-					{t("schedule.empty")}
-				</p>
+				<Empty small icon={<CalendarClock />} title={t("schedule.empty")} />
 			) : (
 				<div className="flex flex-col gap-1">
 					{schedules.map(entry => (
 						<div
 							key={entry.id}
 							className={cn(
-								"group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white/5 active:bg-white/5",
+								"group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/5 active:bg-ink/5",
 								entry.warning && "bg-amber-500/10",
 							)}
 						>
@@ -166,7 +168,7 @@ export function Schedules({
 									href={entry.url}
 									target="_blank"
 									rel="noreferrer"
-									className="block truncate text-sm hover:text-indigo-300 active:text-indigo-300"
+									className="block truncate text-sm hover:text-sky-200 active:text-sky-300"
 								>
 									{entry.title}
 								</a>
@@ -177,14 +179,14 @@ export function Schedules({
 										{entry.starting ? t("schedule.starting") : formatCountdown(entry.fireAt - now, t)}
 									</span>
 									{entry.premiere && (
-										<span className="text-[10px] uppercase tracking-wide text-indigo-400">
+										<Pill plain tone="info" className="py-0">
 											{t("schedule.premiereTag")}
-										</span>
+										</Pill>
 									)}
 									{entry.queue !== undefined && entry.queue !== 1 && (
-										<span className="text-[10px] uppercase tracking-wide text-zinc-400">
+										<Pill plain className="py-0">
 											{t("schedule.queueTag", { n: entry.queue })}
-										</span>
+										</Pill>
 									)}
 								</span>
 							</div>
@@ -196,7 +198,7 @@ export function Schedules({
 											size="icon"
 											title={t("schedule.playNextInstead")}
 											aria-label={t("schedule.playNextInstead")}
-											className="text-zinc-400 hover:text-indigo-300 active:bg-accent active:text-indigo-300"
+											className="text-zinc-400"
 											onClick={() => respond(t, guildId, entry, "queue")}
 										>
 											<TrackNextIcon />
@@ -207,7 +209,7 @@ export function Schedules({
 										size="icon"
 										title={t("common.cancel")}
 										aria-label={t("common.cancel")}
-										className="text-zinc-400 hover:text-red-400 active:bg-accent active:text-red-400"
+										className="text-zinc-400 hover:text-red-300"
 										onClick={() => respond(t, guildId, entry, "cancel")}
 									>
 										<Cross2Icon />
@@ -241,28 +243,27 @@ export function ScheduleBanner({
 	if (!entry) return null
 
 	return (
-		<div
-			role="alert"
-			className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3"
-		>
-			<ClockIcon className="h-5 w-5 flex-none text-amber-300" />
-			<p className="min-w-0 flex-1 text-sm">
-				<span className="font-medium text-amber-100">{entry.title}</span>{" "}
-				<span className="text-amber-200/80">
-					{isPlaying ? t("schedule.cutsIn") : t("schedule.starts")}{" "}
-					<span className="tabular-nums">{formatCountdown(entry.fireAt - now, t)}</span>
-				</span>
-			</p>
-			<div className="flex gap-2">
-				{isPlaying && (
-					<Button size="sm" variant="secondary" onClick={() => respond(t, guildId, entry, "queue")}>
-						{t("schedule.playNextInstead")}
+		<Notice
+			live
+			tone="warning"
+			className="mb-4"
+			icon={<ClockIcon />}
+			title={entry.title}
+			action={
+				<>
+					{isPlaying && (
+						<Button size="sm" variant="secondary" onClick={() => respond(t, guildId, entry, "queue")}>
+							{t("schedule.playNextInstead")}
+						</Button>
+					)}
+					<Button size="sm" variant="destructive" onClick={() => respond(t, guildId, entry, "cancel")}>
+						{isPlaying ? t("schedule.dontCutIn") : t("common.cancel")}
 					</Button>
-				)}
-				<Button size="sm" variant="destructive" onClick={() => respond(t, guildId, entry, "cancel")}>
-					{isPlaying ? t("schedule.dontCutIn") : t("common.cancel")}
-				</Button>
-			</div>
-		</div>
+				</>
+			}
+		>
+			{isPlaying ? t("schedule.cutsIn") : t("schedule.starts")}{" "}
+			<span className="tabular-nums">{formatCountdown(entry.fireAt - now, t)}</span>
+		</Notice>
 	)
 }

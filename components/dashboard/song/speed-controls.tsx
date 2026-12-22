@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import {
@@ -53,9 +53,9 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 		const value = stepSpeed(next)
 		setTyped(value.toFixed(2))
 		if (!(await editSong(guildId, SongEditType.SetSpeed, { speed: value }))) {
-			toast(failureText(t, "speed.failed"))
+			notify.error(failureText(t, "speed.failed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 
 	return (
@@ -63,7 +63,7 @@ export function SpeedControls({ data, guildId }: { data: SongReply; guildId: str
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					className={cn("h-10 px-2 tabular-nums text-xs", enabled && speed !== 1 && "text-indigo-400")}
+					className={cn("h-10 px-2 tabular-nums text-xs", enabled && speed !== 1 && "text-sky-300")}
 					title={t("speed.title")}
 					aria-label={t("speed.current", { speed: times(speed) })}
 				>

@@ -1,17 +1,24 @@
 "use client"
 
 import useSWR from "swr"
-import { toast } from "sonner"
-import { Badge } from "@/components/ui/badge"
+import { ShieldCheck } from "lucide-react"
+import { notify } from "@/components/ui/toast"
+import { Avatar } from "@/components/ui/avatar"
+import { Card } from "@/components/ui/card"
+import { Chip } from "@/components/ui/chip"
+import { Fold } from "@/components/ui/fold"
+import { Pill } from "@/components/ui/pill"
+import { Notice } from "@/components/ui/notice"
 import { getWebAccounts, saveAdminFlags, type AdminFlag } from "@/lib/api/servers"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { LoadingBlock } from "@/components/shared/spinner"
 
 /**
  * Who is a web admin, and of what. Web admin comes in pieces, so someone can
  * be trusted with the logs, say, and nothing else; every piece together is a
  * full admin. Shown to accounts that hold "Manage admins". Nobody changes
- * their own row, so whoever is managing admins always stays one.
+ * their own account, so whoever is managing admins always stays one.
  */
 
 const FLAGS: Record<AdminFlag, { label: MessageKey; description: MessageKey }> = {
@@ -29,9 +36,9 @@ export function WebAdminsView() {
 	const t = useT()
 	const { data, error, isLoading, mutate } = useSWR("/api/admin/accounts", getWebAccounts)
 
-	if (isLoading) return <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+	if (isLoading) return <LoadingBlock />
 	if (error || !data) {
-		return <p className="text-sm text-red-400">{t("admins.loadFailed")}</p>
+		return <Notice tone="critical">{t("admins.loadFailed")}</Notice>
 	}
 	const flags = data.flags.filter(flag => flag in FLAGS)
 	// The bot refuses flags the viewer lacks, and accounts holding one
@@ -41,7 +48,7 @@ export function WebAdminsView() {
 		const next = on ? [...held, flag] : held.filter(f => f !== flag)
 		const saved = await saveAdminFlags(id, next)
 		if (!saved) {
-			toast(t("admins.changeFailed"))
+			notify.error(t("admins.changeFailed"))
 			return void mutate()
 		}
 		await mutate(
@@ -56,77 +63,57 @@ export function WebAdminsView() {
 	}
 
 	return (
-		<section className="mx-auto max-w-5xl rounded-xl border border-white/10 bg-white/[0.03] p-5">
-			<div className="mb-5">
-				<h3 className="text-base font-semibold text-zinc-100">{t("admins.title")}</h3>
-				<p className="mt-1 text-sm text-zinc-400">
-					{t("admins.intro")}
-				</p>
-				<dl className="mt-3 grid gap-x-6 gap-y-1 text-xs text-zinc-500 sm:grid-cols-2">
+		<Card icon={<ShieldCheck aria-hidden />} title={t("admins.title")} hint={t("admins.intro")} className="mx-auto max-w-5xl">
+			<Fold title={t("admins.whatEach")} className="mb-4">
+				<dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
 					{flags.map(flag => (
-						<div key={flag} className="flex gap-1.5">
-							<dt className="shrink-0 font-medium text-zinc-400">{t(FLAGS[flag].label)}:</dt>
-							<dd>{t(FLAGS[flag].description)}</dd>
+						<div key={flag}>
+							<dt className="font-medium text-zinc-200">{t(FLAGS[flag].label)}</dt>
+							<dd className="text-xs text-zinc-500">{t(FLAGS[flag].description)}</dd>
 						</div>
 					))}
 				</dl>
-			</div>
-			<div className="-mx-2 overflow-x-auto">
-				<table className="w-full min-w-[40rem] text-sm">
-					<thead>
-						<tr className="text-left text-xs text-zinc-500">
-							<th className="px-2 py-2 font-medium">{t("nav.account")}</th>
-							{flags.map(flag => (
-								<th key={flag} className="px-2 py-2 text-center font-medium">
-									{t(FLAGS[flag].label)}
-								</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{data.content.map(account => {
-							const name =
-								account.displayName ?? account.discordUsername ?? t("admins.accountN", { id: account.id })
-							return (
-								<tr key={account.id} className="border-t border-white/5">
-									<td className="px-2 py-2">
-										<div className="flex flex-wrap items-center gap-2">
-											<span className="break-all font-medium text-zinc-100">{name}</span>
-											{account.self && <Badge variant="secondary">{t("admins.you")}</Badge>}
-											{account.flags.length === flags.length && <Badge>{t("admins.fullAdmin")}</Badge>}
-										</div>
-										<div className="break-all text-xs text-zinc-500">
-											{account.discordUsername
-												? t("admins.discordName", { name: account.discordUsername })
-												: t("admins.noDiscord")}
-											{" · "}
-											{account.id}
-										</div>
-									</td>
-									{flags.map(flag => (
-										<td key={flag} className="px-2 py-2 text-center">
-											<input
-												type="checkbox"
-												className="h-4 w-4 cursor-pointer accent-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
-												aria-label={`${name}: ${t(FLAGS[flag].label)}`}
-												disabled={
-													account.self ||
-													!mine.includes(flag) ||
-													account.flags.some(held => !mine.includes(held))
-												}
-												checked={account.flags.includes(flag)}
-												onChange={event =>
-													toggle(account.id, account.flags, flag, event.target.checked)
-												}
-											/>
-										</td>
-									))}
-								</tr>
-							)
-						})}
-					</tbody>
-				</table>
-			</div>
-		</section>
+			</Fold>
+			<ul className="space-y-2">
+				{data.content.map(account => {
+					const name = account.displayName ?? account.discordUsername ?? t("admins.accountN", { id: account.id })
+					const locked = account.self || account.flags.some(held => !mine.includes(held))
+					return (
+						<li key={account.id} className="rounded-lg border border-ink/10 p-3">
+							<div className="mb-3 flex items-center gap-3">
+								<Avatar name={name} />
+								<div className="min-w-0 flex-1">
+									<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+										<span className="break-all text-sm font-medium text-zinc-100">{name}</span>
+										{account.self && <Pill plain>{t("admins.you")}</Pill>}
+										{account.flags.length === flags.length && <Pill tone="info">{t("admins.fullAdmin")}</Pill>}
+									</div>
+									<div className="break-all text-xs text-zinc-500">
+										{account.discordUsername ? t("admins.discordName", { name: account.discordUsername }) : t("admins.noDiscord")}
+										{" · "}
+										{account.id}
+									</div>
+								</div>
+							</div>
+							<div role="group" aria-label={name} className="flex flex-wrap gap-2">
+								{flags.map(flag => {
+									const on = account.flags.includes(flag)
+									return (
+										<Chip
+											key={flag}
+											on={on}
+											disabled={locked || !mine.includes(flag)}
+											onClick={() => void toggle(account.id, account.flags, flag, !on)}
+										>
+											{t(FLAGS[flag].label)}
+										</Chip>
+									)
+								})}
+							</div>
+						</li>
+					)
+				})}
+			</ul>
+		</Card>
 	)
 }

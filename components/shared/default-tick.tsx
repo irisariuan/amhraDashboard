@@ -1,5 +1,6 @@
 "use client"
 import { Check } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { T } from "@/lib/i18n/translate"
 
@@ -44,12 +45,8 @@ export function DefaultTick({
 export function ResetButton({ onReset, label }: { onReset: () => void; label?: string }) {
 	const t = useT()
 	return (
-		<button
-			type="button"
-			onClick={onReset}
-			className="shrink-0 rounded px-1.5 py-1 text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-		>
+		<Button type="button" data-reset="" variant="ghost" size="sm" onClick={onReset} className="h-7 shrink-0 px-2 text-xs text-zinc-400">
 			{label ?? t("admin.useDefault")}
-		</button>
+		</Button>
 	)
 }

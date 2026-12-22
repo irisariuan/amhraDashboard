@@ -10,7 +10,7 @@ import {
 	StopIcon,
 	TrackNextIcon,
 } from "@radix-ui/react-icons"
-import { toast } from "sonner"
+import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
@@ -34,8 +34,8 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	if (!data) return null
 
 	async function run(action: PlainSongAction) {
-		if (await editSong(guildId, action)) toast(t(FormatSongEditType[action]))
-		else toast(failureText(t, "player.actionFailed"))
+		if (await editSong(guildId, action)) notify.message(t(FormatSongEditType[action]))
+		else notify.error(failureText(t, "player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function toggle<T extends Record<string, boolean>>(
@@ -43,15 +43,15 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 		detail: T,
 	) {
 		if (await editSong(guildId, action as never, detail as never)) {
-			toast(t(FormatSongEditType[action]))
-		} else toast(failureText(t, "player.actionFailed"))
+			notify.message(t(FormatSongEditType[action]))
+		} else notify.error(failureText(t, "player.actionFailed"))
 		await mutate(songKey(guildId))
 	}
 	async function seek(seconds: number) {
 		if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
-			toast(failureText(t, "player.seekFailed"))
+			notify.error(failureText(t, "player.seekFailed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 	async function setVolume(volume: number) {
 		if (
@@ -59,9 +59,9 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 				volume: Number.parseFloat(volume.toFixed(3)),
 			}))
 		) {
-			toast(failureText(t, "player.volumeFailed"))
+			notify.error(failureText(t, "player.volumeFailed"))
 		}
-		mutate(songKey(guildId))
+		await mutate(songKey(guildId))
 	}
 
 	const duration = data.song?.duration ?? 0
@@ -69,7 +69,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
 	return (
-		<div className="border-t border-white/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3">
+		<div className="border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3">
 			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
 				{/* seek */}
 				<div className="flex items-center gap-3 text-xs tabular-nums text-zinc-400">
@@ -77,6 +77,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 					<div className="flex-1">
 						<ScrubBar
 							label={t("player.seek")}
+							seeks
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
 							enabled={data.canSeek && !!data.song}
@@ -134,7 +135,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						<Button
 							variant="ghost"
 							size="icon"
-							className={cn(data.loop && "text-indigo-400")}
+							className={cn(data.loop && "text-sky-300")}
 							onClick={() => toggle(SongEditType.Loop, { loop: !data.loop })}
 							aria-label={t("player.loop")}
 							aria-pressed={data.loop}
@@ -145,7 +146,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 						<Button
 							variant="ghost"
 							size="icon"
-							className={cn(data.autoSuggest && "text-indigo-400")}
+							className={cn(data.autoSuggest && "text-sky-300")}
 							onClick={() =>
 								toggle(SongEditType.AutoSuggest, { autoSuggest: !data.autoSuggest })
 							}

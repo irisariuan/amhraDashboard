@@ -2,6 +2,7 @@ import Link from "next/link"
 import { GoAlertFill } from "react-icons/go"
 import { GlitchText } from "@/components/shared/glitch-text"
 import { serverT } from "@/lib/i18n/server"
+import { Button } from "@/components/ui/button"
 
 export default async function NotFound() {
 	const t = await serverT()
@@ -13,11 +14,9 @@ export default async function NotFound() {
 					<h1 className="text-9xl font-extrabold">404</h1>
 				</div>
 				<GlitchText className="text-2xl">{t("notFound.title")}</GlitchText>
-				<Link href="/" className="mt-4">
-					<span className="text-blue-500 underline text-xl">
-						{t("notFound.home")}
-					</span>
-				</Link>
+				<Button asChild className="mt-6">
+					<Link href="/">{t("notFound.home")}</Link>
+				</Button>
 			</div>
 		</div>
 	)

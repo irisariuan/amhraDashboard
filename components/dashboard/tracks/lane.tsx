@@ -1,7 +1,9 @@
 "use client"
 import { TimerIcon } from "@radix-ui/react-icons"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { Slider } from "@/components/ui/slider"
 import { PAST_PX } from "./timeline"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -43,10 +45,10 @@ export function LaneRow({
 	children: React.ReactNode
 }) {
 	return (
-		<div className="flex border-b border-white/5">
+		<div className="flex border-b border-ink/5">
 			<div
 				className={cn(
-					"sticky left-0 z-20 flex w-44 shrink-0 flex-col justify-center gap-1.5 border-r border-white/10 bg-zinc-950 px-2.5 sm:w-60",
+					"sticky left-0 z-20 flex w-44 shrink-0 flex-col justify-center gap-1.5 border-r border-ink/10 bg-zinc-950 px-2.5 sm:w-60",
 					LANE_CLASS,
 				)}
 			>
@@ -82,7 +84,7 @@ export function LaneRow({
 export function GhostClip({ ghost }: { ghost: Ghost }) {
 	return (
 		<div
-			className="pointer-events-none absolute inset-y-2 z-10 rounded-md border-2 border-dashed border-white/70 bg-white/10"
+			className="pointer-events-none absolute inset-y-2 z-10 rounded-md border-2 border-dashed border-ink/70 bg-ink/10"
 			style={{ left: ghost.left, width: ghost.width }}
 			aria-hidden
 		/>
@@ -113,7 +115,8 @@ export function Playhead() {
 
 /**
  * A fader for a lane, sent to the bot when it is let go rather than on every
- * step. Reaches 200%, stretching to 500% when set higher, like the player's.
+ * step. Let go again while it is being sent, the newest value follows after.
+ * Reaches 200%, stretching to 500% when set higher, like the player's.
  */
 export function Fader({
 	volume,
@@ -123,30 +126,52 @@ export function Fader({
 	/** Linear: 1 is 100% */
 	volume: number
 	label: string
-	onRelease: (volume: number) => void
+	onRelease: (volume: number) => Promise<void>
 }) {
 	const [held, setHeld] = useState<number | null>(null)
 	const shown = held ?? volume
 	const max = volume > 2 ? 500 : 200
-	const release = () => {
+	const next = useRef<number | null>(null)
+	const sending = useRef(false)
+	const release = async () => {
 		if (held === null) return
-		setHeld(null)
-		if (held !== volume) onRelease(held)
+		if (sending.current) {
+			next.current = held
+			return
+		}
+		if (held === volume) return setHeld(null)
+		sending.current = true
+		let sent = held
+		try {
+			for (;;) {
+				// Without an answer too, a newer value still has to go out
+				await onRelease(sent).catch(() => {})
+				if (next.current === null || next.current === sent) break
+				sent = next.current
+				next.current = null
+			}
+		} finally {
+			next.current = null
+			sending.current = false
+			// Shown until the bot's own value is there, unless it was moved again
+			setHeld(now => (now === sent ? null : now))
+		}
 	}
 	return (
 		<label className="flex items-center gap-2 text-xs text-zinc-400">
-			<input
-				type="range"
-				min={0}
+			<Slider
 				max={max}
 				step={1}
+				// The lanes around it scroll sideways
+				wheel="focused"
 				value={Math.round(shown * 100)}
 				aria-label={label}
 				onChange={event => setHeld(Number(event.target.value) / 100)}
 				onPointerUp={release}
+				onPointerCancel={() => setHeld(null)}
 				onKeyUp={release}
 				onBlur={release}
-				className="h-1 min-w-0 flex-1 cursor-pointer accent-indigo-400"
+				className="flex-1"
 			/>
 			<span className="w-10 shrink-0 text-right tabular-nums">{Math.round(shown * 100)}%</span>
 		</label>
@@ -174,7 +199,7 @@ export function GapInput({
 	return (
 		<label className="flex items-center gap-1.5 text-xs text-zinc-400" title={t("tracks.gapTitle")}>
 			<TimerIcon className="shrink-0" />
-			<input
+			<Input
 				type="number"
 				min={0}
 				max={600}
@@ -191,7 +216,7 @@ export function GapInput({
 					}
 				}}
 				aria-label={t("tracks.gapLabel")}
-				className="h-6 w-14 rounded border border-white/10 bg-white/5 px-1.5 text-right tabular-nums text-zinc-100 outline-none focus:border-indigo-400"
+				className="h-6 w-[4.5rem] rounded pointer-coarse:w-20 pointer-coarse:sm:w-24 pl-1.5 text-right text-xs tabular-nums sm:text-xs"
 			/>
 			<span>{t("tracks.gapUnit")}</span>
 		</label>
@@ -223,12 +248,13 @@ export function LaneButton({
 			aria-label={label}
 			aria-pressed={active || undefined}
 			disabled={disabled || busy}
+			data-loading={busy || undefined}
 			onClick={onClick}
 			className={cn(
-				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-35",
-				active && "bg-indigo-500/30 text-indigo-200",
+				"grid h-6 w-6 shrink-0 place-items-center rounded text-zinc-400 hover:bg-ink/10 hover:text-ink disabled:pointer-events-none disabled:opacity-35",
+				active && "bg-sky-500/30 text-sky-200",
 				danger && "hover:text-red-400",
-				busy && "animate-pulse",
+				busy && "animate-pulse disabled:pointer-events-auto",
 			)}
 		>
 			{children}
