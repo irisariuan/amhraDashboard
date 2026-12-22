@@ -8,6 +8,7 @@ import { SongEditType, type SongReply } from "@/lib/api/types"
 import { songFailed } from "./song-toasts"
 import { Gauge } from "@/components/ui/gauge"
 import { Segmented } from "@/components/ui/segmented"
+import { ScrubBar } from "./scrub-bar"
 import { useT } from "@/components/i18n/i18n-provider"
 
 // The bot's bounds and step for SetSpeed
@@ -26,7 +27,7 @@ export function stepSpeed(speed: number) {
 	return Math.min(MAX_SPEED, Math.max(0, stepped))
 }
 
-const times = (speed: number) => `${speed.toFixed(2)}×`
+export const times = (speed: number) => `${speed.toFixed(2)}×`
 
 /**
  * Queue 1's playback speed, 0 to 10 on a 0.01 step, pitch kept; 0 holds the
@@ -123,7 +124,7 @@ export function useSpeed(data: SongReply, playerId: string) {
 	return { speed, enabled, picked, typed, setTyped, set, turn, press, letGo, typing, openChange }
 }
 
-/** The gauge, and beside it, where there is room, the usual speeds and a field to type one in */
+/** The gauge, or a slider for fingers, and beside it, where there is room, the usual speeds and a field to type one in */
 export function SpeedFields({
 	enabled,
 	picked,
@@ -137,8 +138,12 @@ export function SpeedFields({
 }: Omit<ReturnType<typeof useSpeed>, "speed" | "openChange">) {
 	const t = useT()
 	return (
-		<div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
-			<div onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onKeyDown={typing}>
+		<div className="flex flex-col items-center gap-4 sm:pointer-fine:flex-row sm:pointer-fine:justify-between">
+			{/* The gauge takes every finger that lands on it, which would keep the popup from scrolling */}
+			<div className="w-full sm:pointer-fine:hidden">
+				<ScrubBar label={t("speed.title")} now={picked} totalValue={MAX_SPEED} enabled={enabled} scrolls sparks onRelease={set} formatter={times} />
+			</div>
+			<div className="hidden sm:pointer-fine:block" onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onKeyDown={typing}>
 				<Gauge
 					label={t("speed.title")}
 					value={picked}
@@ -155,7 +160,7 @@ export function SpeedFields({
 				<Segmented
 					small
 					wrap
-					className="justify-center tabular-nums sm:max-w-46"
+					className="justify-center tabular-nums sm:pointer-fine:max-w-46"
 					aria-label={t("speed.title")}
 					value={PRESETS.includes(picked) ? picked : null}
 					options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}

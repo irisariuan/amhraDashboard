@@ -18,7 +18,7 @@ import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { ScrubBar } from "./scrub-bar"
 import { songFailed } from "./song-toasts"
-import { SpeedFields, useSpeed } from "./speed-controls"
+import { SpeedFields, times, useSpeed } from "./speed-controls"
 
 // The bot's bounds for SetCrossfade
 const MAX_CROSSFADE_MS = 15_000
@@ -29,7 +29,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 /**
  * How this server's player plays, in one dialog: loop, radio, skipping
  * non-music parts, crossfade and speed. Its button is coloured while any of
- * them is on. Only the bot's Rust voice path can mix two tracks or change
+ * them is on, names them, and shows a speed other than 1. Only the bot's Rust voice path can mix two tracks or change
  * speed, so elsewhere those are shown but disabled rather than accepting a
  * value that would be silently ignored.
  */
@@ -37,12 +37,15 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 	const t = useT()
 	// Out here, as a speed picked just before the dialog closes is still to be sent
 	const { speed, openChange, ...speedFields } = useSpeed(data, playerId)
-	const changed =
-		data.loop ||
-		data.autoSuggest ||
-		data.autoSkip ||
-		(data.canCrossfade && data.crossfadeMs > 0) ||
-		(speedFields.enabled && speed !== 1)
+	const sped = speedFields.enabled && speed !== 1
+	const on = [
+		data.loop && t("player.loop"),
+		data.autoSuggest && t("player.radio"),
+		data.autoSkip && t("settings.startAutoSkip"),
+		data.canCrossfade && data.crossfadeMs > 0 && `${t("fade.title")} ${seconds(data.crossfadeMs)}`,
+		sped && t("speed.title") + " " + times(speed),
+	].filter(Boolean)
+	const name = on.length ? t("player.settingsOn", { on: on.join(" · ") }) : t("player.settings")
 
 	// The switch itself shows that it went through, so only a failure is said
 	async function setLoop(loop: boolean) {
@@ -75,16 +78,16 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className={cn(changed && "text-sky-300")}
-					title={t("player.settings")}
-					aria-label={t("player.settings")}
+					className={cn("min-w-10 px-2 text-xs tabular-nums", on.length > 0 && "text-sky-300")}
+					title={name}
+					aria-label={name}
 				>
 					<MixerHorizontalIcon />
+					{sped && times(speed)}
 				</Button>
 			</DialogTrigger>
 			{/* Only the settings scroll, so the edge, the title and the close button stay put */}
-			<DialogContent className="grid-rows-[auto_minmax(0,1fr)] overflow-hidden pb-0">
+			<DialogContent className="grid-rows-[auto_minmax(0,1fr)] overflow-clip pb-0">
 				<DialogHeader>
 					<DialogTitle>{t("player.settings")}</DialogTitle>
 					<DialogDescription>{t("player.settingsHint")}</DialogDescription>
@@ -112,6 +115,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 								now={data.crossfadeMs}
 								totalValue={MAX_CROSSFADE_MS}
 								enabled={data.canCrossfade}
+								scrolls
 								sparks
 								onRelease={v => setFade({ crossfadeMs: Math.round(v / 100) * 100 })}
 								formatter={seconds}
@@ -127,6 +131,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 								now={data.skipFadeMs}
 								totalValue={MAX_SKIP_FADE_MS}
 								enabled={data.canCrossfade}
+								scrolls
 								sparks
 								onRelease={v => setFade({ skipFadeMs: Math.round(v / 100) * 100 })}
 								formatter={seconds}

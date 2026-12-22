@@ -125,7 +125,7 @@ export async function scheduleMaintenance(body: {
 	return "failed"
 }
 
-export type UpdateActionResult = "ok" | "nothing-staged" | "not-supervised" | "failed"
+export type UpdateActionResult = "ok" | "nothing-staged" | "not-supervised" | "failed" | "unanswered"
 
 /** POST /api/action for applyUpdate or restart, with the bot's reason when it refuses. */
 export async function updateAction(action: "applyUpdate" | "restart"): Promise<UpdateActionResult> {
@@ -133,7 +133,8 @@ export async function updateAction(action: "applyUpdate" | "restart"): Promise<U
 	if (res.ok) return "ok"
 	const body: { error?: string } | null = await res.json().catch(() => null)
 	if (body?.error === "nothing-staged" || body?.error === "not-supervised") return body.error
-	return "failed"
+	// Without a clear no, it may have gone through
+	return res.status < 500 ? "failed" : "unanswered"
 }
 
 export async function cancelMaintenance(): Promise<boolean> {

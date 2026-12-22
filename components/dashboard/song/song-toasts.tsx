@@ -12,10 +12,10 @@ import { thumbnailFor } from "./video-card"
 /** Not held up longer than this (ms) for a song's name */
 const NAME_WAIT = 1200
 
-/** Says that a player action failed and why, with a button to do it again where that may help */
-export function songFailed(t: T, title: MessageKey, again?: () => void, vars?: Vars) {
-	const { why, final } = failure(t)
-	notify.error(t(title, vars), { description: why, action: again && !final ? retry(t, again) : undefined })
+/** Says that a player action failed and why, with a button to do it again where that may help. `once`: not to be done twice, so only if it surely did not happen */
+export function songFailed(t: T, title: MessageKey, again?: () => void, vars?: Vars, once = false) {
+	const { why, final, known } = failure(t)
+	notify.error(t(title, vars), { description: why, action: again && !final && (known || !once) ? retry(t, again) : undefined })
 }
 
 /** A song's name, or its link while that is not to be had */

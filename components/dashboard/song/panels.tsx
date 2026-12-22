@@ -27,7 +27,11 @@ export function Panels({
 	const schedules = data.schedules ?? [];
 
 	const [tab, setTab] = useState("queue");
-	useGoTo(place => place === "scheduled" && setTab(place));
+	useGoTo(place => {
+		if (place !== "scheduled") return false;
+		setTab(place);
+		return true;
+	});
 	return (
 		<div className="flex min-w-0 flex-col gap-3 lg:h-full">
 			<AddSongForm playerId={playerId} />

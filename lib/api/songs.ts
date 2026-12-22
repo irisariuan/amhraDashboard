@@ -3,8 +3,8 @@ import { playerTarget } from "./players"
 import { type QueueItem, SongEditType, type SongReply } from "./types"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
-/** Why the bot turned a player action down, as newer ones say */
-export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel"
+/** Why a player action was turned down, by the server's moderation or a web admin's lock, as newer bots say */
+export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel" | "locked"
 const REFUSALS: Record<Refusal, MessageKey> = {
 	blocked: "player.refused.blocked",
 	"dj-only": "player.refused.dj-only",
@@ -12,6 +12,7 @@ const REFUSALS: Record<Refusal, MessageKey> = {
 	cooldown: "player.refused.cooldown",
 	"unknown-member": "player.refused.unknown-member",
 	"other-channel": "player.refused.other-channel",
+	locked: "player.refused.locked",
 }
 let lastRefusal: Refusal | null = null
 
@@ -24,13 +25,13 @@ async function noteRefusal(res: Response) {
 }
 
 /** Asking again changes nothing about these */
-const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "other-channel"])
+const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "other-channel", "locked"])
 
-/** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again */
-export function failure(t: T): { why: string; final: boolean } {
+/** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again, `known` when it surely did not happen */
+export function failure(t: T): { why: string; final: boolean; known: boolean } {
 	const refusal = lastRefusal
 	lastRefusal = null
-	return refusal ? { why: t(REFUSALS[refusal]), final: FINAL.has(refusal) } : { why: t("toast.refused"), final: false }
+	return refusal ? { why: t(REFUSALS[refusal]), final: FINAL.has(refusal), known: true } : { why: t("toast.refused"), final: false, known: false }
 }
 
 type EditDetailMap = {
