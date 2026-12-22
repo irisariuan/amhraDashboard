@@ -117,6 +117,8 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 	const t = useT()
 	const state = helperState(t, helper)
 	const toggleLabel = helper.enabled ? t("helpers.turnOff") : t("helpers.turnOn")
+	const servers = t("helpers.inServers", { servers: t.plural("common.servers", helper.serverCount) })
+	const about = helper.username && helper.label ? `${helper.username} · ${servers}` : servers
 	const name = helper.label ?? helper.username ?? t("helpers.helperBot")
 
 	async function toggle() {
@@ -135,10 +137,9 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 			<div className="flex items-center gap-2 sm:gap-3">
 				<Avatar src={helper.avatarUrl} name={name} square />
 				<div className="min-w-0 flex-1">
-					<p className="truncate text-sm font-medium text-zinc-100">{name}</p>
-					<p className="truncate text-xs text-zinc-500">
-						{helper.username && helper.label ? `${helper.username} · ` : ""}
-						{t("helpers.inServers", { servers: t.plural("common.servers", helper.serverCount) })}
+					<p title={name} className="truncate text-sm font-medium text-zinc-100">{name}</p>
+					<p title={about} className="truncate text-xs text-zinc-500">
+						{about}
 					</p>
 				</div>
 				<Pill tone={state.tone} short={state.text} icon={!helper.enabled && <PowerOff aria-hidden className="h-3.5 w-3.5" />}>

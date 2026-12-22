@@ -124,6 +124,8 @@ export function Tooltips() {
 			const what = find(event.target)
 			// A menu opens there when held, or right on the press
 			if (!what?.el.closest(ACTIVE) || what.el.closest("[data-hold]")) return
+			// Open already, letting go closes it
+			if (what.el.ariaExpanded === "true") return
 			// A question it asks first comes only on letting go
 			if (what.el.ariaHasPopup && what.el.ariaHasPopup !== "dialog") return
 			timer = setTimeout(() => {

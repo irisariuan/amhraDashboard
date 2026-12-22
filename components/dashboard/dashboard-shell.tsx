@@ -86,7 +86,9 @@ export function DashboardShell({
 	initialView?: "help";
 }) {
 	const t = useT();
-	const { data: guilds, isLoading: guildsLoading } = usePlayingGuilds();
+	const { data: guilds, isLoading, error: guildsError } = usePlayingGuilds();
+	// Not again each time a failed one is retried
+	const guildsLoading = isLoading && !guildsError;
 	const [chosenGuildId, setGuildId] = useState<string | null>(null);
 	// Web admin comes in pieces; a full admin holds them all
 	const anyAdmin = holdsAnyAdminFlag(account);
@@ -99,13 +101,14 @@ export function DashboardShell({
 	const isVisitor = account.type === "anonymous";
 	// Server settings are for whoever may change some server's: a web admin,
 	// a server's administrators, or a role they chose. Nobody else sees the tab.
-	const { data: managed, isLoading: managedLoading } = useSWR(
+	const { data: managed } = useSWR(
 		isVisitor ? null : "/api/servers",
 		getManagedServers,
 		{ shouldRetryOnError: false, revalidateOnFocus: false },
 	);
-	// A web admin for servers surely may, so their tab is there from the start
-	const managesServers = managed ? managed.webAdmin || managed.content.length > 0 : managedLoading && can("servers");
+	// A web admin for servers surely may, so their tab is there from the start,
+	// and stays if that fails, for the page to say so
+	const managesServers = managed ? managed.webAdmin || managed.content.length > 0 : can("servers");
 	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one guild's playback, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
@@ -255,7 +258,7 @@ export function DashboardShell({
 										placeholder={
 											guilds.length
 												? t("shell.selectServer")
-											: t("shell.noPlayers")
+											: t(guildsLoading ? "common.loading" : "shell.noPlayers")
 										}
 									/>
 								</SelectTrigger>

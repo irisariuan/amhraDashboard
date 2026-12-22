@@ -714,7 +714,12 @@ export function ServerSettingsView() {
 	// Servers a web admin opened by ID, which the bot does not list until saved
 	const [extra, setExtra] = useState<ManagedServer[]>([])
 
-	if (isLoading) return <ServersSkeleton />
+	const legend = (
+		<p className="mt-2 max-w-2xl text-sm text-zinc-500">
+			<DefaultTick label={t("admin.default")} /> {t("serverSet.defaultLegend")}
+		</p>
+	)
+	if (isLoading) return <ServersSkeleton legend={legend} />
 	if (error instanceof ServersUnsupported) {
 		return (
 			<Notice tone="critical">
@@ -749,9 +754,7 @@ export function ServerSettingsView() {
 						? t("serverSet.introAdmin")
 						: t("serverSet.introServer")}
 				</p>
-				<p className="mt-2 max-w-2xl text-sm text-zinc-500">
-					<DefaultTick label={t("admin.default")} /> {t("serverSet.defaultLegend")}
-				</p>
+				{legend}
 
 				<Combobox
 					className="mt-5 max-w-sm"

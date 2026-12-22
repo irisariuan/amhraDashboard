@@ -376,7 +376,7 @@ export function ServerSettingsSkeleton() {
 	)
 }
 
-export function ServersSkeleton() {
+export function ServersSkeleton({ legend }: { /** The line that says what "Default" marks */ legend: React.ReactNode }) {
 	const t = useT()
 	return (
 		<SkeletonView className="mx-auto max-w-5xl space-y-6 pb-8">
@@ -390,6 +390,7 @@ export function ServersSkeleton() {
 					</>
 				}
 			>
+				{legend}
 				<Bone className="mt-5 h-10 w-full max-w-sm" />
 			</Heading>
 			{times(2).map(card => (

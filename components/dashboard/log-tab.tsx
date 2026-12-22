@@ -15,8 +15,8 @@ export function LogView() {
 	const t = useT()
 	const { data, isLoading, error } = useLogs()
 
-	// Not again each time a failed one is retried
-	if (isLoading && !error) return <LogsSkeleton />
+	// Not again each time a failed one is retried, nor once live lines are there
+	if (isLoading && !data && !error) return <LogsSkeleton />
 
 	if (error) {
 		return <Notice tone="critical">{t("logs.loadFailed")}</Notice>

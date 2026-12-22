@@ -74,7 +74,7 @@ export function HelpView({ accountId, onTeam }: { accountId: string; /** Holds t
 	const [scope, setScope] = useState<Scope>("mine")
 	const [filter, setFilter] = useState<Filter>("open")
 	const mine = useSWR("/api/tickets", getMyTickets, { refreshInterval: 30_000 })
-	const staff = mine.data ? !!mine.data.staff : onTeam && mine.isLoading
+	const staff = mine.data ? !!mine.data.staff : onTeam && mine.isLoading && !mine.error
 	const all = useSWR(staff && scope === "all" ? ["/api/admin/tickets", filter] : null, () =>
 		getAllTickets(filter === "any" ? null : filter),
 		{ refreshInterval: 30_000 },

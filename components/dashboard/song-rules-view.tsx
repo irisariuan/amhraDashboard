@@ -431,7 +431,8 @@ export function AiReviewSection({ id }: { id: string }) {
 
 	const { account } = useAccount()
 	const frame = { icon: <Bot aria-hidden />, title: t("songRules.aiTitle"), hint: id === "global" ? t("songRules.aiIntroAll") : t("songRules.aiIntro") }
-	if (isLoading) {
+	// Not again each time a failed one is retried
+	if (isLoading && !error) {
 		// For every server, only those with this flag may see it
 		const may = id !== "global" || (!!account && holdsAdminFlag(account, "aiReview"))
 		return may ? <AiReviewSkeleton {...frame} server={id !== "global"} /> : null
