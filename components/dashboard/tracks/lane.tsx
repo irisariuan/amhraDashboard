@@ -144,7 +144,8 @@ export function Fader({
 		let sent = held
 		try {
 			for (;;) {
-				await onRelease(sent)
+				// Without an answer too, a newer value still has to go out
+				await onRelease(sent).catch(() => {})
 				if (next.current === null || next.current === sent) break
 				sent = next.current
 				next.current = null

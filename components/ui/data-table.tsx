@@ -7,6 +7,7 @@ import { flushSync } from "react-dom"
 
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { useContextActions } from "@/hooks/use-context-actions"
+import { textOf } from "@/lib/held-text"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import { Moving } from "@/components/shared/motion-blur"
@@ -219,12 +220,12 @@ export function DataTable<Row>({
     return [
       ...(cell && row && total > 0
         ? [
-            { label: t("menu.copyCell"), icon: <Copy />, disabled: !cell.innerText.trim(), run: () => void copyOut(cell.innerText.trim()) },
+            { label: t("menu.copyCell"), icon: <Copy />, disabled: !textOf(cell), run: () => void copyOut(textOf(cell)) },
             {
               label: t("menu.copyRow"),
               icon: <Rows3 />,
               // Tabs in between, so it pastes into a spreadsheet
-              run: () => void copyOut(Array.from(row.cells, (each) => each.innerText.trim().replace(/\s+/g, " ")).join("\t")),
+              run: () => void copyOut(Array.from(row.cells, textOf).join("\t")),
             },
           ]
         : []),

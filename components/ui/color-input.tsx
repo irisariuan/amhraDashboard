@@ -107,7 +107,9 @@ export function ColorInput({
   useContextActions(root, () => {
     const rgb = `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`
     const paste = async () => {
-      const found = readHex(await navigator.clipboard.readText().catch(() => ""))
+      const text = await navigator.clipboard.readText().catch(() => null)
+      if (text === null) return void notify.info(t("menu.pasteBlocked", { keys: /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘V" : "Ctrl+V" }))
+      const found = readHex(text)
       if (found) put(toHsv(found))
       else notify.info(t("menu.noColor"))
     }

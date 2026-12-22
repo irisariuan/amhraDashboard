@@ -1,5 +1,6 @@
 import { ArrowDownToLine, ArrowUpToLine, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Copy, Image as Picture, Link2, RotateCcw, Square, SquareX, X } from "lucide-react"
 
+import { textOf } from "@/lib/held-text"
 import type { T } from "@/lib/i18n/translate"
 import type { Action } from "@/components/ui/action-menu"
 
@@ -16,26 +17,15 @@ const off = (el: Element) => el.matches(":disabled, [aria-disabled=true]")
 
 /** What a part is called, or says */
 export function wordsOf(el: Element) {
-	return (el.getAttribute("aria-label") || (el as HTMLElement).innerText || "").trim()
-}
-
-function forSwitch(target: Element, t: T): Action[] {
-	const row = target.closest("[data-switch-row]")
-	const button = target.closest("[role=switch]") ?? row?.querySelector("[role=switch]")
-	if (!button) return []
-	const on = button.getAttribute("aria-checked") === "true"
-	const reset = row?.querySelector("[data-reset]")
-	return [
-		{ label: t(on ? "menu.turnOff" : "menu.turnOn"), icon: on ? <X /> : <Check />, disabled: off(button), run: () => press(button) },
-		...(reset ? [{ label: wordsOf(reset), icon: <RotateCcw />, disabled: off(reset), run: () => press(reset) }] : []),
-	]
+	return (el.getAttribute("aria-label") || textOf(el)).trim()
 }
 
 function forTick(target: Element, t: T): Action[] {
 	const box = (target.closest("input[type=checkbox]") ?? target.closest("label")?.querySelector("input[type=checkbox]")) as HTMLInputElement | null
 	if (!box) return []
-	const list = box.closest("fieldset, ul, ol, [role=group], [data-ticks]")
-	const all = list ? Array.from(list.querySelectorAll<HTMLInputElement>("input[type=checkbox]:not(:disabled)")) : []
+	// Only where they are one setting: others may each do something of their own
+	const list = box.closest("[data-ticks]")
+	const all = list ? Array.from(list.querySelectorAll<HTMLInputElement>("input[type=checkbox]:not(:disabled, [data-muted])")) : []
 	const set = (to: boolean) => async () => {
 		for (const each of all) {
 			if (each.checked === to) continue
@@ -45,7 +35,10 @@ function forTick(target: Element, t: T): Action[] {
 		}
 	}
 	return [
-		{ label: t(box.checked ? "menu.untick" : "menu.tick"), icon: box.checked ? <Square /> : <Check />, disabled: box.disabled, run: () => press(box) },
+		// A click on a gray one only confirms the default, whatever this would say
+		...(box.hasAttribute("data-muted")
+			? []
+			: [{ label: t(box.checked ? "menu.untick" : "menu.tick"), icon: box.checked ? <Square /> : <Check />, disabled: box.disabled, run: () => press(box) }]),
 		...(all.length > 1
 			? [
 					{ label: t("menu.tickAll"), icon: <CheckCheck />, disabled: all.every((each) => each.checked), run: () => void set(true)() },
@@ -77,8 +70,8 @@ function forChoice(target: Element, t: T, take: Take): Action[] {
 	const under = target.closest("[role=radio], [role=tab], label") ?? all.find(on)
 	const text = under ? wordsOf(under) : ""
 	return [
-		{ label: t("common.previous"), icon: <ChevronLeft />, disabled: at <= 0, run: go(at - 1) },
-		{ label: t("common.next"), icon: <ChevronRight />, disabled: at + 1 >= usable.length, run: go(at + 1) },
+		{ label: t("menu.previous"), icon: <ChevronLeft />, disabled: at <= 0, run: go(at - 1) },
+		{ label: t("menu.next"), icon: <ChevronRight />, disabled: at + 1 >= usable.length, run: go(at + 1) },
 		...(text ? [{ label: t("menu.copyText"), icon: <Copy />, run: () => take(text) }] : []),
 	]
 }
@@ -140,7 +133,6 @@ function forNotice(target: Element, t: T, take: Take): Action[] {
 export function partActions(target: Element, t: T, take: Take): Action[][] {
 	return [
 		forTick(target, t),
-		forSwitch(target, t),
 		forChip(target, t, take),
 		forChoice(target, t, take),
 		forAvatar(target, t, take),
@@ -171,6 +163,8 @@ export function forButton(target: Element, t: T, take: Take): Action[] {
 
 /** To the ends of what scrolls there, the page too */
 export function forScroller(target: Element, t: T): Action[] {
+	// These are there to be read, and count as read at their end
+	if (target.closest("[data-legal-scroll]")) return []
 	let box: Element | null = target
 	while (box && !(box.scrollHeight > box.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
 	const at = box ?? document.scrollingElement

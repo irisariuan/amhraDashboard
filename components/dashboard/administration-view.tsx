@@ -419,7 +419,7 @@ function SettingField({
 		return (
 			<div className="space-y-2 md:col-span-2">
 				<FieldLabel settingKey={settingKey} required={required} state={state} />
-				<div className="flex flex-wrap gap-2">
+				<div data-ticks="" className="flex flex-wrap gap-2">
 					{property.items.enum.map(option => (
 						<label
 							key={option}

@@ -45,6 +45,7 @@ export function ScrubBar({
 	enabled = false,
 	steps,
 	sparks,
+	seeks,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -57,6 +58,8 @@ export function ScrubBar({
 	steps?: number
 	/** Sparks fly off the thumb as it moves */
 	sparks?: boolean
+	/** It is a place in a song: its end would end the song, so the menu offers only the start */
+	seeks?: boolean
 	formatter: (value: number) => string
 }) {
 	const t = useT()
@@ -234,8 +237,8 @@ export function ScrubBar({
 	useContextActions(rootRef, () => {
 		if (!enabled) return []
 		return [
-			{ label: t("menu.lowest"), hint: formatter(0), icon: <ArrowLeftToLine />, disabled: mark <= 0, run: () => void send(0) },
-			{ label: t("menu.highest"), hint: formatter(valueAt(last)), icon: <ArrowRightToLine />, disabled: mark >= last, run: () => void send(last) },
+			{ label: t(seeks ? "menu.toStart" : "menu.lowest"), hint: formatter(0), icon: <ArrowLeftToLine />, disabled: mark <= 0, run: () => void send(0) },
+			...(seeks ? [] : [{ label: t("menu.highest"), hint: formatter(valueAt(last)), icon: <ArrowRightToLine />, disabled: mark >= last, run: () => void send(last) }]),
 		]
 	})
 

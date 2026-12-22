@@ -112,6 +112,21 @@ function ScrollArrow({
   )
 }
 
+/** The click that comes from the press going on now does nothing */
+function holdBackClick() {
+  const stop = new AbortController()
+  const { signal } = stop
+  const click = (event: MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    stop.abort()
+  }
+  window.addEventListener("click", click, { capture: true, signal })
+  // Scrolled or held, there is none; one that comes does so right after
+  window.addEventListener("pointercancel", () => stop.abort(), { signal })
+  window.addEventListener("pointerup", () => setTimeout(() => stop.abort(), 60), { signal })
+}
+
 /**
  * The popup of a menu, with the lighter background that glides to the option
  * marked `data-highlighted`. The page behind keeps scrolling and working.
@@ -125,6 +140,7 @@ export function MenuPanel({
   activeId,
   wide = "least",
   end,
+  alone,
   className,
   children,
   ...props
@@ -141,6 +157,8 @@ export function MenuPanel({
   wide?: "same" | "least"
   /** Line up with the right edge of the anchor */
   end?: boolean
+  /** A tap that closes it does nothing else; there is little room beside it on a phone */
+  alone?: boolean
   children: React.ReactNode
 }) {
   const scroller = React.useRef<HTMLDivElement>(null)
@@ -213,17 +231,19 @@ export function MenuPanel({
     else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight
   }, [open, activeId])
 
-  // A press anywhere else closes it, and still does what it does there
+  // A press anywhere else closes it, and still does what it does there, unless `alone`
   const close = React.useEffectEvent(onClose)
   React.useEffect(() => {
     if (!open) return
     const press = (event: PointerEvent) => {
       const on = event.target as Node
-      if (!panel.current?.contains(on) && !anchor.current?.contains(on)) close()
+      if (panel.current?.contains(on) || anchor.current?.contains(on)) return
+      close()
+      if (alone && event.pointerType === "touch") holdBackClick()
     }
     document.addEventListener("pointerdown", press, true)
     return () => document.removeEventListener("pointerdown", press, true)
-  }, [open, panel, anchor])
+  }, [open, panel, anchor, alone])
 
   return (
     <motion.div

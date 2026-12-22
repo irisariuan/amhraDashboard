@@ -169,6 +169,7 @@ export function Textarea({
         <div
           ref={gripRef}
           role="separator"
+          data-no-hold=""
           aria-valuemin={0}
           aria-orientation="horizontal"
           aria-label={t("common.resize")}

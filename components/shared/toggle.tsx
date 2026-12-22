@@ -1,6 +1,9 @@
 "use client"
 import { useId, useRef, useState } from "react"
 import { useReducedMotion } from "framer-motion"
+import { Check, RotateCcw, X } from "lucide-react"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 import { MeshFill } from "@/components/shared/mesh-seed"
 import { DefaultTick, ResetButton } from "@/components/shared/default-tick"
@@ -44,7 +47,9 @@ export function Toggle({
 	onReset?: () => void
 	resetLabel?: string
 }) {
+	const t = useT()
 	const id = useId()
+	const row = useRef<HTMLDivElement>(null)
 	const reduce = useReducedMotion()
 	const [pressed, setPressed] = useState(false)
 	// Where the knob is held while it is dragged, in px
@@ -52,6 +57,11 @@ export function Toggle({
 	const drag = useRef<{ x: number; from: number; at: number | null } | null>(null)
 	// Swallows the click that ends a drag
 	const dragged = useRef(false)
+	useContextActions(row, () => [
+		// It names a side, as a drag does
+		{ label: t(checked ? "menu.turnOff" : "menu.turnOn"), icon: checked ? <X /> : <Check />, disabled, run: () => onChange(!checked, true) },
+		...(onReset && !isDefault && resetLabel ? [{ label: resetLabel, icon: <RotateCcw />, disabled, run: onReset }] : []),
+	])
 	const on = held === null ? checked : held > REACH / 2
 
 	function down(event: React.PointerEvent<HTMLButtonElement>) {
@@ -85,7 +95,7 @@ export function Toggle({
 		})
 	}
 	return (
-		<div data-switch-row="" className="flex items-center justify-between gap-4 py-4">
+		<div ref={row} data-switch-row="" className="flex items-center justify-between gap-4 py-4">
 			<div className="min-w-0">
 				{/* The words are a tap target too, as the switch is small on a phone */}
 				<label htmlFor={id} className="block cursor-pointer">

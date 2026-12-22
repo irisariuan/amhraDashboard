@@ -77,6 +77,7 @@ export function PlaybackBar({ guildId }: { guildId: string }) {
 					<div className="flex-1">
 						<ScrubBar
 							label={t("player.seek")}
+							seeks
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
 							enabled={data.canSeek && !!data.song}

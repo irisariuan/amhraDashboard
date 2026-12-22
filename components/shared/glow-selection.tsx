@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { heldText, textsIn, watchHeldText } from "@/lib/held-text"
 import { copyText, TEXT_FIELDS, type TextField } from "@/lib/field-text"
 
 interface Line {
@@ -93,6 +94,29 @@ function inField(field: TextField, copy: HTMLElement): Line[] {
 	})
 }
 
+/** The text a finger selected; a number that rolls counts as one */
+function byFinger(range: Range): Line[] | null {
+	const seen = new Map<Element, Line>()
+	const figures = new Set<Element>()
+	const lines: Line[] = []
+	let many = 0
+	for (const node of textsIn(range.commonAncestorContainer, range)) {
+		if (++many > MOST) return null
+		const el = node.parentElement!
+		const figure = el.closest("[data-figure]")
+		if (figure && figures.has(figure)) continue
+		if (figure) figures.add(figure)
+		const part = document.createRange()
+		part.setStart(node, node === range.startContainer ? range.startOffset : 0)
+		part.setEnd(node, node === range.endContainer ? range.endOffset : node.length)
+		for (const spot of figure ? [figure.getBoundingClientRect()] : part.getClientRects()) {
+			const line = cut(spot, el, seen)
+			if (line && onTop(line, el)) lines.push(line)
+		}
+	}
+	return lines
+}
+
 /** The selected text on the page; nothing if there is too much of it */
 function inPage(selection: Selection): Line[] | null {
 	if (selection.isCollapsed || !selection.rangeCount) return []
@@ -148,8 +172,9 @@ function outline(lines: Line[]) {
 /**
  * Amhra's highlight for selected text: the flowing colours, cut out around the
  * text. It lies over the page and is blended into it, so it only colours what
- * is behind the letters (.amhra-selection). Touch screens, number and password
- * fields keep the browser's highlight, tinted to match.
+ * is behind the letters (.amhra-selection). On touch screens it shows what
+ * TouchSelection selects; there, text fields keep the browser's highlight, as
+ * number and password fields do everywhere, tinted to match.
  */
 export function GlowSelection() {
 	const layer = useRef<HTMLDivElement>(null)
@@ -158,7 +183,8 @@ export function GlowSelection() {
 	const [on, setOn] = useState(false)
 
 	useEffect(() => {
-		if (!window.matchMedia("(pointer: fine)").matches || window.matchMedia("(forced-colors: active)").matches) return
+		if (window.matchMedia("(forced-colors: active)").matches) return
+		const fine = window.matchMedia("(pointer: fine)").matches
 		const el = layer.current!
 		const html = document.documentElement
 		let frame = 0
@@ -172,6 +198,12 @@ export function GlowSelection() {
 		const look = () => {
 			frame = 0
 			clearTimeout(again)
+			const held = heldText()
+			if (held) {
+				const above = !!held.startContainer.parentElement?.closest("[popover]")
+				return show(byFinger(held), above)
+			}
+			if (!fine) return hide()
 			const active = document.activeElement
 			const field = active?.matches(TEXT_FIELDS) ? (active as TextField) : null
 			// These do not tell what is selected in them
@@ -179,9 +211,11 @@ export function GlowSelection() {
 			const selection = document.getSelection()
 			const lines = field && field.selectionStart !== field.selectionEnd ? inField(field, copy.current!) : selection && !field ? inPage(selection) : []
 			const some = field ? field.selectionStart !== field.selectionEnd : !!selection && !selection.isCollapsed
-			if (!lines || !some || plain) return hide()
-			// Popups lie above everything else, so there it has to be one too
-			const above = !!(field ?? selection?.anchorNode?.parentElement)?.closest("[popover]")
+			show(some && !plain ? lines : null, !!(field ?? selection?.anchorNode?.parentElement)?.closest("[popover]"))
+		}
+		// Popups lie above everything else, so there (`above`) it has to be one too
+		const show = (lines: Line[] | null, above: boolean) => {
+			if (!lines) return hide()
 			if (above !== el.matches(":popover-open")) {
 				if (above) el.showPopover()
 				else el.hidePopover()
@@ -197,6 +231,7 @@ export function GlowSelection() {
 		const moved = () => {
 			if ("glowSelection" in html.dataset) soon()
 		}
+		const unwatch = watchHeldText(soon)
 		document.addEventListener("selectionchange", soon)
 		// Not every browser tells of a selection inside a field with the one above
 		document.addEventListener("select", soon, true)
@@ -207,6 +242,7 @@ export function GlowSelection() {
 		return () => {
 			cancelAnimationFrame(frame)
 			clearTimeout(again)
+			unwatch()
 			delete html.dataset.glowSelection
 			document.removeEventListener("selectionchange", soon)
 			document.removeEventListener("select", soon, true)

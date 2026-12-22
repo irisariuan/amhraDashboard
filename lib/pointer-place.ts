@@ -20,6 +20,11 @@ export function watchPointer(tell: (place: PointerPlace | null) => void) {
 	}
 	const point = (event: PointerEvent) => event.pointerType !== "touch" && at(event.clientX, event.clientY, false)
 	const touch = (event: TouchEvent) => at(event.touches[0].clientX, event.touches[0].clientY, true)
+	const began = (event: TouchEvent) => {
+		touch(event)
+		// Taken off the page under the finger, only the part itself hears the end
+		for (const type of ["touchend", "touchcancel"] as const) event.target?.addEventListener(type, () => !(event.target as Node).isConnected && gone(), { once: true, passive: true })
+	}
 	const gone = () => {
 		clearTimeout(timer)
 		timer = window.setTimeout(() => tell(null), LINGER)
@@ -36,7 +41,7 @@ export function watchPointer(tell: (place: PointerPlace | null) => void) {
 	window.addEventListener("pointerdown", point, passive)
 	window.addEventListener("pointerup", up, passive)
 	window.addEventListener("pointercancel", penGone, passive)
-	window.addEventListener("touchstart", touch, passive)
+	window.addEventListener("touchstart", began, passive)
 	window.addEventListener("touchmove", touch, passive)
 	window.addEventListener("touchend", lift, passive)
 	window.addEventListener("touchcancel", lift, passive)

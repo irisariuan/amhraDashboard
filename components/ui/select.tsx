@@ -130,8 +130,8 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
     const off = disabled || props.disabled
     const text = trigger.current!.innerText.trim()
     return [
-      { label: t("common.previous"), icon: <ChevronUp />, disabled: off || at <= 0, run: () => pick(all[at - 1].dataset.value!) },
-      { label: t("common.next"), icon: <ChevronDown />, disabled: off || at + 1 >= all.length, run: () => pick(all[at + 1].dataset.value!) },
+      { label: t("menu.previous"), icon: <ChevronUp />, disabled: off || at <= 0, run: () => pick(all[at - 1].dataset.value!) },
+      { label: t("menu.next"), icon: <ChevronDown />, disabled: off || at < 0 || at + 1 >= all.length, run: () => pick(all[at + 1].dataset.value!) },
       { label: t("menu.copyText"), icon: <Copy />, disabled: value === "" || !text, run: () => copyOut(text) },
     ]
   })

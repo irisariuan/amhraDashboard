@@ -78,7 +78,7 @@ export function Slider({
   const rootRef = React.useRef<HTMLSpanElement>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
   const trackRef = React.useRef<HTMLSpanElement>(null)
-  const holdRef = React.useRef<{ id: number; off: number; at: number; x: number; from: number; live: boolean } | null>(null)
+  const holdRef = React.useRef<{ id: number; off: number; at: number; x: number; y: number; from: number; live: boolean } | null>(null)
   const stayRef = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   const [held, setHeld] = React.useState(false)
 
@@ -134,7 +134,7 @@ export function Slider({
   }, [jumps])
   const jump = (to: number) => {
     put(to)
-    setJumps(jumps + 1)
+    setJumps((n) => n + 1)
   }
   useContextActions(rootRef, () => {
     if (props.disabled) return []
@@ -152,7 +152,7 @@ export function Slider({
     if (props.disabled || holdRef.current || event.button !== 0) return
     const box = trackRef.current!.getBoundingClientRect()
     const off = event.clientX - box.left - toView(share, zoom.view.get()) * box.width
-    const hold = { id: event.pointerId, off: Math.abs(off) <= GRAB ? off : 0, at: 0, x: event.clientX, from: share, live: false }
+    const hold = { id: event.pointerId, off: Math.abs(off) <= GRAB ? off : 0, at: 0, x: event.clientX, y: event.clientY, from: share, live: false }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
     hold.at = place(event)
@@ -185,7 +185,9 @@ export function Slider({
     const hold = holdRef.current
     if (event.pointerId !== hold?.id) return
     if (!hold.live) {
-      if (Math.abs(event.clientX - hold.x) < ASIDE) return
+      const aside = Math.abs(event.clientX - hold.x)
+      // More up or down than sideways, it is about to scroll
+      if (aside < ASIDE || aside <= Math.abs(event.clientY - hold.y)) return
       begin()
     }
     const to = place(event)
@@ -198,12 +200,14 @@ export function Slider({
   }
   const up = (event: React.PointerEvent) => {
     if (event.pointerId !== holdRef.current?.id) return
-    // A tap
+    // A tap sets the value only now, so it is told of once the page has it
+    const tap = !holdRef.current.live
     begin()
     holdRef.current = null
     setHeld(false)
     zoom.release(share)
-    onPointerUp?.()
+    if (tap) setJumps((n) => n + 1)
+    else onPointerUp?.()
   }
   const cancel = (event: React.PointerEvent) => {
     const hold = holdRef.current

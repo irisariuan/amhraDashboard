@@ -118,7 +118,7 @@ export function TrackEditor({ guildId }: { guildId: string }) {
 			</p>
 		)
 	}
-	return <Editor data={data} lanes={data.queues} guildId={guildId} />
+	return <Editor key={guildId} data={data} lanes={data.queues} guildId={guildId} />
 }
 
 function Editor({

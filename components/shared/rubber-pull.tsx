@@ -21,6 +21,8 @@ const LIMIT = 12
 const GRIP = 0.35
 // A click may shake by this much (px)
 const SLIP = 4
+// A finger that rested this long (ms) first pulls; a quicker one up or down scrolls
+const REST = 150
 // Room (px) kept to the edge of what scrolls around it, which would get a scroll bar
 const ROOM = 2
 
@@ -99,11 +101,22 @@ function roomAround(el: HTMLElement, box: DOMRect) {
 	return { x: Math.max(right - box.right - ROOM, 0), y: Math.max(bottom - box.bottom - ROOM, 0) }
 }
 
+/** Whether something around it scrolls that way */
+function scrolls(el: HTMLElement, sideways: boolean) {
+	for (let up = el.parentElement; up; up = up.parentElement) {
+		const more = sideways ? up.scrollWidth - up.clientWidth : up.scrollHeight - up.clientHeight
+		if (more < 2) continue
+		if (up === document.scrollingElement || up === document.body) return !sideways
+		if (/auto|scroll/.test(getComputedStyle(up)[sideways ? "overflowX" : "overflowY"])) return true
+	}
+	return false
+}
+
 /**
  * Everything that can be pressed, and an avatar or a badge, gives a little when it is pulled at, and
  * springs back, like Apple's rubber band. Sliders and the like, marked
  * `data-rubber="ends"` (or "edges", also up and down), stretch once the pointer
- * is past an end. `data-no-rubber` leaves a part and what is inside alone.
+ * is past an end. A finger either pulls or scrolls the page, never both. `data-no-rubber` leaves a part and what is inside alone.
  */
 export function RubberPull() {
 	useEffect(() => {
@@ -115,8 +128,7 @@ export function RubberPull() {
 			y: number
 			ends: "x" | "xy" | null
 			room: { x: number; y: number }
-			/** Where what is around it was, to leave out what the page scrolled */
-			around: DOMRect
+			since: number
 		} | null = null
 		const down = (target: EventTarget | null, id: number, x: number, y: number) => {
 			if (now || !(target instanceof Element)) return
@@ -127,16 +139,14 @@ export function RubberPull() {
 			if (el.matches("input:not([type=range])")) el = el.parentElement!
 			const box = pulls.get(el)?.box ?? el.getBoundingClientRect()
 			const ends = slid ? (slid.dataset.rubber === "edges" ? "xy" : "x") : null
-			now = { id, el, pull: null, x, y, ends, room: roomAround(el, box), around: el.parentElement!.getBoundingClientRect() }
+			now = { id, el, pull: null, x, y, ends, room: roomAround(el, box), since: performance.now() }
 		}
 		const move = (id: number, clientX: number, clientY: number) => {
 			if (id !== now?.id) return
-			const { el, ends, room, around } = now
+			const { el, ends, room } = now
 			// Taken away, or it has opened something
 			if (!el.isConnected || (!ends && el.getAttribute("aria-expanded") === "true")) return end()
-			const place = el.parentElement!.getBoundingClientRect()
-			let x = clientX - now.x - (place.left - around.left)
-			let y = clientY - now.y - (place.top - around.top)
+			let [x, y] = [clientX - now.x, clientY - now.y]
 			if (ends) {
 				const box = now.pull?.box ?? el.getBoundingClientRect()
 				x = past(clientX - box.left - box.width / 2, box.width / 2)
@@ -154,7 +164,17 @@ export function RubberPull() {
 		// soon as it may scroll, also where there is nothing to scroll
 		const finger = (event: PointerEvent) => event.pointerType === "touch"
 		const moved = (event: TouchEvent) => {
-			for (const touch of event.changedTouches) move(touch.identifier, touch.clientX, touch.clientY)
+			const touch = [...event.changedTouches].find((one) => one.identifier === now?.id)
+			if (!touch || !now) return
+			if (!now.ends && !now.pull) {
+				const [x, y] = [Math.abs(touch.clientX - now.x), Math.abs(touch.clientY - now.y)]
+				if (Math.hypot(x, y) < SLIP) return
+				// The browser scrolls already, or is about to
+				if (!event.cancelable || (performance.now() - now.since < REST && scrolls(now.el, x > y))) return end()
+			}
+			move(touch.identifier, touch.clientX, touch.clientY)
+			// From here on the page stays where it is
+			if (now?.pull && event.cancelable) event.preventDefault()
 		}
 		const lifted = (event: TouchEvent) => {
 			for (const touch of event.changedTouches) if (touch.identifier === now?.id) end()
@@ -175,7 +195,7 @@ export function RubberPull() {
 			},
 			passive,
 		)
-		window.addEventListener("touchmove", moved, passive)
+		window.addEventListener("touchmove", moved, { ...passive, passive: false })
 		window.addEventListener("touchend", lifted, passive)
 		window.addEventListener("touchcancel", lifted, passive)
 		window.addEventListener("blur", end, { signal: stop.signal })

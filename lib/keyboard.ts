@@ -46,16 +46,18 @@ export const keyboardHeight = () => Math.max(seen(), guess)
  * Where (px from the top of the window) the part above the keyboard begins, as
  * far as the browser does not tell. Inside another page that is moved by an
  * iPhone itself, which brings the field to the middle of what the keyboard
- * leaves free, and says so nowhere.
+ * leaves free, at most by the height of the keyboard, and says so nowhere.
  */
 export const keyboardShift = () => (guess ? moved : 0)
 function shiftFor(field: HTMLElement) {
 	if (!framed() || !navigator.vendor.startsWith("Apple")) return 0
 	const free = window.innerHeight - guess
 	const { top, bottom } = field.getBoundingClientRect()
+	// Still coming in from below, as in a sheet that opens: it will be lifted by then
+	if (bottom > window.innerHeight) return 0
 	// An iPad leaves a field where it is as long as it can be seen
 	if (Math.min(screen.width, screen.height) >= 600 && bottom < free) return 0
-	return Math.max((top + bottom) / 2 - free / 2, 0)
+	return Math.min(Math.max((top + bottom) / 2 - free / 2, 0), guess)
 }
 
 /** Whether a press in this field brings a phone's keyboard */
@@ -71,7 +73,7 @@ const isField = (el: EventTarget | null) => el instanceof HTMLElement && el.matc
 function tell() {
 	const view = window.visualViewport
 	const high = keyboardHeight()
-	const top = high && view ? view.offsetTop : 0
+	const top = high ? (view?.offsetTop ?? 0) + keyboardShift() : 0
 	const root = document.documentElement.style
 	root.setProperty("--keyboard", `${Math.max(high - top, 0)}px`)
 	root.setProperty("--keyboard-top", `${top}px`)

@@ -10,6 +10,7 @@ import { Actions, HOLD, STILL, useActions, type Action } from "@/components/ui/a
 import { notify } from "@/components/ui/toast"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { contextActions } from "@/hooks/use-context-actions"
+import { holdText, isText } from "@/lib/held-text"
 
 const FIELDS = "input:not([type=button], [type=checkbox], [type=color], [type=file], [type=image], [type=radio], [type=range], [type=reset], [type=submit]), textarea"
 
@@ -19,18 +20,11 @@ const PRESSED = "button, [role=button], [role=combobox], [role=switch], [role=ta
 
 type Field = HTMLInputElement | HTMLTextAreaElement
 
-/** Text that a held finger selects, as anywhere on a phone, rather than a part it can press */
-function selectable(target: Element) {
-	const style = getComputedStyle(target)
-	const none = (style.getPropertyValue("-webkit-user-select") || style.getPropertyValue("user-select")) === "none"
-	return !none && [...target.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
-}
-
 /**
  * The menu of a right-click anywhere that has none of its own (`ActionArea`):
  * what the component there offers (`useContextActions` and part-actions.tsx), and what fits a text
  * field, a link, selected text, a figure or a toast, or else the page. A finger
- * gets it by holding still, except on text and in text fields, which it selects. A click with Shift held gets the browser's. One of these
+ * gets it by holding still, except on text (touch-selection.tsx) and in text fields. A click with Shift held gets the browser's. One of these
  * serves the page.
  */
 export function PageMenu() {
@@ -40,6 +34,9 @@ export function PageMenu() {
 	const [actions, setActions] = useState<Action[]>([])
 	// In a dialog it has to be part of it, or it could not be pressed
 	const [host, setHost] = useState<Element | null>(null)
+	// Opened by a key, it takes the focus, so that a screen reader says what is in it
+	const [keyed, setKeyed] = useState(false)
+	const from = useRef<HTMLElement | null>(null)
 	const menu = useActions(actions)
 	const copyOut = useCopyOut()
 
@@ -100,7 +97,7 @@ export function PageMenu() {
 	}
 
 	/** Whether there was something to show */
-	const open = useEffectEvent((target: Element, x: number, y: number, touched: boolean) => {
+	const open = useEffectEvent((target: Element, x: number, y: number, touched: boolean, byKey = false) => {
 		const apple = /Mac|iP(hone|ad)/.test(navigator.platform)
 		const keys = (key: string) => (apple ? `⌘${key}` : `Ctrl+${key}`)
 		const field = target.closest<Field>(FIELDS)
@@ -142,34 +139,40 @@ export function PageMenu() {
 		// The menu key on a keyboard gives no place
 		setAt(x || y ? { x, y } : { x: box.left + 16, y: Math.min(box.bottom, box.top + 32) })
 		setActions(next)
+		holdText(null)
+		// What is selected would be lost with it
+		setKeyed(byKey && !field && !text)
+		from.current = document.activeElement as HTMLElement | null
 		setHost(target.closest("[role=dialog]") ?? document.body)
 		menu.show()
 		return true
 	})
+	const close = useEffectEvent(() => menu.hide())
 	useEffect(() => {
 		let touched = false
 		// iPhones report no long press, so it is timed here
 		let timer = 0
 		let start = { x: 0, y: 0 }
 		let held = false
-		// A finger is down on something that is not text
-		let bare = false
+		let byKey = false
 		const stop = () => clearTimeout(timer)
 		const press = (event: PointerEvent) => {
 			stop()
-			held = bare = false
-			touched = event.pointerType !== "mouse"
+			held = byKey = false
+			// The button of a pen is a right-click
+			touched = event.pointerType !== "mouse" && event.button !== 2
 			const target = event.target
-			if (!touched || !event.isPrimary || !(target instanceof Element) || target.closest(FIELDS) || selectable(target)) return
-			bare = true
-			if (target.closest(HELD)) return
+			if (!touched || !event.isPrimary || !(target instanceof Element) || target.closest(FIELDS) || isText(target) || target.closest(HELD)) return
 			start = { x: event.clientX, y: event.clientY }
 			timer = window.setTimeout(() => {
-				if (target.isConnected) held = open(target, start.x, start.y, true)
+				// Not where the press does something of its own, as counting on
+				if (target.isConnected && !event.defaultPrevented) held = open(target, start.x, start.y, true)
 			}, HOLD)
 		}
 		const move = (event: PointerEvent) => {
 			if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > STILL) stop()
+			// Held first and then dragged after all
+			if (held && Math.hypot(event.clientX - start.x, event.clientY - start.y) > STILL * 2) close()
 		}
 		// Letting go after it opened follows no link and presses no button
 		const click = (event: MouseEvent) => {
@@ -178,36 +181,34 @@ export function PageMenu() {
 			event.preventDefault()
 			event.stopPropagation()
 		}
-		// Without it, a phone may select the text next to where it is held
-		const select = (event: Event) => {
-			if (bare) event.preventDefault()
-		}
-		const up = () => {
-			stop()
-			bare = false
-		}
-		const key = () => {
+		const key = (event: KeyboardEvent) => {
 			touched = false
+			byKey = event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)
 		}
 		const ask = (event: MouseEvent) => {
 			if (event.defaultPrevented || event.shiftKey || !(event.target instanceof Element)) return
-			// Android sends this on a long press too, which has opened it already
-			if (touched ? held : open(event.target, event.clientX, event.clientY, false)) event.preventDefault()
+			const { target, clientX, clientY } = event
+			if (!touched) {
+				if (open(target, clientX, clientY, false, byKey)) event.preventDefault()
+				return
+			}
+			// Android sends this on a long press too, and may be sooner than the timer
+			stop()
+			if (!held && !target.closest(FIELDS) && !target.closest(HELD) && !isText(target)) held = open(target, clientX, clientY, true)
+			if (held || isText(target)) event.preventDefault()
 		}
 		window.addEventListener("pointerdown", press, true)
 		window.addEventListener("pointermove", move, true)
-		window.addEventListener("pointerup", up, true)
-		window.addEventListener("pointercancel", up, true)
-		document.addEventListener("selectstart", select, true)
+		window.addEventListener("pointerup", stop, true)
+		window.addEventListener("pointercancel", stop, true)
 		window.addEventListener("click", click, true)
 		window.addEventListener("keydown", key, true)
 		window.addEventListener("contextmenu", ask)
 		return () => {
 			stop()
 			window.removeEventListener("pointermove", move, true)
-			window.removeEventListener("pointerup", up, true)
-			window.removeEventListener("pointercancel", up, true)
-			document.removeEventListener("selectstart", select, true)
+			window.removeEventListener("pointerup", stop, true)
+			window.removeEventListener("pointercancel", stop, true)
 			window.removeEventListener("click", click, true)
 			window.removeEventListener("pointerdown", press, true)
 			window.removeEventListener("keydown", key, true)
@@ -215,10 +216,13 @@ export function PageMenu() {
 		}
 	}, [])
 
+	// Opened again somewhere else, it goes there
+	useEffect(() => void window.dispatchEvent(new Event("resize")), [at])
+
 	return (
 		<>
 			<span ref={point} aria-hidden className="pointer-events-none fixed h-0 w-0" style={{ left: at.x, top: at.y }} />
-			{host && createPortal(<Actions {...menu} still title={t("menu.title")} actions={actions} onClose={menu.hide} anchor={point} back={() => {}} />, host)}
+			{host && createPortal(<Actions {...menu} page still={!keyed} title={t("menu.title")} actions={actions} onClose={menu.hide} anchor={point} back={() => keyed && from.current?.focus?.({ preventScroll: true })} />, host)}
 		</>
 	)
 }

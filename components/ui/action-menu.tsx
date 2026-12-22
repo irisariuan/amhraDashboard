@@ -48,6 +48,7 @@ export function Actions({
   list,
   run,
   still,
+  page,
 }: {
   title: string
   actions: Action[]
@@ -59,6 +60,8 @@ export function Actions({
   end?: boolean
   /** The focus, and with it what is selected, stays where it is */
   still?: boolean
+  /** The menu of the page, which a dialog takes for a part of it */
+  page?: boolean
 } & Pick<ReturnType<typeof useActions>, "id" | "sliding" | "active" | "setActive" | "list" | "run">) {
   // Its keys only work with the focus in it
   React.useEffect(() => {
@@ -97,13 +100,18 @@ export function Actions({
   }
 
   const onKey = React.useEffectEvent(onKeyDown)
+  const onClosed = React.useEffectEvent(onClose)
   React.useEffect(() => {
-    if (!open || !still) return
-    // Before what has the focus hears of it
-    const key = (event: KeyboardEvent) => onKey(event)
+    if (!open || !(still || page)) return
+    // Before what has the focus, or the dialog around it, hears of it
+    const key = (event: KeyboardEvent) => {
+      // A dialog that closed took the menu along
+      if (!list.current?.isConnected) return onClosed()
+      onKey(event)
+    }
     window.addEventListener("keydown", key, true)
     return () => window.removeEventListener("keydown", key, true)
-  }, [open, still])
+  }, [open, still, page, list])
 
   return (
     <MenuPanel
@@ -111,6 +119,7 @@ export function Actions({
       anchor={anchor}
       panel={list}
       onClose={onClose}
+      alone
       slidingRef={sliding.slidingRef}
       activeId={active === null ? undefined : `${id}-${active}`}
       end={end}
@@ -126,7 +135,7 @@ export function Actions({
       onPointerDown={(event) => event.button === 0 && sliding.slide(event)}
       onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
       onContextMenu={(event) => event.preventDefault()}
-      data-page-menu={still || undefined}
+      data-page-menu={page || undefined}
       className="pointer-events-auto min-w-[11rem]"
     >
       {actions.map((action, i) => (

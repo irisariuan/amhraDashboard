@@ -484,22 +484,22 @@ input[type="password"]:not(:placeholder-shown),
   -webkit-text-security: disc;
 }
 /*
-  Held with a finger, what can be pressed shows Amhra's own menu or tooltip
-  (components/shared/page-menu.tsx) and is not selected. All other text is.
+  Held with a finger, everything shows Amhra's own menus, tooltips and text
+  selection (page-menu.tsx and touch-selection.tsx in components/shared) instead
+  of the phone's. Only text fields keep the phone's.
 */
 @media (pointer: coarse) {
-  a,
-  button,
-  label,
-  img,
-  [role="tab"],
-  [role="radio"],
-  [role="slider"],
-  [data-figure],
-  [data-avatar] {
+  body {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
   }
 }
 [data-sonner-toaster] {

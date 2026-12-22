@@ -161,7 +161,8 @@ export function useSliderZoom({
 			setPressed(false)
 			kept.current = null
 			pivot.current = null
-			if (depth.get() === 0) return
+			// It may have begun to zoom without having drawn it yet
+			if (depth.get() === 0 && !depth.isAnimating()) return
 			anchor.current = { share, at: clamp(toView(share, view.get()), 0, 1) }
 			zoomTo(1)
 		},
