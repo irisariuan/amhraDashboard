@@ -9,6 +9,7 @@ import { SPRING } from "@/components/shared/slide-highlight"
 import { INSIDE_BUTTON } from "@/components/ui/field"
 import { PadKey, PadPanel } from "@/components/ui/pad"
 import { calculate, fit } from "@/lib/calculate"
+import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
 const KEYS = ["(", ")", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "back", "="] as const
@@ -130,6 +131,8 @@ function Pad({
   }))
   const [sum, setSum] = React.useState(() => (input.current?.value ?? "").replace("-", "−"))
   // The number shown is a finished one, so typing starts a new sum
+  // What AC just cleared, while it is wiped away
+  const [gone, setGone] = React.useState<{ text: string; key: number } | null>(null)
   const [whole, setWhole] = React.useState(true)
   // The key lit up by the keyboard
   const [lit, setLit] = React.useState<Key | null>(null)
@@ -178,8 +181,13 @@ function Pad({
       return
     }
     setWhole(false)
-    if (key === "clear") setSum("")
-    else if (key === "sign") setSum(sum.startsWith("−") ? sum.slice(1) : `−${sum}`)
+    if (key === "clear") {
+      if (sum && !reduce) setGone({ text: sum, key: (gone?.key ?? 0) + 1 })
+      setSum("")
+      return
+    }
+    setGone(null)
+    if (key === "sign") setSum(sum.startsWith("−") ? sum.slice(1) : `−${sum}`)
     else if (key === "back") setSum(sum.slice(0, -1))
     else setSum(add(sum, key, whole))
   }
@@ -221,10 +229,15 @@ function Pad({
       <div className="mb-3 flex items-end gap-2">
         {face("clear", "AC", "h-9 w-11 shrink-0 text-sm")}
         {negative && face("sign", "±", "h-9 w-11 shrink-0")}
-        <div className="min-w-0 flex-1 text-right tabular-nums">
+        <div className="relative min-w-0 flex-1 text-right tabular-nums">
           <div ref={line} className="overflow-x-auto whitespace-nowrap text-2xl font-semibold leading-8 [scrollbar-width:none]">
-            {sum || <span className="text-zinc-500">0</span>}
+            {sum || <span className={cn("text-zinc-500 transition-colors duration-200", gone && "text-transparent duration-0")}>0</span>}
           </div>
+          {gone && (
+            <WipeOut key={gone.key} done={() => setGone(null)} className="bottom-auto right-0 h-8 max-w-full text-2xl font-semibold">
+              {gone.text}
+            </WipeOut>
+          )}
           <div aria-live="polite" className="h-5 truncate text-sm text-zinc-400">
             {(!ready || fitted !== result) && result !== null && (
               <>

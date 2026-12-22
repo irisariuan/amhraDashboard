@@ -144,6 +144,7 @@ export function AddSongForm({ guildId }: { guildId: string }) {
 		<div ref={containerRef} className="relative w-full">
 			<form onSubmit={submit} className="flex w-full items-center gap-2">
 				<Input
+					type="search"
 					placeholder={t("player.searchPlaceholder")}
 					className="flex-1"
 					disabled={busy}

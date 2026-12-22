@@ -70,6 +70,8 @@ export function useYoutubeSearch(
 			event.preventDefault()
 			setHighlighted(i => (i - 1 + hits.length) % hits.length)
 		} else if (event.key === "Escape") {
+			// Only the list goes, not what was typed
+			event.preventDefault()
 			setOpen(false)
 		}
 	}

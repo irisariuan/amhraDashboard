@@ -105,6 +105,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	const searchForm = (
 		<form onSubmit={submit} className="flex items-center gap-2 px-2">
 			<Input
+				type="search"
 				value={draft}
 				onChange={event => setDraft(event.target.value)}
 				placeholder={t("lyrics.searchPlaceholder")}

@@ -12,6 +12,7 @@ import { FULL, PullEdge, STOP, usePullToPage } from "@/components/ui/pull-to-pag
 import { TimeWheel, typedDigit, type TimeWheelHandle } from "@/components/ui/time-wheel"
 import { useOnScreen } from "@/hooks/use-on-screen"
 import { LANG_TAGS } from "@/lib/i18n/config"
+import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
 // Values use the same "YYYY-MM-DDTHH:mm" local format as <input type="datetime-local">,
@@ -684,6 +685,8 @@ function Picker({
   // Some browsers write thin spaces where others write plain ones, which
   // would make the server's text differ from the browser's
   const plain = (text: string) => text.replace(/[\u2009\u202f]/g, " ")
+  // What was just cleared, while it is wiped away
+  const [gone, setGone] = React.useState<string | null>(null)
   const written = from && lastOfWeek
     ? `${t("dateTime.week", { week: weekNumber(from)[1] })} · ${plain(fmt.trigger.formatRange(from, lastOfWeek))}`
     : from && to ? plain(fmt.trigger.formatRange(from, to)) : from ? plain(fmt.trigger.format(from)) + (range ? " –" : "") : null
@@ -788,13 +791,18 @@ function Picker({
           }
         }}
         className={cn(
-          "amhra-edge-focus flex h-10 w-full items-center gap-2 rounded-lg border border-ink/10 bg-field px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:var(--color-field)] sm:text-sm hover:border-ink/20 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+          "amhra-edge-focus relative flex h-10 w-full items-center gap-2 rounded-lg border border-ink/10 bg-field px-3 py-2 text-left text-base text-zinc-100 transition-[border-color,box-shadow] duration-150 [--amhra-fill:var(--color-field)] sm:text-sm hover:border-ink/20 focus-visible:border-transparent data-[state=open]:border-transparent focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
         {kind === "time" ? <Clock {...ICON} /> : <CalendarIcon {...ICON} />}
-        <span className={cn("min-w-0 flex-1 truncate", !written && "text-zinc-400")}>
+        <span className={cn("min-w-0 flex-1 truncate transition-colors duration-200", !written && "text-zinc-400", gone && !written && "text-transparent duration-0")}>
           {written ?? placeholder ?? t(range ? "dateTime.rangePlaceholder" : HINTS[kind])}
         </span>
+        {gone && !written && (
+          <WipeOut done={() => setGone(null)} className="left-9 right-3">
+            {gone}
+          </WipeOut>
+        )}
       </button>
 
       <AnimatePresence>
@@ -1114,6 +1122,7 @@ function Picker({
                   size="sm"
                   disabled={!values.some(Boolean)}
                   onClick={() => {
+                    if (!reduce) setGone(written ?? null)
                     onPick(values.map(() => ""))
                     close(true)
                   }}

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence } from "framer-motion"
+import { AnimatePresence, useReducedMotion } from "framer-motion"
 import { Check, Delete, Grip } from "lucide-react"
 
 import { useI18n } from "@/components/i18n/i18n-provider"
@@ -9,6 +9,7 @@ import { LANG_TAGS } from "@/lib/i18n/config"
 import { INSIDE_BUTTON } from "@/components/ui/field"
 import { PadKey, PadPanel } from "@/components/ui/pad"
 import { groupTyped, readTyped, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
+import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
 const KEYS = ["7", "8", "9", "back", "4", "5", "6", ":", "1", "2", "3", ".", "00", "0", "done"] as const
@@ -89,6 +90,9 @@ function Pad({
   // The time there is, until something is typed over it
   const [now, setNow] = React.useState(ms)
   const [typed, setTyped] = React.useState<string | null>(null)
+  // What AC just cleared, while it is wiped away
+  const reduce = useReducedMotion()
+  const [gone, setGone] = React.useState<{ text: string; key: number } | null>(null)
   const [lit, setLit] = React.useState<Key | null>(null)
 
   const read = typed === null ? now : readTyped(typed, unit)
@@ -113,7 +117,12 @@ function Pad({
       field.current?.focus()
       return
     }
-    if (key === "clear") return setTyped("")
+    if (key === "clear") {
+      if (typed !== "" && !reduce) setGone({ text: lead + shown, key: (gone?.key ?? 0) + 1 })
+      setTyped("")
+      return
+    }
+    setGone(null)
     if (key === "back") return setTyped(typed === null ? "" : typed.slice(0, -1))
     // Only the milliseconds of the time there is are typed anew
     if (key === ".") return setTyped(typed === null ? `${writeSpan(now, 0)}.` : `${typed}.`)
@@ -181,12 +190,17 @@ function Pad({
     >
       <div className="mb-3 flex items-end gap-2">
         {face("clear", "AC", "h-9 w-11 shrink-0 text-sm")}
-        <div className="min-w-0 flex-1 text-right tabular-nums">
-          <div className="whitespace-nowrap text-2xl font-semibold leading-8">
+        <div className="relative min-w-0 flex-1 text-right tabular-nums">
+          <div className={cn("whitespace-nowrap text-2xl font-semibold leading-8 transition-opacity duration-200", gone && "opacity-0 duration-0")}>
             <span className="text-zinc-500">{lead}</span>
             {shown}
             <span className="text-zinc-500">{rest}</span>
           </div>
+          {gone && (
+            <WipeOut key={gone.key} done={() => setGone(null)} className="bottom-auto right-0 h-8 max-w-full text-2xl font-semibold">
+              {gone.text}
+            </WipeOut>
+          )}
           <div aria-live="polite" className={cn("h-5 truncate text-sm", fitted !== read ? "text-amber-300" : "text-zinc-400")}>
             {differs && `→ ${final}`}
           </div>

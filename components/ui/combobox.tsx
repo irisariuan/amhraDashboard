@@ -5,9 +5,8 @@ import { AnimatePresence, useReducedMotion } from "framer-motion"
 import { Check, ChevronDown, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
-import { Moving } from "@/components/shared/motion-blur"
-import { SPRING } from "@/components/shared/slide-highlight"
 import { Spinner } from "@/components/shared/spinner"
+import { WipeAway, WipeOut } from "@/components/shared/wipe-out"
 import { BOX, FIELD, INSIDE_BUTTON } from "@/components/ui/field"
 import { MENU_LINE, MenuPanel } from "@/components/ui/menu-panel"
 import { useSlidePick } from "@/hooks/use-slide-pick"
@@ -89,6 +88,9 @@ function Picker({
   /** In the field before the text */
   lead?: React.ReactNode
 }) {
+  const reduce = useReducedMotion()
+  // What was just cleared, while it is wiped away
+  const [gone, setGone] = React.useState<React.ReactNode>(null)
   const t = useT()
   const id = React.useId()
   const box = React.useRef<HTMLDivElement>(null)
@@ -203,9 +205,10 @@ function Picker({
         spellCheck={false}
         enterKeyHint={multi ? "enter" : "done"}
         disabled={disabled}
-        placeholder={placeholder}
+        placeholder={gone ? undefined : placeholder}
         value={typed ?? shown}
         onChange={(event) => {
+          setGone(null)
           show()
           search(event.target.value)
           setActive(null)
@@ -216,12 +219,25 @@ function Picker({
         }}
         className="h-9 min-w-[5rem] flex-1 truncate bg-transparent outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed"
       />
+      {gone && (
+        <WipeOut done={() => setGone(null)} className="left-3 right-20">
+          {gone}
+        </WipeOut>
+      )}
       {loading && <Spinner decorative className="h-4 w-4 shrink-0 lg:h-4 lg:w-4" />}
       {onClear && chosen.length > 0 && !disabled && (
         <button
           type="button"
           aria-label={t("common.clear")}
           onClick={() => {
+            if (!reduce && typed === null)
+              setGone(
+                <>
+                  {lead}
+                  {shown}
+                </>
+              )
+            else if (typed) search("")
             onClear()
             input.current?.focus()
           }}
@@ -353,7 +369,6 @@ export function MultiSelect({
   ...props
 }: Shared & { values: string[]; onValuesChange: (values: string[]) => void }) {
   const t = useT()
-  const reduce = useReducedMotion()
   const [known, setKnown] = React.useState<Record<string, Choice>>({})
   const drop = (value: string) => onValuesChange(values.filter((v) => v !== value))
   return (
@@ -372,20 +387,14 @@ export function MultiSelect({
       }}
       onBackspace={() => values.length && drop(values[values.length - 1])}
       lead={
-        <AnimatePresence initial={false} mode="popLayout">
+        <AnimatePresence initial={false}>
           {values.map((value) => {
             const choice = options.find((o) => o.value === value) ?? known[value] ?? { value, label: value }
             return (
-              <Moving
-                as="span"
+              <WipeAway
                 key={value}
-                layout={reduce ? false : "position"}
-                initial={{ opacity: 0, scale: reduce ? 1 : 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: reduce ? 1 : 0.6 }}
-                transition={reduce ? { duration: 0 } : { ...SPRING, opacity: { duration: 0.12 } }}
-                className={cn(
-                  "inline-flex h-7 min-w-0 max-w-full cursor-default items-center gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",
+                inner={cn(
+                  "h-7 cursor-default gap-1.5 rounded-md border border-ink/10 bg-ink/[0.07] pl-2 text-sm text-zinc-100",
                   disabled && "pr-2"
                 )}
               >
@@ -401,7 +410,7 @@ export function MultiSelect({
                     <X aria-hidden className="h-3.5 w-3.5" />
                   </button>
                 )}
-              </Moving>
+              </WipeAway>
             )
           })}
         </AnimatePresence>

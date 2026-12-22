@@ -1,13 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, useReducedMotion } from "framer-motion"
+import { AnimatePresence } from "framer-motion"
 import { FileIcon, Upload, X } from "lucide-react"
 
 import { useI18n } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { Moving } from "@/components/shared/motion-blur"
-import { SOFT_SPRING } from "@/components/shared/slide-highlight"
+import { WipeAway } from "@/components/shared/wipe-out"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
@@ -44,7 +43,6 @@ function Preview({ file }: { file: File }) {
  */
 export function FileInput({ className, ref, onChange, ...props }: Omit<React.ComponentProps<"input">, "type">) {
   const { lang, t } = useI18n()
-  const reduce = useReducedMotion()
   const input = React.useRef<HTMLInputElement>(null)
   React.useImperativeHandle(ref, () => input.current!)
   const [files, setFiles] = React.useState<File[]>([])
@@ -132,17 +130,12 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
       )}
       {files.length > 0 && (
         <ul className="space-y-1.5">
-          <AnimatePresence initial={false} mode="popLayout">
+          <AnimatePresence initial={false}>
             {files.map((file) => (
-              <Moving
+              <WipeAway
                 as="li"
                 key={`${file.name}-${file.size}-${file.lastModified}`}
-                layout={!reduce}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
-                transition={{ ...SOFT_SPRING, opacity: { duration: 0.14 } }}
-                className="flex items-center gap-3 rounded-lg border border-ink/10 bg-panel p-1.5 pr-1 text-sm"
+                inner="w-full gap-3 rounded-lg border border-ink/10 bg-panel p-1.5 pr-1 text-sm"
               >
                 <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-ink/[0.06]">
                   <Preview file={file} />
@@ -158,7 +151,7 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
                 >
                   <X className="size-4" aria-hidden />
                 </button>
-              </Moving>
+              </WipeAway>
             ))}
           </AnimatePresence>
         </ul>

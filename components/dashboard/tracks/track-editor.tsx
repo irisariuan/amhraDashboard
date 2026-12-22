@@ -626,6 +626,7 @@ function Toolbar({
 			<form onSubmit={submit} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 				<div ref={containerRef} className="relative min-w-48 flex-1">
 					<Input
+						type="search"
 						placeholder={t("tracks.inputPlaceholder")}
 						value={input}
 						onChange={event => setInput(event.target.value)}

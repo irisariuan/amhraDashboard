@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+import { useReducedMotion } from "framer-motion"
 import { ChevronDown, ChevronUp, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
@@ -11,6 +11,7 @@ import { Numpad, type NumpadMode } from "@/components/ui/numpad"
 import { usePadTaps } from "@/components/ui/pad"
 import { PasswordInput } from "@/components/ui/password-input"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
+import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
 export interface InputProps
@@ -183,11 +184,18 @@ function SearchInput({ className, ref, ...props }: Inner) {
   const reduce = useReducedMotion()
   // What was just cleared, while it is wiped away
   const [gone, setGone] = React.useState<{ text: string; scroll: number; key: number } | null>(null)
+  // Emptied by the page, as after adding a song, it is wiped too
+  const [last, setLast] = React.useState("")
+  const value = props.value
+  if (typeof value === "string" && value !== last) {
+    setLast(value)
+    if (!value && !reduce) setGone({ text: last, scroll: 0, key: (gone?.key ?? 0) + 1 })
+  }
 
   function clear() {
     const el = input.current
     if (!el?.value) return
-    if (!reduce) setGone({ text: el.value, scroll: el.scrollLeft, key: performance.now() })
+    if (!reduce) setGone({ text: el.value, scroll: el.scrollLeft, key: (gone?.key ?? 0) + 1 })
     write(el, "")
   }
 
@@ -195,7 +203,11 @@ function SearchInput({ className, ref, ...props }: Inner) {
     <div
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
       // New words end the wipe of the old ones
-      onInput={() => gone && input.current?.value && setGone(null)}
+      onInput={() => {
+        const now = input.current?.value ?? ""
+        if (value !== undefined) setLast(now)
+        if (gone && now) setGone(null)
+      }}
     >
       <input
         ref={input}
@@ -216,7 +228,11 @@ function SearchInput({ className, ref, ...props }: Inner) {
           clear()
         }}
       />
-      {gone && <WipeOut key={gone.key} text={gone.text} scroll={gone.scroll} done={() => setGone(null)} />}
+      {gone && (
+        <WipeOut key={gone.key} scroll={gone.scroll} done={() => setGone(null)} className="left-3 right-10">
+          {gone.text}
+        </WipeOut>
+      )}
       <button
         type="button"
         aria-label={t("field.clear")}
@@ -233,46 +249,6 @@ function SearchInput({ className, ref, ...props }: Inner) {
         <X className="size-4" aria-hidden />
       </button>
     </div>
-  )
-}
-
-/** The cleared words, wiped off from their end to their start by a streak of colour. Lies over the field, which is empty already */
-function WipeOut({ text, scroll, done }: { text: string; scroll: number; done: () => void }) {
-  const box = React.useRef<HTMLSpanElement>(null)
-  const words = React.useRef<HTMLSpanElement>(null)
-  // Where the wipe is, in px from the start, and how much of it is done
-  const at = useMotionValue(9999)
-  const share = useMotionValue(0)
-  const mask = useTransform(at, (x) => `linear-gradient(to right, #000 ${x - 18}px, transparent ${x + 4}px)`)
-  const streak = useTransform(at, (x) => x - 16)
-  const opacity = useTransform(share, [0, 0.12, 0.75, 1], [0, 1, 1, 0])
-  const finish = React.useEffectEvent(done)
-
-  React.useLayoutEffect(() => {
-    if (!box.current || !words.current) return
-    const end = Math.min(words.current.offsetWidth - scroll, box.current.offsetWidth) + 6
-    const run = animate(0, 1, {
-      // Longer words take a little longer
-      duration: 0.28 + Math.min(end / 1000, 0.2),
-      ease: [0.45, 0, 0.3, 1],
-      onUpdate: (now) => {
-        share.set(now)
-        at.set(end - now * (end + 8))
-      },
-      onComplete: () => finish(),
-    })
-    return () => run.stop()
-  }, [at, share, scroll])
-
-  return (
-    <span ref={box} aria-hidden className="pointer-events-none absolute inset-y-0 left-3 right-10 flex items-center">
-      <motion.span className="flex h-full w-full items-center overflow-hidden" style={{ maskImage: mask, WebkitMaskImage: mask }}>
-        <span ref={words} className="shrink-0 whitespace-pre" style={{ marginLeft: -scroll }}>
-          {text}
-        </span>
-      </motion.span>
-      <motion.span className="amhra-static-mesh absolute left-0 h-5 w-6 rounded-full blur-[5px]" style={{ x: streak, opacity }} />
-    </span>
   )
 }
 
