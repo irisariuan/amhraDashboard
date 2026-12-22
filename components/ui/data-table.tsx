@@ -8,6 +8,7 @@ import { flushSync } from "react-dom"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { textOf } from "@/lib/held-text"
+import { wordsIn, wordsOf } from "@/lib/row-words"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { T } from "@/lib/i18n/translate"
@@ -34,7 +35,7 @@ export interface DataColumn<Row> {
   id: string
   header: React.ReactNode
   cell: (row: Row) => React.ReactNode
-  /** The text the search box looks through for this column */
+  /** The text the search box looks through for this column, if not the words in its cell */
   text?: (row: Row) => string
   /** A drop-down that keeps only rows with the picked value */
   choices?: {
@@ -71,14 +72,21 @@ export interface DataTableProps<Row> {
   item?: (row: Row) => React.ReactNode
   /** A key that stays the same for a row across updates */
   rowKey: (row: Row) => string
-  /** Words for the search box; without them there is no search box */
-  searchLabel?: string
+  /**
+   * The search box finds rows by the words in their cells. It comes by itself
+   * once there are more than a few rows; `false` leaves it out, words of your
+   * own show it always.
+   */
+  searchLabel?: string | false
+  /** What the search box looks through in a row, for a list without columns */
+  searchText?: (row: Row) => string
   searchPlaceholder?: string
   emptyMessage?: string
   pageSizes?: number[]
   /**
    * The rows change while you watch (new ones come in at the top). Page 1
-   * follows them; any other page stays pinned to the rows you are reading.
+   * follows them; any other page stays pinned to the rows you are reading, and
+   * so does page 1 while you use one of its rows (click, focus, edit).
    * Pause freezes the table and counts what came in meanwhile.
    */
   live?: boolean
@@ -92,12 +100,33 @@ export interface DataTableProps<Row> {
 }
 
 const ALL = "\u0000all"
+/** A field without a frame, as it lies in that of the table */
+const PLAIN = "border-transparent bg-transparent hover:border-transparent"
 const NO_COLUMNS: never[] = []
 const PARTS = "a, button, input, select, textarea, label, [role=button], [role=menuitem]"
 
-// Where the reader is: following the newest rows, or pinned to a row
-type View = { top: true } | { top: false; anchor: string; fallback: number }
-const TOP: View = { top: true }
+// Up to this many rows are found faster by looking
+const FEW = 5
+
+// Where the reader is: following the newest rows, or pinned to the rows of a
+// page: to its first one, or if that is gone to the next that is still there
+type View<Row> =
+  | { top: true }
+  | {
+      top: false
+      anchors: string[]
+      fallback: number
+      /** Rows of the page that newer ones pushed out of the data: they stay as long as the page does */
+      kept: Row[]
+      /** The row in use (clicked, focused, edited), which never leaves the page */
+      active?: string
+      /** Pinned only for that row, so it follows the newest again afterwards */
+      back?: boolean
+    }
+const TOP = { top: true } as const
+
+// What opens from a row lies elsewhere on the page, but using it is still using the row
+const POPUPS = "[popover], [role=menu], [role=listbox], [role=dialog], [role=alertdialog], [data-sonner-toaster]"
 
 // Pages slide sideways: the next one comes in from the right, the last one
 // from the left. No overshoot, which would open a gap between the two
@@ -141,6 +170,7 @@ export function DataTable<Row>({
   rowKey,
   searchLabel,
   searchPlaceholder,
+  searchText,
   emptyMessage,
   pageSizes = [10, 25, 50],
   live,
@@ -154,11 +184,12 @@ export function DataTable<Row>({
   const [query, setQuery] = React.useState("")
   const [picked, setPicked] = React.useState<Record<string, string>>({})
   const [pageSize, setPageSize] = React.useState(pageSizes[0])
-  const [view, setView] = React.useState<View>(TOP)
+  const [view, setView] = React.useState<View<Row>>(TOP)
   const [frozen, setFrozen] = React.useState<Row[] | null>(null)
   // Counts page turns; `way` is 1 for a later page and -1 for an earlier one
   const [turn, setTurn] = React.useState({ count: 0, way: 1 })
   const [turning, setTurning] = React.useState(false)
+  const root = React.useRef<HTMLDivElement>(null)
   const box = React.useRef<HTMLDivElement>(null)
 
   // The box grows and shrinks to its rows on a spring: another page size,
@@ -180,26 +211,37 @@ export function DataTable<Row>({
   }, [height, reduce])
 
   const paused = live && frozen !== null
-  const source = paused ? frozen : rows
+  const given = paused ? frozen : rows
+  const source = React.useMemo(() => {
+    if (view.top || view.kept.length === 0) return given
+    const there = new Set(given.map(rowKey))
+    return [...given, ...view.kept.filter((row) => !there.has(rowKey(row)))]
+  }, [given, view, rowKey])
 
   // Rows that came in while paused
-  const waiting = React.useMemo(() => {
+  const missed = React.useMemo(() => {
     if (!paused) return 0
     const seen = new Set(frozen.map(rowKey))
     return rows.reduce((n, row) => (seen.has(rowKey(row)) ? n : n + 1), 0)
   }, [paused, frozen, rows, rowKey])
 
   const filtered = React.useMemo(() => {
-    const words = query.trim().toLowerCase()
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    const textIn = (row: Row) =>
+      searchText?.(row) ??
+      (columns.length > 0
+        ? columns.map((column) => column.text?.(row) ?? wordsOf(column.cell(row))).join(" ")
+        : (item && wordsOf(item(row))) || wordsIn(row))
     return source.filter((row) => {
       for (const column of columns) {
         const choice = choiceOf(column, picked)
         if (choice !== ALL && column.choices!.value(row) !== choice) return false
       }
-      if (!words) return true
-      return columns.some((column) => column.text?.(row).toLowerCase().includes(words))
+      if (words.length === 0) return true
+      const text = textIn(row).toLowerCase()
+      return words.every((word) => text.includes(word))
     })
-  }, [source, columns, query, picked])
+  }, [source, columns, item, searchText, query, picked])
 
   const keys = React.useMemo(() => filtered.map(rowKey), [filtered, rowKey])
   const total = filtered.length
@@ -210,29 +252,79 @@ export function DataTable<Row>({
   if (reveal !== undefined && reveal !== revealed && keys.includes(reveal)) {
     const first = pageStart(keys.indexOf(reveal))
     setRevealed(reveal)
-    setView(first === 0 ? TOP : { top: false, anchor: keys[first], fallback: first })
+    setView(first === 0 ? TOP : { top: false, anchors: keys.slice(first, first + pageSize), fallback: first, kept: [] })
+  }
+
+  // Rows that arrived since the last update glow for a moment
+  // (worked out while rendering, React's way of keeping state in step)
+  const [last, setLast] = React.useState(given)
+  const [fresh, setFresh] = React.useState<Set<string>>(() => new Set())
+  if (last !== given) {
+    const before = new Set(last.map(rowKey))
+    const now = new Set(given.map(rowKey))
+    const came = [...now].filter((key) => !before.has(key))
+    setLast(given)
+    setFresh(new Set(came))
+    if (live && !view.top && came.length > 0) {
+      // Gone from the end while others came: pushed out, not removed. With
+      // nothing left of before, it is other data, unless a row is in use
+      const stays = last.findLastIndex((row) => now.has(rowKey(row)))
+      const pushed = stays < 0 && !view.active ? [] : last.slice(stays + 1).filter((row) => view.anchors.includes(rowKey(row)))
+      if (pushed.length > 0) setView({ ...view, kept: [...pushed, ...view.kept] })
+    }
   }
 
   // The first row shown. Pinned pages find their row again after an update,
   // or show the page it was on. What fits on one page starts at the top
   let start = 0
   if (!view.top && total > pageSize) {
-    const found = keys.indexOf(view.anchor)
+    const at = new Map(keys.map((key, i) => [key, i]))
+    const found = at.get(view.anchors.find((key) => at.has(key)) ?? "") ?? -1
     start = found >= 0 ? found : pageStart(Math.min(view.fallback, total - 1))
+    // Rows that came in between must not push the one in use off the page
+    const using = at.get(view.active ?? "")
+    if (using !== undefined) start = Math.min(Math.max(start, using - pageSize + 1), using)
   }
   const shown = filtered.slice(start, start + pageSize)
   const page = Math.min(pages, Math.floor(start / pageSize) + 1)
+  const active = view.top ? undefined : view.active
 
-  // Rows that arrived since the last update glow for a moment
-  // (worked out while rendering, React's way of keeping state in step)
-  const [last, setLast] = React.useState(source)
-  const [fresh, setFresh] = React.useState<Set<string>>(() => new Set())
-  if (last !== source) {
-    const before = new Set(last.map(rowKey))
-    setLast(source)
-    setFresh(new Set(source.map(rowKey).filter((key) => !before.has(key))))
+  function hold(target: EventTarget) {
+    const key = live && (target as Element).closest<HTMLElement>("tr[data-row]")?.dataset.row
+    if (!key || key === active) return
+    setView(
+      view.top
+        ? { top: false, anchors: keys.slice(start, start + pageSize), fallback: start, kept: [], active: key, back: true }
+        : { ...view, active: key }
+    )
   }
+  // Clicked or tabbed away from the table: the row is no longer in use
+  const letGo = React.useEffectEvent((to: EventTarget | null) => {
+    if (view.top || !(to instanceof Element) || root.current?.contains(to)) return
+    const popup = to.closest(POPUPS)
+    if (popup && !popup.contains(root.current)) return
+    // Nor may a form go away while it is filled in
+    const row = shown.find((one) => rowKey(one) === active)
+    if (row && instead?.(row)) return
+    setView(view.back ? TOP : { ...view, active: undefined })
+  })
+  React.useEffect(() => {
+    if (active === undefined) return
+    const away = (event: Event) => letGo(event.target)
+    document.addEventListener("click", away, true)
+    document.addEventListener("focusin", away)
+    return () => {
+      document.removeEventListener("click", away, true)
+      document.removeEventListener("focusin", away)
+    }
+  }, [active])
 
+  /** Rows no longer in the data that are on the page from `first` on */
+  const keptOf = (first: number) => {
+    if (view.top) return []
+    const there = new Set(keys.slice(first, first + pageSize))
+    return view.kept.filter((row) => there.has(rowKey(row)))
+  }
   const goTo = (first: number) => {
     const clamped = Math.max(0, Math.min(first, Math.max(0, total - 1)))
     if (clamped === start) return
@@ -244,7 +336,7 @@ export function DataTable<Row>({
       setTurn((now) => ({ count: now.count + 1, way: clamped > start ? 1 : -1 }))
       setTurning(!reduce)
       setFresh(new Set())
-      setView(clamped === 0 ? TOP : { top: false, anchor: keys[clamped], fallback: clamped })
+      setView(clamped === 0 ? TOP : { top: false, anchors: keys.slice(clamped, clamped + pageSize), fallback: clamped, kept: keptOf(clamped) })
     })
   }
 
@@ -263,10 +355,12 @@ export function DataTable<Row>({
 
   const choiceColumns = columns.filter((column) => column.choices)
   const list = columns.length === 0
+  const searched = searchLabel !== false && (!!searchLabel || !!query || rows.length > FEW)
   // All rows fit on the smallest page: nothing to turn or to choose
+  // The newer rows above, while the page waits for the row in use
+  const waiting = paused ? missed : !view.top && view.back ? start : 0
   const paged = rows.length > Math.min(...pageSizes) || start > 0
 
-  const root = React.useRef<HTMLDivElement>(null)
   const copyOut = useCopyOut()
   useContextActions(root, (target) => {
     const cell = target.closest<HTMLElement>("tbody td")
@@ -305,193 +399,207 @@ export function DataTable<Row>({
 
   return (
     <div ref={root} className={cn("space-y-4", item && "@container", className)}>
-      {(searchLabel || choiceColumns.length > 0 || live) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {searchLabel && (
-            <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500"
-              />
-              <Input
-                type="search"
-                aria-label={searchLabel}
-                placeholder={searchPlaceholder}
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value)
+      <div className="rounded-xl border border-ink/10 bg-panel">
+        {(searched || choiceColumns.length > 0 || live) && (
+          <div className="group/bar relative flex flex-wrap items-center gap-1 border-b border-ink/10 p-1.5">
+            {/* The line under it lights up while something is searched for */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 -bottom-px h-px scale-x-0 bg-(image:--amhra-rainbow-loop) opacity-0 shadow-[0_0_10px_rgb(163_92_255/0.6)] transition-[scale,opacity] duration-300 ease-out group-has-[input:focus-visible]/bar:scale-x-100 group-has-[input:focus-visible]/bar:opacity-100 motion-reduce:transition-none"
+            />
+            {searched && (
+              <div className="relative min-w-0 flex-1 basis-56">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500"
+                />
+                <Input
+                  type="search"
+                  aria-label={searchLabel || t("table.search")}
+                  placeholder={searchPlaceholder ?? t("table.search")}
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setView(TOP)
+                  }}
+                  className={cn(PLAIN, "bg-none pl-9 shadow-none")}
+                />
+              </div>
+            )}
+            {choiceColumns.map((column) => (
+              <Select
+                key={column.id}
+                value={choiceOf(column, picked)}
+                onValueChange={(value) => {
+                  setPicked((now) => ({ ...now, [column.id]: value }))
                   setView(TOP)
                 }}
-                className="pl-9"
-              />
-            </div>
-          )}
-          {choiceColumns.map((column) => (
-            <Select
-              key={column.id}
-              value={choiceOf(column, picked)}
-              onValueChange={(value) => {
-                setPicked((now) => ({ ...now, [column.id]: value }))
-                setView(TOP)
-              }}
-            >
-              <SelectTrigger aria-label={column.choices!.label} className="w-auto min-w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>
-                  {t("table.allOf", { label: column.choices!.label })}
-                </SelectItem>
-                {column.choices!.options.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+              >
+                <SelectTrigger aria-label={column.choices!.label} className={cn(PLAIN, "w-auto min-w-32 hover:bg-ink/[0.05]")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>
+                    {t("table.allOf", { label: column.choices!.label })}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ))}
-          {live && (
-            <div className="ml-auto flex items-center gap-2">
-              {paused && waiting > 0 && (
-                <Button size="sm" variant="secondary" onClick={() => setFrozen(null)}>
-                  {t.plural("table.newRows", waiting)}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                aria-label={paused ? undefined : t("table.pause")}
-                title={t(paused ? "table.resume" : "table.pause")}
-                onClick={() => setFrozen(paused ? null : rows)}
-              >
-                {paused ? (
-                  <Play aria-hidden className="h-3.5 w-3.5" />
-                ) : (
-                  <span aria-hidden className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                  </span>
-                )}
-                {paused ? t("table.resume") : t("table.live")}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div ref={scroller} className="overflow-x-auto rounded-xl border border-ink/10 bg-panel">
-        {/* As wide as the table, to cut off pages sliding in and out */}
-        <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
-          {pulling && (
-            <>
-              <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
-              <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
-            </>
-          )}
-          <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@2xl:table-auto")}>
-            {!list && (
-              <TableHeader className={cn(item && "hidden @2xl:table-header-group")}>
-                <TableRow>
-                  {columns.map((column) => (
-                    <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
-                      {column.header}
-                    </TableHead>
+                  {column.choices!.options.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
                   ))}
-                </TableRow>
-              </TableHeader>
-            )}
-            <AnimatePresence initial={false} custom={turn.way}>
-              <Moving as="tbody"
-                role={list ? "presentation" : undefined}
-                key={turn.count}
-                custom={turn.way}
-                variants={pageSlide}
-                initial={reduce ? false : "enter"}
-                animate="center"
-                exit={reduce ? undefined : "exit"}
-                transition={SLIDE}
-                // Apart from the slide's own transform, so the two add up
-                style={{ translate }}
-                onAnimationComplete={(name) => {
-                  if (name === "center") setTurning(false)
-                }}
-                className="[&_tr:last-child]:border-0"
-              >
-                <AnimatePresence initial={false}>
-                  {shown.map((row) => {
-                    const key = rowKey(row)
-                    const isNew = fresh.has(key)
-                    const whole = instead?.(row)
-                    return (
-                      <Moving as="tr"
-                        role={list ? "listitem" : undefined}
-                        key={key}
-                        sharp={shown.length > 25}
-                        // Mid-slide, the page's own movement would be mistaken
-                        // for the rows changing places
-                        layout={reduce || turning || pulling ? false : "position"}
-                        initial={isNew && !reduce ? { opacity: 0, y: -8 } : false}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={SOFT_SPRING}
-                        className={cn(
-                          "border-b border-ink/5 transition-colors hover:bg-ink/[0.03]",
-                          isNew && "amhra-fresh",
-                          onOpen && "cursor-pointer",
-                        )}
-                        onClick={
-                          onOpen &&
-                          ((event: React.MouseEvent) => {
-                            // Its own buttons and links do their own thing, and selecting text is not a click
-                            const target = event.target as HTMLElement
-                            if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
-                            if (window.getSelection()?.toString()) return
-                            onOpen(row)
-                          })
-                        }
-                      >
-                        {whole ? (
-                          <TableCell
-                            role={list ? "presentation" : undefined}
-                            colSpan={columns.length || 1}
-                            // A swipe in its fields is for their text
-                            data-no-pull
-                            className={cn(item && "p-2 @2xl:p-4")}
-                          >
-                            {whole}
-                          </TableCell>
-                        ) : (
-                          <>
-                            {item && (
-                              <TableCell
-                                role={list ? "presentation" : undefined}
-                                colSpan={columns.length || 1}
-                                className={cn("p-3", !list && NARROW)}
-                              >
-                                {item(row)}
-                              </TableCell>
-                            )}
-                            {columns.map((column) => (
-                              <TableCell key={column.id} className={cn(column.className, item && WIDE)}>
-                                {column.cell(row)}
-                              </TableCell>
-                            ))}
-                          </>
-                        )}
-                      </Moving>
-                    )
-                  })}
-                </AnimatePresence>
-                {shown.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
-                      {emptyMessage ?? t("common.noResults")}
-                    </TableCell>
-                  </TableRow>
+                </SelectContent>
+              </Select>
+            ))}
+            {live && (
+              <div className="ml-auto flex items-center gap-1">
+                {waiting > 0 && (
+                  <Button size="sm" variant="secondary" onClick={() => (paused ? setFrozen(null) : goTo(0))}>
+                    {t.plural("table.newRows", waiting)}
+                  </Button>
                 )}
-              </Moving>
-            </AnimatePresence>
-          </table>
-        </motion.div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={paused ? undefined : t("table.pause")}
+                  title={t(paused ? "table.resume" : "table.pause")}
+                  onClick={() => setFrozen(paused ? null : rows)}
+                >
+                  {paused ? (
+                    <Play aria-hidden className="h-3.5 w-3.5" />
+                  ) : (
+                    <span aria-hidden className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    </span>
+                  )}
+                  {paused ? t("table.resume") : t("table.live")}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        <div ref={scroller} className="overflow-x-auto rounded-[inherit]">
+          {/* As wide as the table, to cut off pages sliding in and out */}
+          <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
+            {pulling && (
+              <>
+                <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
+                <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
+              </>
+            )}
+            <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@2xl:table-auto")}>
+              {!list && (
+                <TableHeader className={cn(item && "hidden @2xl:table-header-group")}>
+                  <TableRow>
+                    {columns.map((column) => (
+                      <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
+                        {column.header}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+              )}
+              <AnimatePresence initial={false} custom={turn.way}>
+                <Moving as="tbody"
+                  role={list ? "presentation" : undefined}
+                  key={turn.count}
+                  custom={turn.way}
+                  variants={pageSlide}
+                  initial={reduce ? false : "enter"}
+                  animate="center"
+                  exit={reduce ? undefined : "exit"}
+                  transition={SLIDE}
+                  // Apart from the slide's own transform, so the two add up
+                  style={{ translate }}
+                  onAnimationComplete={(name) => {
+                    if (name === "center") setTurning(false)
+                  }}
+                  className="[&_tr:last-child]:border-0"
+                  // As soon as the button is down, so that the row is still there for the click.
+                  // A finger may be about to scroll
+                  onPointerDownCapture={(event: React.PointerEvent) => event.pointerType === "mouse" && hold(event.target)}
+                  onClickCapture={(event: React.MouseEvent) => hold(event.target)}
+                  onContextMenuCapture={(event: React.MouseEvent) => hold(event.target)}
+                  onFocusCapture={(event: React.FocusEvent) => hold(event.target)}
+                >
+                  <AnimatePresence initial={false}>
+                    {shown.map((row) => {
+                      const key = rowKey(row)
+                      const isNew = fresh.has(key)
+                      const whole = instead?.(row)
+                      return (
+                        <Moving as="tr"
+                          role={list ? "listitem" : undefined}
+                          key={key}
+                          data-row={key}
+                          sharp={shown.length > 25}
+                          // Mid-slide, the page's own movement would be mistaken
+                          // for the rows changing places
+                          layout={reduce || turning || pulling ? false : "position"}
+                          initial={isNew && !reduce ? { opacity: 0, y: -8 } : false}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={SOFT_SPRING}
+                          className={cn(
+                            "border-b border-ink/5 transition-colors hover:bg-ink/[0.03]",
+                            isNew && "amhra-fresh",
+                            key === active && "bg-ink/[0.06] hover:bg-ink/[0.06]",
+                            onOpen && "cursor-pointer",
+                          )}
+                          onClick={
+                            onOpen &&
+                            ((event: React.MouseEvent) => {
+                              // Its own buttons and links do their own thing, and selecting text is not a click
+                              const target = event.target as HTMLElement
+                              if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
+                              if (window.getSelection()?.toString()) return
+                              onOpen(row)
+                            })
+                          }
+                        >
+                          {whole ? (
+                            <TableCell
+                              role={list ? "presentation" : undefined}
+                              colSpan={columns.length || 1}
+                              // A swipe in its fields is for their text
+                              data-no-pull
+                              className={cn(item && "p-2 @2xl:p-4")}
+                            >
+                              {whole}
+                            </TableCell>
+                          ) : (
+                            <>
+                              {item && (
+                                <TableCell
+                                  role={list ? "presentation" : undefined}
+                                  colSpan={columns.length || 1}
+                                  className={cn("p-3", !list && NARROW)}
+                                >
+                                  {item(row)}
+                                </TableCell>
+                              )}
+                              {columns.map((column) => (
+                                <TableCell key={column.id} className={cn(column.className, item && WIDE)}>
+                                  {column.cell(row)}
+                                </TableCell>
+                              ))}
+                            </>
+                          )}
+                        </Moving>
+                      )
+                    })}
+                  </AnimatePresence>
+                  {shown.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
+                        {emptyMessage ?? t("common.noResults")}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Moving>
+              </AnimatePresence>
+            </table>
+          </motion.div>
+        </div>
       </div>
 
       {paged && (

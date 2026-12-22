@@ -86,6 +86,7 @@ export const en = {
 	"common.removeName": "Remove {name}",
 	"common.moreActions": "More actions",
 	// Tables
+	"table.search": "Search",
 	"table.previousPage": "Previous page",
 	"table.nextPage": "Next page",
 	"table.clearFilters": "Clear search and filters",

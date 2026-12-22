@@ -80,6 +80,7 @@ export const ja: Messages = {
 	"common.removeName": "{name} を外す",
 	"common.moreActions": "その他の操作",
 	// Tables
+	"table.search": "検索",
 	"table.previousPage": "前のページ",
 	"table.nextPage": "次のページ",
 	"table.clearFilters": "検索と絞り込みを解除",

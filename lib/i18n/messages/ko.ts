@@ -80,6 +80,7 @@ export const ko: Messages = {
 	"common.removeName": "{name} 빼기",
 	"common.moreActions": "더 보기",
 	// Tables
+	"table.search": "검색",
 	"table.previousPage": "이전 페이지",
 	"table.nextPage": "다음 페이지",
 	"table.clearFilters": "검색 및 필터 지우기",

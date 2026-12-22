@@ -80,6 +80,7 @@ export const zhTw: Messages = {
 	"common.removeName": "移除 {name}",
 	"common.moreActions": "更多動作",
 	// Tables
+	"table.search": "搜尋",
 	"table.previousPage": "上一頁",
 	"table.nextPage": "下一頁",
 	"table.clearFilters": "清除搜尋與篩選",
