@@ -37,6 +37,7 @@ import { BlocksSection, ModLogSection } from "./moderation-view"
 import { Combobox, MultiSelect } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { DataTable } from "@/components/ui/data-table"
 import { Chip } from "@/components/ui/chip"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
@@ -514,10 +515,12 @@ function RolesSection({
 	const remove = (roleId: string) => onSave({ [roleId]: [] })
 	// A new role starts with nothing ticked, so it is kept here until it has a flag
 	const [pending, setPending] = useState<string[]>([])
+	const [shownRole, setShownRole] = useState<string>()
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
 	const add = (roleId: string) => {
 		if (!/^\d{5,25}$/.test(roleId)) return notify.warning(t("toast.check"), { description: t("serverSet.notRoleId") })
 		if (!rows.includes(roleId)) setPending(current => [...current, roleId])
+		setShownRole(roleId)
 		setAdding("")
 	}
 
@@ -527,12 +530,15 @@ function RolesSection({
 			{rows.length === 0 ? (
 				<Empty small icon={<UsersRound />} title={t("serverSet.noRoles")} />
 			) : (
-				<ul className="space-y-2">
-					{rows.map(roleId => {
+				<DataTable
+					rows={rows}
+					rowKey={roleId => roleId}
+					reveal={shownRole}
+					item={roleId => {
 						const role = names.get(roleId)
 						const label = role?.name ?? t("serverSet.roleN", { id: roleId })
 						return (
-							<li key={roleId} className="rounded-lg border border-ink/10 p-3">
+							<>
 								<div className="mb-2 flex min-h-8 items-center gap-2">
 									<span
 										aria-hidden
@@ -567,10 +573,10 @@ function RolesSection({
 										)
 									})}
 								</div>
-							</li>
+							</>
 						)
-					})}
-				</ul>
+					}}
+				/>
 			)}
 
 			{editable && (

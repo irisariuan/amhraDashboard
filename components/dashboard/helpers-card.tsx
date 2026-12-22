@@ -16,6 +16,7 @@ import {
 	setHelperEnabled,
 } from "@/lib/api/helpers"
 import { Card } from "@/components/ui/card"
+import { DataTable } from "@/components/ui/data-table"
 import { HelperRowsSkeleton } from "./skeletons"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
@@ -134,7 +135,7 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 	}
 
 	return (
-		<li className="border-b border-ink/5 py-3 last:border-0">
+		<>
 			<div className="flex items-center gap-2 sm:gap-3">
 				<Avatar src={helper.avatarUrl} name={name} square />
 				<div className="min-w-0 flex-1">
@@ -189,7 +190,7 @@ function HelperRow({ helper, onChanged }: { helper: Helper; onChanged: () => voi
 					))}
 				</ul>
 			)}
-		</li>
+		</>
 	)
 }
 
@@ -249,11 +250,12 @@ export function HelpersCard() {
 			{error && !data && <Notice tone="critical" className="mt-3">{t("helpers.loadFailed")}</Notice>}
 			{!data && !error && <HelperRowsSkeleton />}
 			{helpers.length > 0 && (
-				<ul className="mt-3">
-					{helpers.map((helper) => (
-						<HelperRow key={helper.id} helper={helper} onChanged={refresh} />
-					))}
-				</ul>
+				<DataTable
+					className="mt-3"
+					rows={helpers}
+					rowKey={(helper) => helper.id}
+					item={(helper) => <HelperRow helper={helper} onChanged={refresh} />}
+				/>
 			)}
 			<AddHelperForm onAdded={refresh} />
 		</Card>

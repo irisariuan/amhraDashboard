@@ -464,50 +464,46 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 			{shown.length === 0 ? (
 				<Empty small icon={<Server />} title={t("overview.noServers")} />
 			) : (
-				<>
-					{/* Phones: one card per server */}
-					<ul className="space-y-2 md:hidden">
-						{shown.map(s => {
-							const state = serverState(t, s)
-							return (
-								<li key={s.id} className="rounded-lg border border-ink/10 p-3">
-									<div className="flex items-center gap-3">
-										<Avatar src={s.iconUrl} name={s.name} square />
-										<div className="min-w-0 flex-1">
-											<p className="truncate text-sm font-medium">{s.name}</p>
-											<p className="truncate text-xs text-zinc-500">
-												{s.voiceChannel
-													? `${s.voiceChannel} · ${t.plural("overview.listeners", s.listeners ?? 0)}`
-													: t("overview.members", { count: s.members ?? "?" })}
-											</p>
-										</div>
-										<Pill tone={state.tone}>{state.text}</Pill>
-									</div>
-									{(s.nowPlaying || s.queued > 0) && (
-										<p className="mt-2 truncate text-xs text-zinc-400">
-											{s.nowPlaying ? <SongLink url={s.nowPlayingUrl}>{s.nowPlaying}</SongLink> : t("overview.nothingPlayingShort")}
-											{s.queued > 0 && ` · ${t("player.queuedCount", { count: s.queued })}`}
-										</p>
-									)}
-									<ServerFlags server={s} />
-								</li>
-							)
-						})}
-					</ul>
-
-					{/* Wider screens: a table */}
-					<DataTable
-						className="hidden md:block"
-						rows={shown}
-						columns={columns}
-						rowKey={s => s.id}
-						searchLabel={t("overview.searchServers")}
-						searchPlaceholder={t("overview.searchServers")}
-						emptyMessage={t("overview.noServerFound")}
-					/>
-				</>
+				<DataTable
+					rows={shown}
+					columns={columns}
+					item={s => <ServerItem server={s} />}
+					rowKey={s => s.id}
+					searchLabel={t("overview.searchServers")}
+					searchPlaceholder={t("overview.searchServers")}
+					emptyMessage={t("overview.noServerFound")}
+				/>
 			)}
 		</Card>
+	)
+}
+
+/** A server where the table has no room for its columns */
+function ServerItem({ server: s }: { server: ServerStatus }) {
+	const t = useT()
+	const state = serverState(t, s)
+	return (
+		<>
+			<div className="flex items-center gap-3">
+				<Avatar src={s.iconUrl} name={s.name} square />
+				<div className="min-w-0 flex-1">
+					<p className="truncate text-sm font-medium">{s.name}</p>
+					<p className="truncate text-xs text-zinc-500">
+						{s.voiceChannel
+							? `${s.voiceChannel} · ${t.plural("overview.listeners", s.listeners ?? 0)}`
+							: t("overview.members", { count: s.members ?? "?" })}
+					</p>
+				</div>
+				<Pill tone={state.tone}>{state.text}</Pill>
+			</div>
+			{(s.nowPlaying || s.queued > 0) && (
+				<p className="mt-2 truncate text-xs text-zinc-400">
+					{s.nowPlaying ? <SongLink url={s.nowPlayingUrl}>{s.nowPlaying}</SongLink> : t("overview.nothingPlayingShort")}
+					{s.queued > 0 && ` · ${t("player.queuedCount", { count: s.queued })}`}
+				</p>
+			)}
+			<ServerFlags server={s} />
+		</>
 	)
 }
 

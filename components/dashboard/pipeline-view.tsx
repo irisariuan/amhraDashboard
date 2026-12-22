@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useMemo, useState } from "react"
 import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
 import { PackageSearch } from "lucide-react"
 import { notify, retry } from "@/components/ui/toast"
@@ -21,6 +21,7 @@ import {
 import { formatAgo, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Card } from "@/components/ui/card"
+import { DataTable, type DataColumn } from "@/components/ui/data-table"
 import { Pill, type Tone } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
@@ -332,12 +333,103 @@ function runState(t: T, run: CiRun): { tone: Tone; text: string } {
 	}
 }
 
+interface RunRow {
+	run: CiRun
+	repo: RepoPipeline
+}
+
+function runBranch(t: T, run: CiRun) {
+	if (run.branch === "main") return "main"
+	return run.event === "pull_request" ? t("pipeline.pullRequest") : (run.branch ?? run.event)
+}
+
+function RunLink({ run }: { run: CiRun }) {
+	return (
+		<a href={run.url} target="_blank" rel="noreferrer" className="text-zinc-100 [overflow-wrap:anywhere] hover:underline">
+			{run.title || run.workflow}
+		</a>
+	)
+}
+
+/** Which of the two repositories a row is about */
+function Part({ children }: { children: string }) {
+	return <span className="whitespace-nowrap rounded bg-ink/5 px-1.5 py-0.5 text-xs text-zinc-300">{children}</span>
+}
+
+function Ago({ at }: { at: string }) {
+	const t = useT()
+	return (
+		<span className="whitespace-nowrap text-xs tabular-nums text-zinc-500" title={formatScheduleDate(Date.parse(at), t.lang)}>
+			{formatAgo(at, t)}
+		</span>
+	)
+}
+
+/** The values found in the rows, as the choices of a column's filter */
+function choicesOf<Row>(label: string, rows: Row[], value: (row: Row) => string) {
+	const options = [...new Set(rows.map(value))].map((found) => ({ value: found, label: found }))
+	return options.length > 1 ? { label, value, options } : undefined
+}
+
+function runColumns(t: T, runs: RunRow[]): DataColumn<RunRow>[] {
+	const result = (row: RunRow) => runState(t, row.run).text
+	const part = (row: RunRow) => t(REPO_LABEL[row.repo.key])
+	return [
+		{
+			id: "result",
+			header: t("table.colResult"),
+			choices: choicesOf(t("table.colResult"), runs, result),
+			cell: ({ run }) => {
+				const state = runState(t, run)
+				return <Pill tone={state.tone}>{state.text}</Pill>
+			},
+		},
+		{ id: "change", header: t("table.colChange"), className: "w-full", cell: ({ run }) => <RunLink run={run} /> },
+		{
+			id: "part",
+			header: t("table.colPart"),
+			choices: choicesOf(t("table.colPart"), runs, part),
+			cell: (row) => <Part>{part(row)}</Part>,
+		},
+		{
+			id: "branch",
+			header: t("table.colBranch"),
+			cell: ({ run }) => (
+				<span className="block max-w-40 truncate text-xs text-zinc-400" title={run.branch ?? undefined}>
+					{runBranch(t, run)}
+				</span>
+			),
+		},
+		{ id: "started", header: t("table.colStarted"), cell: ({ run }) => <Ago at={run.startedAt} /> },
+	]
+}
+
+function RunItem({ run, repo }: RunRow) {
+	const t = useT()
+	const state = runState(t, run)
+	return (
+		<div className="space-y-1.5">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+				<Pill tone={state.tone}>{state.text}</Pill>
+				<Part>{t(REPO_LABEL[repo.key])}</Part>
+				<span className="max-w-32 truncate" title={run.branch ?? undefined}>{runBranch(t, run)}</span>
+				<span className="ml-auto"><Ago at={run.startedAt} /></span>
+			</div>
+			<p><RunLink run={run} /></p>
+		</div>
+	)
+}
+
 function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 	const t = useT()
-	const runs = repos
-		.flatMap((repo) => repo.runs.map((run) => ({ run, repo })))
-		.sort((a, b) => Date.parse(b.run.startedAt) - Date.parse(a.run.startedAt))
-		.slice(0, 15)
+	const runs = useMemo(
+		() =>
+			repos
+				.flatMap((repo) => repo.runs.map((run) => ({ run, repo })))
+				.sort((a, b) => Date.parse(b.run.startedAt) - Date.parse(a.run.startedAt)),
+		[repos],
+	)
+	const columns = useMemo(() => runColumns(t, runs), [t, runs])
 	return (
 		<Card title={t("pipeline.recentRuns")} className="md:col-span-2">
 			{repos.map(
@@ -351,33 +443,12 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 			{runs.length === 0 ? (
 				<p className="text-sm text-zinc-500">{t("pipeline.noRuns")}</p>
 			) : (
-				<ul className="divide-y divide-ink/5">
-					{runs.map(({ run, repo }) => {
-						const state = runState(t, run)
-						return (
-							<li key={`${repo.key}-${run.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-								<span className="w-24 shrink-0">
-									<Pill tone={state.tone}>{state.text}</Pill>
-								</span>
-								<a
-									href={run.url}
-									target="_blank"
-									rel="noreferrer"
-									className="min-w-0 flex-1 basis-48 truncate text-sm text-zinc-100 hover:underline"
-								>
-									{run.title || run.workflow}
-								</a>
-								<span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500">
-									<span className="rounded-sm bg-ink/5 px-1.5 py-0.5 text-zinc-300">{t(REPO_LABEL[repo.key])}</span>
-									<span className="max-w-40 truncate" title={run.branch ?? undefined}>
-										{run.branch === "main" ? "main" : run.event === "pull_request" ? t("pipeline.pullRequest") : (run.branch ?? run.event)}
-									</span>
-									<span className="tabular-nums">{formatAgo(run.startedAt, t)}</span>
-								</span>
-							</li>
-						)
-					})}
-				</ul>
+				<DataTable
+					rows={runs}
+					columns={columns}
+					item={(row) => <RunItem {...row} />}
+					rowKey={(row) => `${row.repo.key}-${row.run.id}`}
+				/>
 			)}
 		</Card>
 	)
@@ -385,7 +456,27 @@ function RunsCard({ repos }: { repos: RepoPipeline[] }) {
 
 function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: string | null }) {
 	const t = useT()
-	const builds = repo.releases.slice(0, 6)
+	const builds = repo.releases
+	const columns: DataColumn<Release>[] = [
+		{
+			id: "build",
+			header: t("table.colBuild"),
+			className: "w-full",
+			cell: (release) => (
+				<span className="flex flex-wrap items-center gap-2 text-zinc-100">
+					<span>
+						<ReleaseVersion release={release} repo={repo} />
+					</span>
+					{release.sha && release.sha === runningSha && <Pill tone="good">{t("overview.running")}</Pill>}
+				</span>
+			),
+		},
+		{
+			id: "published",
+			header: t("table.colPublished"),
+			cell: (release) => (release.publishedAt ? <Ago at={release.publishedAt} /> : "—"),
+		},
+	]
 	return (
 		<Card
 			title={t("pipeline.releases", { repo: t(REPO_LABEL[repo.key]) })}
@@ -403,21 +494,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 			{builds.length === 0 ? (
 				<p className="text-sm text-zinc-500">{repo.error ? t("pipeline.githubUnreachable") : t("pipeline.noReleases")}</p>
 			) : (
-				<ul className="divide-y divide-ink/5">
-					{builds.map((release) => (
-						<li key={release.tag} className="flex items-center justify-between gap-3 py-2 text-sm">
-							<span className="min-w-0 text-zinc-100">
-								<ReleaseVersion release={release} repo={repo} />
-							</span>
-							<span className="flex shrink-0 items-center gap-2">
-								{release.sha && release.sha === runningSha && <Pill tone="good">{t("overview.running")}</Pill>}
-								{release.publishedAt && (
-									<span className="text-xs tabular-nums text-zinc-500">{formatAgo(release.publishedAt, t)}</span>
-								)}
-							</span>
-						</li>
-					))}
-				</ul>
+				<DataTable rows={builds} columns={columns} rowKey={(release) => release.tag} pageSizes={[5, 10, 25]} />
 			)}
 		</Card>
 	)
@@ -451,11 +528,93 @@ function describe(t: T, event: DeployEvent, repo: RepoPipeline | undefined) {
 	}
 }
 
+/** A deploy event, with what its cells show worked out */
+interface EventRow {
+	event: DeployEvent
+	id: string
+	look: { tone: Tone; text: string }
+	part: string
+	repo: RepoPipeline | undefined
+}
+
+function EventVersion({ event, repo }: EventRow) {
+	const t = useT()
+	return (
+		<span className="text-zinc-100">
+			{describe(t, event, repo)}
+			{event.step && <span className="text-zinc-500"> · {t("pipeline.atStep", { step: event.step })}</span>}
+		</span>
+	)
+}
+
+function eventDetails(event: DeployEvent) {
+	return [event.subject, event.detail].filter(Boolean).join(" · ")
+}
+
+function eventColumns(t: T, rows: EventRow[]): DataColumn<EventRow>[] {
+	return [
+		{ id: "time", header: t("logs.colTime"), cell: (row) => <Ago at={row.event.at} /> },
+		{
+			id: "part",
+			header: t("table.colPart"),
+			choices: choicesOf(t("table.colPart"), rows, (row) => row.part),
+			cell: (row) => <Part>{row.part}</Part>,
+		},
+		{
+			id: "event",
+			header: t("table.colEvent"),
+			choices: choicesOf(t("table.colEvent"), rows, (row) => row.look.text),
+			cell: (row) => <Pill tone={row.look.tone}>{row.look.text}</Pill>,
+		},
+		{ id: "version", header: t("table.colVersion"), className: "@5xl:whitespace-nowrap", cell: (row) => <div className="min-w-44"><EventVersion {...row} /></div> },
+		{
+			id: "details",
+			header: t("table.colDetails"),
+			className: "w-full",
+			cell: (row) => (
+				<p className="line-clamp-2 min-w-40 text-xs text-zinc-500 [overflow-wrap:anywhere]" title={eventDetails(row.event)}>
+					{eventDetails(row.event) || "—"}
+				</p>
+			),
+		},
+	]
+}
+
+function EventItem(row: EventRow) {
+	const details = eventDetails(row.event)
+	return (
+		<div className="space-y-1.5">
+			<div className="flex flex-wrap items-center gap-2">
+				<Part>{row.part}</Part>
+				<Pill tone={row.look.tone}>{row.look.text}</Pill>
+				<span className="ml-auto"><Ago at={row.event.at} /></span>
+			</div>
+			<p><EventVersion {...row} /></p>
+			{details && <p className="truncate text-xs text-zinc-500" title={details}>{details}</p>}
+		</div>
+	)
+}
+
 function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 	const t = useT()
-	const botRepo = pipeline.repos.find((r) => r.key === "bot")
-	const dashRepo = pipeline.repos.find((r) => r.key === "dashboard")
-	const history = pipeline.deploy.history
+	const { repos } = pipeline
+	const { history } = pipeline.deploy
+	const rows = useMemo(
+		() =>
+			history.map((event): EventRow => {
+				const known = EVENT[event.kind]
+				const part = event.part ?? "bot"
+				return {
+					event,
+					id: `${event.at}-${part}-${event.kind}-${event.sha ?? ""}`,
+					look: known ? { tone: known.tone, text: t(known.text) } : { tone: "neutral", text: event.kind },
+					part: t(REPO_LABEL[part]),
+					repo: repos.find((repo) => repo.key === part),
+				}
+			}),
+		[history, repos, t],
+	)
+	const columns = useMemo(() => eventColumns(t, rows), [t, rows])
 	return (
 		<Card title={t("pipeline.history")} className="md:col-span-2">
 			{history.length === 0 ? (
@@ -465,39 +624,7 @@ function HistoryCard({ pipeline }: { pipeline: Pipeline }) {
 						: t("pipeline.historyNoSupervisor")}
 				</p>
 			) : (
-				<ol className="divide-y divide-ink/5">
-					{history.map((event, i) => {
-						const known = EVENT[event.kind]
-						const look = known ? { tone: known.tone, text: t(known.text) } : { tone: "neutral" as Tone, text: event.kind }
-						const dash = event.part === "dashboard"
-						return (
-							<li key={`${event.at}-${i}`} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
-								<span className="flex w-60 shrink-0 items-center gap-2">
-									<span className="w-14 shrink-0 rounded-sm bg-ink/5 px-1.5 py-0.5 text-center text-xs text-zinc-300">
-										{dash ? t("pipeline.dashShort") : t("pipeline.bot")}
-									</span>
-									<Pill tone={look.tone}>{look.text}</Pill>
-								</span>
-								<div className="min-w-0 flex-1 basis-48 text-sm">
-									<p className="text-zinc-100">
-										{describe(t, event, dash ? dashRepo : botRepo)}
-										{event.step && <span className="text-zinc-500"> · {t("pipeline.atStep", { step: event.step })}</span>}
-									</p>
-									{(event.subject || event.detail) && (
-										<p className="truncate text-xs text-zinc-500" title={event.detail ?? event.subject}>
-											{event.subject}
-											{event.subject && event.detail && " · "}
-											{event.detail}
-										</p>
-									)}
-								</div>
-								<span className="shrink-0 text-xs tabular-nums text-zinc-500" title={formatScheduleDate(Date.parse(event.at), t.lang)}>
-									{formatAgo(event.at, t)}
-								</span>
-							</li>
-						)
-					})}
-				</ol>
+				<DataTable rows={rows} columns={columns} item={(row) => <EventItem {...row} />} rowKey={(row) => row.id} />
 			)}
 		</Card>
 	)
