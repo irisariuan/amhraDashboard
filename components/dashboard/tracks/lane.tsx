@@ -9,9 +9,6 @@ import { NumberDisplay } from "@/components/ui/number-display"
 import { Slider } from "@/components/ui/slider"
 import { useT } from "@/components/i18n/i18n-provider"
 
-/** The volume goes in steps of this many percent */
-const STEP = 5
-
 /**
  * A fader for a lane, sent to the bot when it is let go rather than on every
  * step. Let go again while it is being sent, the newest value follows after.
@@ -60,7 +57,7 @@ export function Fader({
 		<Label className="flex items-center gap-2 text-xs font-normal text-zinc-400">
 			<Slider
 				max={max}
-				steps={STEP}
+				steps={1}
 				// The queues around it scroll
 				wheel="focused"
 				value={Math.round(shown * 100)}
