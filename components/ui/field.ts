@@ -27,7 +27,7 @@ export const edges = ({ showInvalid = true, showValid = true }: Edges) => ({
 })
 
 /** Writes into a field the way typing does, so `onChange` hears of it */
-export function write(input: HTMLInputElement, value: string) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
+export function write(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")!.set!.call(input, value)
   input.dispatchEvent(new Event("input", { bubbles: true }))
 }

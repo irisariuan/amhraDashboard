@@ -38,6 +38,7 @@ import { Avatar } from "@/components/ui/avatar"
 import { Card, PageHeader } from "@/components/ui/card"
 import { Empty } from "@/components/ui/empty"
 import { Notice } from "@/components/ui/notice"
+import { Textarea } from "@/components/ui/textarea"
 import { Segmented } from "@/components/ui/segmented"
 import { FileInput } from "@/components/ui/file-input"
 import { Fold } from "@/components/ui/fold"
@@ -47,7 +48,7 @@ import { MeshCanvas } from "@/components/shared/mesh-canvas"
 /**
  * Bot profile: how the main bot and its helpers show in Discord. The dot by
  * the name and the line under it apply at once and stay after a restart.
- * Name, avatar and banner go straight to Discord, which allows a name change
+ * Name, avatar, banner and description go straight to Discord, which allows a name change
  * only twice an hour.
  */
 const STATUS_DOT: Record<PresenceStatus, string> = {
@@ -195,6 +196,8 @@ function PresenceEditor({
 						</Label>
 						<Input
 							id={`${idPrefix}-text`}
+							type="search"
+							resetTo={value?.activity?.text ?? ""}
 							value={text}
 							maxLength={128}
 							placeholder={t("botProfile.activityTextPlaceholder")}
@@ -210,8 +213,11 @@ function PresenceEditor({
 					</Label>
 					<Input
 						id={`${idPrefix}-url`}
+						type="search"
+						inputMode="url"
+						pattern="\s*https?://\S+\s*"
+						resetTo={value?.activity?.url ?? ""}
 						value={url}
-						type="url"
 						placeholder="https://twitch.tv/…"
 						onChange={e => setUrl(e.target.value)}
 					/>
@@ -235,23 +241,39 @@ function PresenceEditor({
 // What Discord takes
 const IMAGES = "image/png,image/jpeg,image/gif,image/webp"
 
-/** Name, avatar (upload, preset or remove) and optionally banner. */
+/** What is typed over a saved text, which takes its place again when it changes */
+function useDraft(saved: string | null) {
+	const [draft, setDraft] = useState(saved ?? "")
+	const [last, setLast] = useState(saved)
+	// Null is only not knowing for a moment
+	if (saved !== null && saved !== last) {
+		setLast(saved)
+		setDraft(saved)
+	}
+	return [draft, setDraft] as const
+}
+
+/** Name, description, avatar (upload, preset or remove) and optionally banner. */
 function ProfileEditor({
 	target,
 	username,
+	description,
 	withBanner,
 	copyMain,
 	onSaved,
 }: {
 	target: string
 	username: string | null
+	/** Missing from an old bot, null when it could not be read */
+	description?: string | null
 	withBanner?: boolean
 	/** Offer "Same as main bot" (helpers) */
 	copyMain?: boolean
 	onSaved: () => void
 }) {
 	const t = useT()
-	const [name, setName] = useState(username ?? "")
+	const [name, setName] = useDraft(username)
+	const [about, setAbout] = useDraft(description ?? null)
 	const [busy, setBusy] = useState(false)
 	// Counts the pictures sent, to empty the fields after each
 	const [sent, setSent] = useState(0)
@@ -309,6 +331,8 @@ function ProfileEditor({
 				<div className="flex gap-2">
 					<Input
 						id={`${target}-name`}
+						type="search"
+						resetTo={username ?? ""}
 						value={name}
 						minLength={2}
 						maxLength={32}
@@ -326,6 +350,31 @@ function ProfileEditor({
 				</div>
 				<p className="mt-1 text-xs text-zinc-500">{t("botProfile.nameHint")}</p>
 			</div>
+			{typeof description === "string" && (
+				<div>
+					<Label htmlFor={`${target}-description`} className="mb-1.5 block text-xs text-zinc-400">
+						{t("botProfile.descriptionLabel")}
+					</Label>
+					<Textarea
+						id={`${target}-description`}
+						resetTo={description}
+						value={about}
+						maxLength={400}
+						onChange={e => setAbout(e.target.value)}
+					/>
+					<p className="mt-1 text-xs text-zinc-500">{t("botProfile.descriptionHint")}</p>
+					<Button
+						size="sm"
+						variant="outline"
+						className="mt-2"
+						disabled={busy || about.trim() === description.trim()}
+						onClick={() => send({ description: about.trim() })}
+					>
+						{t("botProfile.save")}
+					</Button>
+				</div>
+			)}
+			{description === null && <p className="text-xs text-zinc-500">{t("botProfile.descriptionUnknown")}</p>}
 			<div>
 				<div className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.avatarLabel")}</div>
 				<FileInput
@@ -481,9 +530,9 @@ function HelperRow({
 					)}
 					{helper.state === "online" && (
 						<ProfileEditor
-							key={helper.username}
 							target={helper.id}
 							username={helper.username}
+							description={helper.description}
 							withBanner
 							copyMain
 							onSaved={onChanged}
@@ -547,9 +596,9 @@ export function BotProfileView() {
 						resetLabel={t("botProfile.resetDefault")}
 					/>
 					<ProfileEditor
-						key={data.main.username}
 						target="main"
 						username={data.main.username}
+						description={data.main.description}
 						withBanner
 						onSaved={refresh}
 					/>

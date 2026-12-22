@@ -26,6 +26,8 @@ export interface BotProfileHelper {
 	avatarUrl: string | null
 	/** Missing from bots older than helper banners */
 	bannerUrl?: string | null
+	/** "About me"; empty when it has none, null when Discord did not say, missing from bots older than it */
+	description?: string | null
 	/** Its own status; null means it shows the one for every helper */
 	presence: Presence | null
 }
@@ -36,6 +38,7 @@ export interface BotProfileReply {
 		username: string | null
 		avatarUrl: string | null
 		bannerUrl: string | null
+		description?: string | null
 		presence: Presence | null
 	}
 	/** The status every helper shows unless it has its own */
@@ -93,6 +96,8 @@ export interface ProfileChange {
 	/** A data URL, null for Discord's default, or "main" to copy the main bot's (helpers only) */
 	avatar?: string | null
 	banner?: string | null
+	/** Goes by itself, without the others */
+	description?: string
 }
 
 export async function saveProfile(target: PresenceTarget, change: ProfileChange): Promise<SaveError | null> {
