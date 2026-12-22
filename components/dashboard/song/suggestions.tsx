@@ -14,11 +14,11 @@ import { useT } from "@/components/i18n/i18n-provider"
  * releases from liked artists: the same picks radio mode plays from. Each can
  * be queued with one click.
  */
-export function Suggestions({ guildId }: { guildId: string }) {
+export function Suggestions({ playerId }: { playerId: string }) {
 	const t = useT()
-	const { data, isLoading } = useSuggestions(guildId)
+	const { data, isLoading } = useSuggestions(playerId)
 
-	const add = (url: string, title: string) => addToQueue(t, guildId, url, title)
+	const add = (url: string, title: string) => addToQueue(t, playerId, url, title)
 
 	if (isLoading) {
 		return <SuggestionsSkeleton />

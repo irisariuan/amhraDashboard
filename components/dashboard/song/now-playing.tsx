@@ -16,10 +16,10 @@ import { useT } from "@/components/i18n/i18n-provider"
 /** Large album-art-forward now-playing hero. */
 export function NowPlaying({
 	data,
-	guildId,
+	playerId,
 }: {
 	data: SongReply;
-	guildId: string;
+	playerId: string;
 }) {
 	const t = useT();
 	const { data: details } = useVideoDetails(data.song?.link ?? "");
@@ -27,14 +27,14 @@ export function NowPlaying({
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
 
 	async function skipSegment() {
-		if (await editSong(guildId, SongEditType.SkipSegment)) {
+		if (await editSong(playerId, SongEditType.SkipSegment)) {
 			notify.success(t("songEdit.skipSegment"), {
 				description: data.song?.title,
 				icon: <FastForward />,
 				cover: art,
 			});
 		}
-		mutate(songKey(guildId));
+		mutate(songKey(playerId));
 	}
 
 	if (!data.song) {

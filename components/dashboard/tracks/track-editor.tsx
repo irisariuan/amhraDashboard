@@ -109,9 +109,9 @@ interface Landing {
  * loop and pause. Time runs left to right past a fixed playhead; songs can be
  * dragged along a lane, between lanes, or out to a new queue.
  */
-export function TrackEditor({ guildId }: { guildId: string }) {
+export function TrackEditor({ playerId }: { playerId: string }) {
 	const t = useT()
-	const { data, isLoading } = usePlayer(guildId, 1000)
+	const { data, isLoading } = usePlayer(playerId, 1000)
 	if (isLoading) return <EditorSkeleton />
 	if (!data) {
 		return <Empty icon={<AudioLines />} title={t("player.notInitialized")} className="h-full justify-center" />
@@ -122,7 +122,7 @@ export function TrackEditor({ guildId }: { guildId: string }) {
 	if (!data.queues?.length) {
 		return <Empty icon={<AudioLines />} title={t("tracks.tooOld")} className="h-full justify-center" />
 	}
-	return <Editor key={guildId} data={data} lanes={data.queues} guildId={guildId} />
+	return <Editor key={playerId} data={data} lanes={data.queues} playerId={playerId} />
 }
 
 /** The editor before it is known what is queued: the toolbar, a ruler and two lanes with songs */
@@ -175,11 +175,11 @@ export function EditorSkeleton() {
 function Editor({
 	data,
 	lanes,
-	guildId,
+	playerId,
 }: {
 	data: SongReply
 	lanes: MixTrack[]
-	guildId: string
+	playerId: string
 }) {
 	const t = useT()
 	const [zoom, setZoom] = useState<number>(DEFAULT_ZOOM)
@@ -199,7 +199,7 @@ function Editor({
 	const longest = Math.max(...lanes.map(lane => trackSeconds(lane, elapsedFor(lane))))
 	const width = PAST_PX + longest * zoom + END_PX
 
-	const refresh = () => mutate(songKey(guildId))
+	const refresh = () => mutate(songKey(playerId))
 
 	const running = useRef<Promise<void> | null>(null)
 	/** One at a time: another meanwhile is dropped, or with `wait` comes after it */
@@ -224,7 +224,7 @@ function Editor({
 		act(
 			// Which one, so only the button that was pressed says it is busy
 			`set:${lane.id}:${Object.keys(settings)[0]}`,
-			() => editSong(guildId, SongEditType.SetMixTrack, { track: lane.id, ...settings }),
+			() => editSong(playerId, SongEditType.SetMixTrack, { track: lane.id, ...settings }),
 			"tracks.queueGone",
 			settings.volume !== undefined,
 		)
@@ -266,7 +266,7 @@ function Editor({
 		endDrag()
 		if (!from || !to) return
 		const result = await moveMixSong(
-			guildId,
+			playerId,
 			{ track: from.track, index: from.index },
 			{ track: to.lane, index: to.index, gapMs: to.gapMs },
 			from.url,
@@ -299,7 +299,7 @@ function Editor({
 	return (
 		<div className="flex h-full min-h-0 flex-col gap-3">
 			<Toolbar
-				guildId={guildId}
+				playerId={playerId}
 				lanes={lanes}
 				full={full}
 				maxQueues={maxQueues}
@@ -329,7 +329,7 @@ function Editor({
 										onSkip={() =>
 											act(
 												`skip:${lane.id}`,
-												() => editSong(guildId, SongEditType.SkipMixTrack, { track: lane.id }),
+												() => editSong(playerId, SongEditType.SkipMixTrack, { track: lane.id }),
 												"tracks.skipFailed",
 											)
 										}
@@ -340,7 +340,7 @@ function Editor({
 												: () =>
 														act(
 															`remove:${lane.id}`,
-															() => editSong(guildId, SongEditType.RemoveMixTrack, { track: lane.id }),
+															() => editSong(playerId, SongEditType.RemoveMixTrack, { track: lane.id }),
 															"tracks.queueGone",
 														)
 										}
@@ -376,7 +376,7 @@ function Editor({
 												act(
 													`remove:${lane.id}:${index}`,
 													() =>
-														editSong(guildId, SongEditType.RemoveMixSong, {
+														editSong(playerId, SongEditType.RemoveMixSong, {
 															track: lane.id,
 															index,
 															url: song.url,
@@ -404,7 +404,7 @@ function Editor({
 						onAdd={() =>
 							act(
 								"add-track",
-								() => editSong(guildId, SongEditType.AddMixTrack, {}),
+								() => editSong(playerId, SongEditType.AddMixTrack, {}),
 								ERROR_TEXT.full,
 							)
 						}
@@ -625,7 +625,7 @@ function NewTrackRow({
 
 /** Add a song to a queue, or to a new one; and how close up the timeline is. */
 function Toolbar({
-	guildId,
+	playerId,
 	lanes,
 	full,
 	maxQueues,
@@ -633,7 +633,7 @@ function Toolbar({
 	onZoom,
 	onChanged,
 }: {
-	guildId: string
+	playerId: string
 	lanes: MixTrack[]
 	full: boolean
 	maxQueues: number
@@ -668,7 +668,7 @@ function Toolbar({
 				}
 				url = found.url
 			}
-			const result = await addMixSong(guildId, url, target === "new" ? undefined : target)
+			const result = await addMixSong(playerId, url, target === "new" ? undefined : target)
 			if ("error" in result) {
 				notify.error(t("player.addToQueueFailed"), { description: t(ERROR_TEXT[result.error]), cover: thumbnailFor(url) })
 				return

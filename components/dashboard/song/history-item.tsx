@@ -6,9 +6,9 @@ import { VideoCardFromUrl } from "./video-card"
 import { useT } from "@/components/i18n/i18n-provider"
 
 /** A previously played (or suggested) track with a one-click enqueue button. */
-export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
+export function TrackRow({ url, playerId }: { url: string; playerId: string }) {
 	const t = useT()
-	const add = () => void addToQueue(t, guildId, url)
+	const add = () => void addToQueue(t, playerId, url)
 
 	return (
 		<VideoCardFromUrl

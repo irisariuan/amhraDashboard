@@ -10,13 +10,22 @@ import { ScheduleBanner } from "./schedule"
 import { HelpersPlaying } from "./helpers-playing"
 
 /**
- * The player view for one guild: now-playing hero on the left, queue/history/
+ * The view of one player: now-playing hero on the left, queue/history/
  * suggestions panels on the right. The persistent playback bar is rendered by
  * the shell so it stays fixed to the bottom.
  */
-export function SongDashboard({ guildId }: { guildId: string }) {
+export function SongDashboard({
+	playerId,
+	openable,
+	onOpen,
+}: {
+	playerId: string
+	/** The ids of the players they may open */
+	openable: ReadonlySet<string>
+	onOpen: (playerId: string) => void
+}) {
 	const t = useT()
-	const { data, isLoading } = usePlayer(guildId)
+	const { data, isLoading } = usePlayer(playerId)
 
 	if (isLoading) return <PlayerSkeleton />
 	if (!data) {
@@ -27,17 +36,17 @@ export function SongDashboard({ guildId }: { guildId: string }) {
 		// On a phone the page scrolls as one; side by side, each column fits the screen
 		<div className="flex flex-col lg:h-full">
 			<ScheduleBanner
-				guildId={guildId}
+				playerId={playerId}
 				schedules={data.schedules ?? []}
 				isPlaying={data.isPlaying}
 			/>
-			<HelpersPlaying helpers={data.helpers ?? []} />
+			<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
 			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
 				<div className="flex min-w-0 items-center justify-center">
-					<NowPlaying data={data} guildId={guildId} />
+					<NowPlaying data={data} playerId={playerId} />
 				</div>
 				<div className="min-w-0 lg:min-h-0">
-					<Panels data={data} guildId={guildId} />
+					<Panels data={data} playerId={playerId} />
 				</div>
 			</div>
 		</div>
