@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { FaDiscord } from "react-icons/fa"
 import { KeyRound, LogOut, Unlink } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { notify, retry } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Pill } from "@/components/ui/pill"
 import { Avatar } from "@/components/ui/avatar"
@@ -24,10 +24,13 @@ export function AccountView({ account }: { account: Account }) {
 	async function handleAddPasskey() {
 		setBusy(true)
 		try {
-			if (await addPasskey()) notify.success(t("account.passkeyAdded"))
-			else notify.error(t("account.passkeyFailed"))
+			if (await addPasskey()) {
+				notify.success(t("account.passkeyAdded"), { description: t("account.passkeyAddedHint"), icon: <KeyRound /> })
+			} else {
+				notify.error(t("account.passkeyFailed"), { description: t("toast.refused"), action: retry(t, () => void handleAddPasskey()) })
+			}
 		} catch {
-			notify.message(t("auth.registerCancelled"))
+			notify.info(t("auth.registerCancelled"), { description: t("auth.cancelledHint"), icon: <KeyRound /> })
 		} finally {
 			setBusy(false)
 		}
@@ -70,8 +73,21 @@ export function AccountView({ account }: { account: Account }) {
 				<Button
 					variant="outline"
 					onClick={async () => {
-						if (await unlinkDiscord()) notify.success(t("account.unlinked"))
-						else notify.message(t("account.nothingToUnlink"))
+						if (await unlinkDiscord()) {
+							notify.success(t("account.unlinked"), {
+								description: t("account.unlinkedHint"),
+								icon: <Unlink />,
+								action: DISCORD_LINK
+									? {
+											label: t("account.linkDiscord"),
+											icon: <FaDiscord />,
+											// Leads out to Discord, so it is no page for the router
+											// eslint-disable-next-line @next/next/no-location-assign-relative-destination
+											run: () => window.location.assign("/discord"),
+										}
+									: undefined,
+							})
+						} else notify.info(t("account.nothingToUnlink"), { description: t("account.nothingToUnlinkHint"), icon: <Unlink /> })
 					}}
 				>
 					<Unlink aria-hidden className="h-4 w-4" />

@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Ban, Bot, Pencil, Trash2 } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { Ban, Bot, CalendarClock, Pencil, Trash2 } from "lucide-react"
+import { notify, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DateTimePicker } from "@/components/ui/date-time-picker"
@@ -111,8 +111,8 @@ const ERROR_KEYS: Record<string, MessageKey> = {
 }
 
 /**
- * Toast a refused change: a known code in words, else `fallback` with the
- * bot's own text as the detail. `known` adds codes for one card.
+ * Toast a refused change: `fallback`, with a known code in words or the bot's
+ * own text as the detail. `known` adds codes for one card.
  */
 export function toastError(
 	t: T,
@@ -120,15 +120,14 @@ export function toastError(
 	fallback: MessageKey = "songRules.saveFailed",
 	known: Record<string, string> = {},
 ) {
-	if (error in known) return notify.error(known[error])
-	if (error in ERROR_KEYS) return notify.error(t(ERROR_KEYS[error]))
-	return notify.error(t(fallback), { description: error })
+	const why = known[error] ?? (error in ERROR_KEYS ? t(ERROR_KEYS[error]) : error)
+	return notify.error(t(fallback), { description: why })
 }
 
 /** Toast and false when a chosen end time has already passed */
 function endIsPast(t: T, until: number | null | undefined) {
 	if (typeof until !== "number" || until > Date.now()) return false
-	notify.error(t("songRules.dateInPast"))
+	notify.warning(t("toast.check"), { description: t("songRules.dateInPast"), icon: <CalendarClock /> })
 	return true
 }
 
@@ -209,7 +208,7 @@ function BanRow({
 						size="sm"
 						onClick={async () => {
 							const until = untilOf(duration, date)
-							if (Number.isNaN(until)) return notify.error(t("songRules.pickDate"))
+							if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 							if (endIsPast(t, until)) return
 							const change: SongBanInput = { value, reason }
 							if (until !== undefined) change.until = until
@@ -241,7 +240,7 @@ function BanRow({
 							{name}
 						</a>
 					) : (
-						<code className="rounded bg-ink/5 px-1">{name}</code>
+						<code className="rounded-sm bg-ink/5 px-1">{name}</code>
 					)}
 				</p>
 				<p className="text-xs text-zinc-500">
@@ -309,13 +308,22 @@ export function SongBansSection({ id }: { id: string }) {
 
 	const add = async () => {
 		const until = untilOf(duration, date)
-		if (Number.isNaN(until)) return notify.error(t("songRules.pickDate"))
+		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 		if (endIsPast(t, until)) return
 		if (!value.trim()) return
 		if (await apply(addSongBan(id, { kind, value, until: until ?? null, reason: reason || null }))) {
 			setValue("")
 			setReason("")
 		}
+	}
+
+	const lift = async (ban: SongBan) => {
+		if (!(await apply(removeSongBan(id, ban.id)))) return
+		notify.success(t("songRules.lifted"), {
+			description: ban.title ?? ban.value,
+			icon: <Ban />,
+			action: undo(t, () => void apply(addSongBan(id, { kind: ban.kind, value: ban.value, until: ban.until, reason: ban.reason ?? null }))),
+		})
 	}
 
 	const shown = (bans: SongBan[]) => {
@@ -393,7 +401,7 @@ export function SongBansSection({ id }: { id: string }) {
 							ban={ban}
 							editable={data.canEdit}
 							onEdit={change => apply(editSongBan(id, ban.id, change))}
-							onRemove={() => void apply(removeSongBan(id, ban.id))}
+							onRemove={() => void lift(ban)}
 						/>
 					))}
 				</ul>

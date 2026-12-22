@@ -25,6 +25,7 @@ export default async function TermPage() {
 			footer={
 				<SlideToAgree
 					label={t("legal.slideToAgree")}
+					doneLabel={t("terms.agreed")}
 					lockedLabel={t("legal.readFirst")}
 					percentLabel={t("legal.readPercent")}
 					href="/login?checked=true"

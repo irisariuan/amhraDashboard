@@ -2,7 +2,7 @@
 
 import useSWR from "swr"
 import { ShieldCheck } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { notify, retry } from "@/components/ui/toast"
 import { Avatar } from "@/components/ui/avatar"
 import { Card } from "@/components/ui/card"
 import { Chip } from "@/components/ui/chip"
@@ -52,19 +52,26 @@ export function WebAdminsView() {
 	const mine = data.content.find(account => account.self)?.flags ?? []
 
 	const toggle = async (id: string, held: AdminFlag[], flag: AdminFlag, on: boolean) => {
-		const next = on ? [...held, flag] : held.filter(f => f !== flag)
+		const others = held.filter(f => f !== flag)
+		const next = on ? [...others, flag] : others
 		const saved = await saveAdminFlags(id, next)
 		if (!saved) {
-			notify.error(t("admins.changeFailed"))
+			// All of them are sent, so again only with those they hold by then
+			const again = async () => {
+				const account = (await mutate())?.content.find(account => account.id === id)
+				if (account) await toggle(id, account.flags, flag, on)
+			}
+			notify.error(t("admins.changeFailed"), { description: t("toast.refused"), action: retry(t, () => void again()) })
 			return void mutate()
 		}
 		await mutate(
-			{
-				...data,
-				content: data.content.map(account =>
-					account.id === id ? { ...account, flags: saved } : account,
-				),
-			},
+			now =>
+				now && {
+					...now,
+					content: now.content.map(account =>
+						account.id === id ? { ...account, flags: saved } : account,
+					),
+				},
 			{ revalidate: false },
 		)
 	}

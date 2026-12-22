@@ -22,6 +22,8 @@ const SWEEP = 270
 const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
 /** How far (a share of the arc) it gives when pulled past an end */
 const GIVE = 0.03
+/** Nearer to the middle than this (a share of the size) a pointer does not turn it */
+const CORE = 0.16
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
 const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
 /** A pause this long (ms) between two typed digits starts a new number */
@@ -39,6 +41,9 @@ function point(size: number, share: number, radius: number) {
 /** Beyond an end it gives less and less, like rubber. `by` is how far past it is, 0 to 1 */
 const give = (by: number) => GIVE * (1 - (1 - clamp(by, 0, 1)) ** 2)
 
+/** An angle from the start, in the gap as one beyond the nearer end */
+const beside = (turned: number) => (turned - SWEEP < (360 - SWEEP) / 2 ? turned : turned - 360)
+
 /** The outline of the band from one share of the arc to another, with round ends */
 function band(size: number, width: number, start: number, share: number) {
   const outer = size / 2
@@ -50,8 +55,8 @@ function band(size: number, width: number, start: number, share: number) {
   return `path("M ${at(start, outer)} A ${outer} ${outer} 0 ${large} 1 ${at(end, outer)} A ${cap} ${cap} 0 0 1 ${at(end, inner)} A ${inner} ${inner} 0 ${large} 0 ${at(start, inner)} A ${cap} ${cap} 0 0 1 ${at(start, outer)} Z")`
 }
 
-/** `last` is where on the shown part of the arc the pointer is, 0 to 1 */
-type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number }
+/** `last` is where on the shown part of the arc the pointer is, 0 to 1. `turned` is its angle from the start, below 0 or above the arc's in the gap */
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number; turned: number; across?: boolean }
 
 /**
  * A number set on a dial. Press or drag along the arc, or drag up and down (or
@@ -155,19 +160,27 @@ export function Gauge({
       to = hold.from + (hold.y - clientY + clientX - hold.x) / (size * 1.2)
       to = to < 0 ? -give(-to * 1.5) : to > 1 ? 1 + give((to - 1) * 1.5) : to
     } else {
-      const angle = (Math.atan2(clientY - box.top - box.height / 2, clientX - box.left - box.width / 2) * 180) / Math.PI
-      const turned = (angle - FROM + 720) % 360
-      if (turned > SWEEP) {
-        // In the gap it stays at the end it came from, and gives a little
-        const gap = 360 - SWEEP
-        to = hold.last > 0.5 ? 1 + give((turned - SWEEP) / gap) : -give((360 - turned) / gap)
-      } else {
-        to = turned / SWEEP
-        // Across the gap: hold on until the pointer is back on this side
-        if (Math.abs(to - hold.last) > 0.5) to = hold.last > 0.5 ? 1 + GIVE : -GIVE
+      const dx = clientX - box.left - box.width / 2
+      const dy = clientY - box.top - box.height / 2
+      const off = Math.hypot(dx, dy)
+      // Around the very middle a small move is a big turn. It waits there, and goes on from where the pointer comes out
+      if (off < size * CORE) {
+        hold.across = true
+        return
       }
+      const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM + 720) % 360
+      if (hold.across) hold.turned = beside(turned)
+      hold.across = false
+      // On from where it was, by the shorter way round
+      const by = ((turned - hold.turned + 900) % 360) - 180
+      const gap = 360 - SWEEP
+      hold.turned += by
+      // Through the gap it stays at the end it came from, until halfway up the other side
+      if (hold.turned > 360 + SWEEP / 2) hold.turned -= 360
+      if (hold.turned < SWEEP / 2 - 360) hold.turned += 360
+      to = hold.turned > SWEEP ? 1 + give((hold.turned - SWEEP) / gap) : hold.turned < 0 ? -give(-hold.turned / gap) : hold.turned / SWEEP
       hold.last = clamp(to, 0, 1)
-      zoom.move(hold.last, Math.hypot(clientX - box.left - box.width / 2, clientY - box.top - box.height / 2) > size / 2 + AWAY)
+      zoom.move(hold.last, off > size / 2 + AWAY)
       to = zoom.toShare(to)
     }
     turn(to)
@@ -179,14 +192,15 @@ export function Gauge({
     const dx = event.clientX - box.left - box.width / 2
     const dy = event.clientY - box.top - box.height / 2
     const onArc = Math.hypot(dx, dy) > size / 2 - width * 2.2
-    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share }
+    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share, turned: 0 }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
     setHeld(true)
     if (!onArc) return
     // A press goes straight there, from wherever it was
     const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM + 720) % 360
-    hold.last = turned <= SWEEP ? turned / SWEEP : turned - SWEEP < (360 - SWEEP) / 2 ? 1 : 0
+    hold.turned = beside(turned)
+    hold.last = clamp(hold.turned / SWEEP, 0, 1)
     zoom.press(hold.last)
     move(hold, event.clientX, event.clientY)
   }

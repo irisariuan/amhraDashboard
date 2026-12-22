@@ -73,7 +73,7 @@ export function Segmented<T extends string | number | boolean | null>({
       <SlideHighlight
         selector='[aria-checked="true"]'
         className={cn(
-          "transition-[background-color,box-shadow] duration-200",
+          "rounded-(--radius-inside) transition-[background-color,box-shadow] duration-200",
           muted ? "bg-zinc-600/50" : "amhra-ring bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.6)] [--amhra-ring-opacity:0.9]"
         )}
         held={held}
@@ -91,7 +91,7 @@ export function Segmented<T extends string | number | boolean | null>({
           tabIndex={i === stop ? 0 : -1}
           onClick={() => i !== picked && onChange(option.value)}
           className={cn(
-            "relative z-10 inline-flex min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors duration-150 hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 aria-checked:touch-pan-y aria-checked:text-ink data-[under]:text-ink group-data-pressed/tabs:focus-visible:ring-0",
+            "relative z-10 inline-flex min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-inside) font-medium transition-colors duration-150 hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 aria-checked:touch-pan-y aria-checked:text-ink data-[under]:text-ink group-data-pressed/tabs:focus-visible:ring-0",
             small ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-sm"
           )}
         >

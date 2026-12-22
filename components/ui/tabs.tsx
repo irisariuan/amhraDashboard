@@ -28,7 +28,7 @@ const TabsList = React.forwardRef<
       {/* The chosen tab's background glides to the next one, rainbow edge and all */}
       <SlideHighlight
         selector='[role="tab"][data-state="active"]'
-        className="amhra-ring bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.6)] [--amhra-ring-opacity:0.9]"
+        className="amhra-ring rounded-(--radius-inside) bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.6)] [--amhra-ring-opacity:0.9]"
         held={held}
         spring={BOUNCE}
       />
@@ -45,7 +45,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:touch-pan-y data-[state=active]:text-ink data-[under]:text-ink group-data-pressed/tabs:focus-visible:ring-0",
+      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-(--radius-inside) px-3 py-1.5 text-sm font-medium transition-colors hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:touch-pan-y data-[state=active]:text-ink data-[under]:text-ink group-data-pressed/tabs:focus-visible:ring-0",
       className
     )}
     {...props}

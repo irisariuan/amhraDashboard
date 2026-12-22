@@ -5,7 +5,11 @@ import { notify } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { usePlayer } from "@/hooks/use-player"
 import { SongEditType, type QueueItem } from "@/lib/api/types"
-import { editSong, failureText, moveMixSong, songKey, type MixError } from "@/lib/api/songs"
+import { editSong, moveMixSong, songKey, type MixError } from "@/lib/api/songs"
+import { goTo } from "@/lib/go-to"
+import { ListPlus } from "lucide-react"
+import { nameOf, songFailed } from "./song-toasts"
+import { thumbnailFor } from "./video-card"
 import { QueueEntry } from "./queue-item"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey } from "@/lib/i18n/translate"
@@ -73,10 +77,21 @@ export function Queue({
 		setSyncedQueue(rest)
 		queueRef.current = rest
 		syncedRef.current = rest
-		notify.message(t("mix.movingToNew"))
-		const result = await moveMixSong(guildId, { track: "1", index }, { track: "new" }, item.url)
+		const move = moveMixSong(guildId, { track: "1", index }, { track: "new" }, item.url)
+		const title = await nameOf(item.url)
+		const about = { description: title, cover: thumbnailFor(item.url), icon: <ListPlus /> }
+		const moving = notify.message(t("mix.movingToNew"), { ...about, duration: Infinity })
+		const result = await move
 		// Either way the next poll is the truth: without it, or back in place
-		notify["error" in result ? "error" : "success"]("error" in result ? t(MIX_ERROR_TEXT[result.error]) : t("mix.movedToOwn"))
+		notify.dismiss(moving)
+		if ("error" in result) {
+			notify.error(t("mix.error.failed"), {
+				description: result.error === "failed" ? t("toast.refused") : t(MIX_ERROR_TEXT[result.error]),
+				cover: about.cover,
+			})
+		} else {
+			notify.success(t("mix.movedToOwn"), { ...about, action: { label: t("toast.view"), run: () => goTo("tracks") } })
+		}
 		mutate(songKey(guildId))
 	}
 
@@ -90,7 +105,7 @@ export function Queue({
 			editSong(guildId, SongEditType.SetQueue, { queue: latest })
 				.then(ok => {
 					// Why, where the server's moderation turned it down
-					if (!ok) notify.error(failureText(t, "player.actionFailed"))
+					if (!ok) songFailed(t, "player.orderFailed")
 				})
 				.finally(() => {
 					// A new drag that started meanwhile keeps polls held

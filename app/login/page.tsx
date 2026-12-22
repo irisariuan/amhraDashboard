@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { FaCheck, FaDiscord, FaLock } from "react-icons/fa";
-import { notify } from "@/components/ui/toast";
+import { CloudOff, KeyRound } from "lucide-react"
+import { notify, retry } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,7 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 	useEffect(() => {
 		if (searchParams?.error === "bot-offline" && !offlineShown.current) {
 			offlineShown.current = true;
-			notify.error(t("auth.botOffline"));
+			notify.error(t("auth.botOffline"), { description: t("auth.botOfflineHint"), icon: <CloudOff /> });
 		}
 	}, [searchParams?.error, t]);
 
@@ -62,9 +63,9 @@ export default function LoginPage(props: { searchParams: SearchParams }) {
 		setBusy(true);
 		try {
 			if (await fn()) router.push(next);
-			else notify.error(t("auth.tryAgain"));
+			else notify.error(t("auth.tryAgain"), { description: t("auth.tryAgainHint"), action: retry(t, () => void withBusy(fn, cancelMsg)) });
 		} catch {
-			notify.message(cancelMsg);
+			notify.info(cancelMsg, { description: t("auth.cancelledHint"), icon: <KeyRound /> });
 		} finally {
 			setBusy(false);
 		}

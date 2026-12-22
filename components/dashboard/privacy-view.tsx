@@ -2,8 +2,8 @@
 import Link from "next/link"
 import { useState } from "react"
 import useSWR from "swr"
-import { Download } from "lucide-react"
-import { notify } from "@/components/ui/toast"
+import { Download, ShieldCheck, Trash2 } from "lucide-react"
+import { notify, retry, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { PrivacySkeleton } from "./skeletons"
 import { Card, PageHeader } from "@/components/ui/card"
@@ -86,14 +86,19 @@ export function PrivacyView() {
 	// Older bots don't say which were chosen: everything then looks chosen
 	const isDefault = (id: PrivacyOption) => !!report.chosen && !report.chosen.includes(id)
 
-	async function toggle(id: PrivacyOption, value: boolean | null) {
+	/** `before` is what Undo goes back to. By then, what is shown here is out of date */
+	async function toggle(id: PrivacyOption, value: boolean | null, before: boolean | null = isDefault(id) ? null : report.choices[id]) {
 		const shown = value ?? report.defaults?.[id] ?? report.choices[id]
+		// From what is shown by then: Undo comes later, after other changes maybe
 		mutate(
-			{
-				...report,
-				choices: { ...report.choices, [id]: shown },
-				chosen: report.chosen && (value === null ? report.chosen.filter(c => c !== id) : [...new Set([...report.chosen, id])]),
-			},
+			now =>
+				now && now !== "unlinked"
+					? {
+							...now,
+							choices: { ...now.choices, [id]: shown },
+							chosen: now.chosen && (value === null ? now.chosen.filter(c => c !== id) : [...new Set([...now.chosen, id])]),
+						}
+					: now,
 			{ revalidate: false },
 		)
 		setSaving(true)
@@ -101,21 +106,24 @@ export function PrivacyView() {
 			setSaving(false),
 		)
 		if (!next) {
-			notify.error(t("common.saveFailed"))
+			notify.error(t("common.saveFailed"), { description: t("toast.refused"), action: retry(t, () => void toggle(id, value, before)) })
 			mutate()
 			return
 		}
 		mutate(next, { revalidate: false })
 		const deleted = next.deleted ? next.deleted.listens + next.deleted.uses + next.deleted.clips : 0
-		notify.success(
-			value === null
-				? t("privacy.backToDefault")
-				: value
-					? t("privacy.turnedOn")
-					: deleted
-						? t("privacy.turnedOffDeleted", { count: deleted })
-						: t("privacy.turnedOff"),
-		)
+		const what = t(`privacy.option.${id}` as MessageKey)
+		notify.success(t(value === null ? "privacy.backToDefault" : value ? "privacy.turnedOn" : "privacy.turnedOff"), {
+			description: deleted ? t("privacy.alsoDeleted", { what, count: deleted }) : what,
+			icon: <ShieldCheck />,
+			// What was deleted does not come back, so that is not offered as if it did
+			action: deleted ? undefined : undo(t, () => void toggle(id, before, value)),
+		})
+	}
+
+	async function download() {
+		if (await downloadPrivacyExport()) return
+		notify.error(t("privacy.downloadFailed"), { description: t("toast.refused"), action: retry(t, () => void download()) })
 	}
 
 	async function forget(what: ForgetTarget) {
@@ -123,12 +131,15 @@ export function PrivacyView() {
 		const next = await forgetPrivacy(what)
 		setBusy(false)
 		if (!next) {
-			notify.error(t("privacy.deleteFailed"))
+			notify.error(t("privacy.deleteFailed"), { description: t("toast.refused"), action: retry(t, () => void forget(what)) })
 			return
 		}
 		mutate(next, { revalidate: false })
 		const d = next.deleted ?? { listens: 0, uses: 0, clips: 0 }
-		notify.success(t("privacy.deleted", { listens: d.listens, uses: d.uses, clips: d.clips }))
+		notify.success(t("privacy.deletedTitle"), {
+			description: t("privacy.deleted", { listens: d.listens, uses: d.uses, clips: d.clips }),
+			icon: <Trash2 />,
+		})
 	}
 
 	return (
@@ -214,9 +225,7 @@ export function PrivacyView() {
 			<Button
 				variant="outline"
 				className="mt-6 w-full"
-				onClick={async () => {
-					if (!(await downloadPrivacyExport())) notify.error(t("privacy.downloadFailed"))
-				}}
+				onClick={() => void download()}
 			>
 				<Download aria-hidden className="h-4 w-4" />
 				{t("privacy.download")}

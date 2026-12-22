@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/lib/i18n/translate"
+
 // Shapes returned by the Amhra bot server. See docs/API.md for the full contract.
 
 export interface QueueItem {
@@ -189,36 +190,6 @@ export enum SongEditType {
 	AddMixSong = "addMixSong",
 	RemoveMixSong = "removeMixSong",
 	MoveMixSong = "moveMixSong",
-}
-
-/** The toast after each action, as an i18n key (lib/i18n/messages). */
-export const FormatSongEditType: Record<SongEditType, MessageKey> = {
-	[SongEditType.Pause]: "songEdit.pause",
-	[SongEditType.Resume]: "songEdit.resume",
-	[SongEditType.Skip]: "songEdit.skip",
-	[SongEditType.Stop]: "songEdit.stop",
-	[SongEditType.AddSong]: "songEdit.addSong",
-	[SongEditType.AddPlaylist]: "songEdit.addPlaylist",
-	[SongEditType.SetTime]: "songEdit.setTime",
-	[SongEditType.RemoveSong]: "songEdit.removeSong",
-	[SongEditType.SetVolume]: "songEdit.setVolume",
-	[SongEditType.SetCrossfade]: "songEdit.setCrossfade",
-	[SongEditType.SetQueue]: "songEdit.setQueue",
-	[SongEditType.Quit]: "songEdit.quit",
-	[SongEditType.Mute]: "songEdit.mute",
-	[SongEditType.Unmute]: "songEdit.unmute",
-	[SongEditType.Loop]: "songEdit.loop",
-	[SongEditType.SkipSegment]: "songEdit.skipSegment",
-	[SongEditType.AutoSuggest]: "songEdit.autoSuggest",
-	[SongEditType.SetMainVolume]: "songEdit.setMainVolume",
-	[SongEditType.SetSpeed]: "songEdit.setSpeed",
-	[SongEditType.AddMixTrack]: "songEdit.addMixTrack",
-	[SongEditType.RemoveMixTrack]: "songEdit.removeMixTrack",
-	[SongEditType.SetMixTrack]: "songEdit.setMixTrack",
-	[SongEditType.SkipMixTrack]: "songEdit.skipMixTrack",
-	[SongEditType.AddMixSong]: "songEdit.addMixSong",
-	[SongEditType.RemoveMixSong]: "songEdit.removeMixSong",
-	[SongEditType.MoveMixSong]: "songEdit.moveMixSong",
 }
 
 export interface YoutubeVideoData {

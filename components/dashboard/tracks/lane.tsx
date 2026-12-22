@@ -221,7 +221,7 @@ export function GapInput({
 					}
 				}}
 				aria-label={t("tracks.gapLabel")}
-				className="h-6 w-[4.5rem] rounded pointer-coarse:w-20 pointer-coarse:sm:w-24 pl-1.5 text-right text-xs tabular-nums sm:text-xs"
+				className="h-6 w-[4.5rem] rounded-sm pointer-coarse:w-20 pointer-coarse:sm:w-24 pl-1.5 text-right text-xs tabular-nums sm:text-xs"
 			/>
 			<span>{t("tracks.gapUnit")}</span>
 		</Label>

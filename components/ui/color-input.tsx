@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ClipboardPaste, Copy, Shuffle } from "lucide-react"
+import { ClipboardPaste, Palette, Copy, Shuffle } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { useT } from "@/components/i18n/i18n-provider"
@@ -108,10 +108,10 @@ export function ColorInput({
     const rgb = `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`
     const paste = async () => {
       const text = await navigator.clipboard.readText().catch(() => null)
-      if (text === null) return void notify.info(t("menu.pasteBlocked", { keys: /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘V" : "Ctrl+V" }))
+      if (text === null) return void notify.info(t("menu.cantPaste"), { description: t("menu.pasteBlocked", { keys: /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘V" : "Ctrl+V" }), icon: <ClipboardPaste /> })
       const found = readHex(text)
       if (found) put(toHsv(found))
-      else notify.info(t("menu.noColor"))
+      else notify.info(t("menu.noColor"), { description: t("menu.noColorHint"), icon: <Palette /> })
     }
     return [
       ...[hex.toUpperCase(), rgb].map((text) => ({ label: t("menu.copyThis", { text }), icon: <Copy />, run: () => copyOut(text) })),
@@ -148,7 +148,7 @@ export function ColorInput({
       >
         <span
           aria-hidden
-          className="size-5 shrink-0 rounded-md shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_25%,transparent)]"
+          className="size-5 shrink-0 rounded-md border border-ink/25"
           style={{ background: hex }}
         />
         <span className="font-mono text-sm uppercase">{hex}</span>

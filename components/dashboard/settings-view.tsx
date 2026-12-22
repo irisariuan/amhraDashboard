@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef } from "react"
-import useSWR from "swr"
-import { notify } from "@/components/ui/toast"
+import useSWR, { type KeyedMutator } from "swr"
+import { notify, retry, undo } from "@/components/ui/toast"
 import { SettingsSkeleton } from "./skeletons"
 import {
 	Select,
@@ -25,7 +25,9 @@ import {
 import { cn } from "@/lib/utils"
 import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
-import { translate } from "@/lib/i18n/translate"
+import { makeT, type MessageKey, type T } from "@/lib/i18n/translate"
+import { goTo } from "@/lib/go-to"
+import { SlidersHorizontal } from "lucide-react"
 import { Notice } from "@/components/ui/notice"
 import { Card, PageHeader } from "@/components/ui/card"
 import { Chip } from "@/components/ui/chip"
@@ -43,6 +45,24 @@ const VOICE_LANGUAGES: Record<VoiceLanguage, string> = {
 
 /** The value a Select shows for "not chosen". */
 const DEFAULT_OPTION = "__default"
+
+const LABELS: Record<PersonalKey, MessageKey> = {
+	startRadio: "settings.startRadio",
+	startLoop: "settings.startLoop",
+	startAutoSkip: "settings.startAutoSkip",
+	language: "settings.language",
+	showTranscript: "settings.showTranscript",
+	spokenAnswers: "settings.spokenAnswers",
+	voiceLanguages: "settings.voiceLanguages",
+	voiceOutputLanguage: "settings.voiceOutput",
+}
+
+/** A chosen value in words */
+function valueText(t: T, key: PersonalKey, value: PersonalValues[PersonalKey]) {
+	if (typeof value === "boolean") return t(value ? "settings.on" : "settings.off")
+	if (Array.isArray(value)) return value.map(each => VOICE_LANGUAGES[each]).join(t("common.listSeparator")) || t("common.none")
+	return value ? { ...VOICE_LANGUAGES, ...(key === "language" ? BOT_LANGUAGES : {}) }[value] ?? value : t("common.none")
+}
 
 /** Someone's own settings: start choices, language and voice, each with its default marked. */
 export function SettingsView() {
@@ -86,7 +106,7 @@ function SettingsForm({
 	data: AccountSettings
 	values: PersonalValues
 	chosen: PersonalKey[]
-	mutate: (next?: AccountSettings, options?: { revalidate: boolean }) => unknown
+	mutate: KeyedMutator<AccountSettings | null>
 }) {
 	const { lang, t, setLang } = useI18n()
 	// The language now, for a save that finishes after another change
@@ -100,15 +120,24 @@ function SettingsForm({
 	const isDefault = (key: PersonalKey) => !chosen.includes(key)
 	const defaults = data.defaults
 
-	async function update<K extends PersonalKey>(key: K, value: PersonalValues[K] | null) {
+	/** `before` is what Undo goes back to. By then, what is shown here is out of date */
+	async function update<K extends PersonalKey>(
+		key: K,
+		value: PersonalValues[K] | null,
+		before: PersonalValues[K] | null = isDefault(key) ? null : values[key],
+	) {
 		const unset = value === null
 		const shown = unset ? (defaults?.[key] ?? null) : value
+		// From what is shown by then: Undo comes later, after other changes maybe
 		mutate(
-			{
-				...data,
-				values: { ...values, [key]: shown },
-				chosen: unset ? chosen.filter(c => c !== key) : [...new Set([...chosen, key])],
-			},
+			now =>
+				now?.values && now.chosen
+					? {
+							...now,
+							values: { ...now.values, [key]: shown },
+							chosen: unset ? now.chosen.filter(c => c !== key) : [...new Set([...now.chosen, key])],
+						}
+					: now,
 			{ revalidate: false },
 		)
 		const patch: PersonalPatch = unset ? { $unset: [key] } : { [key]: value }
@@ -123,9 +152,21 @@ function SettingsForm({
 			if (newLang) lastSaved.current = newLang
 			// Back to default keeps the language shown, so that is now the one to go back to
 			else if (key === "language" && unset) lastSaved.current = langNow.current
-			notify.success(unset ? t("settings.backToDefault") : newLang ? translate(newLang, "settings.saved") : t("settings.saved"))
+			const say = newLang ? makeT(newLang) : t
+			const name = say(LABELS[key])
+			notify.success(say(unset ? "settings.backToDefault" : "settings.saved"), {
+				description: unset ? name : say("settings.oneValue", { name, value: valueText(say, key, value) }),
+				icon: <SlidersHorizontal />,
+				action: undo(say, () => void update(key, before, value)),
+			})
 		} else {
-			notify.error(next === "unlinked" ? t("settings.unlinked") : t("settings.saveFailed"))
+			notify.error(t("settings.saveFailed"), {
+				description: t(next === "unlinked" ? "settings.unlinked" : "toast.refused"),
+				action:
+					next === "unlinked"
+						? { label: t("nav.account"), run: () => goTo("account") }
+						: retry(t, () => void update(key, value, before)),
+			})
 			// Not saved, so the dashboard goes back to the last saved language,
 			// unless they have picked another one since
 			if (newLang && langNow.current === newLang) setLang(lastSaved.current)

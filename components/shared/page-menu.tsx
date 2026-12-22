@@ -51,7 +51,7 @@ export function PageMenu() {
 			try {
 				text = await navigator.clipboard.readText()
 			} catch {
-				notify.info(t("menu.pasteBlocked", { keys: keys("V") }))
+				notify.info(t("menu.cantPaste"), { description: t("menu.pasteBlocked", { keys: keys("V") }), icon: <ClipboardPaste /> })
 				return
 			}
 			field.focus()

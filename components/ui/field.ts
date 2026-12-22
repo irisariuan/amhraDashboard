@@ -10,7 +10,7 @@ export const BOX = "relative flex h-10 items-center has-[>input:focus-visible]:b
 export const INNER =
   "h-full min-w-0 flex-1 bg-transparent outline-hidden [text-align:inherit] placeholder:text-zinc-400 disabled:cursor-not-allowed"
 export const INSIDE_BUTTON =
-  "grid shrink-0 place-items-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none"
+  "grid shrink-0 place-items-center rounded-sm text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none"
 
 /** Which edges a field shows once it has been filled in and left; both unless turned off */
 export interface Edges {

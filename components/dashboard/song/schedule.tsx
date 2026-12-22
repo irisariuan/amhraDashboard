@@ -1,7 +1,8 @@
 "use client"
 import { ClockIcon, Cross2Icon, TrackNextIcon } from "@radix-ui/react-icons"
 import { useState } from "react"
-import { notify } from "@/components/ui/toast"
+import { thumbnailFor } from "./video-card"
+import { notify, undo } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { DateTimePicker } from "@/components/ui/date-time-picker"
@@ -23,7 +24,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Empty } from "@/components/ui/empty"
-import { CalendarClock } from "lucide-react"
+import { CalendarClock, CalendarX2, ListPlus } from "lucide-react"
 import { Pill } from "@/components/ui/pill"
 
 const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
@@ -34,16 +35,42 @@ const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
 }
 
 async function respond(t: T, guildId: string, entry: ScheduledPlay, action: "cancel" | "queue") {
+	const cover = thumbnailFor(entry.url)
 	if (await respondToSchedule(guildId, entry.id, action)) {
-		notify.success(
-			action === "queue"
-				? t("schedule.willPlayNext", { title: entry.title })
-				: t("schedule.cancelled", { title: entry.title }),
-		)
+		if (action === "queue") {
+			notify.success(t("schedule.willPlayNext"), { description: entry.title, icon: <ListPlus />, cover })
+		} else {
+			notify.success(t("schedule.cancelled"), {
+				description: entry.title,
+				icon: <CalendarX2 />,
+				cover,
+				// Its time may have passed by then, which the bot says
+				action: undo(t, () => void schedule(t, guildId, entry.url, entry.premiere ? undefined : entry.at, entry.queue)),
+			})
+		}
 	} else {
-		notify.error(t("schedule.tooLate"))
+		notify.error(t("schedule.tooLate"), { description: t("schedule.tooLateHint", { title: entry.title }), cover })
 	}
 	mutate(songKey(guildId))
+}
+
+/** Schedules a video and says when it plays, or why it can't */
+async function schedule(t: T, guildId: string, url: string, at?: number, queue?: number) {
+	const result = await addSchedule(guildId, url, at, queue)
+	if ("error" in result) {
+		notify.error(t("schedule.failed"), { description: t(ERROR_TEXT[result.error]) })
+		return false
+	}
+	const { entry } = result
+	const when = formatScheduleDate(entry.at, t.lang)
+	notify.success(t(entry.premiere && at === undefined ? "schedule.premiereScheduled" : "schedule.done", { when }), {
+		description: entry.title,
+		icon: <CalendarClock />,
+		cover: thumbnailFor(entry.url),
+		action: undo(t, () => void respond(t, guildId, entry, "cancel")),
+	})
+	mutate(songKey(guildId))
+	return true
 }
 
 /**
@@ -82,27 +109,14 @@ export function Schedules({
 		// what they meant when they picked it
 		const at = time ? new Date(time).getTime() : undefined
 		if (at !== undefined && at <= Date.now()) {
-			notify.error(t(ERROR_TEXT.invalid))
+			notify.warning(t("toast.check"), { description: t(ERROR_TEXT.invalid) })
 			return
 		}
 		setBusy(true)
 		try {
-			const result = await addSchedule(guildId, url.trim(), at, Number(queue))
-			if ("error" in result) {
-				notify.error(t(ERROR_TEXT[result.error]))
-				return
-			}
-			notify.success(
-				result.entry.premiere && at === undefined
-					? t("schedule.premiereScheduled", { when: formatScheduleDate(result.entry.at, t.lang) })
-					: t("schedule.scheduled", {
-							title: result.entry.title,
-							when: formatScheduleDate(result.entry.at, t.lang),
-						}),
-			)
+			if (!(await schedule(t, guildId, url.trim(), at, Number(queue)))) return
 			setUrl("")
 			setTime("")
-			mutate(songKey(guildId))
 		} finally {
 			setBusy(false)
 		}
