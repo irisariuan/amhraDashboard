@@ -1,6 +1,6 @@
 "use client"
 import { TimerIcon } from "@radix-ui/react-icons"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
@@ -115,7 +115,8 @@ export function Playhead() {
 
 /**
  * A fader for a lane, sent to the bot when it is let go rather than on every
- * step. Reaches 200%, stretching to 500% when set higher, like the player's.
+ * step. Let go again while it is being sent, the newest value follows after.
+ * Reaches 200%, stretching to 500% when set higher, like the player's.
  */
 export function Fader({
 	volume,
@@ -125,21 +126,43 @@ export function Fader({
 	/** Linear: 1 is 100% */
 	volume: number
 	label: string
-	onRelease: (volume: number) => void
+	onRelease: (volume: number) => Promise<void>
 }) {
 	const [held, setHeld] = useState<number | null>(null)
 	const shown = held ?? volume
 	const max = volume > 2 ? 500 : 200
-	const release = () => {
+	const next = useRef<number | null>(null)
+	const sending = useRef(false)
+	const release = async () => {
 		if (held === null) return
-		setHeld(null)
-		if (held !== volume) onRelease(held)
+		if (sending.current) {
+			next.current = held
+			return
+		}
+		if (held === volume) return setHeld(null)
+		sending.current = true
+		let sent = held
+		try {
+			for (;;) {
+				await onRelease(sent)
+				if (next.current === null || next.current === sent) break
+				sent = next.current
+				next.current = null
+			}
+		} finally {
+			next.current = null
+			sending.current = false
+			// Shown until the bot's own value is there, unless it was moved again
+			setHeld(now => (now === sent ? null : now))
+		}
 	}
 	return (
 		<label className="flex items-center gap-2 text-xs text-zinc-400">
 			<Slider
 				max={max}
 				step={1}
+				// The lanes around it scroll sideways
+				wheel="focused"
 				value={Math.round(shown * 100)}
 				aria-label={label}
 				onChange={event => setHeld(Number(event.target.value) / 100)}

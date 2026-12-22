@@ -84,6 +84,8 @@ export function ScrubBar({
 	const rootRef = useRef<HTMLDivElement>(null)
 	// Where scrolling has brought it, until that is sent
 	const scrolled = useRef<number | null>(null)
+	// Where that scroll began
+	const began = useRef(0)
 
 	const dragging = held !== null && enabled
 	// The value a drag can go back to
@@ -208,7 +210,7 @@ export function ScrubBar({
 		share: shown,
 		disabled: !enabled,
 		onTurn(to) {
-			if (press.current) return
+			if (scrolled.current === null) began.current = shown
 			const at = nearestStep(to, stops)
 			scrolled.current = at
 			setHover(null)
@@ -217,9 +219,14 @@ export function ScrubBar({
 		onEnd() {
 			const at = scrolled.current
 			scrolled.current = null
-			if (at === null || press.current) return
 			setHeld(null)
-			if (at !== mark) send(at)
+			// Back where it began: the song has played on meanwhile, but nobody moved it
+			if (at === null || !enabled || Math.abs(at - began.current) < 1e-6) return
+			send(at)
+		},
+		onCancel() {
+			scrolled.current = null
+			setHeld(null)
 		},
 	})
 

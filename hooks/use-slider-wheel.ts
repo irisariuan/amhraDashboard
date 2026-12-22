@@ -8,11 +8,14 @@ const DONE = 260
 const WHOLE = 1250
 // With few steps, no more than this (px) is needed for one: sideways, and up and down
 const STEP = [24, 100]
+// Up and down scrolls of a trackpad often begin with a little (px) sideways
+const SLIP = 4
 
 /**
  * Scrolling over a slider changes it: sideways at any time, up and down only
- * with the focus on it (a click gives it that), so that the page still
- * scrolls past. Which of them a scroll is, its beginning decides.
+ * once it was clicked or got the focus, and until the mouse leaves it, so that
+ * the page still scrolls past. A sideways scroll that turns out to go up or
+ * down goes back to the value from before, and on to the page. So does Escape.
  */
 export function useSliderWheel({
 	root,
@@ -20,8 +23,10 @@ export function useSliderWheel({
 	step,
 	share,
 	disabled,
+	focused,
 	onTurn,
 	onEnd,
+	onCancel,
 }: {
 	root: RefObject<HTMLElement | null>
 	/** How long the slider is, in px */
@@ -31,14 +36,18 @@ export function useSliderWheel({
 	/** Where it is now, 0 to 1 */
 	share: number
 	disabled?: boolean
+	/** Sideways too only then, for one in a box that scrolls sideways itself */
+	focused?: boolean
 	/** The share it is scrolled to, between the steps too */
 	onTurn: (share: number) => void
 	onEnd?: () => void
+	/** It counts for nothing: back to the share from before */
+	onCancel: (before: number) => void
 }) {
-	const begin = useEffectEvent((event: WheelEvent) => {
-		if (disabled || event.ctrlKey) return "page"
-		if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.5) return "side"
-		return root.current!.contains(document.activeElement) ? "up" : "page"
+	const begin = useEffectEvent((event: WheelEvent, engaged: boolean) => {
+		const mine = engaged && root.current!.contains(document.activeElement)
+		if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.5) return mine || !focused ? "side" : "page"
+		return mine ? "up" : "page"
 	})
 	const now = useEffectEvent(() => share)
 	const turn = useEffectEvent((from: number, event: WheelEvent, side: boolean) => {
@@ -49,19 +58,47 @@ export function useSliderWheel({
 		return to
 	})
 	const end = useEffectEvent(() => onEnd?.())
+	const cancel = useEffectEvent((before: number) => onCancel(before))
+	const off = useEffectEvent(() => !!disabled)
 
 	useEffect(() => {
 		const el = root.current!
 		let way = "page"
 		let last = -Infinity
+		// How far this scroll has gone, both ways
+		let x = 0
+		let y = 0
 		let at: number | null = null
+		let before = 0
 		let timer = 0
+		// Clicked or given the focus, and not left by the mouse since
+		let engaged = false
+		let pressed = false
 		const wheel = (event: WheelEvent) => {
-			if (event.timeStamp - last > PAUSE) way = begin(event)
+			if (event.timeStamp - last > PAUSE) {
+				way = begin(event, engaged)
+				x = y = 0
+			}
 			last = event.timeStamp
+			if (off()) {
+				back()
+				way = "page"
+			} else if (event.ctrlKey) {
+				stop()
+				way = "page"
+			}
 			if (way === "page") return
+			x += event.deltaX
+			y += event.deltaY
+			if (way === "side" && Math.abs(y) > Math.abs(x)) {
+				back()
+				way = "page"
+				return
+			}
 			event.preventDefault()
-			at = turn(at ?? now(), event, way === "side")
+			if (pressed || (way === "side" && at === null && Math.abs(x) < SLIP)) return
+			if (at === null) before = now()
+			at = turn(at ?? before, event, way === "side")
 			clearTimeout(timer)
 			timer = window.setTimeout(stop, DONE)
 		}
@@ -71,15 +108,51 @@ export function useSliderWheel({
 			at = null
 			end()
 		}
-		el.addEventListener("wheel", wheel, { passive: false })
+		const back = () => {
+			clearTimeout(timer)
+			if (at === null) return
+			at = null
+			cancel(before)
+		}
 		// Taken hold of or moved by a key meanwhile
-		el.addEventListener("pointerdown", stop, true)
-		el.addEventListener("keydown", stop, true)
+		const press = () => {
+			engaged = pressed = true
+			stop()
+		}
+		const key = (event: KeyboardEvent) => {
+			engaged = true
+			if (event.key !== "Escape" || at === null) return stop()
+			// Only drops the scroll, without also closing a dialog around it
+			event.preventDefault()
+			event.stopPropagation()
+			way = "page"
+			back()
+		}
+		const focus = () => {
+			engaged = true
+		}
+		const leave = () => {
+			engaged = false
+		}
+		const release = () => {
+			pressed = false
+		}
+		el.addEventListener("wheel", wheel, { passive: false })
+		el.addEventListener("pointerdown", press, true)
+		el.addEventListener("keydown", key, true)
+		el.addEventListener("focusin", focus)
+		el.addEventListener("pointerleave", leave)
+		window.addEventListener("pointerup", release, true)
+		window.addEventListener("pointercancel", release, true)
 		return () => {
 			clearTimeout(timer)
 			el.removeEventListener("wheel", wheel)
-			el.removeEventListener("pointerdown", stop, true)
-			el.removeEventListener("keydown", stop, true)
+			el.removeEventListener("pointerdown", press, true)
+			el.removeEventListener("keydown", key, true)
+			el.removeEventListener("focusin", focus)
+			el.removeEventListener("pointerleave", leave)
+			window.removeEventListener("pointerup", release, true)
+			window.removeEventListener("pointercancel", release, true)
 		}
 	}, [root])
 }

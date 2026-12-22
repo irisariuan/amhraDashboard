@@ -39,7 +39,7 @@ export function useFadedEnds(view: MotionValue<SliderView>) {
  * mesh up to the value. Holding it still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots, which hold on to
  * the thumb as it is dragged past. Scrolling sideways changes it too, and up and
- * down once it has the focus. The browser's
+ * down once it was clicked. The browser's
  * range underneath is for the keyboard, forms and screen readers. `className`
  * sets its place and size.
  */
@@ -50,6 +50,7 @@ export function Slider({
   step: finest = 1,
   steps,
   sparks,
+  wheel,
   className,
   onPointerUp,
   onPointerCancel,
@@ -62,6 +63,8 @@ export function Slider({
   steps?: number
   /** Sparks fly off the thumb as it moves */
   sparks?: boolean
+  /** "focused": also sideways, scrolling only changes it once it was clicked or got the focus */
+  wheel?: "focused"
   /** Let go of, after a click or a drag */
   onPointerUp?: () => void
   /** Taken away in mid-drag, as by a scroll; the value is what it was before */
@@ -114,8 +117,13 @@ export function Slider({
     step: step / range,
     share,
     disabled: props.disabled,
+    focused: wheel === "focused",
     onTurn: put,
     onEnd: onPointerUp,
+    onCancel(before) {
+      put(before)
+      onPointerCancel?.()
+    },
   })
 
   // Let go of once the page has the new value

@@ -223,7 +223,7 @@ export function Gauge({
     if (!Number.isNaN(number)) send(number)
   }
 
-  useSliderWheel({ root: rootRef, length: () => arc, step: step / (max - min || 1), share, disabled, onTurn: sendShare })
+  useSliderWheel({ root: rootRef, length: () => arc, step: step / (max - min || 1), share, disabled, onTurn: sendShare, onCancel: sendShare })
 
   const write = (n: number) => format?.(n) ?? String(n)
   useContextActions(rootRef, () => {

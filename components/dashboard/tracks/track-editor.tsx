@@ -150,15 +150,23 @@ function Editor({
 
 	const refresh = () => mutate(songKey(guildId))
 
-	async function act(key: string, run: () => Promise<boolean>, failure: MessageKey) {
-		if (busy) return
-		setBusy(key)
-		try {
-			if (!(await run())) notify.error(t(failure))
-			await refresh()
-		} finally {
-			setBusy(null)
-		}
+	const running = useRef<Promise<void> | null>(null)
+	/** One at a time: another meanwhile is dropped, or with `wait` comes after it */
+	async function act(key: string, run: () => Promise<boolean>, failure: MessageKey, wait = false) {
+		if (running.current && !wait) return
+		while (running.current) await running.current.catch(() => {})
+		const job = (async () => {
+			setBusy(key)
+			try {
+				if (!(await run())) notify.error(t(failure))
+				await refresh()
+			} finally {
+				running.current = null
+				setBusy(null)
+			}
+		})()
+		running.current = job
+		await job
 	}
 
 	const setLane = (lane: MixTrack, settings: TrackSettings) =>
@@ -166,6 +174,7 @@ function Editor({
 			`set:${lane.id}`,
 			() => editSong(guildId, SongEditType.SetMixTrack, { track: lane.id, ...settings }),
 			"tracks.queueGone",
+			settings.volume !== undefined,
 		)
 
 	/**
@@ -375,7 +384,7 @@ function LaneHeader({
 }: {
 	lane: MixTrack
 	busy: string | null
-	onSet: (settings: TrackSettings) => void
+	onSet: (settings: TrackSettings) => Promise<void>
 	onSkip: () => void
 	/** Absent for queue 1, which cannot be removed */
 	onRemove?: () => void
