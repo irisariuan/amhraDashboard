@@ -254,6 +254,7 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
         </motion.span>
         <Moving className="relative z-10 w-fit" style={{ x }}>
           <button
+            data-no-rubber=""
             type="button"
             aria-label={label}
             // Still hears a press or a drag while locked, to answer it

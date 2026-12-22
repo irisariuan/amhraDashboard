@@ -1,4 +1,4 @@
-import { keyboardHeight, watchKeyboard } from "@/lib/keyboard"
+import { keyboardHeight, keyboardShift, watchKeyboard } from "@/lib/keyboard"
 
 /*
   The part of the window that can really be seen and used. Two things take away
@@ -60,7 +60,8 @@ export function visibleScreen(): Box {
 	const all = watch().getBoundingClientRect()
 	const off = screenInsets()
 	const view = window.visualViewport
-	const top = view?.offsetTop ?? 0
+	// Inside another page, that one may have moved up for the keyboard
+	const top = (view?.offsetTop ?? 0) + keyboardShift()
 	const left = view?.offsetLeft ?? 0
 	return {
 		top: Math.max(all.top + off.top, top),

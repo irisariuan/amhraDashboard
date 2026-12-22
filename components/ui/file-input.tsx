@@ -102,6 +102,7 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
   return (
     <div ref={box} className={cn("space-y-2", className)}>
       <label
+        data-rubber="whole"
         onDragOver={(event) => {
           event.preventDefault()
           if (!props.disabled) setOver(true)

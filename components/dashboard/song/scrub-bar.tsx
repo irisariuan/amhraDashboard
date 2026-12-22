@@ -278,6 +278,7 @@ export function ScrubBar({
 				enabled ? "cursor-pointer" : "opacity-60",
 			)}
 			data-dragging={dragging || undefined}
+			data-rubber={enabled ? "ends" : undefined}
 			role="slider"
 			aria-label={label}
 			aria-valuemin={0}

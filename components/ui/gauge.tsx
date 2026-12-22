@@ -21,7 +21,7 @@ const FROM = 135
 const SWEEP = 270
 const TICKS = Array.from({ length: 21 }, (_, i) => i / 20)
 /** How far (a share of the arc) it gives when pulled past an end */
-const GIVE = 0.025
+const GIVE = 0.055
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
 const DIAL = { type: "spring", stiffness: 260, damping: 34, mass: 1 } as const
 /** A pause this long (ms) between two typed digits starts a new number */
@@ -35,6 +35,9 @@ function point(size: number, share: number, radius: number) {
   const angle = ((FROM + share * SWEEP) * Math.PI) / 180
   return [short(size / 2 + Math.cos(angle) * radius), short(size / 2 + Math.sin(angle) * radius)] as const
 }
+
+/** Beyond an end it gives less and less, like rubber. `by` is how far past it is, 0 to 1 */
+const give = (by: number) => GIVE * (1 - (1 - clamp(by, 0, 1)) ** 2)
 
 /** The outline of the band from one share of the arc to another, with round ends */
 function band(size: number, width: number, start: number, share: number) {
@@ -150,14 +153,14 @@ export function Gauge({
     let to: number
     if (hold.way === "lift") {
       to = hold.from + (hold.y - clientY + clientX - hold.x) / (size * 1.2)
-      to = to < 0 ? Math.max(to * 0.1, -GIVE) : to > 1 ? Math.min(1 + (to - 1) * 0.1, 1 + GIVE) : to
+      to = to < 0 ? -give(-to * 1.5) : to > 1 ? 1 + give((to - 1) * 1.5) : to
     } else {
       const angle = (Math.atan2(clientY - box.top - box.height / 2, clientX - box.left - box.width / 2) * 180) / Math.PI
       const turned = (angle - FROM + 720) % 360
       if (turned > SWEEP) {
         // In the gap it stays at the end it came from, and gives a little
         const gap = 360 - SWEEP
-        to = hold.last > 0.5 ? 1 + ((turned - SWEEP) / gap) * GIVE : -((360 - turned) / gap) * GIVE
+        to = hold.last > 0.5 ? 1 + give((turned - SWEEP) / gap) : -give((360 - turned) / gap)
       } else {
         to = turned / SWEEP
         // Across the gap: hold on until the pointer is back on this side

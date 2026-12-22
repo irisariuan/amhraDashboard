@@ -21,6 +21,8 @@ const PRESSED = /^(button|checkbox|color|date|datetime-local|file|hidden|image|m
 
 let started = false
 let guess = 0
+// How far (px) an iPhone has moved the page around this one up for the field
+let moved = 0
 let comes = true
 /** Its height as a share of the window, upright and on its side */
 let shares = { tall: 0.45, wide: 0.6 }
@@ -39,6 +41,22 @@ function seen() {
 
 /** How high (px) the keyboard is or is about to be */
 export const keyboardHeight = () => Math.max(seen(), guess)
+
+/**
+ * Where (px from the top of the window) the part above the keyboard begins, as
+ * far as the browser does not tell. Inside another page that is moved by an
+ * iPhone itself, which brings the field to the middle of what the keyboard
+ * leaves free, and says so nowhere.
+ */
+export const keyboardShift = () => (guess ? moved : 0)
+function shiftFor(field: HTMLElement) {
+	if (!framed() || !navigator.vendor.startsWith("Apple")) return 0
+	const free = window.innerHeight - guess
+	const { top, bottom } = field.getBoundingClientRect()
+	// An iPad leaves a field where it is as long as it can be seen
+	if (Math.min(screen.width, screen.height) >= 600 && bottom < free) return 0
+	return Math.max((top + bottom) / 2 - free / 2, 0)
+}
 
 /** Whether a press in this field brings a phone's keyboard */
 function brings(el: EventTarget | null) {
@@ -104,14 +122,19 @@ function start() {
 		if (!brings(event.target)) return
 		clearTimeout(gone)
 		const now = performance.now()
-		const moved = touched && (isField(event.relatedTarget) || now - left < BETWEEN)
-		if (!comes || seen() || (now - tapped > TAP && !moved)) {
+		const stepped = touched && (isField(event.relatedTarget) || now - left < BETWEEN)
+		if (!comes || seen() || (now - tapped > TAP && !stepped)) {
 			// Leaving the last field stopped the end of its guess
-			if (guess) settle()
+			if (guess) {
+				moved = shiftFor(event.target as HTMLElement)
+				tell()
+				settle()
+			}
 			return
 		}
 		roomAtFocus = window.innerHeight
 		guess = Math.round(shares[way()] * window.innerHeight)
+		moved = shiftFor(event.target as HTMLElement)
 		tell()
 		settle()
 	})

@@ -475,6 +475,7 @@ export function TimeRange({
           onPointerCancel={up}
           onLostPointerCapture={(event) => event.target === event.currentTarget && up(event)}
           data-no-pull
+          data-rubber="ends"
           className={cn(
             "relative h-16 select-none",
             zoomed ? "touch-none" : "touch-pan-y",

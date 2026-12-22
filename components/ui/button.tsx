@@ -74,6 +74,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={asChild ? disabled : disabled || loading}
         aria-busy={loading || undefined}
+        // Also a link that looks like one
+        data-rubber="whole"
         data-loading={loading || undefined}
         {...props}
       >

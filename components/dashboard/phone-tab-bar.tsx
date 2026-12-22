@@ -241,6 +241,7 @@ export function PhoneTabBar<Id extends string>({
 			<LayoutGroup id={groupId}>
 				<nav
 					ref={navRef}
+					data-no-rubber=""
 					aria-label={label}
 					onPointerDown={onPointerDown}
 					onPointerMove={onPointerMove}

@@ -67,6 +67,7 @@ export function RadioItem({
   const off = disabled || group.disabled
   return (
     <label
+      data-rubber="whole"
       data-state={checked ? "checked" : "unchecked"}
       className={cn(
         "relative z-10 flex cursor-pointer gap-3 rounded-xl border border-ink/10 p-3 transition-colors duration-150",

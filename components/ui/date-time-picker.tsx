@@ -925,6 +925,8 @@ function Picker({
             {/* Calendar */}
             <div
               ref={calendarRef}
+              // Dragging here picks days or turns the page
+              data-no-rubber=""
               role={mode === "days" ? "grid" : "group"}
               aria-label={mode === "days" ? fmt.month.format(view) : t(mode === "months" ? "dateTime.chooseMonth" : "dateTime.chooseYear")}
               aria-multiselectable={(mode === "days" && range) || undefined}

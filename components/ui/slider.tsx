@@ -222,6 +222,7 @@ export function Slider({
       ref={rootRef}
       data-held={held || undefined}
       data-no-hold=""
+      data-rubber={props.disabled ? undefined : "ends"}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

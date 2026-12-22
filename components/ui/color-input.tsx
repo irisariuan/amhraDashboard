@@ -177,6 +177,7 @@ export function ColorInput({
               role="slider"
               tabIndex={0}
               aria-label={t("color.shade")}
+              data-rubber="edges"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(s * 100)}
