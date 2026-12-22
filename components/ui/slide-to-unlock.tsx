@@ -16,6 +16,12 @@ const DONE_AT = 0.9
 const THROW = 0.12
 // How much of a pull beyond its ends the knob follows
 const GIVE = 0.12
+// Locked, it gives at most this far (px), and less and less on the way there
+const STRETCH = 44
+const SNAP_BACK = { type: "spring", visualDuration: 0.3, bounce: 0.4 } as const
+const rubber = (to: number) => (to < 0 ? to * GIVE : STRETCH * (1 - 1 / ((to * 0.55) / STRETCH + 1)))
+/** How far a pull has to go to get there */
+const pulled = (x: number) => (x < 0 ? x / GIVE : x / 0.55 / (1 - Math.min(x / STRETCH, 0.98)))
 /** The space around the knob (px), and its size */
 const EDGE = 4
 const KNOB = 48
@@ -67,7 +73,7 @@ export interface SlideToUnlockProps {
 
 /**
  * A bar to slide open, for a step that should not happen by accident. Let go
- * early, the knob springs back. The knob is a button too: Enter, Space or the
+ * early, the knob springs back. While `locked` it only gives a little. The knob is a button too: Enter, Space or the
  * right arrow open it without sliding.
  */
 export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true, className }: SlideToUnlockProps) {
@@ -77,15 +83,15 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
   const [size, setSize] = React.useState({ width: 0, height: 0 })
   const [held, setHeld] = React.useState(false)
   const [done, setDone] = React.useState(false)
-  const hold = React.useRef<{ id: number; from: number } | null>(null)
+  const hold = React.useRef<{ id: number; from: number; x: number; stuck: boolean; moved: boolean } | null>(null)
   const x = useMotionValue(0)
   const room = Math.max(size.width - KNOB - (EDGE + STROKE) * 2, 1)
   const along = useTransform(x, (now) => Math.min(Math.max(now / room, 0), 1))
   const clipPath = useTransform(x, (now) => `inset(0 ${Math.max(room - now, 0)}px 0 0 round 9999px)`)
   const opacity = useTransform(along, (share) => Math.max(1 - share * 1.5, 0))
-  const go = (to: number, velocity = x.getVelocity()) => {
+  const go = (to: number, velocity = x.getVelocity(), spring: typeof SPRING | typeof SNAP_BACK = SPRING) => {
     if (reduce) x.jump(to)
-    else animate(x, to, { ...SPRING, velocity })
+    else animate(x, to, { ...spring, velocity })
   }
 
   const resized = React.useEffectEvent((width: number, height: number) => {
@@ -125,10 +131,13 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
     go(0, 0)
   }
   function letGo(event: React.PointerEvent, counts: boolean) {
-    if (event.pointerId !== hold.current?.id) return
+    const { id, stuck, moved } = hold.current ?? {}
+    if (event.pointerId !== id) return
     hold.current = null
     setHeld(false)
-    if (counts && x.get() + x.getVelocity() * THROW >= room * DONE_AT) void finish()
+    // Only pressed while locked, it shakes its head
+    if (stuck) go(0, moved || !counts ? undefined : 420, SNAP_BACK)
+    else if (counts && x.get() + x.getVelocity() * THROW >= room * DONE_AT) void finish()
     else go(0)
   }
 
@@ -192,7 +201,7 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
           <button
             type="button"
             aria-label={label}
-            // Still hears a press while locked, to shake its head
+            // Still hears a press or a drag while locked, to answer it
             aria-disabled={!!locked || done || undefined}
             className={cn(
               "relative grid touch-none place-items-center rounded-full outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
@@ -205,15 +214,17 @@ export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true
             style={{ width: KNOB, height: KNOB }}
             onPointerDown={(event) => {
               if (event.button !== 0 || done || hold.current) return
-              if (locked) return go(0, 420)
               event.currentTarget.setPointerCapture(event.pointerId)
-              hold.current = { id: event.pointerId, from: event.clientX - x.get() }
+              hold.current = { id: event.pointerId, from: event.clientX - (locked ? pulled(x.get()) : x.get()), x: event.clientX, stuck: !!locked, moved: false }
               x.stop()
               setHeld(true)
             }}
             onPointerMove={(event) => {
-              if (event.pointerId !== hold.current?.id) return
-              const to = event.clientX - hold.current.from
+              const drag = hold.current
+              if (event.pointerId !== drag?.id) return
+              const to = event.clientX - drag.from
+              if (Math.abs(event.clientX - drag.x) > 2) drag.moved = true
+              if (drag.stuck) return x.set(rubber(to))
               x.set(to < 0 ? to * GIVE : to > room ? room + (to - room) * GIVE : to)
             }}
             onPointerUp={(event) => letGo(event, true)}
