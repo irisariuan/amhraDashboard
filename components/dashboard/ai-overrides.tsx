@@ -4,12 +4,13 @@ import { useState } from "react"
 import { Bot, Check, Undo2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useConfirm } from "@/components/ui/confirm"
-import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
+import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
 import { Empty } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { Notice } from "@/components/ui/notice"
 import { Pill } from "@/components/ui/pill"
 import { useT } from "@/components/i18n/i18n-provider"
+import { useAdded } from "@/hooks/use-added"
 import { formatLogDate } from "@/lib/format"
 import type { AiOverride, AiReviewView, RecentReview } from "@/lib/api/songRules"
 
@@ -27,7 +28,7 @@ function SongLink({ videoId, title }: { videoId: string; title?: string }) {
 			href={`https://www.youtube.com/watch?v=${videoId}`}
 			target="_blank"
 			rel="noreferrer"
-			className="break-words text-sm font-medium text-zinc-100 hover:underline"
+			className="text-sm font-medium [overflow-wrap:anywhere] text-zinc-100 hover:underline"
 		>
 			{title ?? videoId}
 		</a>
@@ -131,10 +132,13 @@ function OverrideButtons({
 
 function OverrideTable({
 	entries,
+	added,
 	onChoose,
 	onRemove,
 }: {
 	entries: AiOverride[]
+	/** The one to show, just added */
+	added?: string
 	/** Without these two they are only shown */
 	onChoose?: Choose
 	onRemove?: (videoId: string) => Promise<boolean>
@@ -153,10 +157,14 @@ function OverrideTable({
 			id: "song",
 			header: t("table.colSong"),
 			className: "w-full",
-			cell: entry => <SongLink videoId={entry.videoId} title={entry.title} />,
+			cell: entry => (
+				<LongText className="min-w-40">
+					<SongLink videoId={entry.videoId} title={entry.title} />
+				</LongText>
+			),
 		},
 		{ id: "choice", header: t("table.colChoice"), cell: choice },
-		{ id: "by", header: t("table.colSetBy"), className: "whitespace-nowrap", cell: by },
+		{ id: "by", header: t("table.colSetBy"), cell: entry => <LongText>{by(entry)}</LongText> },
 		...(onChoose ? [actionsColumn(t, buttons)] : []),
 	]
 	return (
@@ -164,6 +172,7 @@ function OverrideTable({
 			rows={entries}
 			columns={columns}
 			rowKey={entry => entry.videoId}
+			reveal={added}
 			item={entry => (
 				<div className="space-y-2">
 					<SongLink videoId={entry.videoId} title={entry.title} />
@@ -194,11 +203,11 @@ function RecentTable({ reviews, onChoose }: { reviews: RecentReview[]; onChoose?
 	const song = (review: RecentReview) => (
 		<div className="space-y-1">
 			<SongLink videoId={review.videoId} title={review.title} />
-			{review.reason && <p className="break-words text-xs text-zinc-400">{review.reason}</p>}
+			{review.reason && <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">{review.reason}</p>}
 		</div>
 	)
 	const columns: DataColumn<RecentReview>[] = [
-		{ id: "song", header: t("table.colSong"), className: "w-full", cell: song },
+		{ id: "song", header: t("table.colSong"), className: "w-full", cell: review => <LongText className="min-w-40">{song(review)}</LongText> },
 		{ id: "result", header: t("table.colResult"), cell: answer },
 		{
 			id: "time",
@@ -241,6 +250,7 @@ export function AiOverrides({
 	const t = useT()
 	const [link, setLink] = useState("")
 	const { ask, box } = useConfirm()
+	const { added, showAdded } = useAdded(data.overrides?.map(entry => entry.videoId) ?? [])
 	// A bot from before this has no such lists
 	if (!data.overrides) return null
 
@@ -255,7 +265,10 @@ export function AiOverrides({
 	const choose: Choose = async (video, allow) => {
 		const save = async () => {
 			const saved = await onChoose(video, allow)
-			if (saved) setLink(typed => (typed.trim() === video ? "" : typed))
+			if (saved) {
+				showAdded()
+				setLink(typed => (typed.trim() === video ? "" : typed))
+			}
 			return saved
 		}
 		if (isServer || allow) return save()
@@ -302,6 +315,7 @@ export function AiOverrides({
 				) : (
 					<OverrideTable
 						entries={data.overrides}
+						added={added}
 						onChoose={editable ? choose : undefined}
 						onRemove={editable ? onRemove : undefined}
 					/>

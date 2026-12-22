@@ -27,13 +27,14 @@ import {
 } from "@/lib/api/moderation"
 import { FeatureUnsupported } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
+import { useAdded } from "@/hooks/use-added"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
 import { Avatar } from "@/components/ui/avatar"
 import { Combobox } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
-import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
+import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
 import { RulesSkeleton } from "./skeletons"
 import { Empty } from "@/components/ui/empty"
 import { Pill, type Tone } from "@/components/ui/pill"
@@ -120,7 +121,7 @@ function endText(t: T, block: MemberBlock) {
 	return t("songRules.endsAt", { time: new Date(block.until).toLocaleString() })
 }
 
-function BlockTable({ blocks, onRemove }: { blocks: MemberBlock[]; onRemove?: (block: MemberBlock) => void }) {
+function BlockTable({ blocks, added, onRemove }: { blocks: MemberBlock[]; /** The one to show, just added */ added?: string; onRemove?: (block: MemberBlock) => void }) {
 	const t = useT()
 	const who = (block: MemberBlock) => (
 		<div className="flex items-center gap-3">
@@ -144,15 +145,15 @@ function BlockTable({ blocks, onRemove }: { blocks: MemberBlock[]; onRemove?: (b
 		</Button>
 	)
 	const columns: DataColumn<MemberBlock>[] = [
-		{ id: "member", header: t("moderation.member"), className: "w-1/2", cell: who },
+		{ id: "member", header: t("moderation.member"), className: "w-1/2", cell: block => <div className="min-w-48">{who(block)}</div> },
 		{
 			id: "ends",
 			header: t("table.colEnds"),
 			className: "whitespace-nowrap",
 			cell: block => (block.until === null ? t("songRules.permanent") : new Date(block.until).toLocaleString()),
 		},
-		{ id: "by", header: t("table.colSetBy"), cell: block => block.by },
-		{ id: "reason", header: t("songRules.reason"), cell: block => block.reason ?? "—" },
+		{ id: "by", header: t("table.colSetBy"), cell: block => <LongText>{block.by}</LongText> },
+		{ id: "reason", header: t("songRules.reason"), cell: block => <LongText className="min-w-28">{block.reason ?? "—"}</LongText> },
 		...(onRemove ? [actionsColumn(t, button)] : []),
 	]
 	return (
@@ -160,6 +161,7 @@ function BlockTable({ blocks, onRemove }: { blocks: MemberBlock[]; onRemove?: (b
 			rows={blocks}
 			columns={columns}
 			rowKey={block => block.id}
+			reveal={added}
 			item={block => (
 				<div className="flex items-start gap-3">
 					<div className="min-w-0 flex-1 space-y-1">
@@ -246,9 +248,10 @@ export function BlocksSection({ id }: { id: string }) {
 	const [reason, setReason] = useState("")
 	const [duration, setDuration] = useState<Duration>("1d")
 	const [date, setDate] = useState("")
+	const { added, showAdded } = useAdded(data?.blocks.map(entry => entry.id) ?? [])
 
 	const frame = { icon: <ShieldAlert aria-hidden />, title: t("moderation.blocksTitle"), hint: id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro") }
-	if (isLoading) return <RulesSkeleton quiet {...frame} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} columns={["moderation.member", "table.colEnds", "table.colSetBy", "songRules.reason"]} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.blocksFailed")}</Notice>
 
@@ -280,6 +283,7 @@ export function BlocksSection({ id }: { id: string }) {
 		const until = untilOf(duration, date)
 		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 		if (await apply(addBlock(id, { userId: picked.id, until: until ?? null, reason: reason || null }))) {
+			showAdded()
 			setPicked(null)
 			setReason("")
 		}
@@ -311,7 +315,7 @@ export function BlocksSection({ id }: { id: string }) {
 			{data.blocks.length === 0 ? (
 				<Empty small icon={<ShieldAlert />} title={t("moderation.noBlocks")} />
 			) : (
-				<BlockTable blocks={data.blocks} onRemove={data.canEdit ? block => void unblock(block) : undefined} />
+				<BlockTable blocks={data.blocks} added={added} onRemove={data.canEdit ? block => void unblock(block) : undefined} />
 			)}
 
 			{data.global.length > 0 && (
@@ -372,14 +376,14 @@ function logColumns(t: T, present: LogKind[]): DataColumn<LogRow>[] {
 			id: "song",
 			header: t("table.colSong"),
 			className: "w-1/2",
-			cell: row => (row.entry.title ? <LogSong entry={row.entry} /> : "—"),
+			cell: row => <LongText className="min-w-36">{row.entry.title ? <LogSong entry={row.entry} /> : "—"}</LongText>,
 		},
-		{ id: "member", header: t("moderation.member"), cell: row => <span className="text-zinc-300">{row.who ?? "—"}</span> },
+		{ id: "member", header: t("moderation.member"), cell: row => <LongText className="text-zinc-300">{row.who ?? "—"}</LongText> },
 		{
 			id: "details",
 			header: t("table.colDetails"),
 			className: "w-1/2",
-			cell: row => <span className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{row.details || "—"}</span>,
+			cell: row => <LongText className="min-w-28 text-xs text-zinc-500">{row.details || "—"}</LongText>,
 		},
 	]
 }
@@ -393,7 +397,7 @@ function LogItem({ row }: { row: LogRow }) {
 					{row.kind}
 				</Pill>
 				<LogSong entry={row.entry} />
-				{row.who && <span className="text-zinc-300">{row.who}</span>}
+				{row.who && <span className="min-w-0 text-zinc-300 [overflow-wrap:anywhere]">{row.who}</span>}
 			</p>
 			{row.details && <p className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{row.details}</p>}
 		</div>
@@ -422,7 +426,7 @@ export function ModLogSection({ id }: { id: string }) {
 	)
 
 	const frame = { icon: <ScrollText aria-hidden />, title: t("moderation.logTitle"), hint: t("moderation.logIntro") }
-	if (isLoading) return <RulesSkeleton quiet {...frame} form={false} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} log columns={["logs.colTime", "table.colEvent", "table.colSong", "moderation.member", "table.colDetails"]} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("moderation.logFailed")}</Notice>
 

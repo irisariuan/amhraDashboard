@@ -412,7 +412,7 @@ function RunItem({ run, repo }: RunRow) {
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
 				<Pill tone={state.tone}>{state.text}</Pill>
 				<Part>{t(REPO_LABEL[repo.key])}</Part>
-				<span className="max-w-32 truncate">{runBranch(t, run)}</span>
+				<span className="max-w-32 truncate" title={run.branch ?? undefined}>{runBranch(t, run)}</span>
 				<span className="ml-auto"><Ago at={run.startedAt} /></span>
 			</div>
 			<p><RunLink run={run} /></p>
@@ -464,7 +464,9 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 			className: "w-full",
 			cell: (release) => (
 				<span className="flex flex-wrap items-center gap-2 text-zinc-100">
-					<ReleaseVersion release={release} repo={repo} />
+					<span>
+						<ReleaseVersion release={release} repo={repo} />
+					</span>
 					{release.sha && release.sha === runningSha && <Pill tone="good">{t("overview.running")}</Pill>}
 				</span>
 			),

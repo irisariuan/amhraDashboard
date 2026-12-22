@@ -35,11 +35,13 @@ import {
 	type SongBansView,
 } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
+import { useAdded } from "@/hooks/use-added"
+import { useDraft, useRowForms, type Draft } from "@/hooks/use-row-forms"
 import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
-import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
+import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
 import { AiReviewSkeleton, RulesSkeleton } from "./skeletons"
 import { useAccount } from "@/hooks/use-account"
 import { holdsAdminFlag } from "@/lib/api/types"
@@ -176,18 +178,20 @@ export function DurationPicker({
 
 function BanEditor({
 	ban,
+	draft,
 	onEdit,
 	onClose,
 }: {
 	ban: SongBan
+	draft: Draft
 	onEdit: (change: SongBanInput) => Promise<boolean>
 	onClose: () => void
 }) {
 	const t = useT()
-	const [value, setValue] = useState(ban.value)
-	const [reason, setReason] = useState(ban.reason ?? "")
-	const [duration, setDuration] = useState<Duration>("keep")
-	const [date, setDate] = useState("")
+	const [value, setValue] = useDraft(draft, "value", ban.value)
+	const [reason, setReason] = useDraft(draft, "reason", ban.reason ?? "")
+	const [duration, setDuration] = useDraft<Duration>(draft, "duration", "keep")
+	const [date, setDate] = useDraft(draft, "date", "")
 
 	return (
 		<div className="space-y-2">
@@ -227,16 +231,19 @@ function BanEditor({
 
 function BanTable({
 	bans,
+	added,
 	onEdit,
 	onRemove,
 }: {
 	bans: SongBan[]
+	/** The one to show, just added */
+	added?: string
 	/** Without these two they are only shown */
 	onEdit?: (ban: SongBan, change: SongBanInput) => Promise<boolean>
 	onRemove?: (ban: SongBan) => void
 }) {
 	const t = useT()
-	const [editing, setEditing] = useState<string | null>(null)
+	const forms = useRowForms()
 	const nameOf = (ban: SongBan) => (ban.kind === "video" ? (ban.title ?? ban.value) : ban.value)
 	const kindOf = (ban: SongBan) => <Pill plain>{ban.kind === "video" ? t("songRules.kindVideo") : t("songRules.kindName")}</Pill>
 	const song = (ban: SongBan) => (
@@ -260,12 +267,12 @@ function BanTable({
 			edit={t("songRules.editN", { name: nameOf(ban) })}
 			remove={t("songRules.liftN", { name: nameOf(ban) })}
 			removeTitle={t("songRules.lift")}
-			onEdit={() => setEditing(ban.id)}
+			onEdit={() => forms.edit(ban.id)}
 			onRemove={() => onRemove?.(ban)}
 		/>
 	)
 	const columns: DataColumn<SongBan>[] = [
-		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: song },
+		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: ban => <LongText className="min-w-40">{song(ban)}</LongText> },
 		{ id: "type", header: t("table.colType"), cell: kindOf },
 		{
 			id: "ends",
@@ -273,8 +280,8 @@ function BanTable({
 			className: "whitespace-nowrap",
 			cell: ban => (ban.until === null ? t("songRules.permanent") : formatLogDate(ban.until, t.lang)),
 		},
-		{ id: "by", header: t("table.colSetBy"), cell: ban => setByName(t, ban) },
-		{ id: "reason", header: t("songRules.reason"), className: "w-1/4", cell: ban => ban.reason ?? "—" },
+		{ id: "by", header: t("table.colSetBy"), cell: ban => <LongText>{setByName(t, ban)}</LongText> },
+		{ id: "reason", header: t("songRules.reason"), className: "w-1/4", cell: ban => <LongText className="min-w-28">{ban.reason ?? "—"}</LongText> },
 		...(onEdit ? [actionsColumn(t, buttons)] : []),
 	]
 	return (
@@ -282,11 +289,14 @@ function BanTable({
 			rows={bans}
 			columns={columns}
 			rowKey={ban => ban.id}
-			instead={ban =>
-				onEdit && ban.id === editing ? (
-					<BanEditor ban={ban} onEdit={change => onEdit(ban, change)} onClose={() => setEditing(null)} />
-				) : null
-			}
+			reveal={added}
+			instead={ban => {
+				const draft = forms.draftOf(ban.id)
+				return (
+					onEdit &&
+					draft && <BanEditor ban={ban} draft={draft} onEdit={change => onEdit(ban, change)} onClose={() => forms.close(ban.id)} />
+				)
+			}}
 			item={ban => (
 				<div className="flex items-start gap-3">
 					<div className="min-w-0 flex-1 space-y-1">
@@ -359,9 +369,10 @@ export function SongBansSection({ id }: { id: string }) {
 	const [duration, setDuration] = useState<Duration>("forever")
 	const [date, setDate] = useState("")
 	const [filter, setFilter] = useState("")
+	const { added, showAdded } = useAdded(data?.bans.map(ban => ban.id) ?? [])
 
 	const frame = { icon: <Ban aria-hidden />, title: t("songRules.bansTitle"), hint: id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro") }
-	if (isLoading) return <RulesSkeleton {...frame} />
+	if (isLoading) return <RulesSkeleton {...frame} columns={["table.colSong", "table.colType", "table.colEnds", "table.colSetBy", "songRules.reason"]} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("songRules.bansFailed")}</Notice>
 
@@ -382,6 +393,8 @@ export function SongBansSection({ id }: { id: string }) {
 		if (endIsPast(t, until)) return
 		if (!value.trim()) return
 		if (await apply(addSongBan(id, { kind, value, until: until ?? null, reason: reason || null }))) {
+			showAdded()
+			setFilter("")
 			setValue("")
 			setReason("")
 		}
@@ -466,6 +479,7 @@ export function SongBansSection({ id }: { id: string }) {
 			) : (
 				<BanTable
 					bans={shown(data.bans)}
+					added={added}
 					onEdit={data.canEdit ? (ban, change) => apply(editSongBan(id, ban.id, change)) : undefined}
 					onRemove={ban => void lift(ban)}
 				/>

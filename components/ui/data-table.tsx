@@ -54,6 +54,11 @@ export function actionsColumn<Row>(t: T, buttons: (row: Row) => React.ReactNode)
   }
 }
 
+/** Text of any length in a column: it wraps, but never down to a few letters a line */
+export function LongText({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("min-w-20 [overflow-wrap:anywhere]", className)}>{children}</div>
+}
+
 export interface DataTableProps<Row> {
   rows: Row[]
   /** Without columns it is a list, each row drawn by `item` */
@@ -81,11 +86,14 @@ export interface DataTableProps<Row> {
   instead?: (row: Row) => React.ReactNode
   /** A click anywhere on a row opens it. Give the row a button or link too, for the keyboard */
   onOpen?: (row: Row) => void
+  /** The key of a row that was just added: its page is shown once the row is there */
+  reveal?: string
   className?: string
 }
 
 const ALL = "\u0000all"
 const NO_COLUMNS: never[] = []
+const PARTS = "a, button, input, select, textarea, label, [role=button], [role=menuitem]"
 
 // Where the reader is: following the newest rows, or pinned to a row
 type View = { top: true } | { top: false; anchor: string; fallback: number }
@@ -120,6 +128,11 @@ function lift(body: HTMLElement) {
 const WIDE = "hidden @2xl:table-cell"
 const NARROW = "@2xl:hidden"
 
+/** What a column's drop-down is set to. A value that went away counts as all */
+function choiceOf<Row>({ id, choices }: DataColumn<Row>, picked: Record<string, string>) {
+  return choices?.options.some((option) => option.value === picked[id]) ? picked[id] : ALL
+}
+
 /** Amhra's table and list: search, drop-down filters, pages and live rows. */
 export function DataTable<Row>({
   rows,
@@ -133,6 +146,7 @@ export function DataTable<Row>({
   live,
   instead,
   onOpen,
+  reveal,
   className,
 }: DataTableProps<Row>) {
   const t = useT()
@@ -156,6 +170,8 @@ export function DataTable<Row>({
     const sizes = new ResizeObserver(() => {
       // Pages sliding away are out of the table, so they do not count
       const next = table.offsetHeight
+      // Not on the page for now
+      if (!next) return
       if (reduce || height.get() === "auto") height.jump(next)
       else animate(height, next, SLIDE)
     })
@@ -177,10 +193,8 @@ export function DataTable<Row>({
     const words = query.trim().toLowerCase()
     return source.filter((row) => {
       for (const column of columns) {
-        const choice = picked[column.id]
-        if (column.choices && choice && choice !== ALL && column.choices.value(row) !== choice) {
-          return false
-        }
+        const choice = choiceOf(column, picked)
+        if (choice !== ALL && column.choices!.value(row) !== choice) return false
       }
       if (!words) return true
       return columns.some((column) => column.text?.(row).toLowerCase().includes(words))
@@ -191,11 +205,20 @@ export function DataTable<Row>({
   const total = filtered.length
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
-  // The first row shown. Pinned pages find their row again after an update
+  const pageStart = (index: number) => Math.floor(index / pageSize) * pageSize
+  const [revealed, setRevealed] = React.useState<string>()
+  if (reveal !== undefined && reveal !== revealed && keys.includes(reveal)) {
+    const first = pageStart(keys.indexOf(reveal))
+    setRevealed(reveal)
+    setView(first === 0 ? TOP : { top: false, anchor: keys[first], fallback: first })
+  }
+
+  // The first row shown. Pinned pages find their row again after an update,
+  // or show the page it was on. What fits on one page starts at the top
   let start = 0
-  if (!view.top) {
+  if (!view.top && total > pageSize) {
     const found = keys.indexOf(view.anchor)
-    start = found >= 0 ? found : Math.min(view.fallback, Math.max(0, total - 1))
+    start = found >= 0 ? found : pageStart(Math.min(view.fallback, total - 1))
   }
   const shown = filtered.slice(start, start + pageSize)
   const page = Math.min(pages, Math.floor(start / pageSize) + 1)
@@ -241,14 +264,14 @@ export function DataTable<Row>({
   const choiceColumns = columns.filter((column) => column.choices)
   const list = columns.length === 0
   // All rows fit on the smallest page: nothing to turn or to choose
-  const paged = rows.length > Math.min(...pageSizes)
+  const paged = rows.length > Math.min(...pageSizes) || start > 0
 
   const root = React.useRef<HTMLDivElement>(null)
   const copyOut = useCopyOut()
   useContextActions(root, (target) => {
     const cell = target.closest<HTMLElement>("tbody td")
     const row = cell?.closest("tr")
-    const narrowed = !!query || Object.values(picked).some((choice) => choice !== ALL)
+    const narrowed = !!query || choiceColumns.some((column) => choiceOf(column, picked) !== ALL)
     return [
       ...(cell && row && total > 0
         ? [
@@ -306,7 +329,7 @@ export function DataTable<Row>({
           {choiceColumns.map((column) => (
             <Select
               key={column.id}
-              value={picked[column.id] ?? ALL}
+              value={choiceOf(column, picked)}
               onValueChange={(value) => {
                 setPicked((now) => ({ ...now, [column.id]: value }))
                 setView(TOP)
@@ -419,13 +442,23 @@ export function DataTable<Row>({
                           onOpen &&
                           ((event: React.MouseEvent) => {
                             // Its own buttons and links do their own thing, and selecting text is not a click
-                            if ((event.target as HTMLElement).closest("a, button") || window.getSelection()?.toString()) return
+                            const target = event.target as HTMLElement
+                            if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
+                            if (window.getSelection()?.toString()) return
                             onOpen(row)
                           })
                         }
                       >
                         {whole ? (
-                          <TableCell role={list ? "presentation" : undefined} colSpan={columns.length || 1}>{whole}</TableCell>
+                          <TableCell
+                            role={list ? "presentation" : undefined}
+                            colSpan={columns.length || 1}
+                            // A swipe in its fields is for their text
+                            data-no-pull
+                            className={cn(item && "p-2 @2xl:p-4")}
+                          >
+                            {whole}
+                          </TableCell>
                         ) : (
                           <>
                             {item && (

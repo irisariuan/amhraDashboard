@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import useSWR from "swr"
 import { Pencil, Timer, Trash2 } from "lucide-react"
 import { notify, undo } from "@/components/ui/toast"
@@ -23,11 +22,13 @@ import {
 	type PlayLimitsView,
 } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
+import { useAdded } from "@/hooks/use-added"
+import { useDraft, useRowForms, type Draft } from "@/hooks/use-row-forms"
 import { EditButtons, setByName, setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
-import { actionsColumn, DataTable, type DataColumn } from "@/components/ui/data-table"
+import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
 import { RulesSkeleton } from "./skeletons"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
@@ -83,6 +84,7 @@ function ruleText(t: T, limit: PlayLimit) {
 
 function LimitForm({
 	initial,
+	draft,
 	scope,
 	topicsAllowed,
 	submitLabel,
@@ -90,6 +92,8 @@ function LimitForm({
 	onCancel,
 }: {
 	initial?: PlayLimit
+	/** Of a row that is edited */
+	draft?: Draft
 	scope: "global" | "server"
 	topicsAllowed: boolean
 	submitLabel: string
@@ -98,13 +102,13 @@ function LimitForm({
 }) {
 	const t = useT()
 	const period = splitPeriod(initial?.periodMs ?? UNITS.days)
-	const [kind, setKind] = useState<PlayLimit["kind"]>(initial?.kind ?? "name")
-	const [value, setValue] = useState(initial?.value ?? "")
-	const [max, setMax] = useState(String(initial?.max ?? 3))
-	const [amount, setAmount] = useState(String(period.amount))
-	const [unit, setUnit] = useState<Unit>(period.unit)
-	const [countIn, setCountIn] = useState<PlayLimit["countIn"]>(initial?.countIn ?? "server")
-	const [reason, setReason] = useState(initial?.reason ?? "")
+	const [kind, setKind] = useDraft<PlayLimit["kind"]>(draft, "kind", initial?.kind ?? "name")
+	const [value, setValue] = useDraft(draft, "value", initial?.value ?? "")
+	const [max, setMax] = useDraft(draft, "max", String(initial?.max ?? 3))
+	const [amount, setAmount] = useDraft(draft, "amount", String(period.amount))
+	const [unit, setUnit] = useDraft<Unit>(draft, "unit", period.unit)
+	const [countIn, setCountIn] = useDraft<PlayLimit["countIn"]>(draft, "countIn", initial?.countIn ?? "server")
+	const [reason, setReason] = useDraft(draft, "reason", initial?.reason ?? "")
 	const kinds: PlayLimit["kind"][] = ["name", "video", ...(topicsAllowed || kind === "topic" ? (["topic"] as const) : [])]
 	const places: PlayLimit["countIn"][] = ["channel", "server", ...(scope === "global" ? (["global"] as const) : [])]
 
@@ -233,12 +237,15 @@ function LimitForm({
 
 function LimitTable({
 	limits,
+	added,
 	view,
 	scope,
 	onSave,
 	onRemove,
 }: {
 	limits: PlayLimit[]
+	/** The one to show, just added */
+	added?: string
 	view: PlayLimitsView
 	scope: "global" | "server"
 	/** Without these two they are only shown */
@@ -246,7 +253,7 @@ function LimitTable({
 	onRemove?: (limit: PlayLimit) => void
 }) {
 	const t = useT()
-	const [editing, setEditing] = useState<string | null>(null)
+	const forms = useRowForms()
 	const nameOf = (limit: PlayLimit) => (limit.kind === "video" ? (limit.title ?? limit.value) : limit.value)
 	const kindOf = (limit: PlayLimit) => <Pill plain>{t(KIND_LABELS[limit.kind])}</Pill>
 	const what = (limit: PlayLimit) => (
@@ -272,21 +279,21 @@ function LimitTable({
 			edit={t("songRules.editN", { name: nameOf(limit) })}
 			remove={t("playLimits.removeN", { name: nameOf(limit) })}
 			removeTitle={t("common.remove")}
-			onEdit={() => setEditing(limit.id)}
+			onEdit={() => forms.edit(limit.id)}
 			onRemove={() => onRemove?.(limit)}
 		/>
 	)
 	const columns: DataColumn<PlayLimit>[] = [
-		{ id: "what", header: t("table.colSong"), className: "w-1/3", cell: what },
+		{ id: "what", header: t("table.colSong"), className: "w-1/3", cell: limit => <LongText className="min-w-40">{what(limit)}</LongText> },
 		{ id: "type", header: t("table.colType"), cell: kindOf },
 		{
 			id: "limit",
 			header: t("table.colLimit"),
 			className: "w-1/3",
-			cell: limit => <span className="text-violet-200">{ruleText(t, limit)}</span>,
+			cell: limit => <LongText className="min-w-32 text-violet-200">{ruleText(t, limit)}</LongText>,
 		},
-		{ id: "by", header: t("table.colSetBy"), cell: limit => setByName(t, limit) },
-		{ id: "reason", header: t("songRules.reason"), cell: limit => limit.reason ?? "—" },
+		{ id: "by", header: t("table.colSetBy"), cell: limit => <LongText>{setByName(t, limit)}</LongText> },
+		{ id: "reason", header: t("songRules.reason"), cell: limit => <LongText className="min-w-28">{limit.reason ?? "—"}</LongText> },
 		...(onSave ? [actionsColumn(t, buttons)] : []),
 	]
 	return (
@@ -294,22 +301,28 @@ function LimitTable({
 			rows={limits}
 			columns={columns}
 			rowKey={limit => limit.id}
-			instead={limit =>
-				onSave && limit.id === editing ? (
-					<LimitForm
-						initial={limit}
-						scope={scope}
-						topicsAllowed={view.topicsAllowed}
-						submitLabel={t("songRules.save")}
-						onSubmit={async input => {
-							const done = await onSave(limit, input)
-							if (done) setEditing(null)
-							return done
-						}}
-						onCancel={() => setEditing(null)}
-					/>
-				) : null
-			}
+			reveal={added}
+			instead={limit => {
+				const draft = forms.draftOf(limit.id)
+				return (
+					onSave &&
+					draft && (
+						<LimitForm
+							initial={limit}
+							draft={draft}
+							scope={scope}
+							topicsAllowed={view.topicsAllowed}
+							submitLabel={t("songRules.save")}
+							onSubmit={async input => {
+								const done = await onSave(limit, input)
+								if (done) forms.close(limit.id)
+								return done
+							}}
+							onCancel={() => forms.close(limit.id)}
+						/>
+					)
+				)
+			}}
 			item={limit => (
 				<div className="flex items-start gap-3">
 					<div className="min-w-0 flex-1 space-y-1">
@@ -334,8 +347,10 @@ export function PlayLimitsSection({ id }: { id: string }) {
 		shouldRetryOnError: false,
 	})
 
+	const { added, showAdded } = useAdded(data?.limits.map(limit => limit.id) ?? [])
+
 	const frame = { icon: <Timer aria-hidden />, title: t("playLimits.title"), hint: id === "global" ? t("playLimits.introAll") : t("playLimits.intro") }
-	if (isLoading) return <RulesSkeleton quiet {...frame} />
+	if (isLoading) return <RulesSkeleton quiet {...frame} columns={["table.colSong", "table.colType", "table.colLimit", "table.colSetBy", "songRules.reason"]} />
 	if (error instanceof FeatureUnsupported) return null
 	if (error || !data) return <Notice tone="critical">{t("playLimits.loadFailed")}</Notice>
 
@@ -379,7 +394,11 @@ export function PlayLimitsSection({ id }: { id: string }) {
 						scope={scope}
 						topicsAllowed={data.topicsAllowed}
 						submitLabel={t("playLimits.add")}
-						onSubmit={input => apply(savePlayLimit(id, null, input))}
+						onSubmit={async input => {
+							const done = await apply(savePlayLimit(id, null, input))
+							if (done) showAdded()
+							return done
+						}}
 					/>
 				</div>
 			)}
@@ -389,6 +408,7 @@ export function PlayLimitsSection({ id }: { id: string }) {
 			) : (
 				<LimitTable
 					limits={data.limits}
+					added={added}
 					view={data}
 					scope={scope}
 					onSave={data.canEdit ? (limit, input) => apply(savePlayLimit(id, limit.id, input)) : undefined}

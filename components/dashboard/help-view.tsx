@@ -86,21 +86,6 @@ export function HelpView({ accountId, onTeam }: { accountId: string; /** Holds t
 		if (staff) all.mutate()
 	}
 
-	if (screen.kind === "new") {
-		return (
-			<NewTicket
-				onBack={() => setScreen({ kind: "list" })}
-				onOpened={(ticket) => {
-					refresh()
-					setScreen({ kind: "ticket", id: ticket.id })
-				}}
-			/>
-		)
-	}
-	if (screen.kind === "ticket") {
-		return <TicketThread id={screen.id} accountId={accountId} onBack={() => setScreen({ kind: "list" })} onChange={refresh} />
-	}
-
 	const waiting = all.data?.waiting ?? mine.data?.waiting ?? 0
 	const list = scope === "all" ? all.data?.tickets : mine.data?.tickets
 	const loading = scope === "all" ? all.isLoading : mine.isLoading
@@ -108,74 +93,89 @@ export function HelpView({ accountId, onTeam }: { accountId: string; /** Holds t
 	const open = (ticket: TicketSummary) => setScreen({ kind: "ticket", id: ticket.id })
 
 	return (
-		<div className="mx-auto max-w-4xl">
-			<PageHeader
-				title={t("nav.help")}
-				action={
-					<Button onClick={() => setScreen({ kind: "new" })}>
-						<Plus aria-hidden className="h-4 w-4" />
-						{t("help.new")}
-					</Button>
-				}
-			>
-				{t("help.intro")}
-			</PageHeader>
-
-			{staff && (
-				<div className="mb-4 flex flex-wrap items-center gap-2">
-					<Segmented
-						aria-label={t("nav.help")}
-						value={scope}
-						onChange={setScope}
-						options={[
-							{ value: "mine", label: t("help.scope.mine") },
-							{
-								value: "all",
-								label: (
-									<>
-										{t("help.scope.all")}
-										{waiting > 0 && (
-											<Pill plain tone="warning" className="px-1.5 py-0 tabular-nums">{waiting}</Pill>
-										)}
-									</>
-								),
-							},
-						]}
-					/>
-					{scope === "all" && (
-						<Segmented
-							small
-							wrap
-							aria-label={t("help.filterLabel")}
-							value={filter}
-							onChange={setFilter}
-							options={(["open", "answered", "closed", "any"] as const).map((f) => ({
-								value: f,
-								label: t(`help.filter.${f}` as MessageKey),
-							}))}
-						/>
-					)}
-				</div>
-			)}
-
-			{loading ? (
-				<TicketsSkeleton />
-			) : failed ? (
-				<Notice tone="critical">{t("help.loadFailed")}</Notice>
-			) : !list?.length ? (
-				<Empty icon={<Inbox />} title={scope === "all" ? t("help.emptyAll") : t("help.empty")} />
-			) : (
-				<DataTable
-					// Another list starts at its first page
-					key={`${scope}-${filter}`}
-					rows={list}
-					columns={ticketColumns(t, scope === "all", open)}
-					item={(ticket) => <TicketItem ticket={ticket} staff={scope === "all"} onOpen={open} />}
-					rowKey={(ticket) => ticket.id}
-					onOpen={open}
+		<>
+			{screen.kind === "new" && (
+				<NewTicket
+					onBack={() => setScreen({ kind: "list" })}
+					onOpened={(ticket) => {
+						refresh()
+						setScreen({ kind: "ticket", id: ticket.id })
+					}}
 				/>
 			)}
-		</div>
+			{screen.kind === "ticket" && (
+				<TicketThread id={screen.id} accountId={accountId} onBack={() => setScreen({ kind: "list" })} onChange={refresh} />
+			)}
+			{/* Kept while a ticket is open, to come back to the same page of it */}
+			<div hidden={screen.kind !== "list"} className="mx-auto max-w-4xl">
+				<PageHeader
+					title={t("nav.help")}
+					action={
+						<Button onClick={() => setScreen({ kind: "new" })}>
+							<Plus aria-hidden className="h-4 w-4" />
+							{t("help.new")}
+						</Button>
+					}
+				>
+					{t("help.intro")}
+				</PageHeader>
+
+				{staff && (
+					<div className="mb-4 flex flex-wrap items-center gap-2">
+						<Segmented
+							aria-label={t("nav.help")}
+							value={scope}
+							onChange={setScope}
+							options={[
+								{ value: "mine", label: t("help.scope.mine") },
+								{
+									value: "all",
+									label: (
+										<>
+											{t("help.scope.all")}
+											{waiting > 0 && (
+												<Pill plain tone="warning" className="px-1.5 py-0 tabular-nums">{waiting}</Pill>
+											)}
+										</>
+									),
+								},
+							]}
+						/>
+						{scope === "all" && (
+							<Segmented
+								small
+								wrap
+								aria-label={t("help.filterLabel")}
+								value={filter}
+								onChange={setFilter}
+								options={(["open", "answered", "closed", "any"] as const).map((f) => ({
+									value: f,
+									label: t(`help.filter.${f}` as MessageKey),
+								}))}
+							/>
+						)}
+					</div>
+				)}
+
+				{loading ? (
+					<TicketsSkeleton />
+				) : failed ? (
+					<Notice tone="critical">{t("help.loadFailed")}</Notice>
+				) : !list?.length ? (
+					<Empty icon={<Inbox />} title={scope === "all" ? t("help.emptyAll") : t("help.empty")} />
+				) : (
+					<DataTable
+						// Another list starts at its first page
+						key={`${scope}-${filter}`}
+						rows={list}
+						columns={ticketColumns(t, scope === "all", open)}
+						item={(ticket) => <TicketItem ticket={ticket} staff={scope === "all"} onOpen={open} />}
+						rowKey={(ticket) => ticket.id}
+						onOpen={open}
+					/>
+				)}
+			</div>
+		</>
 	)
 }
 

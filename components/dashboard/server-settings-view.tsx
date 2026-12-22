@@ -467,10 +467,12 @@ function RolesSection({
 	const remove = (roleId: string) => onSave({ [roleId]: [] })
 	// A new role starts with nothing ticked, so it is kept here until it has a flag
 	const [pending, setPending] = useState<string[]>([])
+	const [shownRole, setShownRole] = useState<string>()
 	const rows = [...listed, ...pending.filter(id => !listed.includes(id))]
 	const add = (roleId: string) => {
 		if (!/^\d{5,25}$/.test(roleId)) return notify.warning(t("toast.check"), { description: t("serverSet.notRoleId") })
 		if (!rows.includes(roleId)) setPending(current => [...current, roleId])
+		setShownRole(roleId)
 		setAdding("")
 	}
 
@@ -483,6 +485,7 @@ function RolesSection({
 				<DataTable
 					rows={rows}
 					rowKey={roleId => roleId}
+					reveal={shownRole}
 					item={roleId => {
 						const role = names.get(roleId)
 						const label = role?.name ?? t("serverSet.roleN", { id: roleId })

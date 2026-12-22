@@ -464,11 +464,28 @@ export function ServersSkeleton({ legend }: { /** The line that says what "Defau
 }
 
 /** One of the cards under a server's settings: a form to add something, and what was added */
-export function RulesSkeleton({ icon, title, hint, form = true, quiet }: { icon: React.ReactNode; title: string; hint: string; form?: boolean; quiet?: boolean }) {
+export function RulesSkeleton({
+	icon,
+	title,
+	hint,
+	columns,
+	log,
+	quiet,
+}: {
+	icon: React.ReactNode
+	title: string
+	hint: string
+	/** What stands above the columns of its table */
+	columns: MessageKey[]
+	/** Nothing to add: a long table with a filter */
+	log?: boolean
+	quiet?: boolean
+}) {
+	const t = useT()
 	return (
 		<SkeletonView quiet={quiet}>
 			<Card icon={icon} title={title} hint={hint}>
-				{form && (
+				{!log && (
 					<div className="mb-5 space-y-2 rounded-lg border border-ink/10 p-3">
 						<Bone className="h-10 w-full" />
 						<div className="flex gap-2">
@@ -477,17 +494,21 @@ export function RulesSkeleton({ icon, title, hint, form = true, quiet }: { icon:
 						</div>
 					</div>
 				)}
-				<ListSkeleton
-					rows={2}
+				<TableSkeleton
+					rows={log ? 10 : 2}
+					search={false}
+					filters={log ? 1 : 0}
+					pages={!!log}
 					item={i => (
 						<div className="flex items-center gap-3">
 							<div className="min-w-0 flex-1">
 								<BoneText className={cn("text-sm", width(i))} />
 								<BoneText className="w-24 text-xs" />
 							</div>
-							<Bone className="h-8 w-8" />
+							{!log && <Bone className="h-8 w-8" />}
 						</div>
 					)}
+					columns={columns.map((key, column) => ({ header: t(key), cell: i => <BoneText className={cn("text-sm", width(i + column))} /> }))}
 				/>
 			</Card>
 		</SkeletonView>
