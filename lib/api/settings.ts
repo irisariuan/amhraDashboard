@@ -65,7 +65,6 @@ export async function saveSettings(patch: PersonalPatch): Promise<AccountSetting
 }
 
 export interface GlobalSettings {
-	PREFIX?: string
 	CLIENT_ID: string
 	REDIRECT_URI: string
 	RATE_LIMIT?: number
@@ -92,8 +91,6 @@ export interface GlobalSettings {
 	DIRECT_STREAM_OVER_MB?: number
 	MAX_REPLAY_BUFFER_IN_SEC?: number
 	MAX_STREAM_BUFFER_IN_MB?: number
-	MESSAGE_LOGGING?: boolean
-	VOICE_LOGGING?: boolean
 	/**
 	 * Settings this build of the dashboard does not name. The form is generated
 	 * from the bot's schema, so it can legitimately be newer than these types;
