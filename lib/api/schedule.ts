@@ -1,8 +1,10 @@
 import { apiFetch } from "./client"
 import { playerTarget } from "./players"
+import { noteRefusal } from "./songs"
 import type { ScheduledPlay } from "./types"
 
-export type ScheduleError = "not_connected" | "need_time" | "not_found" | "invalid"
+/** `refused`: the server's rules don't allow it, and `failure` in ./songs says which */
+export type ScheduleError = "not_connected" | "need_time" | "not_found" | "invalid" | "refused"
 
 /**
  * Schedule a video to cut in at `at` (epoch ms). Leaving `at` out times an
@@ -26,6 +28,9 @@ export async function addSchedule(
 	})
 	if (res.ok) return { entry: await res.json() }
 	switch (res.status) {
+		case 403:
+			await noteRefusal(res)
+			return { error: "refused" }
 		case 409:
 			return { error: "not_connected" }
 		case 422:

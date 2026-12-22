@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select"
 import { useNow } from "@/hooks/use-now"
 import { addSchedule, respondToSchedule, type ScheduleError } from "@/lib/api/schedule"
-import { songKey } from "@/lib/api/songs"
+import { failure, songKey } from "@/lib/api/songs"
 import { isYoutubeVideoUrl, type ScheduledPlay } from "@/lib/api/types"
 import { formatCountdown, formatScheduleDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -27,7 +27,7 @@ import { Empty } from "@/components/ui/empty"
 import { CalendarClock, CalendarX2, ListPlus } from "lucide-react"
 import { Pill } from "@/components/ui/pill"
 
-const ERROR_TEXT: Record<ScheduleError, MessageKey> = {
+const ERROR_TEXT: Record<Exclude<ScheduleError, "refused">, MessageKey> = {
 	not_connected: "schedule.error.notConnected",
 	need_time: "schedule.error.needTime",
 	not_found: "schedule.error.notFound",
@@ -58,7 +58,9 @@ async function respond(t: T, playerId: string, entry: ScheduledPlay, action: "ca
 async function schedule(t: T, playerId: string, url: string, at?: number, queue?: number) {
 	const result = await addSchedule(playerId, url, at, queue)
 	if ("error" in result) {
-		notify.error(t("schedule.failed"), { description: t(ERROR_TEXT[result.error]) })
+		notify.error(t("schedule.failed"), {
+			description: result.error === "refused" ? failure(t).why : t(ERROR_TEXT[result.error]),
+		})
 		return false
 	}
 	const { entry } = result

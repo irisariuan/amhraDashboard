@@ -17,7 +17,7 @@ const REFUSALS: Record<Refusal, MessageKey> = {
 let lastRefusal: Refusal | null = null
 
 /** Keeps why the last player action was refused, when the bot said */
-async function noteRefusal(res: Response) {
+export async function noteRefusal(res: Response) {
 	lastRefusal = null
 	if (res.ok || (res.status !== 403 && res.status !== 429)) return
 	const body: { error?: string } | null = await res.json().catch(() => null)
