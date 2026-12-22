@@ -608,7 +608,7 @@ export const zhTw: Messages = {
 	"overview.waitingOn": "沒有伺服器忙碌時就會套用。正在等待{holds}。",
 	"overview.allQuiet": "所有伺服器都閒置，一分鐘內就會套用。",
 	"overview.applyBelow": "請在下方或維護時段套用。",
-	"overview.buildFailed": "建置 {sha} 在 {step} 失敗",
+	"overview.buildFailed": "{sha} 在 {step} 失敗",
 	"overview.applyNow": "立即套用",
 	"overview.applyTitle": "要立即套用 {sha} 嗎？",
 	"overview.applyBody": "機器人會以新版本重新啟動。",
