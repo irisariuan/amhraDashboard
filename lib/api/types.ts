@@ -388,5 +388,7 @@ export interface HelperPlaying {
 	channelId: string
 	channelName: string | null
 	nowPlaying: string | null
+	/** That song's link; absent on older bots */
+	nowPlayingUrl?: string | null
 	queueLength: number
 }

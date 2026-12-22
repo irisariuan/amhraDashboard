@@ -10,6 +10,7 @@ import { FastForward, Music } from "lucide-react";
 import { MeshCanvas } from "@/components/shared/mesh-canvas";
 import { Empty } from "@/components/ui/empty";
 import { Picture } from "@/components/ui/picture";
+import { SongLink } from "./song-link";
 import { useT } from "@/components/i18n/i18n-provider"
 
 /** Large album-art-forward now-playing hero. */
@@ -60,7 +61,7 @@ export function NowPlaying({
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
 				<div className="w-full min-w-0">
 					<h2 className="line-clamp-2 text-lg font-bold leading-tight sm:text-2xl lg:line-clamp-1">
-						{data.song.title ?? t("player.unknownTitle")}
+						<SongLink url={data.song.link}>{data.song.title ?? t("player.unknownTitle")}</SongLink>
 					</h2>
 					<a
 						href={data.song.channel}

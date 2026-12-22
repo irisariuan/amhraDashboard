@@ -29,6 +29,7 @@ import { OverviewSkeleton } from "./skeletons"
 import { Card, Stat } from "@/components/ui/card"
 import { ConfirmButton } from "@/components/ui/confirm"
 import { Pill, type Tone } from "@/components/ui/pill"
+import { SongLink } from "@/components/dashboard/song/song-link"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import type { MessageKey, T } from "@/lib/i18n/translate"
@@ -481,7 +482,7 @@ function ServersCard({ servers }: { servers: ServerStatus[] }) {
 									</div>
 									{(s.nowPlaying || s.queued > 0) && (
 										<p className="mt-2 truncate text-xs text-zinc-400">
-											{s.nowPlaying ?? t("overview.nothingPlayingShort")}
+											{s.nowPlaying ? <SongLink url={s.nowPlayingUrl}>{s.nowPlaying}</SongLink> : t("overview.nothingPlayingShort")}
 											{s.queued > 0 && ` · ${t("player.queuedCount", { count: s.queued })}`}
 										</p>
 									)}
@@ -538,7 +539,7 @@ const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
 		id: "playing",
 		header: t("overview.colNowPlaying"),
 		text: s => s.nowPlaying ?? "",
-		cell: s => <p className="max-w-64 truncate text-zinc-300">{s.nowPlaying ?? "—"}</p>,
+		cell: s => <p className="max-w-64 truncate text-zinc-300">{s.nowPlaying ? <SongLink url={s.nowPlayingUrl}>{s.nowPlaying}</SongLink> : "—"}</p>,
 	},
 	{
 		id: "queued",

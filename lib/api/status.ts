@@ -18,6 +18,8 @@ export interface ServerStatus {
 	playing: boolean
 	paused: boolean
 	nowPlaying: string | null
+	/** That song's link; absent on older bots */
+	nowPlayingUrl?: string | null
 	queued: number
 	queues: number
 	scheduled: boolean
