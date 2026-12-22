@@ -74,6 +74,24 @@ export async function removeSongBan(id: ServerId, banId: string) {
 	)
 }
 
+/** An admin's own answer for one song: it always plays, or never */
+export interface AiOverride {
+	videoId: string
+	title?: string
+	allow: boolean
+	/** Left out of every-server entries shown on a server's page */
+	by?: string
+	at: number
+}
+
+export interface RecentReview {
+	videoId: string
+	title: string
+	allow: boolean
+	reason?: string
+	at: number
+}
+
 export interface AiReviewView {
 	id: ServerId
 	scope: "global" | "server"
@@ -88,6 +106,13 @@ export interface AiReviewView {
 	rules: string[]
 	/** Every-server rules, shown read-only on a server's page */
 	globalRules: string[]
+	/** Songs an admin decided on, over the AI. Missing on bots from before this */
+	overrides?: AiOverride[]
+	/** Those set for every server, shown read-only on a server's page */
+	globalOverrides?: AiOverride[]
+	maxOverrides?: number
+	/** What the AI decided lately in this server, one per song, newest first */
+	recent?: RecentReview[]
 	/** Holds the AiReview web admin flag */
 	canAllow: boolean
 	canEdit: boolean
@@ -102,6 +127,20 @@ export async function saveAiReview(
 	change: { allowed?: boolean | null; enabled?: boolean; rules?: string[] },
 ) {
 	return result<AiReviewView>(await apiFetch(`/api/servers/${id}/ai-review`, { method: "POST", body: change }))
+}
+
+/** Make one song always or never play, by link or video id */
+export async function setAiOverride(id: ServerId, video: string, allow: boolean) {
+	return result<AiReviewView>(
+		await apiFetch(`/api/servers/${id}/ai-review/overrides`, { method: "POST", body: { video, allow } }),
+	)
+}
+
+/** Let the AI decide on a song again */
+export async function removeAiOverride(id: ServerId, videoId: string) {
+	return result<AiReviewView>(
+		await apiFetch(`/api/servers/${id}/ai-review/overrides/${encodeURIComponent(videoId)}`, { method: "DELETE" }),
+	)
 }
 
 export interface AiVerdict {
