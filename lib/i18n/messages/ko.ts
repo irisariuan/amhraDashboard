@@ -59,7 +59,6 @@ export const ko: Messages = {
 	"common.loading": "불러오는 중…",
 	"common.cancel": "취소",
 	"common.close": "닫기",
-	"common.set": "설정",
 	"common.add": "추가",
 	"common.adding": "추가하는 중…",
 	"common.remove": "삭제",
