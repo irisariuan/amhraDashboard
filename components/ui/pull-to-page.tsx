@@ -23,9 +23,14 @@ export const FULL = 110
 export const STOP = 64
 // How far the page can follow the pull at most
 const LIMIT = 140
-// A trackpad says nothing when the fingers lift; this long (ms) without
-// movement counts as letting go
+// A trackpad says nothing when the fingers lift. Mostly the swipe then rolls on;
+// where it does not, this long (ms) without movement counts as letting go
+const REST = 260
+// What rolls on after that is over after this long (ms) without movement
 const IDLE = 140
+// Thrown this fast (px/ms), this much of the pull is enough
+const FAST = 0.5
+const LEAST = 0.25
 // After a turn, how long (ms) until the next one can begin, so the page can
 // be seen on its way through several
 const PAUSE = 200
@@ -42,9 +47,9 @@ const rubber = (pull: number) => {
 /**
  * Turns pages by pulling a sideways scroller past its edge, as note apps do:
  * the edge melts into a soft glow while you pull, and once that is full the
- * page turns. With a finger the page turns on letting go, so you can still
- * change your mind; on a trackpad it turns as soon as the glow is full,
- * one page for each scroll. Where the pages end, a stop sign shows instead.
+ * page turns on letting go, so you can still change your mind. On a trackpad
+ * a quick swipe turns it too, one page for each. Where the pages end, a stop
+ * sign shows instead.
  * Anything inside marked `data-no-pull` keeps its own touches.
  */
 export function usePullToPage({
@@ -84,9 +89,14 @@ export function usePullToPage({
     setLevel(Math.min(Math.max(clientY - area.top, 28), Math.max(28, area.height - 28)))
     setPulling(true)
   })
-  const letGo = React.useEffectEvent(() => {
+  /** `speed` in px/ms, above 0 towards the next page */
+  const letGo = React.useEffectEvent((speed = 0) => {
     const at = pull.get()
-    if (Math.abs(at) >= FULL && !atEnd.current) onTurn(at > 0 ? 1 : -1)
+    const way = at > 0 ? 1 : -1
+    const thrown = speed * way
+    // Thrown back, it stays however far it was pulled
+    const turns = thrown > -FAST && Math.abs(at) >= FULL * (thrown > FAST ? LEAST : 1)
+    if (turns && !atEnd.current) onTurn(way)
     const done = () => {
       if (pull.get() === 0) setPulling(false)
     }
@@ -106,7 +116,7 @@ export function usePullToPage({
 
     // Trackpad, or a mouse wheel with Shift
     let idle: ReturnType<typeof setTimeout> | undefined
-    let active = false
+    let active: ScrollMomentum | null = null
     // One scroll turns one page, however strong or long it is. The next one
     // may begin before its momentum is over. (No events at all for a while is
     // a new one too)
@@ -136,7 +146,7 @@ export function usePullToPage({
     const settle = () => {
       unlock()
       if (active) letGo()
-      active = false
+      active = null
       spent = null
     }
     const wheel = (event: WheelEvent) => {
@@ -150,25 +160,27 @@ export function usePullToPage({
         const way = dx > 0 ? 1 : -1
         const found = hasRoom(way) ? "nothing" : ask(way)
         if (found === "nothing") return
-        active = true
+        active = new ScrollMomentum(event, size, way)
         begin(event.clientY, found === "end")
         pull.stop()
-      }
+      } else active?.isNew(event, size, Math.sign(dx))
       lock(event)
       clearTimeout(idle)
-      idle = setTimeout(settle, IDLE)
-      if (spent) return
+      idle = setTimeout(settle, active ? REST : IDLE)
+      if (!active) return
       const next = pull.get() + dx
       // Pulling back past the start ends at the start, not on the other side
       const way = pull.get() > 0 || (pull.get() === 0 && dx > 0) ? 1 : -1
-      const most = atEnd.current ? STOP : FULL
+      const most = atEnd.current ? STOP : Infinity
       pull.set(way > 0 ? Math.min(Math.max(next, 0), most) : Math.max(Math.min(next, 0), -most))
-      if (Math.abs(pull.get()) >= most) {
-        letGo()
-        active = false
-        spent = new ScrollMomentum(event, size, way)
-        turned = performance.now()
-      }
+      if (!active.lifted) return
+      letGo(active.speed * Math.sign(dx))
+      active = null
+      // The rest of it is not for the next page
+      spent = new ScrollMomentum(event, size, Math.sign(dx))
+      turned = performance.now()
+      clearTimeout(idle)
+      idle = setTimeout(settle, IDLE)
     }
 
     // Touch: only takes over a sideways swipe that starts at the edge
