@@ -14,6 +14,8 @@ interface Line {
 const MOST = 3000
 // How round (px) the highlight's corners are
 const ROUND = 4
+// How wide the one on an empty line is, as a share of its height
+const EMPTY = 0.4
 // Things can move without a scroll; look again this often (ms)
 const AGAIN = 200
 
@@ -48,11 +50,26 @@ function onTop(line: Line, el: Element) {
 	return !!hit && (el.contains(hit) || hit.contains(el))
 }
 
+/** Empty lines have nothing to colour, so each selected one gets a box as wide as a letter */
+function emptyLines(text: Text, from: number, to: number): DOMRect[] {
+	const { data } = text
+	const boxes: DOMRect[] = []
+	const range = document.createRange()
+	for (let at = data.indexOf("\n", from); at >= 0 && at < to; at = data.indexOf("\n", at + 1)) {
+		if (at > 0 && data[at - 1] !== "\n") continue
+		range.setStart(text, at)
+		range.setEnd(text, at + 1)
+		const spot = range.getClientRects()[0]
+		if (spot) boxes.push(new DOMRect(spot.left, spot.top, spot.height * EMPTY, spot.height))
+	}
+	return boxes
+}
+
 /** The selected text in a field */
 function inField(field: TextField, copy: HTMLElement): Line[] {
 	const { selectionStart: from, selectionEnd: to } = field
 	if (from === null || to === null || from === to) return []
-	const { text } = copyText(field, copy)
+	const text = copyText(field, copy).text as Text
 	const range = document.createRange()
 	range.setStart(text, from)
 	range.setEnd(text, to)
@@ -61,7 +78,7 @@ function inField(field: TextField, copy: HTMLElement): Line[] {
 	const scale = box.width / field.offsetWidth || 1
 	const many = field instanceof HTMLTextAreaElement
 	const seen = new Map<Element, Line>()
-	return Array.from(range.getClientRects()).flatMap(spot => {
+	return [...range.getClientRects(), ...(many ? emptyLines(text, from, to) : [])].flatMap(spot => {
 		// One line sits in the middle of its field, whatever its height
 		const top = many ? spot.top - own.top - field.scrollTop : (field.offsetHeight - spot.height) / 2
 		const left = spot.left - own.left - field.scrollLeft
@@ -96,10 +113,14 @@ function inPage(selection: Selection): Line[] | null {
 		const el = node.parentElement
 		if (!el) return []
 		const part = document.createRange()
-		part.setStart(node, node === range.startContainer ? range.startOffset : 0)
-		part.setEnd(node, node === range.endContainer ? range.endOffset : node.length)
-		const lines = Array.from(part.getClientRects()).flatMap(spot => cut(spot, el, seen) ?? [])
-		if (!lines.length || getComputedStyle(el).userSelect === "none") return []
+		const from = node === range.startContainer ? range.startOffset : 0
+		const to = node === range.endContainer ? range.endOffset : node.length
+		part.setStart(node, from)
+		part.setEnd(node, to)
+		const style = getComputedStyle(el)
+		const empty = style.whiteSpace.startsWith("pre") ? emptyLines(node, from, to) : []
+		const lines = [...part.getClientRects(), ...empty].flatMap(spot => cut(spot, el, seen) ?? [])
+		if (!lines.length || style.userSelect === "none") return []
 		return lines.filter(line => onTop(line, el))
 	})
 }

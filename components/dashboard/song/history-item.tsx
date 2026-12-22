@@ -23,6 +23,7 @@ export function TrackRow({ url, guildId }: { url: string; guildId: string }) {
 	return (
 		<VideoCardFromUrl
 			url={url}
+			actions={[{ label: t("player.addToQueue"), icon: <PlusIcon />, run: () => void addToQueue() }]}
 			trailing={
 				<Button
 					variant="ghost"

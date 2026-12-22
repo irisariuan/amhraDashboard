@@ -13,13 +13,15 @@ import { cn } from "@/lib/utils"
 
 /*
   Menus of things to do with something: `ActionMenu` is a button with three
-  dots, `ActionArea` opens the same menu on a right-click or a long press. On
-  phones the menu comes up as a sheet from the bottom.
+  dots, `ActionArea` opens the same menu on a right-click or a long press
+  (everything else has the one of components/shared/page-menu.tsx). On phones the menu comes up as a sheet from the bottom.
 */
 
 export interface Action {
   label: string
   icon?: React.ReactNode
+  /** At the end of the line, such as its keys */
+  hint?: string
   run: () => void
   /** Red, for what cannot be undone */
   danger?: boolean
@@ -33,7 +35,7 @@ const HOLD = 450
 const STILL = 8
 
 /** The actions, as a popup at `anchor` or, on phones, a sheet */
-function Actions({
+export function Actions({
   title,
   actions,
   open,
@@ -47,6 +49,7 @@ function Actions({
   setActive,
   list,
   run,
+  still,
 }: {
   title: string
   actions: Action[]
@@ -56,13 +59,54 @@ function Actions({
   /** Gets the focus back */
   back: () => void
   end?: boolean
+  /** The focus, and with it what is selected, stays where it is; always a popup */
+  still?: boolean
 } & Pick<ReturnType<typeof useActions>, "id" | "sliding" | "active" | "setActive" | "list" | "run">) {
-  const phone = usePhone()
+  const phone = usePhone() && !still
   // Its keys only work with the focus in it
   React.useEffect(() => {
-    if (open && !phone) list.current?.focus({ preventScroll: true })
-  }, [open, phone, list])
+    if (open && !phone && !still) list.current?.focus({ preventScroll: true })
+  }, [open, phone, still, list])
   const word = React.useRef({ text: "", at: 0 })
+
+  const usable = actions.flatMap((action, i) => (action.disabled ? [] : [String(i)]))
+  function onKeyDown(event: React.KeyboardEvent | KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const at = active === null ? -1 : usable.indexOf(active)
+    const to = {
+      ArrowDown: at + 1 >= usable.length ? 0 : at + 1,
+      ArrowUp: at <= 0 ? usable.length - 1 : at - 1,
+      Home: 0,
+      End: usable.length - 1,
+    }[event.key]
+    if (to !== undefined) setActive(usable[to] ?? null)
+    else if (event.key === "Enter" || event.key === " ") {
+      if (active !== null) run(active)
+      back()
+    } else if (event.key === "Escape" || event.key === "Tab") {
+      onClose()
+      back()
+    } else if (event.key.length === 1) {
+      // A letter jumps to the next action that starts with it
+      const now = performance.now()
+      const text = (now - word.current.at < 700 ? word.current.text : "") + event.key.toLowerCase()
+      word.current = { text, at: now }
+      const from = text.length > 1 ? Math.max(at, 0) : at + 1
+      const match = [...usable.slice(from), ...usable.slice(0, from)].find((i) => actions[Number(i)].label.toLowerCase().startsWith(text))
+      if (match) setActive(match)
+    } else return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  const onKey = React.useEffectEvent(onKeyDown)
+  React.useEffect(() => {
+    if (!open || !still) return
+    // Before what has the focus hears of it
+    const key = (event: KeyboardEvent) => onKey(event)
+    window.addEventListener("keydown", key, true)
+    return () => window.removeEventListener("keydown", key, true)
+  }, [open, still])
 
   if (phone)
     return (
@@ -95,36 +139,6 @@ function Actions({
       </Sheet>
     )
 
-  const usable = actions.flatMap((action, i) => (action.disabled ? [] : [String(i)]))
-  function onKeyDown(event: React.KeyboardEvent) {
-    if (event.ctrlKey || event.metaKey || event.altKey) return
-    const at = active === null ? -1 : usable.indexOf(active)
-    const to = {
-      ArrowDown: at + 1 >= usable.length ? 0 : at + 1,
-      ArrowUp: at <= 0 ? usable.length - 1 : at - 1,
-      Home: 0,
-      End: usable.length - 1,
-    }[event.key]
-    if (to !== undefined) setActive(usable[to] ?? null)
-    else if (event.key === "Enter" || event.key === " ") {
-      if (active !== null) run(active)
-      back()
-    } else if (event.key === "Escape" || event.key === "Tab") {
-      onClose()
-      back()
-    } else if (event.key.length === 1) {
-      // A letter jumps to the next action that starts with it
-      const now = performance.now()
-      const text = (now - word.current.at < 700 ? word.current.text : "") + event.key.toLowerCase()
-      word.current = { text, at: now }
-      const from = text.length > 1 ? Math.max(at, 0) : at + 1
-      const match = [...usable.slice(from), ...usable.slice(0, from)].find((i) => actions[Number(i)].label.toLowerCase().startsWith(text))
-      if (match) setActive(match)
-    } else return
-    event.preventDefault()
-    event.stopPropagation()
-  }
-
   return (
     <MenuPanel
       open={open}
@@ -146,7 +160,8 @@ function Actions({
       onPointerDown={(event) => event.button === 0 && sliding.slide(event)}
       onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
       onContextMenu={(event) => event.preventDefault()}
-      className="min-w-[11rem]"
+      data-page-menu={still || undefined}
+      className="pointer-events-auto min-w-[11rem]"
     >
       {actions.map((action, i) => (
         <React.Fragment key={i}>
@@ -173,6 +188,7 @@ function Actions({
           >
             {action.icon}
             {action.label}
+            {action.hint && <span className="ml-auto pl-6 text-xs text-zinc-500">{action.hint}</span>}
           </div>
         </React.Fragment>
       ))}
@@ -180,7 +196,7 @@ function Actions({
   )
 }
 
-function useActions(actions: Action[]) {
+export function useActions(actions: Action[]) {
   const id = React.useId()
   const list = React.useRef<HTMLDivElement>(null)
   const [open, setOpen] = React.useState(false)

@@ -1,12 +1,16 @@
 "use client"
 
 import * as React from "react"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { NumberDisplay } from "@/components/ui/number-display"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
 import { holdStep, stepShares } from "@/lib/slider-steps"
@@ -45,7 +49,7 @@ function band(size: number, width: number, share: number) {
 }
 
 /** `last` is where on the shown part of the arc the pointer is, 0 to 1 */
-type Hold = { way: "turn" | "lift"; x: number; y: number; from: number; last: number }
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number }
 
 /**
  * A number set on a dial. Press or drag along the arc, or drag up and down (or
@@ -59,6 +63,7 @@ export function Gauge({
   min = 0,
   max = 100,
   steps,
+  sparks,
   step = steps ?? 1,
   size = 168,
   label,
@@ -73,6 +78,8 @@ export function Gauge({
   max?: number
   step?: number
   steps?: number
+  /** Sparks fly off the thumb as it moves */
+  sparks?: boolean
   /** Its width and height in px */
   size?: number
   label: string
@@ -81,6 +88,7 @@ export function Gauge({
   disabled?: boolean
   className?: string
 }) {
+  const t = useT()
   const reduce = useReducedMotion()
   const width = Math.round(size * 0.085)
   const stops = stepShares(steps, min, max)
@@ -167,7 +175,7 @@ export function Gauge({
     const dx = event.clientX - box.left - box.width / 2
     const dy = event.clientY - box.top - box.height / 2
     const onArc = Math.hypot(dx, dy) > size / 2 - width * 2.2
-    const hold: Hold = { way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share }
+    const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
     setHeld(true)
@@ -178,8 +186,9 @@ export function Gauge({
     zoom.press(hold.last)
     move(hold, event.clientX, event.clientY)
   }
-  const letGo = () => {
-    if (!holdRef.current) return
+  const letGo = (event: React.PointerEvent) => {
+    // Not another finger
+    if (event.pointerId !== holdRef.current?.id) return
     holdRef.current = null
     setHeld(false)
     const to = max > min ? (sentRef.current - min) / (max - min) : 0
@@ -216,6 +225,15 @@ export function Gauge({
 
   useSliderWheel({ root: rootRef, length: () => arc, step: step / (max - min || 1), share, disabled, onTurn: sendShare })
 
+  const write = (n: number) => format?.(n) ?? String(n)
+  useContextActions(rootRef, () => {
+    if (disabled) return []
+    return [
+      { label: t("menu.lowest"), hint: write(min), icon: <ArrowLeftToLine />, disabled: value <= min, run: () => send(min) },
+      { label: t("menu.highest"), hint: write(max), icon: <ArrowRightToLine />, disabled: value >= max, run: () => send(max) },
+    ]
+  })
+
   const text = format ? format(value) : undefined
   return (
     <div
@@ -230,7 +248,7 @@ export function Gauge({
       aria-disabled={disabled || undefined}
       data-held={held || undefined}
       onPointerDown={press}
-      onPointerMove={(event) => holdRef.current && move(holdRef.current, event.clientX, event.clientY)}
+      onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
       onPointerUp={letGo}
       onPointerCancel={letGo}
       onLostPointerCapture={letGo}
@@ -267,6 +285,7 @@ export function Gauge({
         zoomedOnly={!steps}
         place={(where) => point(size, where, middle)}
       />
+      {sparks && <Sparks moves={seen} place={() => [x.get(), y.get()]} share={() => at.get()} />}
       <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
         <span
           className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"

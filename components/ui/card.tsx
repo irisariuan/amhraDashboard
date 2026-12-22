@@ -47,7 +47,7 @@ export function Stat({ label, note, className, children }: { label: React.ReactN
   return (
     <div className={cn("min-w-0 rounded-xl border border-ink/10 bg-panel p-3 sm:p-4", className)}>
       <p className="text-xs text-zinc-400">{label}</p>
-      <div className="mt-1 text-xl font-semibold tabular-nums text-zinc-100 sm:text-2xl">{typeof children === "number" ? <NumberDisplay value={children} /> : children}</div>
+      <div data-figure className="mt-1 text-xl font-semibold tabular-nums text-zinc-100 sm:text-2xl">{typeof children === "number" ? <NumberDisplay value={children} /> : children}</div>
       {note && <p className="mt-0.5 text-xs text-zinc-400">{note}</p>}
     </div>
   )

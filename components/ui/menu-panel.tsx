@@ -19,7 +19,18 @@ const QUICK = 560
  * An arrow over the top or bottom of a menu, there while more options are that
  * way. Resting on it or holding it scrolls on; a click goes on by a page.
  */
-function ScrollArrow({ way, scroller, shown }: { way: 1 | -1; scroller: React.RefObject<HTMLElement | null>; shown: boolean }) {
+function ScrollArrow({
+  way,
+  scroller,
+  shown,
+  onEnter,
+}: {
+  way: 1 | -1
+  scroller: React.RefObject<HTMLElement | null>
+  shown: boolean
+  /** The mouse came onto it, and so left the options */
+  onEnter: (event: React.PointerEvent<HTMLDivElement>) => void
+}) {
   const reduce = useReducedMotion()
   const moving = React.useRef<{ stop: () => void }>(undefined)
   const stop = () => moving.current?.stop()
@@ -35,11 +46,12 @@ function ScrollArrow({ way, scroller, shown }: { way: 1 | -1; scroller: React.Re
     let at = el.scrollTop
     let frame = 0
     const step = (now: number) => {
-      const passed = Math.min(now - last, 50) / 1000
+      // The first frame may have begun before the pointer came
+      const passed = Math.min(Math.max(now - last, 0), 50) / 1000
       last = now
-      at += way * (SLOW + (QUICK - SLOW) * Math.min((now - begun) / 900, 1)) * passed
+      at += way * (SLOW + (QUICK - SLOW) * Math.min(Math.max(now - begun, 0) / 900, 1)) * passed
       el.scrollTo(0, at)
-      if (at > 0 && at < el.scrollHeight - el.clientHeight) frame = requestAnimationFrame(step)
+      if (way > 0 ? at < el.scrollHeight - el.clientHeight : at > 0) frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
     moving.current = { stop: () => cancelAnimationFrame(frame) }
@@ -61,7 +73,11 @@ function ScrollArrow({ way, scroller, shown }: { way: 1 | -1; scroller: React.Re
       // The keys reach every option without it
       aria-hidden
       data-menu-arrow={way > 0 ? "down" : "up"}
-      onPointerEnter={(event) => event.pointerType === "mouse" && run()}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return
+        onEnter(event)
+        run()
+      }}
       onPointerLeave={stop}
       onPointerCancel={stop}
       onPointerDown={(event) => {
@@ -79,7 +95,7 @@ function ScrollArrow({ way, scroller, shown }: { way: 1 | -1; scroller: React.Re
       onContextMenu={(event) => event.preventDefault()}
       style={{ height: ARROW }}
       className={cn(
-        "group/arrow absolute inset-x-px z-20 flex touch-none select-none items-center justify-center text-zinc-400 transition-opacity duration-150 hover:text-ink",
+        "group/arrow absolute inset-x-px z-20 flex touch-none select-none items-center justify-center text-zinc-400 transition-[opacity,color] duration-150 hover:text-ink",
         way > 0
           ? "bottom-px rounded-b-[11px] bg-linear-to-t from-zinc-950 from-45% to-transparent"
           : "top-px rounded-t-[11px] bg-linear-to-b from-zinc-950 from-45% to-transparent",
@@ -88,7 +104,7 @@ function ScrollArrow({ way, scroller, shown }: { way: 1 | -1; scroller: React.Re
     >
       <Icon
         className={cn(
-          "h-4 w-4 transition-[translate,filter] duration-200 group-hover/arrow:drop-shadow-[0_0_6px_rgb(92_225_255/0.8)] motion-reduce:transition-none",
+          "h-4 w-4 transition-[translate] duration-200 motion-reduce:transition-none",
           way > 0 ? "group-hover/arrow:translate-y-0.5" : "group-hover/arrow:-translate-y-0.5"
         )}
       />
@@ -165,10 +181,30 @@ export function MenuPanel({
     }
   }, [open])
 
+  // Whether the pointer chose the option last. That one is already seen; bringing
+  // it further into view would move the menu away under the pointer
+  const pointed = React.useRef(false)
+  React.useEffect(() => {
+    if (!open) return
+    const point = () => {
+      pointed.current = true
+    }
+    const key = () => {
+      pointed.current = false
+    }
+    document.addEventListener("pointermove", point, true)
+    document.addEventListener("keydown", key, true)
+    return () => {
+      key()
+      document.removeEventListener("pointermove", point, true)
+      document.removeEventListener("keydown", key, true)
+    }
+  }, [open])
+
   // Keeps the option the keys are on in view, clear of the arrows, without moving the page
   React.useLayoutEffect(() => {
     const box = scroller.current
-    if (!open || !activeId || !box) return
+    if (!open || !activeId || !box || pointed.current) return
     const option = box.querySelector<HTMLElement>(`[id="${CSS.escape(activeId)}"]`)
     if (!option) return
     const top = option.offsetTop - 4 - ARROW
@@ -214,7 +250,7 @@ export function MenuPanel({
         {children}
       </div>
       {([-1, 1] as const).map((way) => (
-        <ScrollArrow key={way} way={way} scroller={scroller} shown={open && (way > 0 ? more.down : more.up)} />
+        <ScrollArrow key={way} way={way} scroller={scroller} shown={open && (way > 0 ? more.down : more.up)} onEnter={(event) => props.onPointerLeave?.(event)} />
       ))}
     </motion.div>
   )

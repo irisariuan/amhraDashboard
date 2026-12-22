@@ -87,6 +87,10 @@ const DialogContent = React.forwardRef<
             forceMount
             asChild
             ref={ref}
+            onPointerDownOutside={(event) => {
+              // The menu of a right-click in here is not outside
+              if ((event.detail.originalEvent.target as Element).closest("[data-page-menu]")) event.preventDefault()
+            }}
             onEscapeKeyDown={(event) => {
               // Escape first closes a menu or date picker inside
               const from = event.target as Element

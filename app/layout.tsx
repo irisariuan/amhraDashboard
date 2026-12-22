@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { LoadingCursor } from "@/components/shared/loading-cursor"
+import { PageMenu } from "@/components/shared/page-menu"
 import { EdgeGlow } from "@/components/shared/edge-glow"
 import { GlowCaret } from "@/components/shared/glow-caret"
 import { GlowSelection } from "@/components/shared/glow-selection"
@@ -58,6 +59,7 @@ export default async function RootLayout({
 					<I18nProvider initialLang={lang}>
 						<main className="h-full w-full">{children}</main>
 						<LoadingCursor />
+						<PageMenu />
 						<Toaster />
 					</I18nProvider>
 				</ThemeProvider>

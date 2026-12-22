@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
-import { CalendarIcon, ChevronLeft, ChevronRight, Clock } from "lucide-react"
+import { CalendarIcon, ChevronLeft, ChevronRight, Clock, Eraser } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
@@ -15,6 +15,7 @@ import { useOnScreen } from "@/hooks/use-on-screen"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { WipeOut } from "@/components/shared/wipe-out"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
 // Values use the same "YYYY-MM-DDTHH:mm" local format as <input type="datetime-local">,
@@ -720,6 +721,18 @@ function Picker({
         ] as const
       ).slice(0, kind === "time" ? 3 : 4).map(([kind, key]) => ({ name: t(key), pick: () => quick(kind) }))
 
+  function clear() {
+    if (!reduce) setGone(written ?? null)
+    onPick(values.map(() => ""))
+  }
+  useContextActions(triggerRef, () => {
+    if (disabled) return []
+    return [
+      ...quickPicks.map(({ name, pick }) => ({ label: name, icon: kind === "time" ? <Clock /> : <CalendarIcon />, run: pick })),
+      ...(required ? [] : [{ label: t("dateTime.clear"), icon: <Eraser />, apart: true, disabled: !values.some(Boolean), run: clear }]),
+    ]
+  })
+
   const slide = {
     enter: ({ way, zoom }: typeof move) =>
       reduce ? { opacity: 0 } : zoom ? { scale: 1 + zoom * 0.18, opacity: 0 } : { x: way * 48, opacity: 0 },
@@ -1117,8 +1130,7 @@ function Picker({
                   size="sm"
                   disabled={!values.some(Boolean)}
                   onClick={() => {
-                    if (!reduce) setGone(written ?? null)
-                    onPick(values.map(() => ""))
+                    clear()
                     close(true)
                   }}
                 >

@@ -210,6 +210,10 @@ function Panel({ title, description, onCloseAutoFocus, className, children }: Re
         onCloseAutoFocus={onCloseAutoFocus}
         // Without a description Radix would point at one that is not there
         {...(!description && { "aria-describedby": undefined })}
+        onPointerDownOutside={(event) => {
+          // The menu of a right-click in here is not outside
+          if ((event.detail.originalEvent.target as Element).closest("[data-page-menu]")) event.preventDefault()
+        }}
         onEscapeKeyDown={(event) => {
           // Escape first closes a menu or date picker inside
           if ((event.target as Element).closest?.('[popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')) event.preventDefault()

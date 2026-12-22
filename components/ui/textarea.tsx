@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
+import { UnfoldVertical } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { DAMPED_SPRING } from "@/components/shared/slide-highlight"
 import { edges, FIELD, type Edges } from "@/components/ui/field"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { cn } from "@/lib/utils"
 
 // As high as it gets, as a share of the screen: by itself, and by hand
@@ -114,6 +116,8 @@ export function Textarea({
     ownRef.current = null
     fit()
   }
+
+  useContextActions(boxRef, () => (resizable && ownRef.current ? [{ label: t("menu.autoHeight"), icon: <UnfoldVertical />, run: giveBack }] : []))
 
   return (
     <motion.div

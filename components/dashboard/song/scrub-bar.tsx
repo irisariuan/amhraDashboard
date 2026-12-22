@@ -1,12 +1,16 @@
 "use client"
+import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
+import { useT } from "@/components/i18n/i18n-provider"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
 import { holdStep, nearestStep, stepShares } from "@/lib/slider-steps"
@@ -40,6 +44,7 @@ export function ScrubBar({
 	onRelease,
 	enabled = false,
 	steps,
+	sparks,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -50,8 +55,11 @@ export function ScrubBar({
 	onRelease?: (value: number) => unknown
 	enabled?: boolean
 	steps?: number
+	/** Sparks fly off the thumb as it moves */
+	sparks?: boolean
 	formatter: (value: number) => string
 }) {
+	const t = useT()
 	const reduce = useReducedMotion()
 	const stops = stepShares(steps, 0, totalValue)
 	// All positions below are fractions of the track, 0 to 1
@@ -215,6 +223,15 @@ export function ScrubBar({
 		},
 	})
 
+	const last = stops.at(-1) ?? 1
+	useContextActions(rootRef, () => {
+		if (!enabled) return []
+		return [
+			{ label: t("menu.lowest"), hint: formatter(0), icon: <ArrowLeftToLine />, disabled: mark <= 0, run: () => void send(0) },
+			{ label: t("menu.highest"), hint: formatter(valueAt(last)), icon: <ArrowRightToLine />, disabled: mark >= last, run: () => void send(last) },
+		]
+	})
+
 	// Arrow keys move a twentieth of the way, Page keys a fifth. Steps start
 	// (or are its own) from what is shown, so quick presses add up before the server answers
 	function key(event: React.KeyboardEvent) {
@@ -321,6 +338,13 @@ export function ScrubBar({
 							<DepthDot view={zoom.view} />
 						</div>
 					</Moving>
+					{sparks && (
+						<Sparks
+							moves={seen}
+							place={() => [seen.get() * (rootRef.current?.clientWidth ?? 0), (rootRef.current?.clientHeight ?? 0) / 2]}
+							share={() => position.get()}
+						/>
+					)}
 					<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 z-20" style={{ left }}>
 						<span
 							className={cn(

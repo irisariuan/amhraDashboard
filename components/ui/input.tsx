@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useReducedMotion } from "framer-motion"
-import { ChevronDown, ChevronUp, X } from "lucide-react"
+import { ChevronDown, ChevronUp, Minus, Plus, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { BOX, edges, FIELD, INNER, INSIDE_BUTTON, write, type Edges } from "@/components/ui/field"
@@ -10,6 +10,7 @@ import { NumberRoll, type Roll } from "@/components/ui/number-roll"
 import { Numpad, type KeepPad, type NumpadMode } from "@/components/ui/numpad"
 import { usePadTaps } from "@/components/ui/pad"
 import { PasswordInput } from "@/components/ui/password-input"
+import { useContextActions } from "@/hooks/use-context-actions"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
 import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
@@ -54,6 +55,7 @@ const PAUSE = 380
 const FASTEST = 40
 
 function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
+  const t = useT()
   const input = useInner(ref)
   const [pad, setPad] = React.useState(false)
   const keepPad = React.useRef<KeepPad>(null)
@@ -98,6 +100,20 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
     setPad(false)
   }
 
+  const box = React.useRef<HTMLDivElement>(null)
+  useContextActions(box, () => {
+    if (props.disabled || props.readOnly) return []
+    const by = (way: 1 | -1) => () => {
+      leavePad()
+      step(way)
+      release()
+    }
+    return [
+      { label: t("menu.more"), icon: <Plus />, run: by(1) },
+      { label: t("menu.less"), icon: <Minus />, run: by(-1) },
+    ]
+  })
+
   function press(event: React.PointerEvent, way: 1 | -1) {
     if (event.button !== 0) return
     leavePad()
@@ -123,6 +139,7 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
 
   return (
     <div
+      ref={box}
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
       onInput={() => {
         // Typed numbers just appear, and count over what is on the pad
@@ -245,8 +262,10 @@ function SearchInput({ className, ref, ...props }: Inner) {
           props.onKeyDown?.(event)
           // Some browsers clear it by themselves here, without the wipe. While a
           // word is being composed, Escape only drops that word
-          if (event.key !== "Escape" || event.nativeEvent.isComposing || event.defaultPrevented || !event.currentTarget.value) return
+          if (event.key !== "Escape" || event.defaultPrevented || !event.currentTarget.value) return
           event.preventDefault()
+          // Safari marks it 229 instead
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return
           clear()
         }}
       />

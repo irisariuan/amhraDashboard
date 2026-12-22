@@ -1,0 +1,237 @@
+"use client"
+
+import * as React from "react"
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+import { Check, ChevronRight, Lock } from "lucide-react"
+
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { Moving } from "@/components/shared/motion-blur"
+import { SPRING } from "@/components/shared/slide-highlight"
+import { Sparks } from "@/components/shared/sparks"
+import { cn } from "@/lib/utils"
+
+/** Let go this far along (0 to 1), it counts */
+const DONE_AT = 0.9
+// A throw counts for where it would get to in this long (s)
+const THROW = 0.12
+// How much of a pull beyond its ends the knob follows
+const GIVE = 0.12
+/** The space around the knob (px), and its size */
+const EDGE = 4
+const KNOB = 48
+/** How wide the outline is (px) */
+const STROKE = 2
+
+/**
+ * The outline of a pill as one path from the bottom middle round the left
+ * side, and the point a share of the way along it.
+ */
+function outline(width: number, height: number) {
+  const inset = STROKE / 2
+  const r = (height - STROKE) / 2
+  const left = inset + r
+  const right = width - inset - r
+  const bottom = height - inset
+  const middle = width / 2
+  const d = `M ${middle} ${bottom} H ${left} A ${r} ${r} 0 0 1 ${left} ${inset} H ${right} A ${r} ${r} 0 0 1 ${right} ${bottom} Z`
+  const half = middle - left
+  const round = Math.PI * r
+  const total = (half + round) * 2 + (right - left)
+  const at = (share: number): [number, number] => {
+    let rest = Math.min(Math.max(share, 0), 1) * total
+    if (rest <= half) return [middle - rest, bottom]
+    rest -= half
+    if (rest <= round) return [left - r * Math.sin(rest / r), inset + r + r * Math.cos(rest / r)]
+    rest -= round
+    if (rest <= right - left) return [left + rest, inset]
+    rest -= right - left
+    if (rest <= round) return [right + r * Math.sin(rest / r), inset + r - r * Math.cos(rest / r)]
+    return [right - (rest - round), bottom]
+  }
+  return { d, at }
+}
+
+export interface SlideToUnlockProps {
+  /** What sliding it does, such as "slide to agree" */
+  label: string
+  /** Runs once the knob is at the end, where it stays. Return `false`, also from a promise, to send it back */
+  onUnlock: () => unknown
+  /** Not yet: says why, and the knob does not move */
+  locked?: string
+  /** How near it is to opening (0 to 1), drawn around it while `locked` */
+  progress?: number
+  /** Sparks fly off the knob, and off the end of `progress` */
+  sparks?: boolean
+  className?: string
+}
+
+/**
+ * A bar to slide open, for a step that should not happen by accident. Let go
+ * early, the knob springs back. The knob is a button too: Enter, Space or the
+ * right arrow open it without sliding.
+ */
+export function SlideToUnlock({ label, onUnlock, locked, progress, sparks = true, className }: SlideToUnlockProps) {
+  const reduce = useReducedMotion()
+  const id = React.useId()
+  const frame = React.useRef<HTMLDivElement>(null)
+  const [size, setSize] = React.useState({ width: 0, height: 0 })
+  const [held, setHeld] = React.useState(false)
+  const [done, setDone] = React.useState(false)
+  const hold = React.useRef<{ id: number; from: number } | null>(null)
+  const x = useMotionValue(0)
+  const room = Math.max(size.width - KNOB - (EDGE + STROKE) * 2, 1)
+  const along = useTransform(x, (now) => Math.min(Math.max(now / room, 0), 1))
+  const clipPath = useTransform(x, (now) => `inset(0 ${Math.max(room - now, 0)}px 0 0 round 9999px)`)
+  const opacity = useTransform(along, (share) => Math.max(1 - share * 1.5, 0))
+  const go = (to: number, velocity = x.getVelocity()) => {
+    if (reduce) x.jump(to)
+    else animate(x, to, { ...SPRING, velocity })
+  }
+
+  const resized = React.useEffectEvent((width: number, height: number) => {
+    setSize({ width, height })
+    if (done) x.jump(Math.max(width - KNOB - (EDGE + STROKE) * 2, 1))
+  })
+  React.useEffect(() => {
+    const el = frame.current!
+    const sizes = new ResizeObserver(() => resized(el.offsetWidth, el.offsetHeight))
+    sizes.observe(el)
+    return () => sizes.disconnect()
+  }, [])
+
+  // How far the outline is drawn
+  const drawn = useMotionValue(0)
+  const goal = locked ? Math.min(Math.max(progress ?? 0, 0), 1) : progress === undefined ? 0 : 1
+  React.useEffect(() => {
+    if (reduce) drawn.jump(goal)
+    else animate(drawn, goal, { type: "spring", visualDuration: 0.2, bounce: 0 })
+  }, [goal, drawn, reduce])
+  const dash = useTransform(drawn, (share) => `${share * 100} 100`)
+  const seen = useTransform(drawn, (share) => (share > 0.002 ? 1 : 0))
+  const path = size.width > 0 ? outline(size.width, size.height) : null
+
+  async function finish() {
+    if (locked || done) return
+    setDone(true)
+    go(room)
+    let kept: unknown
+    try {
+      kept = await onUnlock()
+    } catch {
+      kept = false
+    }
+    if (kept !== false) return
+    setDone(false)
+    go(0, 0)
+  }
+  function letGo(event: React.PointerEvent, counts: boolean) {
+    if (event.pointerId !== hold.current?.id) return
+    hold.current = null
+    setHeld(false)
+    if (counts && x.get() + x.getVelocity() * THROW >= room * DONE_AT) void finish()
+    else go(0)
+  }
+
+  const Icon = locked ? Lock : done ? Check : ChevronRight
+  return (
+    <div ref={frame} role="group" aria-label={locked ?? label} data-held={held || undefined} className={cn("relative rounded-full p-[2px]", className)}>
+      {path && progress !== undefined && (
+        <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={size.width} height={size.height}>
+          <defs>
+            <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={size.width} y2={0}>
+              {["a", "c", "d", "b"].map((light, i) => (
+                <stop key={light} offset={i / 3} stopColor={`rgb(var(--amhra-glow-${light}))`} />
+              ))}
+              {!reduce && (
+                <animateTransform
+                  attributeName="gradientTransform"
+                  type="rotate"
+                  from={`0 ${size.width / 2} ${size.height / 2}`}
+                  to={`360 ${size.width / 2} ${size.height / 2}`}
+                  dur="6s"
+                  repeatCount="indefinite"
+                />
+              )}
+            </linearGradient>
+          </defs>
+          <path d={path.d} fill="none" className="stroke-ink/10" strokeWidth={STROKE} />
+          <motion.path
+            d={path.d}
+            fill="none"
+            stroke={`url(#${id})`}
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            pathLength={100}
+            style={{ strokeDasharray: dash, opacity: seen }}
+          />
+        </svg>
+      )}
+      {path && progress !== undefined && sparks && <Sparks moves={drawn} place={() => path.at(drawn.get())} />}
+      <div className="relative h-14 w-full overflow-hidden rounded-full bg-zinc-900 select-none" style={{ padding: EDGE }}>
+        <motion.div
+          aria-hidden
+          className={cn("absolute overflow-hidden rounded-full transition-opacity duration-300", done ? "opacity-100" : "opacity-45", locked && "opacity-0")}
+          style={{ inset: EDGE, clipPath }}
+        >
+          <MeshCanvas seed={0.4} />
+        </motion.div>
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center justify-center pr-4 pl-14 text-center text-sm font-semibold sm:text-base"
+          style={{ opacity }}
+        >
+          {locked ? (
+            <span className="text-zinc-500">{locked}</span>
+          ) : (
+            <span className="animate-slide-shimmer bg-[linear-gradient(110deg,var(--color-zinc-500)_35%,var(--color-zinc-50)_50%,var(--color-zinc-500)_65%)] bg-[length:200%_100%] bg-clip-text text-transparent motion-reduce:animate-none">
+              {label}
+            </span>
+          )}
+        </motion.span>
+        <Moving className="relative z-10 w-fit" style={{ x }}>
+          <button
+            type="button"
+            aria-label={label}
+            // Still hears a press while locked, to shake its head
+            aria-disabled={!!locked || done || undefined}
+            className={cn(
+              "relative grid touch-none place-items-center overflow-hidden rounded-full text-white outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
+              locked
+                ? "cursor-not-allowed bg-zinc-800 text-zinc-400"
+                : "shadow-[0_2px_10px_rgb(0_0_0/0.4)] motion-safe:active:scale-[1.04]",
+              !locked && !done && "cursor-grab active:cursor-grabbing",
+            )}
+            style={{ width: KNOB, height: KNOB }}
+            onPointerDown={(event) => {
+              if (event.button !== 0 || done || hold.current) return
+              if (locked) return go(0, 420)
+              event.currentTarget.setPointerCapture(event.pointerId)
+              hold.current = { id: event.pointerId, from: event.clientX - x.get() }
+              x.stop()
+              setHeld(true)
+            }}
+            onPointerMove={(event) => {
+              if (event.pointerId !== hold.current?.id) return
+              const to = event.clientX - hold.current.from
+              x.set(to < 0 ? to * GIVE : to > room ? room + (to - room) * GIVE : to)
+            }}
+            onPointerUp={(event) => letGo(event, true)}
+            onPointerCancel={(event) => letGo(event, false)}
+            onLostPointerCapture={(event) => letGo(event, false)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight") return
+              event.preventDefault()
+              void finish()
+            }}
+            // Enter and Space click a button; a slide does not count as one
+            onClick={(event) => event.detail === 0 && void finish()}
+          >
+            {!locked && <MeshCanvas seed={0.4} />}
+            <Icon aria-hidden strokeWidth={2.5} className={cn("relative drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)]", locked ? "size-5" : "size-6")} />
+          </button>
+        </Moving>
+      </div>
+      {sparks && !locked && <Sparks moves={x} place={() => [x.get() + EDGE + STROKE + KNOB / 2, size.height / 2]} share={() => along.get()} />}
+    </div>
+  )
+}
