@@ -96,7 +96,12 @@ export function DashboardShell({
 	const can = (flag: string) => holdsAdminFlag(account, flag);
 	const [view, setView] = useState<View>(initialView ?? (anyAdmin ? "overview" : "player"));
 
-	useGoTo(place => setView(place === "scheduled" ? "player" : place));
+	useGoTo(place => {
+		const inPlayer = place === "scheduled";
+		setView(inPlayer ? "player" : place);
+		// Its tab is for the player to open
+		return !inPlayer;
+	});
 
 	// Until one is picked, default to the first available guild
 	const guildId = fixedGuildId ?? chosenGuildId ?? guilds[0]?.id ?? null;

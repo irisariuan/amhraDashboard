@@ -108,8 +108,11 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 				description: t("overview.backSoon"),
 				icon: action === "applyUpdate" ? <CircleArrowUp /> : <RotateCw />,
 			})
-		} else if (result === "failed") {
-			notify.error(t("overview.refused"), { description: t("toast.refused"), action: retry(t, () => void act(action)) })
+		} else if (result === "failed" || result === "unanswered") {
+			notify.error(t("overview.refused"), {
+				description: t("toast.refused"),
+				action: result === "failed" ? retry(t, () => void act(action)) : undefined,
+			})
 		} else {
 			notify.error(t("overview.refused"), {
 				description: t(result === "nothing-staged" ? "overview.nothingStaged" : "overview.notSupervised"),

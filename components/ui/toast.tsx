@@ -66,8 +66,12 @@ function show(
   { onLeft, onRight, onPress, description, icon, cover, action, duration }: ToastOptions = {},
 ) {
   const id = `amhra-${++made}`
-  // Whatever it does, it has been dealt with then
+  let used = false
+  // Whatever it does, it has been dealt with then. Still there while it
+  // leaves, so a double click would do it twice
   const run = (action: ToastAction) => () => {
+    if (used) return
+    used = true
     toast.dismiss(id)
     action.run()
   }
