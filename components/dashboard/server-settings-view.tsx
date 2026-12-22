@@ -298,7 +298,7 @@ function ChannelField({
 		<MultiSelect
 			{...shared}
 			aria-label={t("serverSet.addChannel")}
-			placeholder={placeholder || t("serverSet.addChannel")}
+			placeholder={(voice && placeholder) || t("serverSet.addChannel")}
 			values={chosen}
 			onValuesChange={pickAll}
 		/>
