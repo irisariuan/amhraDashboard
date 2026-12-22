@@ -46,7 +46,6 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 		title: "admin.group.server",
 		description: "admin.groupDesc.server",
 		keys: [
-			"PREFIX",
 			"CLIENT_ID",
 			"TEST_CLIENT_ID",
 			"REDIRECT_URI",
@@ -98,13 +97,12 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 	{
 		title: "admin.group.logging",
 		description: "admin.groupDesc.logging",
-		keys: ["DETAIL_LOGGING", "MESSAGE_LOGGING", "VOICE_LOGGING"],
+		keys: ["DETAIL_LOGGING"],
 	},
 ]
 
 /** Settings with a label of their own (lib/i18n/messages: `admin.label.<KEY>`). */
 const LABELED = new Set([
-	"PREFIX",
 	"CLIENT_ID",
 	"TEST_CLIENT_ID",
 	"REDIRECT_URI",
@@ -139,8 +137,6 @@ const LABELED = new Set([
 	"MAINTENANCE_ANNOUNCE_MINUTES",
 	"MAINTENANCE_ONLY_WITH_UPDATE",
 	"DETAIL_LOGGING",
-	"MESSAGE_LOGGING",
-	"VOICE_LOGGING",
 ])
 
 /**
