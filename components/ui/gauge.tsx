@@ -1,13 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
+import { ArrowLeftToLine, ArrowRightToLine, Grip } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
+import { TAP, useGaugeNumber } from "@/components/ui/gauge-number"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
@@ -56,12 +57,13 @@ function band(size: number, width: number, start: number, share: number) {
 }
 
 /** `last` is where on the shown part of the arc the pointer is, 0 to 1. `turned` is its angle from the start, below 0 or above the arc's in the gap */
-type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number; turned: number; across?: boolean }
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; last: number; turned: number; across?: boolean; moved?: boolean }
 
 /**
  * A number set on a dial. Press or drag along the arc, or drag up and down (or
  * sideways) in the middle; scroll sideways, or up and down once it has the
- * focus; use the arrow keys or type the number. Holding the arc still zooms in for a finer choice. With
+ * focus; use the arrow keys or type the number. A tap on the number opens the number
+ * pad, and another lets it be typed in place. Holding the arc still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots. `format` writes the value, `label` names it under the arc.
  */
 export function Gauge({
@@ -114,6 +116,7 @@ export function Gauge({
   const holdRef = React.useRef<Hold | null>(null)
   const sentRef = React.useRef(value)
   const typedRef = React.useRef({ text: "", time: 0 })
+  const tapRef = React.useRef(false)
   const [held, setHeld] = React.useState(false)
 
   const go = (to: number) => {
@@ -153,7 +156,19 @@ export function Gauge({
     turn(zoom.toShare(hold.last))
   }
 
+  const fontSize = size * 0.19
+  const edit = useGaugeNumber({ root: rootRef, value, min, max, step, label, fontSize, disabled, onPick: send })
+
   const move = (hold: Hold, clientX: number, clientY: number) => {
+    if (hold.way === "lift" && !hold.moved) {
+      // So little is still a tap on the number
+      if (Math.hypot(clientX - hold.x, clientY - hold.y) < TAP) return
+      hold.moved = true
+      edit.leave()
+      hold.x = clientX
+      hold.y = clientY
+      hold.from = (sentRef.current - min) / (max - min || 1)
+    }
     const box = rootRef.current!.getBoundingClientRect()
     let to: number
     if (hold.way === "lift") {
@@ -195,8 +210,10 @@ export function Gauge({
     const hold: Hold = { id: event.pointerId, way: onArc ? "turn" : "lift", x: event.clientX, y: event.clientY, from: share, last: share, turned: 0 }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
+    tapRef.current = false
     setHeld(true)
     if (!onArc) return
+    edit.leave()
     // A press goes straight there, from wherever it was
     const turned = ((Math.atan2(dy, dx) * 180) / Math.PI - FROM + 720) % 360
     hold.turned = beside(turned)
@@ -206,7 +223,9 @@ export function Gauge({
   }
   const letGo = (event: React.PointerEvent) => {
     // Not another finger
-    if (event.pointerId !== holdRef.current?.id) return
+    const hold = holdRef.current
+    if (event.pointerId !== hold?.id) return
+    tapRef.current = event.type === "pointerup" && hold.way === "lift" && !hold.moved
     holdRef.current = null
     setHeld(false)
     const to = max > min ? (sentRef.current - min) / (max - min) : 0
@@ -232,6 +251,10 @@ export function Gauge({
       typedRef.current.text = ""
       return send(steps[event.key])
     }
+    if (event.key === "Enter") {
+      event.preventDefault()
+      return edit.open()
+    }
     if (!/^[\d.,-]$/.test(event.key)) return
     event.preventDefault()
     const typed = typedRef.current
@@ -247,6 +270,7 @@ export function Gauge({
   useContextActions(rootRef, () => {
     if (disabled) return []
     return [
+      { label: t("numpad.openDigits"), icon: <Grip />, run: edit.open },
       { label: t("menu.lowest"), hint: write(min), icon: <ArrowLeftToLine />, disabled: value <= min, run: () => send(min) },
       { label: t("menu.highest"), hint: write(max), icon: <ArrowRightToLine />, disabled: value >= max, run: () => send(max) },
     ]
@@ -254,75 +278,83 @@ export function Gauge({
 
   const text = format ? format(value) : undefined
   return (
-    <div
-      ref={rootRef}
-      data-no-hold=""
-      role="slider"
-      tabIndex={disabled ? -1 : 0}
-      aria-label={label}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      aria-valuetext={text}
-      aria-disabled={disabled || undefined}
-      data-held={held || undefined}
-      onPointerDown={press}
-      onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
-      onPointerUp={letGo}
-      onPointerCancel={letGo}
-      onLostPointerCapture={letGo}
-      onKeyDown={key}
-      style={{ width: size, height: size }}
-      className={cn(
-        "group/gauge relative shrink-0 touch-none rounded-full outline-none select-none",
-        disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
-        className,
-      )}
-    >
-      <motion.span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: trackPath }} />
-      <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
-        <MeshCanvas />
-      </motion.span>
-      <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
-        {TICKS.map((where, i) => {
-          const long = i % 5 === 0
-          const [x1, y1] = point(size, where, size / 2 - width - 6)
-          const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
-          return (
-            <line
-              key={i}
-              {...{ x1, y1, x2, y2 }}
-              className={cn("transition-opacity duration-300", where <= share + 0.0001 ? "opacity-70" : "opacity-20")}
-            />
-          )
-        })}
-      </svg>
-      <StepDots
-        unit={step / (max - min || 1)}
-        view={zoom.view}
-        length={arc}
-        zoomedOnly={!steps}
-        place={(where) => point(size, where, middle)}
-      />
-      {sparks && <Sparks moves={seen} place={() => [x.get(), y.get()]} share={() => at.get()} />}
-      <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
-        <span
-          className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
-          style={{ width: width - 4, height: width - 4, padding: (width - 4) * 0.28 }}
-        >
-          <DepthDot view={zoom.view} />
-        </span>
-      </motion.span>
-      <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink" style={{ fontSize: size * 0.19 }}>
-        <NumberDisplay value={value} format={format} />
-      </span>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-[18%] bottom-[2%] truncate text-center text-xs text-zinc-400"
+    <div className={cn("relative shrink-0 rounded-full", className)} style={{ width: size, height: size }}>
+      <div
+        ref={rootRef}
+        data-no-hold=""
+        role="slider"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={text}
+        aria-disabled={disabled || undefined}
+        data-held={held || undefined}
+        onPointerDown={press}
+        onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
+        onPointerUp={letGo}
+        onPointerCancel={letGo}
+        onLostPointerCapture={letGo}
+        onClick={() => {
+          if (tapRef.current) edit.tap()
+          tapRef.current = false
+        }}
+        onKeyDown={key}
+        style={{ width: size, height: size }}
+        className={cn(
+          "group/gauge relative touch-none rounded-full outline-none select-none",
+          disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
+        )}
       >
-        {label}
-      </span>
-      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+        <motion.span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: trackPath }} />
+        <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
+          <MeshCanvas />
+        </motion.span>
+        <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
+          {TICKS.map((where, i) => {
+            const long = i % 5 === 0
+            const [x1, y1] = point(size, where, size / 2 - width - 6)
+            const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
+            return (
+              <line
+                key={i}
+                {...{ x1, y1, x2, y2 }}
+                className={cn("transition-opacity duration-300", where <= share + 0.0001 ? "opacity-70" : "opacity-20")}
+              />
+            )
+          })}
+        </svg>
+        <StepDots
+          unit={step / (max - min || 1)}
+          view={zoom.view}
+          length={arc}
+          zoomedOnly={!steps}
+          place={(where) => point(size, where, middle)}
+        />
+        {sparks && <Sparks moves={seen} place={() => [x.get(), y.get()]} share={() => at.get()} />}
+        <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
+          <span
+            className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
+            style={{ width: width - 4, height: width - 4, padding: (width - 4) * 0.28 }}
+          >
+            <DepthDot view={zoom.view} />
+          </span>
+        </motion.span>
+        <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink" style={{ fontSize }}>
+          <span className={cn("rounded-lg px-1.5 transition-colors duration-150", edit.typing ? "invisible" : !disabled && "pointer-events-auto cursor-text group-data-held/gauge:cursor-grabbing hover:bg-ink/[0.07]")}>
+            <NumberDisplay value={value} format={format} />
+          </span>
+        </span>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[18%] bottom-[2%] truncate text-center text-xs text-zinc-400"
+        >
+          {label}
+        </span>
+        {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+      </div>
+      {edit.layer}
     </div>
   )
 }

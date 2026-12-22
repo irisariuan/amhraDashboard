@@ -19,14 +19,14 @@ import { useT } from "@/components/i18n/i18n-provider"
 const SPLIT_DISTANCE = 96
 
 export function QueueEntry({
-	guildId,
+	playerId,
 	index,
 	value,
 	onSplit,
 	onPlayNext,
 	onPlayLast,
 }: {
-	guildId: string
+	playerId: string
 	index: number
 	value: QueueItem
 	/** Mix this song in now; absent where the bot cannot mix */
@@ -52,7 +52,7 @@ export function QueueEntry({
 
 	const { data: details } = useVideoDetails(value.url)
 	const title = details?.title ?? value.url
-	const remove = () => void removeFromQueue(t, guildId, value, index, title)
+	const remove = () => void removeFromQueue(t, playerId, value, index, title)
 	const actions: Action[] = [
 		{ label: t("player.playNext"), icon: <ArrowUpToLine />, disabled: !onPlayNext, run: () => onPlayNext?.() },
 		{ label: t("player.playLast"), icon: <ArrowDownToLine />, disabled: !onPlayLast, run: () => onPlayLast?.() },

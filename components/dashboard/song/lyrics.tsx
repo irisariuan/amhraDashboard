@@ -49,7 +49,7 @@ function lineIndexAt(lines: LyricLine[], ms: number) {
  * seeking when a line is clicked; plain lyrics are shown as text. The match is
  * guessed from the YouTube title, so a search box can replace it.
  */
-export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) {
+export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }) {
 	const t = useT()
 	const link = data.song?.link ?? null
 	// A search belongs to the track it was typed for; a new song drops it
@@ -57,7 +57,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 	const query = search && search.link === link ? search.query : null
 	const [draft, setDraft] = useState("")
 
-	const { data: reply, error, isLoading } = useLyrics(guildId, link, query)
+	const { data: reply, error, isLoading } = useLyrics(playerId, link, query)
 	// Without a search, an answer for another track is stale
 	const lyrics = reply && (query || reply.link === link) ? reply.content : null
 
@@ -77,7 +77,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 
 	async function saveDelay(ms: number | null) {
 		if (!link) return
-		const saved = await setLyricsDelay(guildId, link, ms)
+		const saved = await setLyricsDelay(playerId, link, ms)
 		if (!saved) {
 			notify.error(t("lyrics.delayFailed"), { description: t("toast.refused"), action: retry(t, () => void saveDelay(ms)) })
 			setDraftDelay(null)
@@ -85,7 +85,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 		}
 		// A nudge already shows its value, and may have been followed by another
 		if (ms === null) setDraftDelay({ ms: saved.delayMs, link })
-		await mutate(["lyrics", guildId, link, query])
+		await mutate(["lyrics", playerId, link, query])
 	}
 
 	function nudgeDelay(by: number) {
@@ -174,7 +174,7 @@ export function Lyrics({ data, guildId }: { data: SongReply; guildId: string }) 
 					/>
 				)}
 				{canFollow && synced ? (
-					<SyncedLyrics lines={synced} data={data} guildId={guildId} />
+					<SyncedLyrics lines={synced} data={data} playerId={playerId} />
 				) : (
 					<p className="whitespace-pre-line px-2 text-sm leading-7 text-zinc-300">
 						{lyrics.plain ?? lyrics.synced?.map(line => line.text).join("\n")}
@@ -246,11 +246,11 @@ function DelayControl({
 function SyncedLyrics({
 	lines,
 	data,
-	guildId,
+	playerId,
 }: {
 	lines: LyricLine[]
 	data: SongReply
-	guildId: string
+	playerId: string
 }) {
 	const t = useT()
 	const time = usePlaybackTime(data)
@@ -281,13 +281,13 @@ function SyncedLyrics({
 	const seek = useCallback(
 		async (line: LyricLine) => {
 			if (!canSeek) return
-			if (!(await editSong(guildId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
+			if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
 				songFailed(t, "player.seekFailed")
 			}
 			manualUntil.current = 0
-			mutate(songKey(guildId))
+			mutate(songKey(playerId))
 		},
-		[canSeek, guildId, t],
+		[canSeek, playerId, t],
 	)
 
 	return (

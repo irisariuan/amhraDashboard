@@ -50,7 +50,7 @@ export default function VisitorPage(props: { params: Params }) {
 	}, [params.data, mutate])
 
 	if (status === Status.Ready && guildId && account) {
-		return <DashboardShell account={account} fixedGuildId={guildId} />
+		return <DashboardShell account={account} />
 	}
 	if (status === Status.Error) {
 		return (

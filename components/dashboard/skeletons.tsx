@@ -560,6 +560,12 @@ export function BotProfileSkeleton() {
 							<p className="mt-1 text-xs text-zinc-500">{t("botProfile.nameHint")}</p>
 						</div>
 						<div>
+							<p className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.descriptionLabel")}</p>
+							<Bone className="h-20 w-full" />
+							<p className="mt-1 text-xs text-zinc-500">{t("botProfile.descriptionHint")}</p>
+							<Bone className="mt-2 h-9 w-20" />
+						</div>
+						<div>
 							<p className="mb-1.5 text-xs font-medium text-zinc-400">{t("botProfile.avatarLabel")}</p>
 							<Bone className="h-20 w-full" />
 							<Bone className="mt-2 h-9 w-24" />

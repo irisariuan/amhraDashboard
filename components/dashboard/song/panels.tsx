@@ -17,10 +17,10 @@ import { History, ListMusic } from "lucide-react"
 /** Right-hand column: add form plus tabbed Queue / Scheduled / Lyrics / Suggestions / History. The mix has a view of its own, Tracks. */
 export function Panels({
 	data,
-	guildId,
+	playerId,
 }: {
 	data: SongReply;
-	guildId: string;
+	playerId: string;
 }) {
 	const t = useT();
 	const history = Array.from(new Set(data.history ?? [])).reverse();
@@ -34,7 +34,7 @@ export function Panels({
 	});
 	return (
 		<div className="flex min-w-0 flex-col gap-3 lg:h-full">
-			<AddSongForm guildId={guildId} />
+			<AddSongForm playerId={playerId} />
 			<Tabs
 				value={tab}
 				onValueChange={setTab}
@@ -60,7 +60,7 @@ export function Panels({
 						className="mt-0 w-full min-w-0"
 					>
 						{data.queue?.length > 0 ? (
-							<Queue initQueue={data.queue} guildId={guildId} />
+							<Queue initQueue={data.queue} playerId={playerId} />
 						) : (
 							<Empty small icon={<ListMusic />} title={t("player.queueEmpty")} />
 						)}
@@ -70,7 +70,7 @@ export function Panels({
 						className="mt-0 w-full min-w-0"
 					>
 						<Schedules
-							guildId={guildId}
+							playerId={playerId}
 							schedules={schedules}
 							isPlaying={data.isPlaying}
 							queues={data.queues?.map(queue => queue.id) ?? []}
@@ -80,13 +80,13 @@ export function Panels({
 						value="lyrics"
 						className="mt-0 w-full min-w-0"
 					>
-						<Lyrics data={data} guildId={guildId} />
+						<Lyrics data={data} playerId={playerId} />
 					</TabsContent>
 					<TabsContent
 						value="suggestions"
 						className="mt-0 w-full min-w-0"
 					>
-						<Suggestions guildId={guildId} />
+						<Suggestions playerId={playerId} />
 					</TabsContent>
 					<TabsContent
 						value="history"
@@ -98,7 +98,7 @@ export function Panels({
 									<TrackRow
 										key={url}
 										url={url}
-										guildId={guildId}
+										playerId={playerId}
 									/>
 								))}
 							</div>

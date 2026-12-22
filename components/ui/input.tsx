@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useReducedMotion } from "framer-motion"
-import { ChevronDown, ChevronUp, Minus, Plus, X } from "lucide-react"
+import { ChevronDown, ChevronUp, Minus, Plus, RotateCcw, X } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { BOX, edges, FIELD, INNER, INSIDE_BUTTON, write, type Edges } from "@/components/ui/field"
@@ -24,6 +24,11 @@ export interface InputProps
   numpad?: NumpadMode
   /** Whether the pad has a "." key. Left out, it follows `step`; without a `step`, `true` also lets the field take any decimals */
   decimal?: boolean
+  /**
+   * For `type="search"` with a `value`: the saved text. Its button and Escape
+   * put this back instead of emptying the field, which is no search box then
+   */
+  resetTo?: string
 }
 
 /**
@@ -31,12 +36,12 @@ export interface InputProps
  * For the other kinds see checkbox, radio, slider, file-input, color-input,
  * date-time-picker and textarea.
  */
-const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, numpad, decimal, showInvalid, showValid, ...rest }, ref) => {
+const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type, numpad, decimal, resetTo, showInvalid, showValid, ...rest }, ref) => {
   // The placeholder is how CSS tells an empty field
   const props = { ...edges({ showInvalid, showValid }), ...rest, placeholder: rest.placeholder ?? " " }
   if (type === "number") return <NumberInput ref={ref} className={className} numpad={numpad} decimal={decimal} {...props} />
   if (type === "password") return <PasswordField ref={ref} className={className} {...props} />
-  if (type === "search") return <SearchInput ref={ref} className={className} {...props} />
+  if (type === "search") return <SearchInput ref={ref} className={className} resetTo={resetTo} {...props} />
   return <input type={type} className={cn(FIELD, "flex h-10", className)} ref={ref} {...props} />
 })
 Input.displayName = "Input"
@@ -168,6 +173,13 @@ function NumberInput({ className, ref, numpad, decimal, ...props }: Inner) {
         {...props}
         // So an empty field does not look broken
         placeholder={props.placeholder?.trim() ? props.placeholder : "–"}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event)
+          // Where the browser's language writes a point, it would drop the comma: "1,5" became 15
+          if (event.key !== "," || event.defaultPrevented) return
+          event.preventDefault()
+          document.execCommand("insertText", false, ".")
+        }}
         onPointerDown={(event) => {
           props.onPointerDown?.(event)
           on.onPointerDown(event)
@@ -216,7 +228,7 @@ function PasswordField({ ref, ...props }: Inner) {
   return <PasswordInput inputRef={useInner(ref)} {...props} />
 }
 
-function SearchInput({ className, ref, ...props }: Inner) {
+function SearchInput({ className, ref, resetTo, ...props }: Inner) {
   const t = useT()
   const input = useInner(ref)
   const reduce = useReducedMotion()
@@ -230,11 +242,14 @@ function SearchInput({ className, ref, ...props }: Inner) {
     if (!value && !reduce) setGone({ text: last, scroll: 0, key: (gone?.key ?? 0) + 1 })
   }
 
+  const target = resetTo ?? ""
+
+  /** Empties it, or puts the saved text back */
   function clear() {
     const el = input.current
-    if (!el?.value) return
-    if (!reduce) setGone({ text: el.value, scroll: el.scrollLeft, key: (gone?.key ?? 0) + 1 })
-    write(el, "")
+    if (!el || el.value === target) return
+    if (!reduce && el.value) setGone({ text: el.value, scroll: el.scrollLeft, key: (gone?.key ?? 0) + 1 })
+    write(el, target)
   }
 
   return (
@@ -249,7 +264,7 @@ function SearchInput({ className, ref, ...props }: Inner) {
     >
       <input
         ref={input}
-        type="search"
+        type={resetTo === undefined ? "search" : "text"}
         // An empty field shows its placeholder, which CSS can tell
         placeholder=" "
         {...props}
@@ -257,12 +272,15 @@ function SearchInput({ className, ref, ...props }: Inner) {
           INNER,
           "peer placeholder:transition-colors placeholder:duration-200 [&::-webkit-search-cancel-button]:appearance-none",
           gone && "placeholder:text-transparent placeholder:duration-0",
+          // The saved text comes in once the other is wiped away
+          resetTo !== undefined && "transition-[-webkit-text-fill-color] duration-200",
+          resetTo !== undefined && gone && "duration-0 [-webkit-text-fill-color:transparent]",
         )}
         onKeyDown={(event) => {
           props.onKeyDown?.(event)
           // Some browsers clear it by themselves here, without the wipe. While a
           // word is being composed, Escape only drops that word
-          if (event.key !== "Escape" || event.defaultPrevented || !event.currentTarget.value) return
+          if (event.key !== "Escape" || event.defaultPrevented || event.currentTarget.value === target) return
           event.preventDefault()
           // Safari marks it 229 instead
           if (event.nativeEvent.isComposing || event.keyCode === 229) return
@@ -276,7 +294,7 @@ function SearchInput({ className, ref, ...props }: Inner) {
       )}
       <button
         type="button"
-        aria-label={t("field.clear")}
+        aria-label={t(target ? "field.reset" : "field.clear")}
         disabled={props.disabled}
         onClick={() => {
           clear()
@@ -284,10 +302,13 @@ function SearchInput({ className, ref, ...props }: Inner) {
         }}
         className={cn(
           INSIDE_BUTTON,
-          "ml-1 size-8 transition-[scale,opacity,color,background-color] peer-placeholder-shown:invisible peer-placeholder-shown:scale-50 peer-placeholder-shown:opacity-0 motion-reduce:transition-none",
+          "ml-1 size-8 transition-[scale,opacity,color,background-color] motion-reduce:transition-none",
+          resetTo === undefined
+            ? "peer-placeholder-shown:invisible peer-placeholder-shown:scale-50 peer-placeholder-shown:opacity-0"
+            : value === resetTo && "invisible scale-50 opacity-0",
         )}
       >
-        <X className="size-4" aria-hidden />
+        {target ? <RotateCcw className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
       </button>
     </div>
   )

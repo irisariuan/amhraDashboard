@@ -1,12 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { RotateCcw } from "lucide-react"
+import { RotateCcw, Grip } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
+import { TAP, useGaugeNumber } from "@/components/ui/gauge-number"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
@@ -41,7 +42,7 @@ function band(size: number, width: number, turns: number) {
     return `path(evenodd, "${ring(outer)} ${ring(inner)}")`
   }
   const start = Math.min(turns, 0)
-  const end = Math.max(turns, start + 0.0005)
+  const end = Math.max(turns, 0, start + 0.0005)
   const large = end - start > 0.5 ? 1 : 0
   const at = (where: number, radius: number) => point(size, where, radius).join(" ")
   const cap = width / 2
@@ -50,13 +51,14 @@ function band(size: number, width: number, turns: number) {
 
 const angleOf = (dx: number, dy: number) => Math.atan2(dy, dx) / (2 * Math.PI)
 
-type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; turned: number; angle: number; across?: boolean }
+type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: number; turned: number; angle: number; across?: boolean; moved?: boolean }
 
 /**
  * A gauge without a lowest or highest value: it turns on and on, both ways.
  * `turn` is how much one time round is. Drag along the ring, or up and down
  * (or sideways) in the middle; scroll sideways, or up and down once it has the
- * focus; use the arrow keys or type the number.
+ * focus; use the arrow keys or type the number. A tap on
+ * the number opens the number pad, and another lets it be typed in place.
  */
 export function Dial({
   value,
@@ -107,6 +109,7 @@ export function Dial({
   const scrollRef = React.useRef<number | null>(null)
   const sentRef = React.useRef(value)
   const typedRef = React.useRef({ text: "", time: 0 })
+  const tapRef = React.useRef(false)
   const [held, setHeld] = React.useState(false)
 
   const settle = React.useEffectEvent(() => {
@@ -128,7 +131,21 @@ export function Dial({
     onChange(stepped)
   }
 
+  const write = (n: number) => format?.(n) ?? String(n)
+  // Long numbers are written smaller, so that they stay inside the ring
+  const fontSize = size * Math.min(0.19, 1.05 / write(value).length)
+  const edit = useGaugeNumber({ root: rootRef, value, step, label, fontSize, disabled, onPick: send })
+
   const move = (hold: Hold, clientX: number, clientY: number) => {
+    if (hold.way === "lift" && !hold.moved) {
+      // So little is still a tap on the number
+      if (Math.hypot(clientX - hold.x, clientY - hold.y) < TAP) return
+      hold.moved = true
+      edit.leave()
+      hold.x = clientX
+      hold.y = clientY
+      hold.from = sentRef.current
+    }
     if (hold.way === "lift") return send(hold.from + ((hold.y - clientY + clientX - hold.x) / (size * 1.6)) * turn)
     const box = rootRef.current!.getBoundingClientRect()
     const dx = clientX - box.left - box.width / 2
@@ -155,8 +172,10 @@ export function Dial({
     const hold: Hold = { id: event.pointerId, way: onRing ? "turn" : "lift", x: event.clientX, y: event.clientY, from: sentRef.current, turned: 0, angle: angleOf(dx, dy) }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
+    tapRef.current = false
     setHeld(true)
     if (!onRing) return
+    edit.leave()
     // A press goes straight there, by the shorter way round
     const now = (sentRef.current - start) / turn
     const by = (hold.angle + 0.25 - now) % 1
@@ -165,7 +184,9 @@ export function Dial({
   }
   const letGo = (event: React.PointerEvent) => {
     // Not another finger
-    if (event.pointerId !== holdRef.current?.id) return
+    const hold = holdRef.current
+    if (event.pointerId !== hold?.id) return
+    tapRef.current = event.type === "pointerup" && hold.way === "lift" && !hold.moved
     holdRef.current = null
     setHeld(false)
   }
@@ -186,6 +207,10 @@ export function Dial({
       event.preventDefault()
       typedRef.current.text = ""
       return send(places[event.key])
+    }
+    if (event.key === "Enter") {
+      event.preventDefault()
+      return edit.open()
     }
     if (!/^[\d.,-]$/.test(event.key)) return
     event.preventDefault()
@@ -216,71 +241,76 @@ export function Dial({
     },
   })
 
-  const write = (n: number) => format?.(n) ?? String(n)
   useContextActions(rootRef, () =>
-    disabled ? [] : [{ label: t("menu.toStart"), hint: write(start), icon: <RotateCcw />, disabled: value === start, run: () => send(start) }],
+    disabled ? [] : [{ label: t("numpad.openDigits"), icon: <Grip />, run: edit.open }, { label: t("menu.toStart"), hint: write(start), icon: <RotateCcw />, disabled: value === start, run: () => send(start) }],
   )
 
-  // Long numbers are written smaller, so that they stay inside the ring
-  const letters = write(value).length
   return (
-    <div
-      ref={rootRef}
-      data-no-hold=""
-      role="spinbutton"
-      tabIndex={disabled ? -1 : 0}
-      aria-label={label}
-      aria-valuenow={value}
-      aria-valuetext={format ? format(value) : undefined}
-      aria-disabled={disabled || undefined}
-      data-held={held || undefined}
-      onPointerDown={press}
-      onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
-      onPointerUp={letGo}
-      onPointerCancel={letGo}
-      onLostPointerCapture={letGo}
-      onKeyDown={key}
-      style={{ width: size, height: size }}
-      className={cn(
-        "group/gauge relative shrink-0 touch-none rounded-full outline-none select-none",
-        disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
-        className,
-      )}
-    >
-      <span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: band(size, width, 1) }} />
-      <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
-        <MeshCanvas />
-        <motion.span
-          className="absolute inset-0 bg-[conic-gradient(rgb(0_0_0/0.6),transparent_35%)]"
-          style={{ opacity: shade, transform: facing }}
-        />
-      </motion.span>
-      <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
-        {TICKS.map((where, i) => {
-          const long = i % 6 === 0
-          const [x1, y1] = point(size, where, size / 2 - width - 6)
-          const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
-          return <line key={i} {...{ x1, y1, x2, y2 }} className={long ? "opacity-70" : "opacity-20"} />
-        })}
-      </svg>
-      {sparks && <Sparks moves={at} place={() => [x.get(), y.get()]} />}
-      <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
-        <span
-          className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
-          style={{ width: width - 4, height: width - 4 }}
-        />
-      </motion.span>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink transition-[font-size] duration-200 motion-reduce:transition-none"
-        style={{ fontSize: size * Math.min(0.19, 1.05 / letters) }}
+    <div className={cn("relative shrink-0 rounded-full", className)} style={{ width: size, height: size }}>
+      <div
+        ref={rootRef}
+        data-no-hold=""
+        role="spinbutton"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
+        aria-valuenow={value}
+        aria-valuetext={format ? format(value) : undefined}
+        aria-disabled={disabled || undefined}
+        data-held={held || undefined}
+        onPointerDown={press}
+        onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
+        onPointerUp={letGo}
+        onPointerCancel={letGo}
+        onLostPointerCapture={letGo}
+        onClick={() => {
+          if (tapRef.current) edit.tap()
+          tapRef.current = false
+        }}
+        onKeyDown={key}
+        style={{ width: size, height: size }}
+        className={cn(
+          "group/gauge relative touch-none rounded-full outline-none select-none",
+          disabled ? "cursor-not-allowed opacity-50" : "cursor-grab data-held:cursor-grabbing",
+        )}
       >
-        <NumberDisplay value={value} format={format} />
-      </span>
-      <span aria-hidden className="pointer-events-none absolute inset-x-[24%] bottom-[24%] truncate text-center text-xs text-zinc-400">
-        {label}
-      </span>
-      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+        <span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: band(size, width, 1) }} />
+        <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
+          <MeshCanvas />
+          <motion.span
+            className="absolute inset-0 bg-[conic-gradient(rgb(0_0_0/0.6),transparent_35%)]"
+            style={{ opacity: shade, transform: facing }}
+          />
+        </motion.span>
+        <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
+          {TICKS.map((where, i) => {
+            const long = i % 6 === 0
+            const [x1, y1] = point(size, where, size / 2 - width - 6)
+            const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
+            return <line key={i} {...{ x1, y1, x2, y2 }} className={long ? "opacity-70" : "opacity-20"} />
+          })}
+        </svg>
+        {sparks && <Sparks moves={at} place={() => [x.get(), y.get()]} />}
+        <motion.span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ x, y }}>
+          <span
+            className="absolute -translate-1/2 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-200 group-hover/gauge:scale-110 group-focus-visible/gauge:shadow-[0_0_0_4px_rgb(92_225_255/0.35),0_0_16px_2px_rgb(163_92_255/0.6)] group-data-held/gauge:scale-125"
+            style={{ width: width - 4, height: width - 4 }}
+          />
+        </motion.span>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center justify-center font-semibold text-ink transition-[font-size] duration-200 motion-reduce:transition-none"
+          style={{ fontSize: fontSize }}
+        >
+          <span className={cn("rounded-lg px-1.5 transition-colors duration-150", edit.typing ? "invisible" : !disabled && "pointer-events-auto cursor-text group-data-held/gauge:cursor-grabbing hover:bg-ink/[0.07]")}>
+            <NumberDisplay value={value} format={format} />
+          </span>
+        </span>
+        <span aria-hidden className="pointer-events-none absolute inset-x-[24%] bottom-[24%] truncate text-center text-xs text-zinc-400">
+          {label}
+        </span>
+        {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
+      </div>
+      {edit.layer}
     </div>
   )
 }
