@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import { motionBlur } from "@/components/shared/motion-blur"
 import { copyText, TEXT_FIELDS, type TextField } from "@/lib/field-text"
+import { windowOrigin } from "@/lib/visible-screen"
 
 const GLIDE = { type: "spring", stiffness: 2600, damping: 85, mass: 0.7 } as const
 // It swings a little past its height and back
@@ -108,7 +109,8 @@ export function GlowCaret() {
 				if (reduce) grow.jump(1)
 				else animate(grow, 1, APPEAR)
 			}
-			holder.style.transform = `translate(${box.left}px, ${box.top}px) scale(${scale})`
+			const from = windowOrigin()
+			holder.style.transform = `translate(${box.left - from.left}px, ${box.top - from.top}px) scale(${scale})`
 			// Hidden with its spot: scrolled out of the field, or under something
 			const px = box.left + x.get() * scale
 			const py = box.top + (y.get() + bar.current.offsetHeight / 2) * scale

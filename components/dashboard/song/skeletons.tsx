@@ -2,6 +2,7 @@
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Spinner } from "@/components/shared/spinner"
 import { Bone, BoneText, SkeletonView } from "@/components/ui/skeleton"
+import { useT } from "@/components/i18n/i18n-provider"
 import { cn } from "@/lib/utils"
 
 /*
@@ -28,8 +29,11 @@ function SongRows({ count, suggested }: { count: number; suggested?: boolean }) 
 	)
 }
 
+const TABS = ["player.tabQueue", "player.tabScheduled", "player.tabLyrics", "player.tabSuggestions", "player.tabHistory"] as const
+
 /** The player: its cover in Amhra's colours, the search field, the tabs and the queue */
 export function PlayerSkeleton() {
+	const t = useT()
 	return (
 		<SkeletonView fill icon={false} className="flex flex-col lg:h-full">
 			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
@@ -52,7 +56,14 @@ export function PlayerSkeleton() {
 						<Bone className="h-10 flex-1" />
 						<Bone className="h-10 w-10" />
 					</div>
-					<Bone className="h-10 w-full max-w-md" />
+					<div className="flex h-10 max-w-full items-center gap-1 self-start overflow-hidden whitespace-nowrap rounded-xl border border-ink/5 bg-panel p-1 text-sm font-medium text-zinc-400">
+						{TABS.map((tab, i) => (
+							// The first one is open when it comes
+							<span key={tab} className={cn("rounded-lg px-3 py-1.5", i === 0 && "bg-zinc-950 text-ink ring-1 ring-inset ring-ink/10")}>
+								{t(tab)}
+							</span>
+						))}
+					</div>
 					<SongRows count={5} />
 				</div>
 			</div>

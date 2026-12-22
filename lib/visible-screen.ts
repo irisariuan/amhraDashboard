@@ -55,14 +55,36 @@ export function screenInsets(): Box {
 	}
 }
 
+/** The window as it is measured, all of it, also when only a part of it shows */
+export const wholeWindow = () => watch().getBoundingClientRect()
+
+/**
+ * Where the window begins. That is 0 and 0, but for Safari zoomed in with two
+ * fingers: it measures from the part that shows, and still places what is
+ * `fixed` from the window. So take this off a measured place to put something there.
+ */
+export function windowOrigin() {
+	const { left, top } = wholeWindow()
+	return { left, top }
+}
+
+/** The part of the window that shows, zoomed in or not, with what lies under a phone's bars and keyboard */
+export function shownWindow(): Box {
+	const { left, top, right, bottom } = wholeWindow()
+	const view = window.visualViewport
+	if (!view) return { left, top, right, bottom }
+	const [x, y] = [left + view.offsetLeft, top + view.offsetTop]
+	return { left: x, top: y, right: x + view.width, bottom: y + view.height }
+}
+
 /** The usable part itself, above a phone's keyboard as well, also one that is on its way */
 export function visibleScreen(): Box {
 	const all = watch().getBoundingClientRect()
 	const off = screenInsets()
 	const view = window.visualViewport
 	// Inside another page, that one may have moved up for the keyboard
-	const top = (view?.offsetTop ?? 0) + keyboardShift()
-	const left = view?.offsetLeft ?? 0
+	const top = all.top + (view?.offsetTop ?? 0) + keyboardShift()
+	const left = all.left + (view?.offsetLeft ?? 0)
 	return {
 		top: Math.max(all.top + off.top, top),
 		right: Math.min(all.right - off.right, left + (view?.width ?? Infinity)),

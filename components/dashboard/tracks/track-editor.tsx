@@ -125,7 +125,7 @@ export function TrackEditor({ guildId }: { guildId: string }) {
 }
 
 /** The editor before it is known what is queued: the toolbar, a ruler and two lanes with songs */
-function EditorSkeleton() {
+export function EditorSkeleton() {
 	const t = useT()
 	const side = "flex w-44 shrink-0 border-r border-ink/10 px-2.5 sm:w-60"
 	return (

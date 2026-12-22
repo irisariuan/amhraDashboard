@@ -9,6 +9,7 @@ import { forButton, forDialog, forScroller, forWords, partActions } from "@/comp
 import { Actions, HOLD, STILL, useActions, type Action } from "@/components/ui/action-menu"
 import { notify } from "@/components/ui/toast"
 import { useCopyOut } from "@/hooks/use-copy-out"
+import { windowOrigin } from "@/lib/visible-screen"
 import { contextActions } from "@/hooks/use-context-actions"
 import { holdText, isText } from "@/lib/held-text"
 
@@ -136,8 +137,9 @@ export function PageMenu() {
 		// A line between the groups
 		const next = groups.flatMap((group) => group.map((action, i) => (i ? action : { ...action, apart: true })))
 		const box = target.getBoundingClientRect()
+		const start = windowOrigin()
 		// The menu key on a keyboard gives no place
-		setAt(x || y ? { x, y } : { x: box.left + 16, y: Math.min(box.bottom, box.top + 32) })
+		setAt(x || y ? { x: x - start.left, y: y - start.top } : { x: box.left + 16 - start.left, y: Math.min(box.bottom, box.top + 32) - start.top })
 		setActions(next)
 		holdText(null)
 		// What is selected would be lost with it

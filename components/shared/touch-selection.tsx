@@ -10,6 +10,7 @@ import { SPRING } from "@/components/shared/slide-highlight"
 import { HOLD, STILL } from "@/components/ui/action-menu"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { between, heldText, holdText, isText, spotAt, textsIn, watchHeldText, wordAt, wordsIn, type Spot } from "@/lib/held-text"
+import { lieOver } from "@/lib/lie-over"
 import { visibleScreen } from "@/lib/visible-screen"
 import { cn } from "@/lib/utils"
 
@@ -79,7 +80,14 @@ export function TouchSelection() {
 			if (!range) return
 			// What it was in may be gone, or show something else by now
 			if (range.collapsed || !range.startContainer.isConnected || !(range.startContainer instanceof Text) || !(range.endContainer instanceof Text)) return holdText(null)
-			const root = scrollerOf(range.commonAncestorContainer.parentElement)
+			const around = range.commonAncestorContainer.parentElement
+			const over = layer.current
+			if (!over) return
+			const from = lieOver(over, around)
+			// Zoomed in, the handles and the bar stay as large as before
+			const small = 1 / Math.max(window.visualViewport?.scale ?? 1, 1)
+			over.style.setProperty("--small", `${small}`)
+			const root = scrollerOf(around)
 			const seen = visibleScreen()
 			const box = root === document.scrollingElement ? seen : root.getBoundingClientRect()
 			const [low, high] = [Math.max(seen.top, box.top), Math.min(seen.bottom, box.bottom)]
@@ -90,7 +98,7 @@ export function TouchSelection() {
 				if (el) {
 					el.style.visibility = visible ? "" : "hidden"
 					if (line) {
-						el.style.transform = `translate(${line.x - TOUCH / 2}px, ${line.top}px)`
+						el.style.transform = `translate(${line.x - from.left - (TOUCH * small) / 2}px, ${line.top - from.top}px)`
 						el.style.setProperty("--tall", `${line.height}px`)
 					}
 				}
@@ -98,17 +106,19 @@ export function TouchSelection() {
 			})
 			const el = bar.current
 			if (!el || !ends[0] || !ends[1]) return
-			const [width, height] = [el.offsetWidth, el.offsetHeight]
+			const [width, height] = [el.offsetWidth * small, el.offsetHeight * small]
+			const [apart, gap] = [APART * small, GAP * small]
 			const top = ends[0].top
 			const bottom = ends[1].top + ends[1].height
 			// Above it, else below its lower handle, else over the middle of it
-			const over = top - APART - 8 - height
-			const under = bottom + APART + 12
-			const y = over >= low + GAP ? over : under + height <= high - GAP ? under : (Math.max(top, low) + Math.min(bottom, high) - height) / 2
+			const above = top - apart - gap - height
+			const under = bottom + apart + 12 * small
+			const y = above >= low + gap ? above : under + height <= high - gap ? under : (Math.max(top, low) + Math.min(bottom, high) - height) / 2
 			const all = range.getBoundingClientRect()
 			const x = (all.left + all.right - width) / 2
-			el.style.left = `${Math.min(Math.max(x, seen.left + GAP), seen.right - GAP - width)}px`
-			el.style.top = `${Math.min(Math.max(y, low + GAP), high - GAP - height)}px`
+			// It shrinks around its middle
+			el.style.left = `${(width - el.offsetWidth) / 2 + Math.min(Math.max(x, seen.left + gap), seen.right - gap - width) - from.left}px`
+			el.style.top = `${(height - el.offsetHeight) / 2 + Math.min(Math.max(y, low + gap), high - gap - height) - from.top}px`
 		}
 		const quiet = () => {
 			// The bar comes back once the finger and the page are at rest
@@ -160,7 +170,11 @@ export function TouchSelection() {
 			const touch = event.changedTouches[0]
 			const target = event.target instanceof Element ? event.target : null
 			// Another finger, as to zoom in
-			if (event.touches.length > 1) return finish()
+			if (event.touches.length > 1) {
+				// Lifting one of the two is no tap, which would let go of the text
+				press = null
+				return finish()
+			}
 			press = { id: touch.identifier, x: touch.clientX, y: touch.clientY, at: event.timeStamp, target }
 			const which = target?.closest<HTMLElement>("[data-text-end]")?.dataset.textEnd as Which | undefined
 			const range = heldText()
@@ -246,6 +260,8 @@ export function TouchSelection() {
 		window.addEventListener("keydown", key, active)
 		window.addEventListener("scroll", scroll, { ...active, passive: true })
 		window.addEventListener("resize", place, { signal: stop.signal })
+		window.visualViewport?.addEventListener("resize", scroll, { signal: stop.signal })
+		window.visualViewport?.addEventListener("scroll", scroll, { signal: stop.signal })
 		document.addEventListener("focusin", (event) => event.target instanceof Element && event.target.matches("input, textarea") && holdText(null), { signal: stop.signal })
 		return () => {
 			stop.abort()
@@ -312,18 +328,18 @@ export function TouchSelection() {
 					aria-hidden
 					data-text-end={which}
 					className="pointer-events-auto absolute top-0 left-0 touch-none"
-					style={{ width: TOUCH, height: "var(--tall)" }}
+					style={{ width: `calc(${TOUCH}px * var(--small, 1))`, height: "var(--tall)" }}
 				>
 					{/* More to hold on to than there is to see */}
-					<span className={cn("absolute inset-x-0", which === "start" ? "-top-9 bottom-1/2" : "top-1/2 -bottom-9")} />
-					<span className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-[linear-gradient(#5ce1ff,#7c6cff,#ff7ab8)] shadow-[0_0_10px_rgb(124_108_255/0.7)]" />
+					<span className={cn("absolute inset-x-0", which === "start" ? "-top-[calc(2.25rem*var(--small,1))] bottom-1/2" : "top-1/2 -bottom-[calc(2.25rem*var(--small,1))]")} />
+					<span className="absolute inset-y-0 left-1/2 w-[calc(3px*var(--small,1))] -translate-x-1/2 rounded-full bg-[linear-gradient(#5ce1ff,#7c6cff,#ff7ab8)] shadow-[0_0_10px_rgb(124_108_255/0.7)]" />
 					<motion.span
 						initial={reduce ? false : { scale: 0 }}
 						animate={{ scale: 1 }}
 						transition={SPRING}
 						className={cn(
-							"absolute left-1/2 -ml-[7px] size-3.5 rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.5),0_0_10px_-1px_rgb(92_225_255/0.8)]",
-							which === "start" ? "-top-3" : "-bottom-3",
+							"absolute left-1/2 -ml-[7px] size-3.5 scale-(--small) rounded-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.5),0_0_10px_-1px_rgb(92_225_255/0.8)]",
+							which === "start" ? "-top-3 origin-bottom" : "-bottom-3 origin-top",
 						)}
 					/>
 				</div>
@@ -339,7 +355,7 @@ export function TouchSelection() {
 						animate={{ opacity: 1, scale: 1, y: 0 }}
 						exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
 						transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-						className="amhra-ring pointer-events-auto absolute! flex items-center rounded-xl bg-zinc-950 p-1 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.5)]"
+						className="amhra-ring pointer-events-auto absolute! flex w-max scale-(--small) items-center rounded-xl bg-zinc-950 p-1 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.5)]"
 					>
 						{choices.map(({ name, icon, run }, i) => (
 							<div key={i} className="flex items-center">
