@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { heldText, textsIn, watchHeldText } from "@/lib/held-text"
 import { copyText, TEXT_FIELDS, type TextField } from "@/lib/field-text"
+import { lieOver } from "@/lib/lie-over"
+import { shownWindow, watchScreen, wholeWindow } from "@/lib/visible-screen"
 
 interface Line {
 	left: number
@@ -24,7 +26,7 @@ const AGAIN = 200
 function cut(line: Line, el: Element | null, seen: Map<Element, Line>) {
 	let box = el && seen.get(el)
 	if (el && !box) {
-		box = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }
+		box = wholeWindow() as Line
 		for (let up: Element | null = el; up && up !== document.body; up = up.parentElement) {
 			if (getComputedStyle(up).overflow === "visible") continue
 			const own = up.getBoundingClientRect()
@@ -46,9 +48,12 @@ function cut(line: Line, el: Element | null, seen: Map<Element, Line>) {
 }
 
 /** Whether a line can be seen there, and is not under something such as the header */
-function onTop(line: Line, el: Element) {
+function onTop(line: Line, el: Element, view: Line) {
+	// Only what shows can be asked about: zoomed in, that is not all of the window
+	const [left, top, right, bottom] = [Math.max(line.left, view.left), Math.max(line.top, view.top), Math.min(line.right, view.right), Math.min(line.bottom, view.bottom)]
+	if (left >= right || top >= bottom) return true
 	// The handles and the bar of a finger's selection cover it without being in its way
-	const hit = document.elementsFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2).find(each => !each.closest("[data-text-end], [data-text-bar]"))
+	const hit = document.elementsFromPoint((left + right) / 2, (top + bottom) / 2).find(each => !each.closest("[data-text-end], [data-text-bar]"))
 	return !!hit && (el.contains(hit) || hit.contains(el))
 }
 
@@ -79,6 +84,7 @@ function inField(field: TextField, copy: HTMLElement): Line[] {
 	const box = field.getBoundingClientRect()
 	const scale = box.width / field.offsetWidth || 1
 	const many = field instanceof HTMLTextAreaElement
+	const view = shownWindow()
 	const seen = new Map<Element, Line>()
 	return [...range.getClientRects(), ...(many ? emptyLines(text, from, to) : [])].flatMap(spot => {
 		// One line sits in the middle of its field, whatever its height
@@ -91,12 +97,13 @@ function inField(field: TextField, copy: HTMLElement): Line[] {
 			bottom: box.top + (top + spot.height) * scale,
 		}
 		const shown = cut(line, field, seen)
-		return shown && onTop(shown, field) ? [shown] : []
+		return shown && onTop(shown, field, view) ? [shown] : []
 	})
 }
 
 /** The text a finger selected; a number that rolls counts as one */
 function byFinger(range: Range): Line[] | null {
+	const view = shownWindow()
 	const seen = new Map<Element, Line>()
 	const figures = new Set<Element>()
 	const lines: Line[] = []
@@ -112,7 +119,7 @@ function byFinger(range: Range): Line[] | null {
 		part.setEnd(node, node === range.endContainer ? range.endOffset : node.length)
 		for (const spot of figure ? [figure.getBoundingClientRect()] : part.getClientRects()) {
 			const line = cut(spot, el, seen)
-			if (line && onTop(line, el)) lines.push(line)
+			if (line && onTop(line, el, view)) lines.push(line)
 		}
 	}
 	return lines
@@ -133,6 +140,7 @@ function inPage(selection: Selection): Line[] | null {
 			if (node.nodeValue?.trim()) nodes.push(node as Text)
 		}
 	}
+	const view = shownWindow()
 	const seen = new Map<Element, Line>()
 	return nodes.flatMap(node => {
 		const el = node.parentElement
@@ -146,12 +154,12 @@ function inPage(selection: Selection): Line[] | null {
 		const empty = style.whiteSpace.startsWith("pre") ? emptyLines(node, from, to) : []
 		const lines = [...part.getClientRects(), ...empty].flatMap(spot => cut(spot, el, seen) ?? [])
 		if (!lines.length || style.userSelect === "none") return []
-		return lines.filter(line => onTop(line, el))
+		return lines.filter(line => onTop(line, el, view))
 	})
 }
 
-/** One rounded box for each run of text on a line, as the path of a clip */
-function outline(lines: Line[]) {
+/** One rounded box for each run of text on a line, as the path of a clip in a layer that lies at `from` */
+function outline(lines: Line[], from: { left: number; top: number }) {
 	const runs: Line[] = []
 	for (const line of lines) {
 		const last = runs.at(-1)
@@ -161,11 +169,12 @@ function outline(lines: Line[]) {
 	}
 	return runs
 		.map(({ left, top, right, bottom }) => {
-			const x = left - 1
+			const x = left - 1 - from.left
+			const y = top - from.top
 			const w = right - left + 2
 			const h = bottom - top
 			const r = Math.min(ROUND, w / 2, h / 2)
-			return `M${x + r} ${top}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`
+			return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`
 		})
 		.join("")
 }
@@ -214,8 +223,7 @@ export function GlowSelection() {
 			clearTimeout(again)
 			const held = heldText()
 			if (held) {
-				const above = !!held.startContainer.parentElement?.closest("[popover]")
-				return show(byFinger(held), above)
+				return show(byFinger(held), held.startContainer.parentElement)
 			}
 			if (!fine) return hide()
 			const active = document.activeElement
@@ -225,16 +233,17 @@ export function GlowSelection() {
 			const selection = document.getSelection()
 			const lines = field && field.selectionStart !== field.selectionEnd ? inField(field, copy.current!) : selection && !field ? inPage(selection) : []
 			const some = field ? field.selectionStart !== field.selectionEnd : !!selection && !selection.isCollapsed
-			show(some && !plain ? lines : null, !!(field ?? selection?.anchorNode?.parentElement)?.closest("[popover]"))
+			show(some && !plain ? lines : null, field ?? selection?.anchorNode?.parentElement ?? null)
 		}
 		// Popups lie above everything else, so there (`above`) it has to be one too
-		const show = (lines: Line[] | null, above: boolean) => {
+		const show = (lines: Line[] | null, under: Element | null) => {
 			if (!lines) return hide()
+			const above = !!under?.closest("[popover]")
 			if (above !== el.matches(":popover-open")) {
 				if (above) el.showPopover()
 				else el.hidePopover()
 			}
-			el.style.clipPath = `path("${outline(lines) || "M0 0"}")`
+			el.style.clipPath = `path("${outline(lines, lieOver(el, under)) || "M0 0"}")`
 			html.dataset.glowSelection = ""
 			setOn(true)
 			again = setTimeout(soon, AGAIN)
@@ -246,6 +255,10 @@ export function GlowSelection() {
 			if ("glowSelection" in html.dataset) soon()
 		}
 		const unwatch = watchHeldText(soon)
+		const unsee = watchScreen(() => {})
+		const zoom = window.visualViewport
+		zoom?.addEventListener("resize", moved)
+		zoom?.addEventListener("scroll", moved)
 		document.addEventListener("selectionchange", soon)
 		// Not every browser tells of a selection inside a field with the one above
 		document.addEventListener("select", soon, true)
@@ -257,6 +270,9 @@ export function GlowSelection() {
 			cancelAnimationFrame(frame)
 			clearTimeout(again)
 			unwatch()
+			unsee()
+			zoom?.removeEventListener("resize", moved)
+			zoom?.removeEventListener("scroll", moved)
 			delete html.dataset.glowSelection
 			document.removeEventListener("selectionchange", soon)
 			document.removeEventListener("select", soon, true)
