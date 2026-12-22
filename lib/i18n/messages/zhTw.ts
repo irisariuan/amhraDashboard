@@ -1283,7 +1283,7 @@ export const zhTw: Messages = {
 	"serverSet.setLabel.maxSongMinutes": "歌曲長度上限（分鐘）",
 	"serverSet.setDesc.maxSongMinutes": "超過此長度的歌曲不會加入，輪到時也會跳過。0 表示不限。",
 	"serverSet.setLabel.djOnly": "僅限 DJ",
-	"serverSet.setDesc.djOnly": "只有 DJ（有 DJ 標記的身分組和管理員）可以停止、中斷連線、調整音量、重新排序播放清單、移除別人的歌曲、更改其他播放清單或直接跳過。其他人以投票跳過。",
+	"serverSet.setDesc.djOnly": "只有 DJ（有 DJ 標記的身分組和管理員）可以停止、中斷連線、調整音量、重新排序播放清單、移除別人的歌曲、更改其他播放清單、排程歌曲或直接跳過。其他人以投票跳過。",
 	"serverSet.setLabel.voteSkipPercent": "投票跳過比例（%）",
 	"serverSet.setDesc.voteSkipPercent": "跳過歌曲需要投票的聽眾比例。0 表示直接跳過（開啟僅限 DJ 時只有 DJ 可跳過）。只有一人在聽時總是直接跳過。有其他人在聽時至少需要兩票。",
 	"serverSet.setLabel.playCooldownSec": "加入歌曲的間隔（秒）",

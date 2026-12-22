@@ -1283,7 +1283,7 @@ export const ko: Messages = {
 	"serverSet.setLabel.maxSongMinutes": "최대 곡 길이(분)",
 	"serverSet.setDesc.maxSongMinutes": "이보다 긴 곡은 추가되지 않고, 차례가 와도 건너뜁니다. 0이면 제한 없음.",
 	"serverSet.setLabel.djOnly": "DJ 전용",
-	"serverSet.setDesc.djOnly": "DJ(DJ 플래그를 받은 역할과 관리자)만 정지, 연결 끊기, 볼륨 변경, 대기열 순서 변경, 다른 사람 곡 빼기, 추가 대기열 변경, 바로 건너뛰기를 할 수 있습니다. 다른 사람은 투표로 건너뜁니다.",
+	"serverSet.setDesc.djOnly": "DJ(DJ 플래그를 받은 역할과 관리자)만 정지, 연결 끊기, 볼륨 변경, 대기열 순서 변경, 다른 사람 곡 빼기, 추가 대기열 변경, 곡 예약, 바로 건너뛰기를 할 수 있습니다. 다른 사람은 투표로 건너뜁니다.",
 	"serverSet.setLabel.voteSkipPercent": "투표 건너뛰기 비율(%)",
 	"serverSet.setDesc.voteSkipPercent": "곡을 건너뛰려면 투표해야 하는 청취자 비율입니다. 0이면 바로 건너뜀(DJ 전용이 켜져 있으면 DJ만 가능). 혼자 듣고 있으면 항상 바로 건너뜁니다. 다른 사람도 듣고 있으면 최소 2표가 필요합니다.",
 	"serverSet.setLabel.playCooldownSec": "곡 추가 간격(초)",

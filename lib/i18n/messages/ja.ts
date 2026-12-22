@@ -1283,7 +1283,7 @@ export const ja: Messages = {
 	"serverSet.setLabel.maxSongMinutes": "曲の長さの上限（分）",
 	"serverSet.setDesc.maxSongMinutes": "これより長い曲は追加されず、順番が来てもスキップされます。0 で制限なし。",
 	"serverSet.setLabel.djOnly": "DJ のみ",
-	"serverSet.setDesc.djOnly": "DJ（DJ フラグを持つロールと管理者）だけが停止、切断、音量変更、キューの並べ替え、他の人の曲の削除、追加のキューの変更、即時スキップをできます。他の人は投票でスキップします。",
+	"serverSet.setDesc.djOnly": "DJ（DJ フラグを持つロールと管理者）だけが停止、切断、音量変更、キューの並べ替え、他の人の曲の削除、追加のキューの変更、曲の予約、即時スキップをできます。他の人は投票でスキップします。",
 	"serverSet.setLabel.voteSkipPercent": "投票スキップに必要な割合（%）",
 	"serverSet.setDesc.voteSkipPercent": "曲をスキップするのに投票が必要なリスナーの割合です。0 ですぐスキップ（DJ のみがオンなら DJ だけがスキップ可能）。1人で聴いているときは常にすぐスキップします。他の人も聴いているときは少なくとも2票が必要です。",
 	"serverSet.setLabel.playCooldownSec": "曲の追加の間隔（秒）",
