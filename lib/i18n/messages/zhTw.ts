@@ -79,8 +79,6 @@ export const zhTw: Messages = {
 	"common.clear": "清除",
 	"common.removeName": "移除 {name}",
 	"common.moreActions": "更多動作",
-	"common.keepTyping_one": "還有 {count} 個，輸入文字即可尋找。",
-	"common.keepTyping_other": "還有 {count} 個，輸入文字即可尋找。",
 	// Tables
 	"table.previousPage": "上一頁",
 	"table.nextPage": "下一頁",

@@ -79,8 +79,6 @@ export const ko: Messages = {
 	"common.clear": "지우기",
 	"common.removeName": "{name} 빼기",
 	"common.moreActions": "더 보기",
-	"common.keepTyping_one": "{count}개가 더 있습니다. 입력해서 찾아보세요.",
-	"common.keepTyping_other": "{count}개가 더 있습니다. 입력해서 찾아보세요.",
 	// Tables
 	"table.previousPage": "이전 페이지",
 	"table.nextPage": "다음 페이지",

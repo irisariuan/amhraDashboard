@@ -79,8 +79,6 @@ export const ja: Messages = {
 	"common.clear": "クリア",
 	"common.removeName": "{name} を外す",
 	"common.moreActions": "その他の操作",
-	"common.keepTyping_one": "ほか{count}件。入力して絞り込めます。",
-	"common.keepTyping_other": "ほか{count}件。入力して絞り込めます。",
 	// Tables
 	"table.previousPage": "前のページ",
 	"table.nextPage": "次のページ",

@@ -85,8 +85,6 @@ export const en = {
 	"common.clear": "Clear",
 	"common.removeName": "Remove {name}",
 	"common.moreActions": "More actions",
-	"common.keepTyping_one": "{count} more. Type to find it.",
-	"common.keepTyping_other": "{count} more. Type to find them.",
 	// Tables
 	"table.previousPage": "Previous page",
 	"table.nextPage": "Next page",
