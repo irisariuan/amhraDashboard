@@ -397,6 +397,7 @@ export const ko: Messages = {
 	"log.area.update": "업데이트",
 	"log.area.data": "저장된 데이터",
 	"logs.loadFailed": "로그를 불러오지 못했습니다. 연결은 자동으로 다시 시도합니다.",
+	"logs.offline": "지금은 봇에 연결할 수 없어 새 줄이 들어오지 않습니다. 봇이 돌아오면 자동으로 이어집니다.",
 	"logs.eyebrow": "실시간 활동",
 	"logs.description": "봇이 한 일과 발생한 문제를 실시간으로 보여 줍니다.",
 	"logs.latest": "최근 기록 {when}",

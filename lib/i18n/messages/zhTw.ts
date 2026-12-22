@@ -397,6 +397,7 @@ export const zhTw: Messages = {
 	"log.area.update": "更新",
 	"log.area.data": "已存資料",
 	"logs.loadFailed": "無法載入日誌，連線會自動重試。",
+	"logs.offline": "目前無法連線到機器人，因此不會有新的內容。機器人恢復後會自動繼續。",
 	"logs.eyebrow": "即時動態",
 	"logs.description": "即時顯示機器人做了什麼、哪裡出了問題。",
 	"logs.latest": "最新事件 {when}",
