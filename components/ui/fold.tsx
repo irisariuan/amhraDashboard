@@ -28,6 +28,7 @@ export function Fold({
   title,
   hint,
   icon,
+  small,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -38,6 +39,8 @@ export function Fold({
   /** Under the title, such as what is set in it */
   hint?: React.ReactNode
   icon?: React.ReactNode
+  /** A line of small text without a frame, for more about something in a row or on a card */
+  small?: boolean
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
@@ -60,7 +63,7 @@ export function Fold({
   }
 
   return (
-    <div className={cn("rounded-xl border border-ink/10 bg-panel transition-colors duration-200 hover:border-ink/20", className)}>
+    <div className={cn(!small && "rounded-xl border border-ink/10 bg-panel transition-colors duration-200 hover:border-ink/20", className)}>
       <button
         type="button"
         id={`${id}-title`}
@@ -68,15 +71,19 @@ export function Fold({
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className="flex min-h-12 w-full items-center gap-3 rounded-[calc((0.75rem-1px)*var(--squircle))] px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 [&_svg]:shrink-0"
+        className={cn(
+          "flex items-center text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 [&_svg]:shrink-0",
+          // Easier to hit than it looks
+          small ? "relative max-w-full gap-1 rounded-sm text-xs text-zinc-400 transition-colors after:absolute after:-inset-2 hover:text-ink" : "min-h-12 w-full gap-3 rounded-[calc((0.75rem-1px)*var(--squircle))] px-4 py-3"
+        )}
       >
         {icon && <span aria-hidden className="text-zinc-400 [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-zinc-100">{title}</span>
+          <span className={cn("block", !small && "text-sm font-semibold text-zinc-100")}>{title}</span>
           {hint && <span className="mt-0.5 block truncate text-xs text-zinc-400">{hint}</span>}
         </span>
         <motion.span aria-hidden initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : SPRING}>
-          <ChevronDown className="h-4 w-4 text-zinc-400" />
+          <ChevronDown className={small ? "h-3.5 w-3.5" : "h-4 w-4 text-zinc-400"} />
         </motion.span>
       </button>
       <motion.div
@@ -92,7 +99,7 @@ export function Fold({
         onAnimationComplete={() => setStill(true)}
         className={cn((!open || !still) && "overflow-hidden")}
       >
-        <div className="px-4 pb-4 pt-1">{children}</div>
+        <div className={small ? "pt-1" : "px-4 pb-4 pt-1"}>{children}</div>
       </motion.div>
     </div>
   )

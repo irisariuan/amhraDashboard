@@ -60,7 +60,7 @@ export function Panels({
 						className="mt-0 w-full min-w-0"
 					>
 						{data.queue?.length > 0 ? (
-							<Queue initQueue={data.queue} playerId={playerId} />
+							<Queue key={playerId} queue={data.queue} canMix={!!data.canMix} playerId={playerId} />
 						) : (
 							<Empty small icon={<ListMusic />} title={t("player.queueEmpty")} />
 						)}

@@ -674,9 +674,9 @@ export function BotProfileSkeleton() {
 				<h4 className="text-sm font-semibold text-zinc-200">{t("botProfile.allHelpers")}</h4>
 				<p className="mb-3 text-xs text-zinc-500">{t("botProfile.allHelpersHint")}</p>
 				{presence}
-				<div className="mt-6 space-y-2">
+				<div className="mt-6 rounded-xl border border-ink/10 bg-panel">
 					{times(2).map(i => (
-						<PersonRow key={i} i={i} className="rounded-lg border border-ink/10 p-3" />
+						<PersonRow key={i} i={i} className="border-b border-ink/5 px-4 py-3 last:border-0" />
 					))}
 				</div>
 			</Card>

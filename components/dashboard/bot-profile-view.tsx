@@ -41,6 +41,7 @@ import { Notice } from "@/components/ui/notice"
 import { Textarea } from "@/components/ui/textarea"
 import { Segmented } from "@/components/ui/segmented"
 import { FileInput } from "@/components/ui/file-input"
+import { DataTable } from "@/components/ui/data-table"
 import { Fold } from "@/components/ui/fold"
 import { Picture } from "@/components/ui/picture"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
@@ -476,71 +477,71 @@ function HelperRow({
 	const shown = helper.presence ?? shared
 
 	return (
-		<li>
-			<Fold
-				icon={
-					<Avatar
-						src={helper.avatarUrl}
-						name={name}
-						status={helper.state === "online" ? (shown?.status ?? "online") : "invisible"}
-					/>
-				}
-				title={name}
-				hint={[
-					// In words too, as the dot is only a colour
-					helper.state === "online" && t(`botProfile.status.${shown?.status ?? "online"}`),
-					activityLine(t, shown),
-					helper.presence ? t("botProfile.hasOwn") : t("botProfile.usesShared"),
-					helper.state !== "online" && t("botProfile.helperOffline"),
-				]
-					.filter(Boolean)
-					.join(" · ")}
-			>
-				<div className="space-y-5 border-t border-ink/10 pt-4">
-					{helper.bannerUrl && <Banner src={helper.bannerUrl} />}
-					<Label className="flex items-center gap-2 font-normal leading-normal text-zinc-300">
-						<Checkbox
-							checked={own}
-							onChange={async e => {
-								const next = e.target.checked
-								setOwn(next)
-								// Turning it off goes back to the shared status at once
-								if (!next && helper.presence) {
-									const error = await savePresence(helper.id, null)
-									if (error) notify.error(t("common.saveFailed"), { description: errorText(t, error) })
-									else setOwn(null)
-									onChanged()
-								}
-							}}
-						/>
-						{t("botProfile.ownStatus")}
-					</Label>
-					{own && (
-						<PresenceEditor
-							key={JSON.stringify(helper.presence ?? shared)}
-							idPrefix={`helper-${helper.id}`}
-							value={helper.presence ?? shared}
-							onSave={async presence => {
-								const error = await savePresence(helper.id, presence)
+		<Fold
+			// Its row is the frame
+			className="-m-2 @[54rem]:-m-4 rounded-none border-0 bg-transparent"
+			icon={
+				<Avatar
+					src={helper.avatarUrl}
+					name={name}
+					status={helper.state === "online" ? (shown?.status ?? "online") : "invisible"}
+				/>
+			}
+			title={name}
+			hint={[
+				// In words too, as the dot is only a colour
+				helper.state === "online" && t(`botProfile.status.${shown?.status ?? "online"}`),
+				activityLine(t, shown),
+				helper.presence ? t("botProfile.hasOwn") : t("botProfile.usesShared"),
+				helper.state !== "online" && t("botProfile.helperOffline"),
+			]
+				.filter(Boolean)
+				.join(" · ")}
+		>
+			<div className="space-y-5 border-t border-ink/10 pt-4">
+				{helper.bannerUrl && <Banner src={helper.bannerUrl} />}
+				<Label className="flex items-center gap-2 font-normal leading-normal text-zinc-300">
+					<Checkbox
+						checked={own}
+						onChange={async e => {
+							const next = e.target.checked
+							setOwn(next)
+							// Turning it off goes back to the shared status at once
+							if (!next && helper.presence) {
+								const error = await savePresence(helper.id, null)
 								if (error) notify.error(t("common.saveFailed"), { description: errorText(t, error) })
+								else setOwn(null)
 								onChanged()
-								return !error
-							}}
-						/>
-					)}
-					{helper.state === "online" && (
-						<ProfileEditor
-							target={helper.id}
-							username={helper.username}
-							description={helper.description}
-							withBanner
-							copyMain
-							onSaved={onChanged}
-						/>
-					)}
-				</div>
-			</Fold>
-		</li>
+							}
+						}}
+					/>
+					{t("botProfile.ownStatus")}
+				</Label>
+				{own && (
+					<PresenceEditor
+						key={JSON.stringify(helper.presence ?? shared)}
+						idPrefix={`helper-${helper.id}`}
+						value={helper.presence ?? shared}
+						onSave={async presence => {
+							const error = await savePresence(helper.id, presence)
+							if (error) notify.error(t("common.saveFailed"), { description: errorText(t, error) })
+							onChanged()
+							return !error
+						}}
+					/>
+				)}
+				{helper.state === "online" && (
+					<ProfileEditor
+						target={helper.id}
+						username={helper.username}
+						description={helper.description}
+						withBanner
+						copyMain
+						onSaved={onChanged}
+					/>
+				)}
+			</div>
+		</Fold>
 	)
 }
 
@@ -622,16 +623,15 @@ export function BotProfileView() {
 								resetLabel={t("botProfile.resetDefault")}
 							/>
 						</div>
-						<ul className="space-y-2">
-							{data.helpers.map(helper => (
-								<HelperRow
-									key={helper.id}
-									helper={helper}
-									shared={data.helpersPresence}
-									onChanged={refresh}
-								/>
-							))}
-						</ul>
+						<DataTable
+							rows={data.helpers}
+							rowKey={helper => helper.id}
+							// All of them, always: a search or another page would close a form that is filled in
+							searchLabel={false}
+							pageSizes={[100]}
+							item={helper => helper.username ?? helper.label}
+							instead={helper => <HelperRow helper={helper} shared={data.helpersPresence} onChanged={refresh} />}
+						/>
 					</div>
 				)}
 			</Card>

@@ -16,6 +16,8 @@ const START = 5
 const WAIT = 220
 // How far (px) a list can be pulled aside
 const ASIDE = 10
+// Letting go this far (px) to the side takes one out of a list, with `onAside`
+const AWAY = 96
 // This near (px) the top or bottom the page scrolls along, at most this fast (px a frame)
 const EDGE = 56
 const PACE = 14
@@ -56,6 +58,10 @@ const scrollerOf = (el: Element) => {
  * arrow keys on the grip (or Alt and an arrow anywhere in it). The others make
  * room on springs that can turn round at any time. `order` is what to show; the
  * new order is told once it is let go. Escape puts all back.
+ *
+ * With `onAside`, one in a list can be pulled out to the side instead. Whichever
+ * way it goes first counts, so that neither is done by mistake. `away` says that
+ * letting go now takes it out.
  */
 export function useSort({
 	root,
@@ -63,6 +69,7 @@ export function useSort({
 	onSort,
 	nameOf,
 	list,
+	onAside,
 	off,
 }: {
 	root: RefObject<HTMLElement | null>
@@ -72,6 +79,7 @@ export function useSort({
 	nameOf: (id: string) => string
 	/** One below the other; otherwise in lines, like words */
 	list?: boolean
+	onAside?: (id: string) => void
 	off?: boolean
 }) {
 	const t = useT()
@@ -79,11 +87,12 @@ export function useSort({
 	const [draft, setDraft] = useState<string[] | null>(null)
 	const [held, setHeld] = useState<string | null>(null)
 	const [said, setSaid] = useState("")
+	const [away, setAway] = useState(false)
 	// What came or went meanwhile
 	const order = draft ? [...draft.filter((id) => ids.includes(id)), ...ids.filter((id) => !draft.includes(id))] : ids
 
 	const places = useRef(new WeakMap<HTMLElement, Place & Moves>())
-	const drag = useRef<{ id: string; grabX: number; grabY: number; x: number; y: number; fromX: number } | null>(null)
+	const drag = useRef<{ id: string; grabX: number; grabY: number; x: number; y: number; fromX: number; sideways: boolean } | null>(null)
 	const focus = useRef<{ id: string; el: HTMLElement } | null>(null)
 	// Not looked at while this was off, so the places known are of no use
 	const stale = useRef(false)
@@ -98,6 +107,12 @@ export function useSort({
 	const pulled = (el: HTMLElement) => {
 		const now = drag.current!
 		const box = boxOf(el)
+		if (now.sideways) {
+			const x = now.x - now.grabX - box.left - el.offsetLeft
+			// Far enough, it follows less, so that it stays in sight
+			const past = Math.max(Math.abs(x) - AWAY, 0)
+			return { x: x - Math.sign(x) * past * 0.8, y: 0 }
+		}
 		return {
 			x: list ? aside(now.x - now.fromX) : now.x - now.grabX - box.left - el.offsetLeft,
 			y: now.y - now.grabY - box.top - el.offsetTop,
@@ -185,8 +200,9 @@ export function useSort({
 		const el = all.find((one) => idOf(one) === now?.id)
 		if (!now || !el) return
 		const pull = pulled(el)
-		if (!list || !reduce) places.current.get(el)?.x.jump(pull.x)
+		if (!list || !reduce || now.sideways) places.current.get(el)?.x.jump(pull.x)
 		places.current.get(el)?.y.jump(pull.y)
+		if (now.sideways) return setAway(Math.abs(now.x - now.fromX) >= AWAY)
 		const others = all.filter((one) => one !== el)
 		if (!others.length) return
 		const left = el.offsetLeft + pull.x
@@ -207,12 +223,12 @@ export function useSort({
 		if (order.indexOf(now.id) === to) return
 		setDraft(placed(order, now.id, to))
 	}
-	const begin = (el: HTMLElement, x: number, y: number) => {
+	const begin = (el: HTMLElement, x: number, y: number, sideways: boolean) => {
 		const box = boxOf(el)
 		const place = places.current.get(el)
 		// Caught on its way, it goes on from there
 		const [atX, atY] = [place?.x.get() ?? 0, place?.y.get() ?? 0]
-		drag.current = { id: idOf(el), grabX: x - box.left - el.offsetLeft - atX, grabY: y - box.top - el.offsetTop - atY, x, y, fromX: x }
+		drag.current = { id: idOf(el), grabX: x - box.left - el.offsetLeft - atX, grabY: y - box.top - el.offsetTop - atY, x, y, fromX: x, sideways: sideways && !!onAside }
 		setDraft(ids)
 		setHeld(idOf(el))
 	}
@@ -230,8 +246,13 @@ export function useSort({
 		}
 		setHeld(null)
 		setDraft(null)
+		setAway(false)
 		// It may be gone by now
 		if (!keep || !ids.includes(now.id)) return
+		if (now.sideways) {
+			if (Math.abs(now.x - now.fromX) >= AWAY) onAside?.(now.id)
+			return
+		}
 		say(now.id, order)
 		tell(order)
 	}
@@ -283,7 +304,7 @@ export function useSort({
 			const own = el.getBoundingClientRect()
 			const least = Math.min(own.top - BESIDE - from, 0)
 			const most = Math.max(own.bottom + BESIDE - to, 0)
-			const by = Math.min(Math.max(Math.max(-1, Math.min(into / edge, 1)) * PACE, least), most)
+			const by = now.sideways ? 0 : Math.min(Math.max(Math.max(-1, Math.min(into / edge, 1)) * PACE, least), most)
 			if (by) page.scrollBy({ top: by, behavior: "instant" })
 			// Also if it was a wheel that scrolled
 			const at = el.getBoundingClientRect().top
@@ -328,7 +349,7 @@ export function useSort({
 					if (!press.ready) return over(false)
 					lifted = true
 					top = el.getBoundingClientRect().top
-					onBegin(press.item, press.x, press.y)
+					onBegin(press.item, press.x, press.y, Math.abs(x - press.x) > Math.abs(y - press.y))
 					frame = requestAnimationFrame(along)
 				}
 				if (!drag.current) return
@@ -387,5 +408,5 @@ export function useSort({
 		}
 	}, [root, off])
 
-	return { order, held, said, moveTo }
+	return { order, held, away, said, moveTo }
 }

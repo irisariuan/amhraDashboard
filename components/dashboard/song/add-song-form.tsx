@@ -47,7 +47,7 @@ export function AddSongForm({ playerId }: { playerId: string }) {
 	const isMusicLink = isMusicLinkUrl(query)
 	const isPlaylist = isYoutubePlaylistUrl(query) || isMusicLink
 	const isUrl = isPlaylist || isYoutubeVideoUrl(query)
-	const search = useYoutubeSearch(query, containerRef, !isUrl)
+	const search = useYoutubeSearch(query, !isUrl)
 	const playlist = isPlaylist && preview?.url === trimmed ? preview.playlist : null
 	const playlistState = !isPlaylist
 		? "idle"
@@ -153,6 +153,8 @@ export function AddSongForm({ playerId }: { playerId: string }) {
 					enterKeyHint="search"
 					aria-label={t("player.addSong")}
 					aria-expanded={search.open}
+					aria-controls={search.listId}
+					aria-activedescendant={search.activeId}
 					aria-autocomplete="list"
 					role="combobox"
 				/>
