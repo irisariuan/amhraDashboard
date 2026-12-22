@@ -16,12 +16,14 @@ export function lieOver(layer: HTMLElement, under: Element | null) {
 	const { style } = layer
 	const fixed = stays(under)
 	style.position = fixed ? "fixed" : "absolute"
-	if (fixed) style.left = style.top = style.height = ""
+	if (fixed) style.left = style.top = style.width = style.height = ""
 	else {
 		const page = document.documentElement.getBoundingClientRect()
-		const { left, top, height } = wholeWindow()
+		const { left, top, width, height } = wholeWindow()
 		style.left = `${left - page.left}px`
 		style.top = `${top - page.top}px`
+		// Without the scrollbar's room, which 100vw takes in
+		style.width = `${width}px`
 		// Not past the page's end, which would make it longer
 		style.height = `${Math.min(height, Math.max(page.bottom - top, document.documentElement.clientHeight))}px`
 	}

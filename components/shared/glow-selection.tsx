@@ -215,6 +215,8 @@ export function GlowSelection() {
 		const hide = () => {
 			delete html.dataset.glowSelection
 			el.style.clipPath = "path('M0 0')"
+			// Left where it was, it would keep the page as large as the window is now
+			el.style.position = el.style.left = el.style.top = el.style.width = el.style.height = ""
 			if (el.matches(":popover-open")) el.hidePopover()
 			setOn(false)
 		}
