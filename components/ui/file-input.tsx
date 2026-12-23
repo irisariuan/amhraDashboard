@@ -112,17 +112,29 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
         }}
         onDrop={drop}
         className={cn(
-          "relative isolate flex min-h-20 cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-lg border border-dashed border-ink/20 bg-field px-4 py-3 text-sm transition-[border-color,scale] duration-200 hover:border-ink/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-300/60 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 motion-reduce:transition-none",
-          over && "scale-[1.015] border-transparent",
+          "group/drop relative isolate flex min-h-20 cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-lg px-4 py-3 text-sm text-white transition-[scale] duration-200 [text-shadow:0_1px_4px_rgb(0_0_0/0.6)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-300/60 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 motion-reduce:transition-none",
+          over && "scale-[1.015]",
         )}
       >
-        {/* The colours light up under a file held over it */}
+        <span aria-hidden className="absolute inset-0 -z-20">
+          <MeshCanvas />
+        </span>
+        {/* The colours light up under the pointer, and more so under a file held over it */}
         <span
           aria-hidden
-          className={cn("absolute inset-0 -z-10 opacity-0 transition-opacity duration-200", over && "opacity-60")}
-        >
-          {over && <MeshCanvas />}
-        </span>
+          className={cn(
+            "absolute inset-0 -z-10 bg-black/25 transition-opacity duration-200 group-hover/drop:opacity-50 group-has-disabled/drop:opacity-100 motion-reduce:transition-none",
+            over && "opacity-0 group-hover/drop:opacity-0",
+          )}
+        />
+        {/* Where to drop it */}
+        <span
+          aria-hidden
+          className={cn(
+            "absolute inset-1.5 -z-10 rounded-md border border-dashed border-white/50 transition-[inset,border-color] duration-200 group-hover/drop:border-white/80 motion-reduce:transition-none",
+            over && "inset-2.5 border-white",
+          )}
+        />
         <input
           ref={input}
           type="file"
@@ -135,12 +147,12 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
           {...props}
         />
         <Upload
-          className={cn("size-5 shrink-0 text-zinc-400 transition-[translate,color] duration-200", over && "-translate-y-1 text-ink")}
+          className={cn("size-5 shrink-0 drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)] transition-[translate] duration-200", over && "-translate-y-1")}
           aria-hidden
         />
         <span>
-          <span className="font-medium text-zinc-100">{t(props.multiple ? "file.chooseMany" : "file.choose")}</span>{" "}
-          <span className="text-zinc-400 pointer-coarse:hidden">{t(props.multiple ? "file.dropMany" : "file.drop")}</span>
+          <span className="font-medium">{t(props.multiple ? "file.chooseMany" : "file.choose")}</span>{" "}
+          <span className="pointer-coarse:hidden">{t(props.multiple ? "file.dropMany" : "file.drop")}</span>
         </span>
       </label>
       {refused && (

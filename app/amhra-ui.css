@@ -722,8 +722,8 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
 }
 
 /*
-  A switch turning on: colours come in from its edge and close in the middle,
-  the end of a loading box (components/shared/loading-end.ts) in reverse.
+  A switch turning on: colours come in from its edge and close in on the knob,
+  wherever that is right then (--amhra-knob), the end of a loading box (components/shared/loading-end.ts) in reverse.
   Turning off lets them out the same way. --amhra-in goes from 0 to 1, as a
   transition, so a tap mid-way turns it round.
 */
@@ -748,10 +748,11 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
 }
 .amhra-draw-in-fill {
   --amhra-hole: calc((1 - var(--amhra-in)) * 150%);
-  -webkit-mask-image: radial-gradient(ellipse farthest-corner, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
-  mask-image: radial-gradient(ellipse farthest-corner, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner at var(--amhra-knob, 50%) 50%, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
+  mask-image: radial-gradient(ellipse farthest-corner at var(--amhra-knob, 50%) 50%, transparent calc(var(--amhra-hole) - 45%), #000 var(--amhra-hole));
 }
 .amhra-draw-in-fill > canvas {
+  transform-origin: var(--amhra-knob, 50%) 50%;
   scale: calc(1.5 - 0.5 * var(--amhra-in));
 }
 

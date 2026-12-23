@@ -12,6 +12,12 @@ import { cn } from "@/lib/utils"
 export const SPRING = { type: "spring", stiffness: 520, damping: 38, mass: 0.9 } as const
 /** Without any swing past its end, for a thumb that a step holds on to */
 export const DAMPED_SPRING = { type: "spring", stiffness: 420, damping: 40, mass: 0.9 } as const
+/**
+ * To go with a spring on a share of the whole or a number of turns. Framer takes
+ * so little for the end already: a step of 0.005 would flash at its goal for a
+ * frame, and then set off for it from the start.
+ */
+export const FINE = { restDelta: 1e-5, restSpeed: 1e-4 } as const
 export const SOFT_SPRING = { type: "spring", stiffness: 380, damping: 32, mass: 0.8 } as const
 
 /** Follows a finger closely, still smoothing out jumps */

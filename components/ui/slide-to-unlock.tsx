@@ -6,7 +6,7 @@ import { Check, ChevronRight, LockOpen } from "lucide-react"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
-import { SPRING } from "@/components/shared/slide-highlight"
+import { FINE, SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { useT } from "@/components/i18n/i18n-provider"
 import { BOUNCE } from "@/hooks/use-tab-drag"
@@ -19,14 +19,14 @@ const DONE_AT = 0.9
 const THROW = 0.12
 // Locked, the knob is rubber as well: where it can't follow the pointer, it gets
 // this much longer (px) at most, and this closely at first
-const LONGER = 12
-const GRIP = 0.3
+const LONGER = 6
+const GRIP = 0.2
 // A hand is never quite still (px)
 const SLIP = 4
 /** Follows less and less, the further (px) it is pulled */
 const longer = (by: number) => Math.sign(by) * LONGER * (1 - 1 / ((Math.max(Math.abs(by) - SLIP, 0) * GRIP) / LONGER + 1))
 // Locked, it gives at most this far (px) to the right, and less and less on the way there
-const STRETCH = 44
+const STRETCH = 22
 const SNAP_BACK = { type: "spring", visualDuration: 0.3, bounce: 0.4 } as const
 const rubber = (to: number) => (to < 0 ? 0 : STRETCH * (1 - 1 / ((to * 0.55) / STRETCH + 1)))
 /** How far a pull has to go to get there */
@@ -183,7 +183,7 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
   const goal = locked ? Math.min(Math.max(progress ?? 0, 0), 1) : progress === undefined ? 0 : 1
   React.useEffect(() => {
     if (reduce) drawn.jump(goal)
-    else animate(drawn, goal, { type: "spring", visualDuration: 0.2, bounce: 0 })
+    else animate(drawn, goal, { type: "spring", visualDuration: 0.2, bounce: 0, ...FINE })
   }, [goal, drawn, reduce])
   const dash = useTransform(drawn, (share) => `${share * 100} 100`)
   const seen = useTransform(drawn, (share) => (share > 0.002 ? 1 : 0))

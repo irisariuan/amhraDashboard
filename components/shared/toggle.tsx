@@ -1,6 +1,6 @@
 "use client"
-import { useId, useRef, useState } from "react"
-import { useReducedMotion } from "framer-motion"
+import { useEffect, useId, useRef, useState } from "react"
+import { useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion"
 import { Check, RotateCcw, X } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
@@ -13,6 +13,8 @@ import { SPRING } from "@/components/shared/slide-highlight"
 // Knob size and travel in px, inside a 44 x 24 track
 const KNOB = 20
 const TRAVEL = 20
+// Space around it
+const EDGE = 2
 const STRETCH = 4
 // Travel of the stretched knob
 const REACH = TRAVEL - STRETCH
@@ -47,6 +49,14 @@ export function Switch({
 	// Swallows the click that ends a drag
 	const dragged = useRef(false)
 	const on = held === null ? checked : held > REACH / 2
+	const button = useRef<HTMLButtonElement>(null)
+	// Where the knob is right now. The colours close in on it, and open up from it
+	const x = useMotionValue(checked ? TRAVEL : 0)
+	const width = useMotionValue(KNOB)
+	const aim = () => button.current?.style.setProperty("--amhra-knob", `${EDGE + x.get() + width.get() / 2}px`)
+	useMotionValueEvent(x, "change", aim)
+	useMotionValueEvent(width, "change", aim)
+	useEffect(aim)
 
 	function down(event: React.PointerEvent<HTMLButtonElement>) {
 		if (!event.isPrimary || event.button !== 0) return
@@ -80,6 +90,7 @@ export function Switch({
 	}
 	return (
 		<button
+			ref={button}
 			id={id}
 			type="button"
 			role="switch"
@@ -128,6 +139,7 @@ export function Switch({
 					width: KNOB + (pressed ? STRETCH : 0),
 				}}
 				transition={reduce ? { duration: 0 } : held === null ? SPRING : FOLLOW}
+				style={{ x, width }}
 				className="absolute top-0.5 left-0.5 h-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
 			/>
 		</button>
