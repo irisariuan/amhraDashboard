@@ -5,7 +5,7 @@ import useSWR from "swr"
 import { Ban, Bot, CalendarClock, Pencil, Trash2 } from "lucide-react"
 import { notify, undo } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Toggle } from "@/components/shared/toggle"
 import { DateTimePicker } from "@/components/ui/date-time-picker"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
@@ -48,7 +48,6 @@ import { holdsAdminFlag } from "@/lib/api/types"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
-import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { AiOverrides } from "./ai-overrides"
 
@@ -570,33 +569,26 @@ export function AiReviewSection({ id }: { id: string }) {
 					<p className="text-sm font-medium text-zinc-100">{t("songRules.step1")}</p>
 					{data.canAllow ? (
 						isServer ? (
-							<div className="mt-2 w-72">
-								<Select
-									value={data.allowed === null ? "follow" : data.allowed ? "yes" : "no"}
-									onValueChange={v => void save({ allowed: v === "follow" ? null : v === "yes" })}
-								>
-									<SelectTrigger aria-label={t("songRules.step1")}>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="follow">
-											{t("songRules.followAll", {
-												value: data.allowedForAll ? t("songRules.allowed") : t("songRules.notAllowed"),
-											})}
-										</SelectItem>
-										<SelectItem value="yes">{t("songRules.allowed")}</SelectItem>
-										<SelectItem value="no">{t("songRules.notAllowed")}</SelectItem>
-									</SelectContent>
-								</Select>
-							</div>
+							<Segmented
+								wrap
+								className="mt-2"
+								aria-label={t("songRules.step1")}
+								value={data.allowed}
+								muted={data.allowed === null}
+								onChange={allowed => void save({ allowed })}
+								options={[
+									{
+										value: null,
+										label: t("songRules.followAll", {
+											value: data.allowedForAll ? t("songRules.allowed") : t("songRules.notAllowed"),
+										}),
+									},
+									{ value: true, label: t("songRules.allowed") },
+									{ value: false, label: t("songRules.notAllowed") },
+								]}
+							/>
 						) : (
-							<Label className="mt-2 flex items-center gap-2 font-normal leading-normal text-zinc-300">
-								<Checkbox
-									checked={data.allowedForAll}
-									onChange={event => void save({ allowed: event.target.checked })}
-								/>
-								{t("songRules.allowAll")}
-							</Label>
+							<Toggle label={t("songRules.allowAll")} checked={data.allowedForAll} onChange={allowed => void save({ allowed })} />
 						)
 					) : (
 						<p className="mt-1 text-sm text-zinc-400">
@@ -607,23 +599,15 @@ export function AiReviewSection({ id }: { id: string }) {
 
 				{/* Step 2: the server switches it on */}
 				{isServer && (
-					<Label
-						className={cn(
-							"flex items-start gap-3 rounded-lg border border-ink/10 p-3 leading-normal",
-							!data.effectiveAllowed && "opacity-50",
-						)}
-					>
-						<Checkbox
-							className="mt-1"
+					<div className={cn("rounded-lg border border-ink/10 px-3", !data.effectiveAllowed && "opacity-50")}>
+						<Toggle
+							label={t("songRules.step2")}
+							description={t("songRules.step2Hint")}
 							disabled={!editable || !data.effectiveAllowed}
 							checked={data.enabled === true}
-							onChange={event => void save({ enabled: event.target.checked })}
+							onChange={enabled => void save({ enabled })}
 						/>
-						<span>
-							<span className="block text-sm font-medium text-zinc-100">{t("songRules.step2")}</span>
-							<span className="block text-xs font-normal text-zinc-500">{t("songRules.step2Hint")}</span>
-						</span>
-					</Label>
+					</div>
 				)}
 
 				{/* Step 3: the rules */}
