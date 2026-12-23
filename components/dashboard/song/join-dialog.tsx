@@ -10,6 +10,9 @@ import { Empty } from "@/components/ui/empty"
 import { Popup } from "@/components/ui/popup"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
+/** Theirs stays on top, above the categories */
+const sectionOf = ({ mine, category }: JoinableChannel) => (category && !mine ? { key: category.id, title: category.name } : undefined)
+
 /** Picks a voice channel to send a bot to, among those of one server at a time */
 export function JoinDialog({
 	open,
@@ -56,6 +59,7 @@ export function JoinDialog({
 						key={server}
 						rows={channels.filter(({ guildId }) => guildId === server)}
 						rowKey={channel => channel.channelId}
+						section={sectionOf}
 						searchText={channel => channel.channelName}
 						item={channel => (
 							<Button

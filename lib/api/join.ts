@@ -1,11 +1,18 @@
 import { apiFetch } from "./client"
 
+export interface ChannelCategory {
+	id: string
+	name: string
+}
+
 /** A voice channel without a bot that the account may send one to */
 export interface JoinableChannel {
 	guildId: string
 	guildName: string
 	channelId: string
 	channelName: string
+	/** The category it is under in Discord. Older bots do not say */
+	category?: ChannelCategory | null
 	/** They are in it */
 	mine: boolean
 	/** People in it, bots left out */

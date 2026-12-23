@@ -8,6 +8,7 @@ import { flushSync } from "react-dom"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { textOf } from "@/lib/held-text"
+import { bySection, type Section } from "@/lib/sections"
 import { wordsIn, wordsOf } from "@/lib/row-words"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -99,6 +100,12 @@ export interface DataTableProps<Row> {
    * own show it always.
    */
   searchLabel?: string | false
+  /**
+   * Puts the rows in sections, each under its heading, which is there again on
+   * the next page if the section goes on. Rows without one come first. A search
+   * for a heading finds its rows.
+   */
+  section?: (row: Row) => Section | undefined
   /** What the search box looks through in a row, for a list without columns */
   searchText?: (row: Row) => string
   searchPlaceholder?: string
@@ -130,6 +137,8 @@ export interface DataTableProps<Row> {
   className?: string
 }
 
+/** The heading of a section */
+const SECTION = "truncate text-left text-xs font-medium text-zinc-400"
 const ALL = "\u0000all"
 /** A field without a frame, as it lies in that of the table */
 const PLAIN = "border-transparent bg-transparent hover:border-transparent"
@@ -204,6 +213,7 @@ export function DataTable<Row>({
   columns = NO_COLUMNS,
   item,
   rowKey,
+  section,
   searchLabel,
   searchPlaceholder,
   searchText,
@@ -295,16 +305,17 @@ export function DataTable<Row>({
       (columns.length > 0
         ? columns.map((column) => column.text?.(row) ?? wordsOf(column.cell(row))).join(" ")
         : (item && wordsOf(item(row))) || wordsIn(row))
-    return source.filter((row) => {
+    const fits = source.filter((row) => {
       for (const column of columns) {
         const choice = picked[column.id] ?? ALL
         if (column.choices && choice !== ALL && column.choices.value(row) !== choice) return false
       }
       if (words.length === 0) return true
-      const text = textIn(row).toLowerCase()
+      const text = `${textIn(row)} ${section?.(row)?.title ?? ""}`.toLowerCase()
       return words.every((word) => text.includes(word))
     })
-  }, [source, columns, item, searchText, query, picked])
+    return section ? bySection(fits, section).flatMap((part) => part.items) : fits
+  }, [source, columns, item, searchText, section, query, picked])
 
   const keys = React.useMemo(() => filtered.map(rowKey), [filtered, rowKey])
   const total = filtered.length
@@ -657,11 +668,33 @@ export function DataTable<Row>({
                   onFocusCapture={(event: React.FocusEvent) => hold(event.target)}
                 >
                   <AnimatePresence initial={false}>
-                    {shown.map((row) => {
+                    {shown.flatMap((row, i) => {
                       const key = rowKey(row)
+                      const under = section?.(row)
+                      const heading = under && under.key !== (i > 0 ? section?.(shown[i - 1])?.key : undefined) && (
+                        <Moving as="tr"
+                          role={list ? "presentation" : undefined}
+                          key={`section:${under.key}`}
+                          sharp={shown.length > 25}
+                          layout={reduce || turning || pulling ? false : "position"}
+                          initial={false}
+                          transition={SOFT_SPRING}
+                          className="border-b border-ink/5 bg-ink/[0.02]"
+                        >
+                          <th
+                            scope={list ? undefined : "rowgroup"}
+                            role={list ? "presentation" : undefined}
+                            colSpan={columns.length || 1}
+                            // In line with the words of the rows
+                            className={cn(SECTION, "pt-3 pb-1.5", list ? "px-3" : item ? "px-3 @[54rem]:px-4" : "px-4")}
+                          >
+                            {under.title}
+                          </th>
+                        </Moving>
+                      )
                       const isNew = fresh.has(key)
                       const whole = instead?.(row)
-                      return (
+                      const line = (
                         <Moving as="tr"
                           role={list ? "listitem" : undefined}
                           key={key}
@@ -728,6 +761,7 @@ export function DataTable<Row>({
                           )}
                         </Moving>
                       )
+                      return heading ? [heading, line] : [line]
                     })}
                   </AnimatePresence>
                   {shown.length === 0 && (

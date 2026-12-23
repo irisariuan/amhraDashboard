@@ -1,4 +1,5 @@
 import { apiFetch } from "./client"
+import type { ChannelCategory } from "./join"
 
 /**
  * Server settings and who may change them, as amhra's lib/server/serverRoutes.ts
@@ -66,6 +67,13 @@ export interface ServerSettingEntry {
 	editable: boolean
 }
 
+/** A channel to pick from, under its category in Discord. Older bots name no category */
+export interface GuildChannel {
+	id: string
+	name: string
+	category?: ChannelCategory | null
+}
+
 export interface ServerSettingsView {
 	id: ServerId
 	scope: "global" | "server"
@@ -83,9 +91,9 @@ export interface ServerSettingsView {
 	roleFlags: string[]
 	guildRoles: { id: string; name: string; color: string }[]
 	/** The server's text channels that this person may pick, for channel settings (newer bots) */
-	guildChannels?: { id: string; name: string }[]
+	guildChannels?: GuildChannel[]
 	/** The server's voice channels, for settings that pick one (missing on older bots) */
-	voiceChannels?: { id: string; name: string }[]
+	voiceChannels?: GuildChannel[]
 }
 
 export async function getServerSettings(id: ServerId): Promise<ServerSettingsView> {
