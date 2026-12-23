@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
 import { NumberRoll, type Roll } from "@/components/ui/number-roll"
 import { usePadTaps } from "@/components/ui/pad"
+import { Segmented } from "@/components/ui/segmented"
 import { TimePad } from "@/components/ui/time-pad"
 import { AWAY } from "@/hooks/use-slider-zoom"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
@@ -60,7 +61,9 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
  * under it, and back out step by step while it is held off the ruler, or at
  * once on letting go. Pinch, Ctrl + scroll or the buttons
  * zoom too, a sideways scroll moves the view. The times can also be typed,
- * and the arrow keys change the digit at the caret.
+ * and the arrow keys change the digit at the caret. With `lengths` there is a
+ * choice to pick a start and a length instead: the start then takes the length
+ * along, and the handle at the end sets how long it is.
  */
 export function TimeRange({
   value,
@@ -69,6 +72,8 @@ export function TimeRange({
   shortest = UNIT_MS[unit],
   onChange,
   typed,
+  lengths,
+  longest = Infinity,
   disabled,
   className,
   "aria-label": ariaLabel,
@@ -82,6 +87,10 @@ export function TimeRange({
   onChange: (value: Span) => void
   /** What a time put in a field makes of it. Without it only that end moves, up to the other */
   typed?: (part: "start" | "length" | "end", ms: number) => Span
+  /** Offers to pick a start and a length instead of a start and an end */
+  lengths?: boolean
+  /** The most there can be between start and end, when picked as a length */
+  longest?: number
   disabled?: boolean
   className?: string
   "aria-label"?: string
@@ -92,10 +101,15 @@ export function TimeRange({
   const startRef = React.useRef<HTMLDivElement>(null)
   const endRef = React.useRef<HTMLDivElement>(null)
   const { start, end } = value
+  const [byLength, setByLength] = React.useState(false)
+  const lasting = !!lengths && byLength
   const one = UNIT_MS[unit]
   const max = Math.floor(length / one) * one
   const hours = max >= 3_600_000
   const write = (ms: number) => writeTime(ms, unit, hours)
+  // How far each end can go
+  const lastStart = lasting ? max - (end - start) : end - shortest
+  const lastEnd = lasting ? Math.min(start + longest, max) : max
 
   // The view: `at` ms is shown at `anchor` px, with e^zoom ms for each px
   const [width, setWidth] = React.useState(0)
@@ -211,8 +225,13 @@ export function TimeRange({
     const e = clamp(Math.round(next.end / one) * one, s + shortest, max)
     if (s !== start || e !== end) onChange({ start: s, end: e })
   }
-  const setStart = (ms: number) => change({ start: clamp(ms, 0, end - shortest), end })
-  const setEnd = (ms: number) => change({ start, end: clamp(ms, start + shortest, max) })
+  const setStart = (ms: number) => {
+    if (!lasting) return change({ start: clamp(ms, 0, lastStart), end })
+    // Rounded first, so that the length stays the same
+    const s = clamp(Math.round(ms / one) * one, 0, lastStart)
+    change({ start: s, end: s + end - start })
+  }
+  const setEnd = (ms: number) => change({ start, end: clamp(ms, start + shortest, lastEnd) })
 
   /** Puts what is held under the pointer, also when the view moved and the pointer did not */
   function follow() {
@@ -420,7 +439,7 @@ export function TimeRange({
       PageDown: ms - page,
       PageUp: ms + page,
       Home: which === "start" ? 0 : start + shortest,
-      End: which === "start" ? end - shortest : max,
+      End: which === "start" ? lastStart : lastEnd,
     }
     if (disabled || !(event.key in to)) return
     event.preventDefault()
@@ -464,16 +483,19 @@ export function TimeRange({
     // From a whole handle (0) to a strip (1)
     const fold = (HANDLE - thick) / (HANDLE - STRIP)
     const ms = which === "start" ? start : end
+    // What it says: a time, or how long it lasts
+    const long = lasting && which === "end"
+    const says = long ? end - start : ms
     return (
       <div
         ref={which === "start" ? startRef : endRef}
         role="slider"
         tabIndex={disabled ? -1 : 0}
-        aria-label={t(which === "start" ? "dateTime.start" : "dateTime.end")}
-        aria-valuemin={which === "start" ? 0 : start + shortest}
-        aria-valuemax={which === "start" ? end - shortest : max}
-        aria-valuenow={ms}
-        aria-valuetext={write(ms)}
+        aria-label={t(which === "start" ? "dateTime.start" : long ? "timeRange.length" : "dateTime.end")}
+        aria-valuemin={which === "start" ? 0 : long ? shortest : start + shortest}
+        aria-valuemax={which === "start" ? lastStart : long ? lastEnd - start : max}
+        aria-valuenow={says}
+        aria-valuetext={write(says)}
         aria-disabled={disabled || undefined}
         onKeyDown={(event) => onKey(event, which)}
         data-no-pull
@@ -507,7 +529,7 @@ export function TimeRange({
           )}
           style={{ marginLeft: clamp(at + thick / 2, 34, width - 34) - at - thick / 2 }}
         >
-          {write(ms)}
+          {write(says)}
         </span>
       </div>
     )
@@ -515,10 +537,31 @@ export function TimeRange({
 
   return (
     <div role="group" aria-label={ariaLabel} className={cn("grid gap-3", disabled && "opacity-50", className)}>
+      {lengths && (
+        <Segmented
+          small
+          aria-label={t("timeRange.mode")}
+          value={byLength}
+          options={[
+            { value: false, label: t("timeRange.byEnd") },
+            { value: true, label: t("timeRange.byLength") },
+          ]}
+          onChange={setByLength}
+          disabled={disabled}
+        />
+      )}
       <div className="grid grid-cols-3 gap-2">
-        <TimeField label={t("dateTime.start")} ms={start} max={typed ? max : end - shortest} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("start", ms)} />
-        <TimeField label={t("timeRange.length")} ms={end - start} max={typed ? max : max - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("length", ms)} />
-        <TimeField label={t("dateTime.end")} ms={end} max={max} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("end", ms)} />
+        <TimeField label={t("dateTime.start")} ms={start} max={typed ? max : lastStart} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("start", ms)} />
+        <TimeField label={t("timeRange.length")} ms={end - start} max={typed ? max : lastEnd - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("length", ms)} />
+        {lasting ? (
+          // It follows from the other two
+          <div className="grid min-w-0 content-start gap-1 text-xs text-zinc-400">
+            {t("dateTime.end")}
+            <output className="flex h-10 min-w-0 items-center overflow-hidden px-2 text-sm tabular-nums text-zinc-300 sm:px-3">{write(end)}</output>
+          </div>
+        ) : (
+          <TimeField label={t("dateTime.end")} ms={end} max={max} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("end", ms)} />
+        )}
       </div>
 
       {/* Room at the sides for the handles at the very start and end */}
