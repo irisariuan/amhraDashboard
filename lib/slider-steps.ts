@@ -33,15 +33,16 @@ const NICE = [1, 2, 5, 10, 15, 20, 30, 50, 60, 100, 200, 300, 500, 600, 1000, 18
  * Which steps get a dot: `every` so many, the first being those that fit
  * without zooming in and each next one those that join them in between. `unit`
  * is one step as a share of the whole, `length` the slider's length in px.
+ * `first` asks for every so many steps to begin with, if there is room.
  */
-export function dotTiers(unit: number, length: number) {
+export function dotTiers(unit: number, length: number, first?: number) {
 	const count = Math.floor(1 / unit + 1e-6)
 	const fits = (every: number) => every * unit * length >= ROOM
 	const nice = NICE.find(fits) ?? count
 	// Better one that ends on the last step, if that does not leave too few
 	let whole = nice
 	while (whole < count && !(count % whole === 0 && fits(whole))) whole++
-	const tiers = [Math.max(whole <= nice * 2.5 ? whole : nice, 1)]
+	const tiers = [first && fits(first) ? first : Math.max(whole <= nice * 2.5 ? whole : nice, 1)]
 	while (tiers[tiers.length - 1] > 1) {
 		const last = tiers[tiers.length - 1]
 		let by = 2
@@ -55,8 +56,8 @@ export function dotTiers(unit: number, length: number) {
 export const DEEP_FROM = 1.4
 
 /** Every how many steps a drag stops: at the dots that show, so never between two of them */
-export function stopsEvery(unit: number, length: number, zoom: number) {
-	const tiers = dotTiers(unit, length)
+export function stopsEvery(unit: number, length: number, zoom: number, first?: number) {
+	const tiers = dotTiers(unit, length, first)
 	if (zoom < DEEP_FROM) return tiers[0]
 	return tiers.findLast(every => dotGrowth(every * unit * length * zoom) === 1) ?? tiers[0]
 }

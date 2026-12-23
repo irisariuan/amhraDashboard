@@ -38,7 +38,8 @@ export function useFadedEnds(view: MotionValue<SliderView>) {
  * A native range in Amhra's look, over a track that is filled with the flowing
  * mesh up to the value. Holding it still zooms in for a finer choice. With
  * `steps`, it only stops at every so many, shown as white dots, which hold on to
- * the thumb as it is dragged past. Scrolling sideways changes it too, and up and
+ * the thumb as it is dragged past; `dots` sets how far apart those are before it
+ * is zoomed in. Scrolling sideways changes it too, and up and
  * down once it was clicked. The browser's
  * range underneath is for the keyboard, forms and screen readers. `className`
  * sets its place and size.
@@ -49,6 +50,7 @@ export function Slider({
   max = 100,
   step: finest = 1,
   steps,
+  dots,
   sparks,
   wheel,
   className,
@@ -61,6 +63,8 @@ export function Slider({
   max?: number
   step?: number
   steps?: number
+  /** How far apart the dots are to begin with, in the same units as `steps`. Without it, as close as they fit */
+  dots?: number
   /** Sparks fly off the thumb as it moves */
   sparks?: boolean
   /** "focused": also sideways, scrolling only changes it once it was clicked or got the focus */
@@ -73,6 +77,7 @@ export function Slider({
   const t = useT()
   const reduce = useReducedMotion()
   const step = steps ?? finest
+  const first = steps && dots && Math.max(Math.round(dots / steps), 1)
   const range = max > min ? max - min : 1
   const share = Math.min(Math.max((value - min) / range, 0), 1)
   const rootRef = React.useRef<HTMLSpanElement>(null)
@@ -109,7 +114,7 @@ export function Slider({
     const now = (Number(inputRef.current!.value) - min) / range
     if (!steps) return holdStep(to, step / range, now)
     // Between two dots it would seem to pass the steps by
-    return restStep(to, step / range, stopsEvery(step / range, trackRef.current!.clientWidth, zoom.view.get().zoom), now)
+    return restStep(to, step / range, stopsEvery(step / range, trackRef.current!.clientWidth, zoom.view.get().zoom, first), now)
   }
   const zoom = useSliderZoom({ length: trackRef, step: step / range, rest: () => share, thumb: at, onPan: () => follow() })
 
@@ -276,7 +281,7 @@ export function Slider({
         {...props}
       />
       <span ref={trackRef} aria-hidden className="pointer-events-none absolute inset-y-0" style={{ left: HALF, right: HALF }}>
-        <StepDots unit={step / range} view={zoom.view} zoomedOnly={!steps} />
+        <StepDots unit={step / range} first={first} view={zoom.view} zoomedOnly={!steps} />
         {sparks && (
           <Sparks
             moves={seen}

@@ -22,7 +22,7 @@ type NumberControl = {
 } & (
 	| { kind: "slider"; step: number }
 	/** `one` is how many milliseconds the setting counts in; `unit` the smallest part shown */
-	| { kind: "time"; one: number; unit: TimeUnit; presets: number[] }
+	| { kind: "time"; one: number; unit: TimeUnit; presets: readonly number[] }
 	| { kind: "count"; presets: number[] }
 )
 
@@ -47,14 +47,18 @@ function spanText(t: T, ms: number) {
 const orZero = (zero: MessageKey, text: (t: T, value: number) => string) => (t: T, value: number) => (value === 0 ? t(zero) : text(t, value))
 const spanOf = (one: number) => (t: T, value: number) => spanText(t, value * one)
 const percent = (_: T, value: number) => `${value}%`
-const fade = orZero("settings.off", (_, ms) => (ms < SECOND ? `${ms} ms` : `${Number((ms / SECOND).toFixed(2))} s`))
+/** How long one song blends into the next, in ms */
+export const fadeText = orZero("settings.off", (_, ms) => (ms < SECOND ? `${ms} ms` : `${Number((ms / SECOND).toFixed(2))} s`))
+
+export const CROSSFADE = { one: 1, unit: "ms", presets: [0, 2 * SECOND, 5 * SECOND, 10 * SECOND], text: fadeText } as const
+export const SKIP_FADE = { one: 1, unit: "ms", presets: [0, 40, 250, SECOND], text: fadeText } as const
 
 export const NUMBER_CONTROLS: Record<string, NumberControl> = {
 	autoLeaveMs: { kind: "time", one: 1, unit: "second", presets: [5 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR], text: orZero("serverSet.atOnce", spanOf(1)) },
 	autoLeaveAloneMs: { kind: "time", one: 1, unit: "second", presets: [0, MINUTE, 5 * MINUTE, 15 * MINUTE], text: orZero("serverSet.atOnce", spanOf(1)) },
 	volumeModifier: { kind: "slider", step: 0.01, text: (_, value) => `${value.toFixed(2)}×` },
-	crossfadeMs: { kind: "slider", step: 100, text: fade },
-	skipFadeMs: { kind: "slider", step: 10, text: fade },
+	crossfadeMs: { kind: "time", ...CROSSFADE },
+	skipFadeMs: { kind: "time", ...SKIP_FADE },
 	queueLimit: { kind: "count", presets: [0, 3, 5, 10, 20], text: orZero("serverSet.noLimit", (_, value) => String(value)) },
 	maxSongMinutes: { kind: "time", one: MINUTE, unit: "minute", presets: [0, 10, 30, 60], text: orZero("serverSet.noLimit", spanOf(MINUTE)) },
 	voteSkipPercent: { kind: "slider", step: 1, text: orZero("serverSet.atOnce", percent) },
@@ -169,7 +173,7 @@ export function TimeSetting({
 	label: string
 	value: number
 	max: number
-	control: Extract<NumberControl, { kind: "time" }>
+	control: Omit<Extract<NumberControl, { kind: "time" }>, "kind">
 	unset: boolean
 	disabled: boolean
 	onSave: (value: number) => unknown

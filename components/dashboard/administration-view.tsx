@@ -31,6 +31,8 @@ import {
 } from "@/lib/api/settings"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { fadeText } from "./setting-controls"
+import { TimeLength } from "@/components/ui/time-range"
 import { MaintenanceWindow } from "./maintenance-window"
 import { AdministrationSkeleton } from "./skeletons"
 
@@ -309,6 +311,9 @@ function FieldShell({
 	)
 }
 
+/** Set on a ruler */
+const FADES = new Set(["CROSSFADE_IN_MS", "SKIP_FADE_IN_MS"])
+
 /** Renders whichever input the schema entry calls for. */
 function SettingField({
 	settingKey,
@@ -454,6 +459,23 @@ function SettingField({
 					values={list}
 					placeholder={placeholder ?? t("admin.commaSeparated")}
 					onChange={next => onChange(settingKey, next)}
+				/>
+			</FieldShell>
+		)
+	}
+
+	if (FADES.has(settingKey) && property.maximum !== undefined) {
+		const shown = Number(unset ? (property.default ?? 0) : value)
+		return (
+			<FieldShell settingKey={settingKey} required={required} state={state} error={error} hint={property.description}>
+				<TimeLength
+					aria-label={labelFor(t, settingKey)}
+					value={shown}
+					max={property.maximum}
+					shortest={property.minimum ?? 0}
+					gray={state.showsDefault}
+					onChange={ms => onChange(settingKey, ms)}
+					beside={<span className="flex min-h-10 items-center text-sm text-zinc-400">{fadeText(t, shown)}</span>}
 				/>
 			</FieldShell>
 		)

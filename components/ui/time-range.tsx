@@ -762,7 +762,7 @@ function Overview({ max, from, span, start, end, on, go }: { max: number; from: 
  * the caret; swiping up and down changes the hours, minutes, seconds or
  * milliseconds under the finger.
  */
-export function TimeField({ label, bare, ms, max, hours, unit, disabled, onChange }: { label: string; /** The label is only read out, where the field already stands under its name */ bare?: boolean; ms: number; max: number; hours: boolean; unit: TimeUnit; disabled?: boolean; onChange: (ms: number) => void }) {
+function TimeField({ label, ms, max, hours, unit, disabled, onChange }: { label: string; ms: number; max: number; hours: boolean; unit: TimeUnit; disabled?: boolean; onChange: (ms: number) => void }) {
   const input = React.useRef<HTMLInputElement>(null)
   const box = React.useRef<HTMLSpanElement>(null)
   const [pad, setPad] = React.useState(false)
@@ -853,7 +853,7 @@ export function TimeField({ label, bare, ms, max, hours, unit, disabled, onChang
 
   return (
     <label className="grid min-w-0 gap-1 text-xs text-zinc-400">
-      <span className={cn("flex justify-between gap-1", bare && "sr-only")}>
+      <span className="flex justify-between gap-1">
         {label}
         {/* "1:30" alone could be minutes or hours */}
         {unit !== "ms" && <span className="text-zinc-500">{shapeOf(unit, hours)}</span>}
