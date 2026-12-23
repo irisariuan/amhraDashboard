@@ -113,13 +113,14 @@ export function Slider({
   }
   const zoom = useSliderZoom({ length: trackRef, step: step / range, rest: () => share, thumb: at, onPan: () => follow() })
 
+  const { view, gliding } = zoom
   // The thumb springs over to the next step, and small changes stay right under the pointer
   React.useEffect(() => {
-    if (zoom.gliding()) return
-    const close = !steps && Math.abs(share - at.get()) * zoom.view.get().zoom < 0.02
+    if (gliding()) return
+    const close = !steps && Math.abs(share - at.get()) * view.get().zoom < 0.02
     if (reduce || (close && !at.isAnimating())) at.jump(share)
     else animate(at, share, held ? DAMPED_SPRING : SPRING)
-  }, [share, at, reduce, steps, held, zoom])
+  }, [share, at, reduce, steps, held, view, gliding])
   const seen = useTransform(() => Math.min(Math.max(toView(at.get(), zoom.view.get()), 0), 1))
   const left = useTransform(seen, (now) => `${now * 100}%`)
   const clipPath = useTransform(seen, (now) => `inset(0 calc(${1 - now} * (100% - ${HALF * 2}px) + ${HALF}px) 0 0)`)

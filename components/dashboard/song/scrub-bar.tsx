@@ -110,6 +110,7 @@ export function ScrubBar({
 	const position = useMotionValue(shown)
 	const trackRef = useRef<HTMLDivElement>(null)
 	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), rest: () => shown, thumb: position, onPan: () => follow() })
+	const { gliding } = zoom
 	// Of the steps, a drag stops at those that have a dot
 	const stopAt = (share: number, from?: number) => {
 		const unit = (steps ?? 0) / (totalValue || 1)
@@ -130,12 +131,12 @@ export function ScrubBar({
 		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
 	)
 	useEffect(() => {
-		if (zoom.gliding()) return
+		if (gliding()) return
 		// The small steps of a playing song need no spring
 		const step = Math.abs(shown - position.get())
 		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
 		else animate(position, shown, steps && dragging ? DAMPED_SPRING : SPRING)
-	}, [shown, position, reduce, steps, dragging, zoom])
+	}, [shown, position, reduce, steps, dragging, gliding])
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
