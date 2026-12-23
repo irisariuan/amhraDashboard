@@ -7,13 +7,8 @@ import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select"
+import { Segmented } from "@/components/ui/segmented"
+import { Switch, useSwitchActions } from "@/components/shared/toggle"
 import {
 	getManagedServers,
 	getServerSettings,
@@ -29,7 +24,8 @@ import { cn } from "@/lib/utils"
 import { ResetButton } from "@/components/shared/default-tick"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_NAMES } from "@/lib/i18n/config"
-import { botText, type MessageKey, type T } from "@/lib/i18n/translate"
+import { botText, hasMessage, type MessageKey, type T } from "@/lib/i18n/translate"
+import { NUMBER_CONTROLS, Presets, SliderSetting, TimeSetting } from "./setting-controls"
 import { ServerSettingsSkeleton, ServersSkeleton } from "./skeletons"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
@@ -55,7 +51,9 @@ import { Label } from "@/components/ui/label"
  *
  * A setting nobody set at this level carries the gray Default tick, as on the
  * Administration page, and says where its value comes from. Each change is
- * saved as it is made: there is no draft to lose.
+ * saved as it is made: there is no draft to lose. Every setting gets the
+ * control that suits it: a switch for on and off, and for numbers what
+ * setting-controls.tsx says.
  */
 
 const GLOBAL = "global"
@@ -74,10 +72,17 @@ const FLAG_LABELS: Record<string, MessageKey> = {
 }
 
 const flagLabel = (t: T, flag: string) => (flag in FLAG_LABELS ? t(FLAG_LABELS[flag]) : flag)
-const settingLabel = (t: T, entry: ServerSettingEntry) =>
-	botText(t, `serverSet.setLabel.${entry.key}`, entry.label)
-const settingDescription = (t: T, entry: ServerSettingEntry) =>
-	botText(t, `serverSet.setDesc.${entry.key}`, entry.description)
+/**
+ * The bot's words for a setting, translated. For a number with a control of its
+ * own they are always the dashboard's: the bot's name a unit, such as "(ms)",
+ * which the control writes itself.
+ */
+function settingText(t: T, part: "setLabel" | "setDesc", entry: ServerSettingEntry, english: string) {
+	const key = `serverSet.${part}.${entry.key}`
+	return entry.key in NUMBER_CONTROLS && hasMessage(key) ? t(key) : botText(t, key, english)
+}
+const settingLabel = (t: T, entry: ServerSettingEntry) => settingText(t, "setLabel", entry, entry.label)
+const settingDescription = (t: T, entry: ServerSettingEntry) => settingText(t, "setDesc", entry, entry.description)
 
 type VoiceChannel = { id: string; name: string }
 
@@ -102,11 +107,13 @@ function describe(
 	if (value === null) {
 		if (entry.key === "language") return t("serverSet.eachMember")
 		if (entry.type === "textChannels") return t("serverSet.everyChannel")
+		if (entry.key === "maxVolume") return t("serverSet.noCap")
 		return t("admin.none")
 	}
 	if (Array.isArray(value)) return value.length ? t("serverSet.nChannels", { n: value.length }) : t("serverSet.everyChannel")
 	if (typeof value === "boolean") return value ? t("admin.on") : t("admin.off")
 	if (entry.type === "textChannel") return t("serverSet.oneChannel")
+	if (typeof value === "number" && entry.key in NUMBER_CONTROLS) return NUMBER_CONTROLS[entry.key].text(t, value)
 	if (entry.type === "enum") return LANGUAGES[String(value)] ?? String(value)
 	return String(value)
 }
@@ -223,6 +230,7 @@ function NumberField({
 		<>
 			<Input
 				id={`server-${entry.key}`}
+				aria-label={settingLabel(t, entry)}
 				type="number"
 				numpad="calculator"
 				inputMode="decimal"
@@ -241,6 +249,37 @@ function NumberField({
 			/>
 			{error && <p className="text-xs text-red-400">{error}</p>}
 		</>
+	)
+}
+
+/** A number, with the control that suits it */
+function NumberSetting({ entry, onSet }: { entry: ServerSettingEntry; onSet: (value: number) => void | Promise<unknown> }) {
+	const t = useT()
+	const control = entry.key in NUMBER_CONTROLS ? NUMBER_CONTROLS[entry.key] : undefined
+	const unset = entry.value === null
+	const now = entry.value ?? entry.inherited
+	const value = typeof now === "number" ? now : null
+	const label = settingLabel(t, entry)
+	const shared = { label, unset, disabled: !entry.editable, onSave: onSet }
+	if (control?.kind === "slider" && entry.max !== null)
+		return <SliderSetting {...shared} value={value} min={entry.min ?? 0} max={entry.max} control={control} none={describe(t, entry, null)} />
+	if (control?.kind === "time" && entry.max !== null && value !== null)
+		return <TimeSetting {...shared} value={value} max={entry.max} control={control} />
+	const field = <NumberField entry={entry} placeholder={describe(t, entry, entry.inherited)} onCommit={onSet} />
+	if (control?.kind !== "count" || value === null) return field
+	return (
+		<div className="space-y-2">
+			<Presets
+				label={label}
+				value={value}
+				presets={control.presets}
+				text={preset => control.text(t, preset)}
+				gray={unset}
+				disabled={!entry.editable}
+				onPick={preset => void onSet(preset)}
+			/>
+			<div className="max-w-40">{field}</div>
+		</div>
 	)
 }
 
@@ -385,19 +424,33 @@ function SettingRow({
 	const t = useT()
 	const unset = entry.value === null
 	const id = `server-${entry.key}`
+	// Unset, the switch shows the inherited value in gray. The first click keeps
+	// that value as this level's own choice; later clicks flip it, and a drag
+	// names the side it ends on. The same rule as on the Settings page.
+	const on = Boolean(unset ? entry.inherited : entry.value)
+	const now = entry.value ?? entry.inherited
+	const flip = (value: boolean, dragged?: boolean) => void onSet(unset && !dragged ? on : value)
+	const box = useRef<HTMLDivElement>(null)
+	useSwitchActions(box, {
+		checked: on,
+		disabled: !entry.editable,
+		onChange: flip,
+		onReset: unset ? undefined : () => void onUnset(),
+	})
 	// Locked for every server, a server's own value is not the one in use
 	const overridden = scope === "server" && entry.locked === "global" && !unset
 	const listensEverywhere = scope === "global" && entry.key === "voiceCommands"
 	const header = (
 		<div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2 gap-y-1">
 			<Label
-				htmlFor={id}
-				className="flex flex-wrap items-center gap-x-2 gap-y-1 leading-normal text-zinc-100"
+				// Sliders and rows of buttons are named by themselves
+				htmlFor={entry.key in NUMBER_CONTROLS || entry.type === "enum" ? undefined : id}
+				className="flex min-w-0 flex-1 basis-28 flex-wrap items-center gap-x-2 gap-y-1 leading-normal text-zinc-100"
 			>
 				<span>{settingLabel(t, entry)}</span>
 				{unset && <DefaultTick label={sourceText(t, entry, scope, channels)} />}
 			</Label>
-			<span className="flex items-center gap-1">
+			<span className="ml-auto flex items-center gap-1">
 				{!unset && entry.editable && (
 					<ResetButton onReset={() => void onUnset()} />
 				)}
@@ -422,24 +475,13 @@ function SettingRow({
 	)
 
 	if (entry.type === "boolean") {
-		// Unset, the box shows the inherited value in gray. The first click
-		// keeps that value as this level's own choice; later clicks flip it.
-		// The same rule as the Administration page.
-		const checked = unset ? Boolean(entry.inherited) : Boolean(entry.value)
 		return (
-			<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
-				<Checkbox
-					id={id}
-					disabled={!entry.editable}
-					className="mt-1.5"
-					muted={unset}
-					checked={checked}
-					onChange={event => onSet(unset ? Boolean(entry.inherited) : event.target.checked)}
-				/>
+			<div ref={box} className="flex items-start gap-3 rounded-lg border border-ink/10 p-3 transition-colors hover:bg-ink/[0.03]">
 				<div className="min-w-0 flex-1 space-y-1">
 					{header}
 					{hint}
 				</div>
+				<Switch id={id} className="mt-0.5" label={settingLabel(t, entry)} checked={on} gray={unset} disabled={!entry.editable} onChange={flip} />
 			</div>
 		)
 	}
@@ -460,30 +502,18 @@ function SettingRow({
 			) : entry.type === "choices" ? (
 				<ChoicesField entry={entry} onSet={onSet} />
 			) : entry.type === "enum" ? (
-				<Select
-					// Radix keeps the last value shown when it goes back to none
-					key={String(entry.value)}
-					value={entry.value === null ? undefined : String(entry.value)}
-					onValueChange={onSet}
+				<Segmented<string | null>
+					wrap
+					aria-label={settingLabel(t, entry)}
+					value={typeof now === "string" ? now : null}
+					options={(entry.options ?? []).map(option => ({ value: option, label: LANGUAGES[option] ?? option }))}
+					muted={unset}
+					keeps={unset}
 					disabled={!entry.editable}
-				>
-					<SelectTrigger id={id}>
-						<SelectValue placeholder={describe(t, entry, entry.inherited)} />
-					</SelectTrigger>
-					<SelectContent>
-						{(entry.options ?? []).map(option => (
-							<SelectItem key={option} value={option}>
-								{LANGUAGES[option] ?? option}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			) : (
-				<NumberField
-					entry={entry}
-					placeholder={describe(t, entry, entry.inherited)}
-					onCommit={onSet}
+					onChange={option => option !== null && void onSet(option)}
 				/>
+			) : (
+				<NumberSetting entry={entry} onSet={onSet} />
 			)}
 			{hint}
 		</div>

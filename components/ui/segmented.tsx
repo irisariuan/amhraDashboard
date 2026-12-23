@@ -24,6 +24,7 @@ export function Segmented<T extends string | number | boolean | null>({
   options,
   onChange,
   muted,
+  keeps,
   wrap,
   small,
   disabled,
@@ -35,6 +36,8 @@ export function Segmented<T extends string | number | boolean | null>({
   onChange: (value: T) => void
   /** Gray: it shows a default, which nobody chose */
   muted?: boolean
+  /** The lit one can be picked too, which makes a default shown here a choice */
+  keeps?: boolean
   wrap?: boolean
   small?: boolean
   disabled?: boolean
@@ -89,7 +92,7 @@ export function Segmented<T extends string | number | boolean | null>({
           data-state={i === picked ? "checked" : "unchecked"}
           disabled={disabled || option.disabled}
           tabIndex={i === stop ? 0 : -1}
-          onClick={() => i !== picked && onChange(option.value)}
+          onClick={() => (keeps || i !== picked) && onChange(option.value)}
           className={cn(
             "relative z-10 inline-flex min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-inside) font-medium transition-colors duration-150 hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-50 aria-checked:touch-pan-y aria-checked:text-ink data-[under]:text-ink group-data-pressed/tabs:focus-visible:ring-0",
             small ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-sm"

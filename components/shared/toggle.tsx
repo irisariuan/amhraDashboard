@@ -19,37 +19,26 @@ const REACH = TRAVEL - STRETCH
 // Close behind the pointer, without jumping to it
 const FOLLOW = { type: "spring", stiffness: 1600, damping: 76, mass: 0.9 } as const
 
-/**
- * Labelled switch row used across settings. With `isDefault` it shows gray,
- * with the "Default" tick: nobody chose it, and it follows the default.
- * `onReset` offers "Use default" on a chosen one.
- */
-export function Toggle({
+/** The switch itself. Its knob can be dragged too. */
+export function Switch({
+	id,
 	label,
-	description,
 	checked,
 	onChange,
 	disabled,
-	isDefault,
-	defaultLabel,
-	onReset,
-	resetLabel,
+	gray,
+	className,
 }: {
+	id?: string
 	label: string
-	description?: string
 	checked: boolean
 	/** `dragged` when the knob was dragged to that side, which names it, unlike a click on a gray one */
 	onChange: (value: boolean, dragged?: boolean) => void
 	disabled?: boolean
-	isDefault?: boolean
-	/** Screen-reader words for the tick, such as "Not set, using the default (on)" */
-	defaultLabel?: string
-	onReset?: () => void
-	resetLabel?: string
+	/** It shows a default, which nobody chose */
+	gray?: boolean
+	className?: string
 }) {
-	const t = useT()
-	const id = useId()
-	const row = useRef<HTMLDivElement>(null)
 	const reduce = useReducedMotion()
 	const [pressed, setPressed] = useState(false)
 	// Where the knob is held while it is dragged, in px
@@ -57,11 +46,6 @@ export function Toggle({
 	const drag = useRef<{ x: number; from: number; at: number | null } | null>(null)
 	// Swallows the click that ends a drag
 	const dragged = useRef(false)
-	useContextActions(row, () => [
-		// It names a side, as a drag does
-		{ label: t(checked ? "menu.turnOff" : "menu.turnOn"), icon: checked ? <X /> : <Check />, disabled, run: () => onChange(!checked, true) },
-		...(onReset && !isDefault ? [{ label: resetLabel ?? t("admin.useDefault"), icon: <RotateCcw />, disabled, run: onReset }] : []),
-	])
 	const on = held === null ? checked : held > REACH / 2
 
 	function down(event: React.PointerEvent<HTMLButtonElement>) {
@@ -95,6 +79,119 @@ export function Toggle({
 		})
 	}
 	return (
+		<button
+			id={id}
+			type="button"
+			role="switch"
+			aria-checked={checked}
+			aria-label={label}
+			disabled={disabled}
+			onClick={event => {
+				// Keys have no pointer (detail 0) and always count
+				if (dragged.current && event.detail > 0) return
+				onChange(!checked)
+			}}
+			onPointerDown={down}
+			onPointerMove={move}
+			onPointerUp={letGo}
+			onPointerCancel={cancel}
+			onLostPointerCapture={cancel}
+			data-held={held === null ? undefined : ""}
+			// The colours come in as the knob crosses, also under a finger
+			style={{ "--amhra-in": gray ? 0 : held === null ? Number(checked) : held / REACH } as React.CSSProperties}
+			className={cn(
+				// The switch keeps its own focus ring
+				"amhra-draw-in relative isolate h-6 w-11 shrink-0 touch-pan-y overflow-hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
+				on
+					? gray
+						? ""
+						: "shadow-[0_0_18px_-4px_rgba(92,225,255,0.55),0_0_22px_-8px_rgba(163,92,255,0.5)]"
+					: "bg-ink/10 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]",
+				className,
+			)}
+		>
+			<MeshFill aria-hidden="true" className="amhra-draw-in-fill absolute inset-0 -z-10" />
+			<span
+				aria-hidden="true"
+				className={cn(
+					"absolute inset-0 -z-10 bg-zinc-500/70 transition-opacity duration-200",
+					on && gray ? "opacity-100" : "opacity-0",
+				)}
+			/>
+			{/* The knob rides a spring, so a quick second tap turns it mid-way. Held down, it stretches toward where it will go, and follows the pointer */}
+			<Moving
+				as="span"
+				aria-hidden="true"
+				initial={false}
+				animate={{
+					x: held ?? (checked ? (pressed ? REACH : TRAVEL) : 0),
+					width: KNOB + (pressed ? STRETCH : 0),
+				}}
+				transition={reduce ? { duration: 0 } : held === null ? SPRING : FOLLOW}
+				className="absolute top-0.5 left-0.5 h-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
+			/>
+		</button>
+	)
+}
+
+/** What a right-click on the row of a switch offers */
+export function useSwitchActions(
+	row: React.RefObject<HTMLElement | null>,
+	{
+		checked,
+		onChange,
+		disabled,
+		onReset,
+		resetLabel,
+	}: {
+		checked: boolean
+		onChange: (value: boolean, dragged?: boolean) => void
+		disabled?: boolean
+		/** Left out when there is nothing to put back */
+		onReset?: () => void
+		resetLabel?: string
+	},
+) {
+	const t = useT()
+	useContextActions(row, () => [
+		// It names a side, as a drag does
+		{ label: t(checked ? "menu.turnOff" : "menu.turnOn"), icon: checked ? <X /> : <Check />, disabled, run: () => onChange(!checked, true) },
+		...(onReset ? [{ label: resetLabel ?? t("admin.useDefault"), icon: <RotateCcw />, disabled, run: onReset }] : []),
+	])
+}
+
+/**
+ * Labelled switch row used across settings. With `isDefault` it shows gray,
+ * with the "Default" tick: nobody chose it, and it follows the default.
+ * `onReset` offers "Use default" on a chosen one.
+ */
+export function Toggle({
+	label,
+	description,
+	checked,
+	onChange,
+	disabled,
+	isDefault,
+	defaultLabel,
+	onReset,
+	resetLabel,
+}: {
+	label: string
+	description?: string
+	checked: boolean
+	/** `dragged` when the knob was dragged to that side, which names it, unlike a click on a gray one */
+	onChange: (value: boolean, dragged?: boolean) => void
+	disabled?: boolean
+	isDefault?: boolean
+	/** Screen-reader words for the tick, such as "Not set, using the default (on)" */
+	defaultLabel?: string
+	onReset?: () => void
+	resetLabel?: string
+}) {
+	const id = useId()
+	const row = useRef<HTMLDivElement>(null)
+	useSwitchActions(row, { checked, onChange, disabled, onReset: isDefault ? undefined : onReset, resetLabel })
+	return (
 		<div ref={row} data-switch-row="" className="flex items-center justify-between gap-4 py-4">
 			<div className="min-w-0">
 				{/* The words are a tap target too, as the switch is small on a phone */}
@@ -107,57 +204,7 @@ export function Toggle({
 				</label>
 				{onReset && !isDefault && <ResetButton onReset={onReset} label={resetLabel} />}
 			</div>
-			<button
-				id={id}
-				type="button"
-				role="switch"
-				aria-checked={checked}
-				aria-label={label}
-				disabled={disabled}
-				onClick={event => {
-					// Keys have no pointer (detail 0) and always count
-					if (dragged.current && event.detail > 0) return
-					onChange(!checked)
-				}}
-				onPointerDown={down}
-				onPointerMove={move}
-				onPointerUp={letGo}
-				onPointerCancel={cancel}
-				onLostPointerCapture={cancel}
-				data-held={held === null ? undefined : ""}
-				// The colours come in as the knob crosses, also under a finger
-				style={{ "--amhra-in": isDefault ? 0 : held === null ? Number(checked) : held / REACH } as React.CSSProperties}
-				className={cn(
-					// The switch keeps its own focus ring
-					"amhra-draw-in relative isolate h-6 w-11 shrink-0 touch-pan-y overflow-hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-50",
-					on
-						? isDefault
-							? ""
-							: "shadow-[0_0_18px_-4px_rgba(92,225,255,0.55),0_0_22px_-8px_rgba(163,92,255,0.5)]"
-						: "bg-ink/10 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]",
-				)}
-			>
-				<MeshFill aria-hidden="true" className="amhra-draw-in-fill absolute inset-0 -z-10" />
-				<span
-					aria-hidden="true"
-					className={cn(
-						"absolute inset-0 -z-10 bg-zinc-500/70 transition-opacity duration-200",
-						on && isDefault ? "opacity-100" : "opacity-0",
-					)}
-				/>
-				{/* The knob rides a spring, so a quick second tap turns it mid-way. Held down, it stretches toward where it will go, and follows the pointer */}
-				<Moving
-					as="span"
-					aria-hidden="true"
-					initial={false}
-					animate={{
-						x: held ?? (checked ? (pressed ? REACH : TRAVEL) : 0),
-						width: KNOB + (pressed ? STRETCH : 0),
-					}}
-					transition={reduce ? { duration: 0 } : held === null ? SPRING : FOLLOW}
-					className="absolute top-0.5 left-0.5 h-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
-				/>
-			</button>
+			<Switch id={id} label={label} checked={checked} onChange={onChange} disabled={disabled} gray={isDefault} />
 		</div>
 	)
 }

@@ -60,13 +60,13 @@ const SWITCH = "h-6 w-11 rounded-full"
 function SettingBox({ tick }: { tick: boolean }) {
 	return tick ? (
 		<div className="flex min-h-16 items-start gap-3 rounded-lg border border-ink/10 p-3">
-			<Bone className="mt-1.5 h-4 w-4 rounded" />
 			<div className="min-w-0 flex-1 space-y-1">
 				<div className="flex min-h-7 items-center">
 					<BoneText className="w-36 text-sm" />
 				</div>
 				<BoneText className="w-4/5 text-xs" />
 			</div>
+			<Bone className="mt-0.5 h-6 w-11 rounded-full" />
 		</div>
 	) : (
 		<div className="space-y-1.5 rounded-lg border border-ink/10 p-3">

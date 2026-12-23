@@ -50,6 +50,7 @@ export function ScrubBar({
 	sparks,
 	seeks,
 	scrolls,
+	gray,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -66,6 +67,8 @@ export function ScrubBar({
 	seeks?: boolean
 	/** In something that scrolls: a finger going up or down scrolls it, and changes nothing here */
 	scrolls?: boolean
+	/** It shows a default, which nobody chose. A press on the thumb, or Enter, keeps that value as a choice */
+	gray?: boolean
 	formatter: (value: number) => string
 }) {
 	const t = useT()
@@ -220,6 +223,7 @@ export function ScrubBar({
 		cancel()
 		// Picking the thumb up and putting it down again changes nothing
 		if (enabled && current.moved && !current.snapped) send(current.at)
+		else if (enabled && gray && !current.moved) send(mark)
 	}
 
 	function cancel() {
@@ -277,6 +281,10 @@ export function ScrubBar({
 			cancel()
 			return
 		}
+		if (gray && (event.key === "Enter" || event.key === " ")) {
+			event.preventDefault()
+			return void send(mark)
+		}
 		const one = stops[1] ?? 0.05
 		const page = Math.max(0.2, one)
 		const moves: Record<string, number> = {
@@ -303,6 +311,8 @@ export function ScrubBar({
 				"group relative flex h-7.5 w-full select-none items-center focus-visible:outline-none",
 				scrolls ? "touch-pan-y" : "touch-none",
 				enabled ? "cursor-pointer" : "opacity-60",
+				"transition-[filter] duration-200",
+				gray && !dragging && sent === null && "grayscale",
 			)}
 			data-dragging={dragging || undefined}
 			data-rubber={enabled ? "ends" : undefined}
