@@ -25,11 +25,11 @@ const made = new Set<string>()
  */
 export function smear(x: number, y: number, large: boolean): string {
 	const steps = [x, y].map((v) => Math.round(Math.min(v, MOST) / STEP))
-	if (!steps[0] && !steps[1]) return ""
+	// So little can't be seen, but switching it on and off makes a small element flicker
+	if (steps[0] < 2 && steps[1] < 2) return ""
 	if (webkit()) {
 		// Weaker, as it also blurs across the way
 		const blur = Math.hypot(steps[0], steps[1]) * STEP * 0.4
-		// So little can't be seen, but switching it on and off makes a small element flicker
 		return blur < 0.5 ? "" : `blur(${blur}px)`
 	}
 	const id = `amhra-smear-${steps.join("-")}${large ? "-l" : ""}`

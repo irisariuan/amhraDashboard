@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
-import { SPRING } from "@/components/shared/slide-highlight"
+import { FINE, SPRING } from "@/components/shared/slide-highlight"
 import { Spinner } from "@/components/shared/spinner"
 
 // The border around the pointer, in px from its middle
@@ -59,7 +59,7 @@ export function LoadingCursor() {
 	const fill = useEffectEvent((to: number, fresh: boolean) => {
 		// Something else under the pointer shows its own progress at once
 		if (reduce || fresh) share.jump(to)
-		else animate(share, to, SPRING)
+		else animate(share, to, { ...SPRING, ...FINE })
 	})
 
 	useEffect(() => {

@@ -1,7 +1,7 @@
 "use client"
 import { animate, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
-import { SOFT_SPRING } from "@/components/shared/slide-highlight"
+import { FINE, SOFT_SPRING } from "@/components/shared/slide-highlight"
 import { CLOSEST_STEPS, HOLD, STEP_ROOM, STILL, WORTH } from "@/hooks/use-slider-zoom"
 
 /**
@@ -45,7 +45,7 @@ export function useDialZoom({
 
 	const zoomTo = (to: number) => {
 		if (reduce) depth.jump(Math.log(to))
-		else animate(depth, Math.log(to), SOFT_SPRING)
+		else animate(depth, Math.log(to), { ...SOFT_SPRING, ...FINE })
 	}
 	const held = useEffectEvent((time: number) => {
 		const now = pointer.current

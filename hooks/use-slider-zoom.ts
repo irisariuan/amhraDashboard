@@ -1,7 +1,7 @@
 "use client"
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion, type MotionValue } from "framer-motion"
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
-import { DAMPED_SPRING, SOFT_SPRING } from "@/components/shared/slide-highlight"
+import { DAMPED_SPRING, FINE, SOFT_SPRING } from "@/components/shared/slide-highlight"
 
 /** The part of a slider that is shown: from this share of it on, this much larger */
 export interface SliderView {
@@ -101,7 +101,7 @@ export function useSliderZoom({
 	const toShare = (at: number) => coming.current?.share ?? under(at)
 	const zoomTo = (zoom: number) => {
 		if (reduce) depth.jump(Math.log(zoom))
-		else animate(depth, Math.log(zoom), SOFT_SPRING)
+		else animate(depth, Math.log(zoom), { ...SOFT_SPRING, ...FINE })
 	}
 
 	// Near an end that has more beyond it, the view goes along
@@ -110,7 +110,7 @@ export function useSliderZoom({
 		glide.current = null
 		// Onto the step it has come to
 		if (reduce) thumb.jump(rest())
-		else animate(thumb, rest(), DAMPED_SPRING)
+		else animate(thumb, rest(), { ...DAMPED_SPRING, ...FINE })
 	})
 	const pan = () => {
 		const now = pointer.current

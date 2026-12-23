@@ -5,7 +5,7 @@ import { ArrowLeftToLine, ArrowRightToLine, Grip } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { SPRING } from "@/components/shared/slide-highlight"
+import { FINE, SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { TAP, useGaugeNumber } from "@/components/ui/gauge-number"
@@ -126,8 +126,8 @@ export function Gauge({
 
   const go = (to: number) => {
     if (reduce) at.set(to)
-    else if (holdRef.current) animate(at, to, DIAL)
-    else animate(at, to, SPRING)
+    else if (holdRef.current) animate(at, to, { ...DIAL, ...FINE })
+    else animate(at, to, { ...SPRING, ...FINE })
   }
   const settle = React.useEffectEvent(() => {
     sentRef.current = value

@@ -6,7 +6,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform, type M
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
-import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { DAMPED_SPRING, FINE, SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -124,7 +124,7 @@ export function Slider({
     if (gliding()) return
     const close = !steps && Math.abs(share - at.get()) * view.get().zoom < 0.02
     if (reduce || (close && !at.isAnimating())) at.jump(share)
-    else animate(at, share, held ? DAMPED_SPRING : SPRING)
+    else animate(at, share, { ...(held ? DAMPED_SPRING : SPRING), ...FINE })
   }, [share, at, reduce, steps, held, view, gliding])
   const seen = useTransform(() => Math.min(Math.max(toView(at.get(), zoom.view.get()), 0), 1))
   const left = useTransform(seen, (now) => `${now * 100}%`)

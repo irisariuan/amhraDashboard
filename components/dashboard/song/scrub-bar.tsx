@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
 import { NumberDisplay } from "@/components/ui/number-display"
-import { DAMPED_SPRING, SPRING } from "@/components/shared/slide-highlight"
+import { DAMPED_SPRING, FINE, SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { DepthDot, StepDots } from "@/components/shared/step-dots"
 import { useFadedEnds } from "@/components/ui/slider"
@@ -23,6 +23,8 @@ const GRAB = 9
 
 // A drag that comes back this close to where it began (px) snaps onto it
 const SNAP = 8
+// Once on it, it holds on for this much longer (px), or a slow hand would send it on and off
+const CLING = 6
 
 // A finger has gone this far (px) before it counts as going along the bar or across it
 const DECIDE = 6
@@ -135,7 +137,7 @@ export function ScrubBar({
 		// The small steps of a playing song need no spring
 		const step = Math.abs(shown - position.get())
 		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
-		else animate(position, shown, steps && dragging ? DAMPED_SPRING : SPRING)
+		else animate(position, shown, { ...(steps && dragging ? DAMPED_SPRING : SPRING), ...FINE })
 	}, [shown, position, reduce, steps, dragging, gliding])
 
 	function fractionAt(track: HTMLElement, clientX: number) {
@@ -207,7 +209,7 @@ export function ScrubBar({
 		const at = stopAt(pointer, current.at)
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
-		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP
+		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP + (current.snapped ? CLING : 0)
 		if (!near) current.away = true
 		const snap = near && current.away
 		if (at === current.at && snap === current.snapped) return

@@ -5,7 +5,7 @@ import { RotateCcw, Grip } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { SPRING } from "@/components/shared/slide-highlight"
+import { FINE, SPRING } from "@/components/shared/slide-highlight"
 import { Sparks } from "@/components/shared/sparks"
 import { DepthDot } from "@/components/shared/step-dots"
 import { TAP, useGaugeNumber } from "@/components/ui/gauge-number"
@@ -138,7 +138,7 @@ export function Dial({
       at.jump(from)
     }
     if (reduce) at.set(next.goal)
-    else animate(at, next.goal, { ...(holdRef.current ? HEAVY : SPRING), velocity })
+    else animate(at, next.goal, { ...(holdRef.current ? HEAVY : SPRING), ...FINE, velocity })
   })
   React.useEffect(() => settle(), [turns, reduce])
 
