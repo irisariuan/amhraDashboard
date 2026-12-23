@@ -342,7 +342,8 @@ function TimeRuler({
     const nearStart = x - s >= -reach && x - s <= inner
     const nearEnd = e - x >= -reach && e - x <= inner
     // Of two that are close together, the one on the pointer's side
-    const strip = folded(x, s, e, width, reach)
+    // A single marker has no start that could be out of view
+    const strip = folded(x, single ? 0 : s, e, width, reach)
     const byMarker = nearEnd || strip === "end"
     // With one marker, a press beside it takes it there. Zoomed in, a drag there moves the view
     const jumps = !!single && !byMarker && view.per >= widest * 0.999
@@ -427,7 +428,7 @@ function TimeRuler({
     else if (now.what === "view" && !now.moved) {
       // A click beside it brings the nearer end there
       const ms = from + now.x * per
-      if (Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
+      if (!single && Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
       else setEnd(ms)
     }
     // Not closer again, if it was held off the ruler for longer
