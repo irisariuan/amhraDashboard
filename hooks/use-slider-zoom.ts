@@ -1,6 +1,6 @@
 "use client"
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion, type MotionValue } from "framer-motion"
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
 import { DAMPED_SPRING, SOFT_SPRING } from "@/components/shared/slide-highlight"
 
 /** The part of a slider that is shown: from this share of it on, this much larger */
@@ -13,16 +13,16 @@ export interface SliderView {
 export const toView = (share: number, { from, zoom }: SliderView) => (share - from) * zoom
 
 // Holding still this long (ms) looks closer; moving further than this (px) is not still
-const HOLD = 450
-const STILL = 3
+export const HOLD = 450
+export const STILL = 3
 /** Further than this (px) from a slider, the pointer counts as off it */
 export const AWAY = 36
 const CLOSEST = 8
 // With steps it goes on until each has its own dot, though not beyond this
-const CLOSEST_STEPS = 24
+export const CLOSEST_STEPS = 24
 // Close enough once a step is this wide (px); nearer than this is not worth it
-const STEP_ROOM = 14
-const WORTH = 1.4
+export const STEP_ROOM = 14
+export const WORTH = 1.4
 // Held this near an end (px), the view moves along, at most this fast (px a frame)
 const EDGE = 22
 const PAN = 6
@@ -80,6 +80,7 @@ export function useSliderZoom({
 	const coming = useRef<{ share: number; from: number } | null>(null)
 	// How far the thumb still is from the pointer as the view goes along
 	const glide = useRef<number | null>(null)
+	const gliding = useCallback(() => glide.current !== null, [])
 	const [pressed, setPressed] = useState(false)
 
 	const px = () => (typeof length === "number" ? length : (length.current?.getBoundingClientRect().width ?? 0)) || 1
@@ -209,6 +210,6 @@ export function useSliderZoom({
 			anchor.current = { share, at: clamp(toView(share, view.get()), 0, 1) }
 			zoomTo(1)
 		},
-		gliding: () => glide.current !== null,
+		gliding,
 	}
 }
