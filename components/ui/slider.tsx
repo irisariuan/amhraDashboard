@@ -111,14 +111,15 @@ export function Slider({
     // Between two dots it would seem to pass the steps by
     return restStep(to, step / range, stopsEvery(step / range, trackRef.current!.clientWidth, zoom.view.get().zoom), now)
   }
-  const zoom = useSliderZoom({ length: trackRef, step: step / range, rest: steps ? () => share : undefined, onPan: () => follow() })
+  const zoom = useSliderZoom({ length: trackRef, step: step / range, rest: () => share, thumb: at, onPan: () => follow() })
 
   // The thumb springs over to the next step, and small changes stay right under the pointer
   React.useEffect(() => {
+    if (zoom.gliding()) return
     const close = !steps && Math.abs(share - at.get()) * zoom.view.get().zoom < 0.02
     if (reduce || (close && !at.isAnimating())) at.jump(share)
     else animate(at, share, held ? DAMPED_SPRING : SPRING)
-  }, [share, at, reduce, steps, held, zoom.view])
+  }, [share, at, reduce, steps, held, zoom])
   const seen = useTransform(() => Math.min(Math.max(toView(at.get(), zoom.view.get()), 0), 1))
   const left = useTransform(seen, (now) => `${now * 100}%`)
   const clipPath = useTransform(seen, (now) => `inset(0 calc(${1 - now} * (100% - ${HALF * 2}px) + ${HALF}px) 0 0)`)
@@ -282,7 +283,8 @@ export function Slider({
             share={() => at.get()}
           />
         )}
-        <Moving className="absolute top-1/2 -mt-[7px] -ml-[7px] size-3.5" style={{ left }}>
+        {/* Short hops from step to step would only make it flash */}
+        <Moving sharp={held && !!steps} className="absolute top-1/2 -mt-[7px] -ml-[7px] size-3.5" style={{ left }}>
           <div className="size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgb(0_0_0/0.5),0_0_10px_-2px_rgb(92_225_255/0.7)] transition-[scale,box-shadow] duration-200 ease-out group-hover/slider:scale-110 group-has-focus-visible/slider:shadow-[0_0_0_3px_var(--color-zinc-950),0_0_0_5px_rgb(125_211_252/0.6)] group-data-held/slider:scale-125 motion-reduce:transition-none">
             <DepthDot view={zoom.view} />
           </div>

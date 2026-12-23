@@ -110,7 +110,7 @@ export function Gauge({
   const at = useMotionValue(share)
   const middle = size / 2 - width / 2
   const arc = ((SWEEP * Math.PI) / 180) * middle
-  const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), rest: steps ? () => share : undefined, onPan: () => follow() })
+  const zoom = useSliderZoom({ length: arc, step: step / (max - min || 1), rest: () => share, thumb: at, onPan: () => follow() })
   const seen = useTransform(() => clamp(toView(at.get(), zoom.view.get()), -GIVE, 1 + GIVE))
   const clipPath = useTransform(seen, (now) => band(size, width, Math.min(now, 0), now))
   // It ends where the full band does, and stretches with a pull past an end
@@ -156,7 +156,7 @@ export function Gauge({
       ? restStep(clamp(to, 0, 1), unit, stopsEvery(unit, arc, zoom.view.get().zoom), now)
       : holdStep(clamp(to, 0, 1), unit, now)
     sendShare(snapped)
-    go(to < 0 || to > 1 ? to : snapped)
+    if (!zoom.gliding()) go(to < 0 || to > 1 ? to : snapped)
   }
 
   // The view moved along under a pointer held at an end

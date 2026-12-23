@@ -102,7 +102,7 @@ export function MaintenanceWindow({
 				)}
 			</div>
 			{span ? (
-				<TimeRange aria-label={t("admin.window")} unit="minute" max={DAY + longest * MINUTE} value={span} onChange={pick} typed={typed} />
+				<TimeRange aria-label={t("admin.window")} unit="minute" max={DAY + longest * MINUTE} value={span} onChange={pick} typed={typed} lengths longest={most} />
 			) : (
 				<Button ref={turn} type="button" variant="outline" onClick={() => switchTo(writeClock(USUAL_START))}>
 					<Clock aria-hidden className="h-4 w-4" />
