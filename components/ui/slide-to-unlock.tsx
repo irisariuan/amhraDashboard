@@ -17,8 +17,8 @@ import { cn } from "@/lib/utils"
 const DONE_AT = 0.9
 // A throw counts for where it would get to in this long (s)
 const THROW = 0.12
-// The knob is rubber as well: where it can't follow the pointer, it gets this
-// much longer (px) at most, and this closely at first
+// Locked, the knob is rubber as well: where it can't follow the pointer, it gets
+// this much longer (px) at most, and this closely at first
 const LONGER = 12
 const GRIP = 0.3
 // A hand is never quite still (px)
@@ -127,9 +127,9 @@ export interface SlideToUnlockProps {
 
 /**
  * A bar to slide open, for a step that should not happen by accident. Let go
- * early, the knob springs back. While `locked` it only gives a little. Pulled
- * at where it can't follow, the knob stretches like rubber. It is a button too:
- * Enter, Space or the right arrow open it without sliding.
+ * early, the knob springs back. While `locked` it only gives a little, and
+ * stretches like rubber where it can't follow. It is a button too: Enter, Space
+ * or the right arrow open it without sliding.
  */
 export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sparks = true, className }: SlideToUnlockProps) {
   const t = useT()
@@ -142,6 +142,8 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
   const hold = React.useRef<{ id: number; from: number; x: number; y: number; stuck: boolean; moved: boolean } | null>(null)
   const x = useMotionValue(0)
   const room = Math.max(size.width - KNOB - (EDGE + STROKE) * 2, 1)
+  // Open, it stops dead at both ends, however fast it was thrown
+  const place = useTransform(x, (now) => (locked ? now : Math.min(Math.max(now, 0), room)))
   const along = useTransform(x, (now) => Math.min(Math.max(now / room, 0), 1))
   const clipPath = useTransform(x, (now) => `inset(0 ${Math.max(room - now, 0)}px 0 0 round 9999px)`)
   const opacity = useTransform(along, (share) => Math.max(1 - share * 1.5, 0))
@@ -298,7 +300,7 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
             )}
           </AnimatePresence>
         </span>
-        <Moving className="relative z-10 w-fit" style={{ x }}>
+        <Moving className="relative z-10 w-fit" style={{ x: place }}>
           <motion.div style={{ transform: shape }}>
             <button
               data-no-rubber=""
@@ -311,8 +313,8 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
                 "relative block touch-none rounded-full bg-zinc-800 outline-hidden transition-[scale,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-sky-300/60",
                 locked
                   ? "cursor-not-allowed"
-                  : "shadow-[0_2px_10px_rgb(0_0_0/0.4)] motion-safe:active:scale-[1.04]",
-                !locked && !done && "cursor-grab active:cursor-grabbing",
+                  : "shadow-[0_2px_10px_rgb(0_0_0/0.4)]",
+                !locked && !done && "cursor-grab active:cursor-grabbing motion-safe:active:scale-[1.04]",
               )}
               style={{ width: KNOB, height: KNOB }}
               onPointerDown={(event) => {
@@ -329,7 +331,8 @@ export function SlideToUnlock({ label, doneLabel, onUnlock, locked, progress, sp
                 if (Math.abs(event.clientX - drag.x) > 2) drag.moved = true
                 const at = drag.stuck ? rubber(to) : Math.min(Math.max(to, 0), room)
                 x.set(at)
-                pull(to - at, event.clientY - drag.y)
+                // Open, it only slides
+                if (drag.stuck) pull(to - at, event.clientY - drag.y)
               }}
               onPointerUp={(event) => letGo(event, true)}
               onPointerCancel={(event) => letGo(event, false)}

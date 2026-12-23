@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PullEdge, usePullToPage } from "@/components/ui/pull-to-page"
 import { Input } from "@/components/ui/input"
+import { SECTION, SECTION_PAD, SectionBar } from "@/components/ui/section-bar"
 import { Progress } from "@/components/ui/progress"
 import {
   Select,
@@ -101,8 +102,8 @@ export interface DataTableProps<Row> {
    */
   searchLabel?: string | false
   /**
-   * Puts the rows in sections, each under its heading, which is there again on
-   * the next page if the section goes on. Rows without one come first. A search
+   * Puts the rows in sections, each under its heading. That stays in view while
+   * its rows scroll by, also on the next page if the section goes on. Rows without one come first. A search
    * for a heading finds its rows.
    */
   section?: (row: Row) => Section | undefined
@@ -137,8 +138,6 @@ export interface DataTableProps<Row> {
   className?: string
 }
 
-/** The heading of a section */
-const SECTION = "truncate text-left text-xs font-medium text-zinc-400"
 const ALL = "\u0000all"
 /** A field without a frame, as it lies in that of the table */
 const PLAIN = "border-transparent bg-transparent hover:border-transparent"
@@ -496,6 +495,8 @@ export function DataTable<Row>({
 
   const choiceColumns = columns.filter((column) => column.choices)
   const list = columns.length === 0
+  // A heading is in line with the words of the rows
+  const sectionSides = list ? "px-3" : item ? "px-3 @[54rem]:px-4" : "px-4"
   const searched = searchLabel !== false && (!!searchLabel || !!query || rows.length > FEW)
   // All rows fit on the smallest page: nothing to turn or to choose
   // The newer rows above, while the page waits for the row in use
@@ -623,170 +624,173 @@ export function DataTable<Row>({
             )}
           </div>
         )}
-        <div ref={scroller} className="overflow-x-auto rounded-[inherit]">
-          {/* As wide as the table, to cut off pages sliding in and out */}
-          <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
-            {pulling && (
-              <>
-                <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
-                <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
-              </>
-            )}
-            <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@[54rem]:table-auto")}>
-              {!list && (
-                <TableHeader className={cn(item && "hidden @[54rem]:table-header-group")}>
-                  <TableRow>
-                    {columns.map((column) => (
-                      <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
-                        {column.header}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
+        <div className="relative overflow-clip rounded-[inherit]">
+          <div ref={scroller} className="overflow-x-auto rounded-[inherit]">
+            {/* As wide as the table, to cut off pages sliding in and out */}
+            <motion.div ref={box} className="relative min-w-min overflow-hidden" style={{ height }}>
+              {pulling && (
+                <>
+                  <PullEdge pull={pull} level={level} blocked={blocked} way={1} />
+                  <PullEdge pull={pull} level={level} blocked={blocked} way={-1} />
+                </>
               )}
-              <AnimatePresence initial={false} custom={turn.way}>
-                <Moving as="tbody"
-                  role={list ? "presentation" : undefined}
-                  key={turn.count}
-                  custom={turn.way}
-                  variants={pageSlide}
-                  initial={reduce ? false : "enter"}
-                  animate="center"
-                  exit={reduce ? undefined : "exit"}
-                  transition={SLIDE}
-                  // Apart from the slide's own transform, so the two add up
-                  style={{ translate }}
-                  onAnimationComplete={(name) => {
-                    if (name === "center") setTurning(false)
-                  }}
-                  className="[&_tr:last-child]:border-0"
-                  // As soon as the button is down, so that the row is still there for the click.
-                  // A finger may be about to scroll
-                  onPointerDownCapture={(event: React.PointerEvent) => event.pointerType === "mouse" && hold(event.target)}
-                  onClickCapture={(event: React.MouseEvent) => hold(event.target)}
-                  onContextMenuCapture={(event: React.MouseEvent) => hold(event.target)}
-                  onFocusCapture={(event: React.FocusEvent) => hold(event.target)}
-                >
-                  <AnimatePresence initial={false}>
-                    {shown.flatMap((row, i) => {
-                      const key = rowKey(row)
-                      const under = section?.(row)
-                      const heading = under && under.key !== (i > 0 ? section?.(shown[i - 1])?.key : undefined) && (
-                        <Moving as="tr"
-                          role={list ? "presentation" : undefined}
-                          key={`section:${under.key}`}
-                          sharp={shown.length > 25}
-                          layout={reduce || turning || pulling ? false : "position"}
-                          initial={false}
-                          transition={SOFT_SPRING}
-                          className="border-b border-ink/5 bg-ink/[0.02]"
-                        >
-                          <th
-                            scope={list ? undefined : "rowgroup"}
+              <table role={list ? "list" : undefined} className={cn("relative w-full caption-bottom text-sm", item && "table-fixed", item && !list && "@[54rem]:table-auto")}>
+                {!list && (
+                  <TableHeader className={cn(item && "hidden @[54rem]:table-header-group")}>
+                    <TableRow>
+                      {columns.map((column) => (
+                        <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
+                          {column.header}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                )}
+                <AnimatePresence initial={false} custom={turn.way}>
+                  <Moving as="tbody"
+                    role={list ? "presentation" : undefined}
+                    key={turn.count}
+                    custom={turn.way}
+                    variants={pageSlide}
+                    initial={reduce ? false : "enter"}
+                    animate="center"
+                    exit={reduce ? undefined : "exit"}
+                    transition={SLIDE}
+                    // Apart from the slide's own transform, so the two add up
+                    style={{ translate }}
+                    onAnimationComplete={(name) => {
+                      if (name === "center") setTurning(false)
+                    }}
+                    className="[&_tr:last-child]:border-0"
+                    // As soon as the button is down, so that the row is still there for the click.
+                    // A finger may be about to scroll
+                    onPointerDownCapture={(event: React.PointerEvent) => event.pointerType === "mouse" && hold(event.target)}
+                    onClickCapture={(event: React.MouseEvent) => hold(event.target)}
+                    onContextMenuCapture={(event: React.MouseEvent) => hold(event.target)}
+                    onFocusCapture={(event: React.FocusEvent) => hold(event.target)}
+                  >
+                    <AnimatePresence initial={false}>
+                      {shown.flatMap((row, i) => {
+                        const key = rowKey(row)
+                        const under = section?.(row)
+                        const heading = under && under.key !== (i > 0 ? section?.(shown[i - 1])?.key : undefined) && (
+                          <Moving as="tr"
                             role={list ? "presentation" : undefined}
-                            colSpan={columns.length || 1}
-                            // In line with the words of the rows
-                            className={cn(SECTION, "pt-3 pb-1.5", list ? "px-3" : item ? "px-3 @[54rem]:px-4" : "px-4")}
+                            key={`section:${under.key}`}
+                            data-section={under.key}
+                            sharp={shown.length > 25}
+                            layout={reduce || turning || pulling ? false : "position"}
+                            initial={false}
+                            transition={SOFT_SPRING}
+                            className="group/heading border-b border-ink/5 bg-ink/[0.02]"
                           >
-                            {under.title}
-                          </th>
-                        </Moving>
-                      )
-                      const isNew = fresh.has(key)
-                      const whole = instead?.(row)
-                      const line = (
-                        <Moving as="tr"
-                          role={list ? "listitem" : undefined}
-                          key={key}
-                          data-row={key}
-                          sharp={shown.length > 25}
-                          // Mid-slide, the page's own movement would be mistaken
-                          // for the rows changing places
-                          layout={reduce || turning || pulling ? false : "position"}
-                          initial={isNew && !reduce ? { opacity: 0, y: -8 } : false}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={SOFT_SPRING}
-                          className={cn(
-                            "border-b border-ink/5 transition-colors hover:bg-ink/[0.03]",
-                            isNew && "amhra-fresh",
-                            key === active && "bg-ink/[0.06] hover:bg-ink/[0.06]",
-                            onOpen && "cursor-pointer",
-                            // Only looks like it can be clicked where that shows more
-                            "data-cut:cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-inset",
-                          )}
-                          data-shows={!onOpen && !whole ? "" : undefined}
-                          onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
-                            if (event.key !== "Enter" || event.target !== event.currentTarget || !event.currentTarget.matches("[data-shows][data-cut]")) return
-                            event.preventDefault()
-                            showDetail(row)
-                          }}
-                          onClick={
-                            (event: React.MouseEvent<HTMLElement>) => {
-                              // Its own buttons and links do their own thing, and selecting text is not a click
-                              const target = event.target as HTMLElement
-                              if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
-                              if (window.getSelection()?.toString()) return
-                              if (onOpen) onOpen(row)
-                              else if (!whole && cutOff(event.currentTarget, scroller.current)) showDetail(row)
-                            }
-                          }
-                        >
-                          {whole ? (
-                            <TableCell
+                            <th
+                              scope={list ? undefined : "rowgroup"}
                               role={list ? "presentation" : undefined}
                               colSpan={columns.length || 1}
-                              // A swipe in its fields is for their text
-                              data-no-pull
-                              className={cn(item && "p-2 @[54rem]:p-4")}
+                              className={cn(SECTION, SECTION_PAD, sectionSides, "group-data-under/heading:text-transparent")}
                             >
-                              {whole}
-                            </TableCell>
+                              {under.title}
+                            </th>
+                          </Moving>
+                        )
+                        const isNew = fresh.has(key)
+                        const whole = instead?.(row)
+                        const line = (
+                          <Moving as="tr"
+                            role={list ? "listitem" : undefined}
+                            key={key}
+                            data-row={key}
+                            sharp={shown.length > 25}
+                            // Mid-slide, the page's own movement would be mistaken
+                            // for the rows changing places
+                            layout={reduce || turning || pulling ? false : "position"}
+                            initial={isNew && !reduce ? { opacity: 0, y: -8 } : false}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={SOFT_SPRING}
+                            className={cn(
+                              "border-b border-ink/5 transition-colors hover:bg-ink/[0.03]",
+                              isNew && "amhra-fresh",
+                              key === active && "bg-ink/[0.06] hover:bg-ink/[0.06]",
+                              onOpen && "cursor-pointer",
+                              // Only looks like it can be clicked where that shows more
+                              "data-cut:cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-inset",
+                            )}
+                            data-shows={!onOpen && !whole ? "" : undefined}
+                            onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
+                              if (event.key !== "Enter" || event.target !== event.currentTarget || !event.currentTarget.matches("[data-shows][data-cut]")) return
+                              event.preventDefault()
+                              showDetail(row)
+                            }}
+                            onClick={
+                              (event: React.MouseEvent<HTMLElement>) => {
+                                // Its own buttons and links do their own thing, and selecting text is not a click
+                                const target = event.target as HTMLElement
+                                if (target.closest(PARTS) || !event.currentTarget.contains(target)) return
+                                if (window.getSelection()?.toString()) return
+                                if (onOpen) onOpen(row)
+                                else if (!whole && cutOff(event.currentTarget, scroller.current)) showDetail(row)
+                              }
+                            }
+                          >
+                            {whole ? (
+                              <TableCell
+                                role={list ? "presentation" : undefined}
+                                colSpan={columns.length || 1}
+                                // A swipe in its fields is for their text
+                                data-no-pull
+                                className={cn(item && "p-2 @[54rem]:p-4")}
+                              >
+                                {whole}
+                              </TableCell>
+                            ) : (
+                              <>
+                                {item && (
+                                  <TableCell
+                                    role={list ? "presentation" : undefined}
+                                    colSpan={columns.length || 1}
+                                    className={cn("p-3", !list && NARROW)}
+                                  >
+                                    {item(row)}
+                                  </TableCell>
+                                )}
+                                {columns.map((column) => (
+                                  <TableCell key={column.id} className={cn(column.className, item && WIDE)}>
+                                    {column.cell(row)}
+                                  </TableCell>
+                                ))}
+                              </>
+                            )}
+                          </Moving>
+                        )
+                        return heading ? [heading, line] : [line]
+                      })}
+                    </AnimatePresence>
+                    {shown.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
+                          {rest === "more" || rest === "loading" ? (
+                            <Progress
+                              value={share}
+                              max={1}
+                              label={t("table.searching")}
+                              detail={share === undefined ? undefined : `${Math.floor(share * 100)}%`}
+                              className="mx-auto max-w-60"
+                            />
+                          ) : rest === "failed" ? (
+                            again
                           ) : (
-                            <>
-                              {item && (
-                                <TableCell
-                                  role={list ? "presentation" : undefined}
-                                  colSpan={columns.length || 1}
-                                  className={cn("p-3", !list && NARROW)}
-                                >
-                                  {item(row)}
-                                </TableCell>
-                              )}
-                              {columns.map((column) => (
-                                <TableCell key={column.id} className={cn(column.className, item && WIDE)}>
-                                  {column.cell(row)}
-                                </TableCell>
-                              ))}
-                            </>
+                            (emptyMessage ?? t("common.noResults"))
                           )}
-                        </Moving>
-                      )
-                      return heading ? [heading, line] : [line]
-                    })}
-                  </AnimatePresence>
-                  {shown.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={columns.length || 1} className="h-24 text-center text-zinc-400">
-                        {rest === "more" || rest === "loading" ? (
-                          <Progress
-                            value={share}
-                            max={1}
-                            label={t("table.searching")}
-                            detail={share === undefined ? undefined : `${Math.floor(share * 100)}%`}
-                            className="mx-auto max-w-60"
-                          />
-                        ) : rest === "failed" ? (
-                          again
-                        ) : (
-                          (emptyMessage ?? t("common.noResults"))
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </Moving>
-              </AnimatePresence>
-            </table>
-          </motion.div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Moving>
+                </AnimatePresence>
+              </table>
+            </motion.div>
+          </div>
+          {section && <SectionBar table={box} rows={shown} way={turning ? turn.way : 0} className={sectionSides} />}
         </div>
         {/* Along the lower edge while more rows are on their way, not for those that are there at once */}
         <AnimatePresence>
