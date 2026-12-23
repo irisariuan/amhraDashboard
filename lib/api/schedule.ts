@@ -44,16 +44,19 @@ export async function addSchedule(
 
 /**
  * Answer a pending schedule, before or during its warning: drop it, or have it
- * play next instead of cutting in. False once it has already started.
+ * play next instead of cutting in. "late" once it has already started.
  */
 export async function respondToSchedule(
 	playerId: string,
 	id: string,
 	action: "cancel" | "queue",
-): Promise<boolean> {
+): Promise<"done" | "late" | "refused"> {
 	const res = await apiFetch("/api/schedule/respond", {
 		method: "POST",
 		body: { ...playerTarget(playerId), id, action },
 	})
-	return res.ok
+	if (res.ok) return "done"
+	if (res.status !== 403) return "late"
+	await noteRefusal(res)
+	return "refused"
 }

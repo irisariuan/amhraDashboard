@@ -1,4 +1,5 @@
 import { apiFetch } from "./client"
+import type { CommandGroup } from "./commands"
 import type { ServerId } from "./servers"
 import { FeatureUnsupported } from "./songRules"
 
@@ -10,6 +11,8 @@ import { FeatureUnsupported } from "./songRules"
 export interface MemberBlock {
 	id: string
 	userId: string
+	/** The commands and "group:<id>"s they can't use; without it, nothing of the bot */
+	commands?: string[]
 	/** Their Discord name when blocked */
 	name?: string
 	/** Epoch ms it ends; null for good */
@@ -22,6 +25,10 @@ export interface MemberBlock {
 export interface BlocksView {
 	id: ServerId
 	canEdit: boolean
+	/** May block from the whole bot, and lift such blocks. Older bots, with no other kind, leave this out */
+	canBlockAll?: boolean
+	/** The commands someone can be blocked from (newer bots) */
+	groups?: CommandGroup[]
 	max: number
 	blocks: MemberBlock[]
 	/** Blocks on the whole bot, shown read-only on a server's page */
@@ -45,6 +52,8 @@ export type LogKind =
 	| "blocked"
 	| "unblocked"
 	| "block_refused"
+	| "commands_off"
+	| "commands_on"
 	| "skipped"
 	| "vote_skipped"
 	| "stopped"
@@ -100,7 +109,7 @@ export async function getBlocks(id: ServerId): Promise<BlocksView> {
 	return read(await apiFetch(`/api/servers/${id}/blocks`), "blocks")
 }
 
-export async function addBlock(id: ServerId, block: { userId: string; until: number | null; reason?: string | null }) {
+export async function addBlock(id: ServerId, block: { userId: string; until: number | null; reason?: string | null; commands?: string[] }) {
 	return result<BlocksView>(await apiFetch(`/api/servers/${id}/blocks`, { method: "POST", body: block }))
 }
 

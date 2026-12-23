@@ -30,6 +30,7 @@ import { NUMBER_CONTROLS, Presets, SliderSetting, TimeSetting } from "./setting-
 import { ServerSettingsSkeleton, ServersSkeleton } from "./skeletons"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
+import { CommandsSection, RoleDot } from "./commands-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
 import { Combobox, MultiSelect } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
@@ -69,6 +70,8 @@ const FLAG_LABELS: Record<string, MessageKey> = {
 	moderation: "serverSet.chunkLabel.moderation",
 	dj: "serverSet.flagDj",
 	players: "serverSet.flagPlayers",
+	commands: "serverSet.flagCommands",
+	bans: "serverSet.flagBans",
 	roles: "serverSet.flagRoles",
 }
 
@@ -523,17 +526,6 @@ function SettingRow({
 	)
 }
 
-/** In a role's colour, or gray where it has none */
-function RoleDot({ color }: { color?: string }) {
-	return (
-		<span
-			aria-hidden
-			className="h-2.5 w-2.5 shrink-0 rounded-full"
-			style={{ backgroundColor: color && color !== "#000000" ? color : "#71717a" }}
-		/>
-	)
-}
-
 /** Which roles may change which chunks, a flag at a time */
 function RolesSection({
 	view,
@@ -685,6 +677,9 @@ function ServerSettings({ id }: { id: string }) {
 		await save({ roles: whole })
 	}
 
+	// Blocks are for either of them to see, the log for the Moderation chunk alone
+	const moderation = view.chunks.some(chunk => chunk.id === "moderation" && chunk.editable)
+	const commands = view.actor.webAdmin || view.actor.admin || view.actor.flags.includes("commands")
 	const locked = view.serverLocked ?? view.settings.filter(e => e.locked === view.scope).map(e => e.key)
 	const toggleLock = (key: string) => {
 		// Locked on for all servers, even servers that turned it off listen: ask first
@@ -767,16 +762,13 @@ function ServerSettings({ id }: { id: string }) {
 				<RolesSection view={view} onSave={changed => void saveRoles(changed)} />
 			)}
 
+			{commands && <CommandsSection id={id} server={view} />}
+
 			<SongBansSection id={id} />
 			<PlayLimitsSection id={id} />
 			<AiReviewSection id={id} />
-			{/* Blocks and the log are the Moderation chunk's to see */}
-			{view.chunks.some(chunk => chunk.id === "moderation" && chunk.editable) && (
-				<>
-					<BlocksSection id={id} />
-					{view.scope === "server" && <ModLogSection id={id} />}
-				</>
-			)}
+			{(moderation || commands) && <BlocksSection id={id} />}
+			{moderation && view.scope === "server" && <ModLogSection id={id} />}
 		</div>
 	)
 }

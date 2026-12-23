@@ -27,7 +27,7 @@ export async function getJoinable(): Promise<JoinableChannel[]> {
 	return (await res.json()).content
 }
 
-const ERRORS = ["other-channel", "blocked", "no-channel", "no-access", "busy", "failed"] as const
+const ERRORS = ["other-channel", "blocked", "command-off", "no-channel", "no-access", "busy", "failed"] as const
 export type JoinError = (typeof ERRORS)[number]
 
 /** Sends a bot to a voice channel; answers once it is in, with its player's id. */
