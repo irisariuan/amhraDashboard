@@ -101,9 +101,19 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 	else if (holds.length) state = { tone: "neutral", text: t("overview.stateWaitingServers") }
 	else state = { tone: "neutral", text: t("overview.stateShortly") }
 
-	async function act(action: "applyUpdate" | "restart") {
-		const result = await updateAction(action)
-		if (result === "ok") {
+	// Only what changed is swapped, and the music plays on: nobody to warn about
+	const live = upgrade.withoutRestart === true
+
+	async function act(action: "applyUpdate" | "restart", promisedLive = false) {
+		const result = await updateAction(action, promisedLive)
+		if (result === "applied") {
+			notify.success(t("overview.updated"), {
+				description: t("overview.updatedLive"),
+				icon: <CircleArrowUp />,
+			})
+		} else if (result === "needs-restart") {
+			notify.error(t("overview.refused"), { description: t("overview.needsRestart") })
+		} else if (result === "ok") {
 			notify.success(t(action === "applyUpdate" ? "overview.updating" : "overview.restarting"), {
 				description: t("overview.backSoon"),
 				icon: action === "applyUpdate" ? <CircleArrowUp /> : <RotateCw />,
@@ -111,7 +121,7 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 		} else if (result === "failed" || result === "unanswered") {
 			notify.error(t("overview.refused"), {
 				description: t("toast.refused"),
-				action: result === "failed" ? retry(t, () => void act(action)) : undefined,
+				action: result === "failed" ? retry(t, () => void act(action, promisedLive)) : undefined,
 			})
 		} else {
 			notify.error(t("overview.refused"), {
@@ -204,8 +214,8 @@ function UpdateCard({ status, onChanged }: { status: BotStatus; onChanged: () =>
 					label={t("overview.applyNow")}
 					disabled={!pending || !bot.supervised}
 					title={t("overview.applyTitle", { sha: version(pending?.sha) })}
-					body={`${t("overview.applyBody")} ${cutsOff}`}
-					onConfirm={() => act("applyUpdate")}
+					body={live ? t("overview.applyLiveBody") : `${t("overview.applyBody")} ${cutsOff}`}
+					onConfirm={() => act("applyUpdate", live)}
 				/>
 				<ConfirmButton
 					label={t("overview.restart")}

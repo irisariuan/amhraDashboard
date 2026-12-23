@@ -83,6 +83,8 @@ export interface BotStatus {
 		pending: PendingRelease | null
 		holds: Record<HoldReason, number>
 		automatic: boolean
+		/** Applying `pending` now restarts nothing and cuts nobody off (newer bots only). */
+		withoutRestart?: boolean
 		staging: { sha: string; startedAt: string } | null
 		failed: { sha: string; failedAt: string; step: string } | null
 		nativeStaged: { sha: string } | null
@@ -129,14 +131,25 @@ export async function scheduleMaintenance(body: {
 	return "failed"
 }
 
-export type UpdateActionResult = "ok" | "nothing-staged" | "not-supervised" | "failed" | "unanswered"
+export type UpdateActionResult = "ok" | "applied" | "needs-restart" | "nothing-staged" | "not-supervised" | "failed" | "unanswered"
 
-/** POST /api/action for applyUpdate or restart, with the bot's reason when it refuses. */
-export async function updateAction(action: "applyUpdate" | "restart"): Promise<UpdateActionResult> {
-	const res = await apiFetch("/api/action", { method: "POST", body: { action } })
-	if (res.ok) return "ok"
-	const body: { error?: string } | null = await res.json().catch(() => null)
-	if (body?.error === "nothing-staged" || body?.error === "not-supervised") return body.error
+/**
+ * POST /api/action for applyUpdate or restart, with the bot's reason when it
+ * refuses. "applied" means the update is in and the bot never stopped. With
+ * `onlyWithoutRestart` the bot refuses an update that turns out to need a
+ * restart, for when the person was told nobody would be cut off.
+ */
+export async function updateAction(
+	action: "applyUpdate" | "restart",
+	onlyWithoutRestart = false,
+): Promise<UpdateActionResult> {
+	const res = await apiFetch("/api/action", {
+		method: "POST",
+		body: onlyWithoutRestart ? { action, onlyWithoutRestart } : { action },
+	})
+	const body: { error?: string; restarting?: boolean } | null = await res.json().catch(() => null)
+	if (res.ok) return body?.restarting === false ? "applied" : "ok"
+	if (body?.error === "needs-restart" || body?.error === "nothing-staged" || body?.error === "not-supervised") return body.error
 	// Without a clear no, it may have gone through
 	return res.status < 500 ? "failed" : "unanswered"
 }
