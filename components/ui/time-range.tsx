@@ -6,7 +6,7 @@ import { Maximize2, ZoomIn, ZoomOut } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { RulerLabel, rulerSteps, RulerView } from "@/components/shared/ruler"
+import { landOn, RulerLabel, rulerSteps, RulerView } from "@/components/shared/ruler"
 import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
@@ -35,6 +35,7 @@ const KEY_STEPS: Record<TimeUnit, [number, number, number]> = {
   second: [1000, 10_000, 60_000],
   minute: [60_000, 600_000, 3_600_000],
   hour: [3_600_000, 21_600_000, 86_400_000],
+  day: [86_400_000, 604_800_000, 2_592_000_000],
 }
 // Wider than this (px), a unit is a step the handles spring over
 const COARSE = 6
@@ -72,8 +73,9 @@ export function TimeRange(props: Omit<React.ComponentProps<typeof TimeRuler>, "s
 /**
  * Picks only how long something is, up to `max` ms: one marker on the ruler of
  * `TimeRange`, which counts from 0. A press anywhere brings the marker there.
+ * Dragged, it lands on round lengths; the closer the look, the finer they are.
  */
-export function TimeLength({ value, onChange, ...props }: { value: number; onChange: (ms: number) => void } & Pick<React.ComponentProps<typeof TimeRuler>, "max" | "unit" | "shortest" | "disabled" | "className" | "aria-label">) {
+export function TimeLength({ value, onChange, ...props }: { value: number; onChange: (ms: number) => void } & Pick<React.ComponentProps<typeof TimeRuler>, "max" | "unit" | "shortest" | "beside" | "gray" | "disabled" | "className" | "aria-label">) {
   return <TimeRuler {...props} single value={{ start: 0, end: value }} onChange={(next) => onChange(next.end)} />
 }
 
@@ -87,6 +89,8 @@ function TimeRuler({
   lengths,
   longest = Infinity,
   single,
+  beside,
+  gray,
   disabled,
   className,
   "aria-label": ariaLabel,
@@ -106,6 +110,10 @@ function TimeRuler({
   longest?: number
   /** Only the end can be moved, which then is the length */
   single?: boolean
+  /** Stands next to the field of a `single` one */
+  beside?: React.ReactNode
+  /** Nobody chose the value: it has no colour, and a press on it chooses it */
+  gray?: boolean
   disabled?: boolean
   className?: string
   "aria-label"?: string
@@ -204,7 +212,8 @@ function TimeRuler({
     return () => sizes.disconnect()
   }, [max])
 
-  const coarse = one / view.per > COARSE
+  // A single marker always goes from one round length to the next
+  const coarse = single || one / view.per > COARSE
   React.useEffect(() => {
     const own = held && held !== "view" && !coarse
     for (const [motion, ms] of [[startAt, start], [endAt, end]] as const) {
@@ -240,7 +249,7 @@ function TimeRuler({
   function change(next: Span) {
     const s = clamp(Math.round(next.start / one) * one, 0, max - shortest)
     const e = clamp(Math.round(next.end / one) * one, s + shortest, max)
-    if (s !== start || e !== end) onChange({ start: s, end: e })
+    if (gray || s !== start || e !== end) onChange({ start: s, end: e })
   }
   const setStart = (ms: number) => {
     if (!lasting) return change({ start: clamp(ms, 0, lastStart), end })
@@ -249,6 +258,8 @@ function TimeRuler({
     change({ start: s, end: s + end - start })
   }
   const setEnd = (ms: number) => change({ start, end: clamp(ms, start + shortest, lastEnd) })
+  /** Puts the end where the pointer is */
+  const dropEnd = (ms: number, per: number) => setEnd(single ? landOn(ms, per, one, max) : ms)
 
   /** Puts what is held under the pointer, also when the view moved and the pointer did not */
   function follow() {
@@ -258,7 +269,7 @@ function TimeRuler({
     const ms = from + placeOf(now) * per
     if (now.kept !== null) now.kept = ms
     if (now.what === "start") setStart(ms)
-    else if (now.what === "end") setEnd(ms)
+    else if (now.what === "end") dropEnd(ms, per)
     else {
       const s = clamp(Math.round(ms / one) * one, 0, max - now.length)
       change({ start: s, end: s + now.length })
@@ -424,12 +435,13 @@ function TimeRuler({
     setHeld(null)
     if (!now || event.type === "pointercancel") return
     const { from, per } = look()
-    if (now.jumps && !now.moved) setEnd(from + now.x * per)
+    if (now.jumps && !now.moved) dropEnd(from + now.x * per, per)
+    else if (gray && now.what === "end" && !now.moved) onChange(value)
     else if (now.what === "view" && !now.moved) {
       // A click beside it brings the nearer end there
       const ms = from + now.x * per
       if (!single && Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
-      else setEnd(ms)
+      else dropEnd(ms, per)
     }
     // Not closer again, if it was held off the ruler for longer
     if (now.before !== null && per < now.before * 0.999) {
@@ -466,6 +478,10 @@ function TimeRuler({
   }, [])
 
   function onKey(event: React.KeyboardEvent, which: "start" | "end") {
+    if (gray && !disabled && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault()
+      return onChange(value)
+    }
     const ms = which === "start" ? start : end
     const [small, large, page] = KEY_STEPS[unit]
     const step = event.shiftKey ? large : small
@@ -588,10 +604,10 @@ function TimeRuler({
           disabled={disabled}
         />
       )}
-      <div className={cn("grid gap-2", single ? "max-w-44" : "grid-cols-3")}>
+      <div className={single ? "flex flex-wrap items-end gap-x-3 gap-y-2 *:first:w-40" : "grid grid-cols-3 gap-2"}>
         {!single && <TimeField label={t("dateTime.start")} ms={start} max={typed ? max : lastStart} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("start", ms)} />}
         <TimeField label={t("timeRange.length")} ms={end - start} max={typed ? max : lastEnd - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("length", ms)} />
-        {single ? null : lasting ? (
+        {single ? beside : lasting ? (
           // It follows from the other two
           <div className="grid min-w-0 content-start gap-1 text-xs text-zinc-400">
             {t("dateTime.end")}
@@ -607,6 +623,8 @@ function TimeRuler({
         <div
           ref={track}
           onPointerDown={down}
+          // The handle keeps the focus it just got
+          onMouseDown={(event) => (drag.current?.what === "start" || drag.current?.what === "end") && event.preventDefault()}
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
@@ -614,7 +632,8 @@ function TimeRuler({
           data-no-pull
           data-rubber="ends"
           className={cn(
-            "relative h-16 select-none",
+            "relative h-16 select-none transition-[filter] duration-200",
+            gray && held === null && "grayscale",
             zoomed ? "touch-none" : "touch-pan-y",
             held === "both" || held === "view" ? "cursor-grabbing" : "cursor-grab",
             disabled && "pointer-events-none",
@@ -783,7 +802,7 @@ export function TimeField({ label, bare, ms, max, hours, unit, disabled, onChang
     step(times, speed) {
       const now = swipe.current
       // Slowly to the single millisecond
-      const worth = [speed > 0.35 ? 10 : 1, 1000, 60_000, 3_600_000][now.part + ["ms", "second", "minute", "hour"].indexOf(unit)]
+      const worth = [speed > 0.35 ? 10 : 1, 1000, 60_000, 3_600_000, 86_400_000][now.part + ["ms", "second", "minute", "hour", "day"].indexOf(unit)]
       const to = clamp(now.ms + times * worth, 0, max)
       if (to === now.ms) return
       rollTo(writeTime(now.ms, unit, hours), to, to > now.ms ? 1 : -1)

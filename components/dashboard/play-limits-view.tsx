@@ -26,10 +26,12 @@ import { useAdded } from "@/hooks/use-added"
 import { useDraft, useRowForms, type Draft } from "@/hooks/use-row-forms"
 import { EditButtons, setByName, setByText, toastError } from "@/components/dashboard/song-rules-view"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { UNIT_MS } from "@/lib/time-span"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
 import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
 import { RulesSkeleton } from "./skeletons"
+import { PERIOD_LABELS, PeriodPicker, splitPeriod } from "./period-picker"
 import { Segmented } from "@/components/ui/segmented"
 import { Empty } from "@/components/ui/empty"
 import { Pill } from "@/components/ui/pill"
@@ -40,12 +42,6 @@ import { Pill } from "@/components/ui/pill"
  * counted in each voice channel, the whole server, or (all servers only)
  * every server together. Added, edited and removed here.
  */
-
-const UNITS = { minutes: 60 * 1000, hours: 60 * 60 * 1000, days: 24 * 60 * 60 * 1000 } as const
-type Unit = keyof typeof UNITS
-/** The periods the bot takes (lib/playLimitPlan.ts in amhra) */
-const MIN_PERIOD_MS = UNITS.minutes
-const MAX_PERIOD_MS = 365 * UNITS.days
 
 const KIND_LABELS: Record<PlayLimit["kind"], MessageKey> = {
 	name: "songRules.kindName",
@@ -59,25 +55,12 @@ const WHERE_LABELS: Record<PlayLimit["countIn"], MessageKey> = {
 	global: "playLimits.inGlobal",
 }
 
-const UNIT_LABELS: Record<Unit, MessageKey> = {
-	minutes: "playLimits.minutes",
-	hours: "playLimits.hours",
-	days: "playLimits.days",
-}
-
-/** A period as an amount of its largest whole unit */
-function splitPeriod(ms: number): { amount: number; unit: Unit } {
-	if (ms % UNITS.days === 0) return { amount: ms / UNITS.days, unit: "days" }
-	if (ms % UNITS.hours === 0) return { amount: ms / UNITS.hours, unit: "hours" }
-	return { amount: Math.round(ms / UNITS.minutes), unit: "minutes" }
-}
-
 function ruleText(t: T, limit: PlayLimit) {
 	const { amount, unit } = splitPeriod(limit.periodMs)
 	return t("playLimits.rule", {
 		max: limit.max,
 		amount,
-		unit: t(UNIT_LABELS[unit]),
+		unit: t(PERIOD_LABELS[unit]),
 		where: t(WHERE_LABELS[limit.countIn]),
 	})
 }
@@ -101,12 +84,10 @@ function LimitForm({
 	onCancel?: () => void
 }) {
 	const t = useT()
-	const period = splitPeriod(initial?.periodMs ?? UNITS.days)
 	const [kind, setKind] = useDraft<PlayLimit["kind"]>(draft, "kind", initial?.kind ?? "name")
 	const [value, setValue] = useDraft(draft, "value", initial?.value ?? "")
 	const [max, setMax] = useDraft(draft, "max", String(initial?.max ?? 3))
-	const [amount, setAmount] = useDraft(draft, "amount", String(period.amount))
-	const [unit, setUnit] = useDraft<Unit>(draft, "unit", period.unit)
+	const [periodMs, setPeriodMs] = useDraft(draft, "periodMs", initial?.periodMs ?? UNIT_MS.day)
 	const [countIn, setCountIn] = useDraft<PlayLimit["countIn"]>(draft, "countIn", initial?.countIn ?? "server")
 	const [reason, setReason] = useDraft(draft, "reason", initial?.reason ?? "")
 	const kinds: PlayLimit["kind"][] = ["name", "video", ...(topicsAllowed || kind === "topic" ? (["topic"] as const) : [])]
@@ -114,11 +95,7 @@ function LimitForm({
 
 	const submit = async () => {
 		const plays = Number(max)
-		const count = Number(amount)
 		if (!Number.isInteger(plays) || plays < 1) return notify.warning(t("toast.check"), { description: t("playLimits.badMax") })
-		if (!(count > 0)) return notify.warning(t("toast.check"), { description: t("playLimits.badPeriod") })
-		const periodMs = Math.round(count * UNITS[unit])
-		if (periodMs < MIN_PERIOD_MS || periodMs > MAX_PERIOD_MS) return notify.warning(t("toast.check"), { description: t("playLimits.periodRange") })
 		if (!value.trim()) return
 		const done = await onSubmit({
 			kind,
@@ -176,29 +153,9 @@ function LimitForm({
 					onChange={event => setMax(event.target.value)}
 				/>
 				<span>{t("playLimits.timesEvery")}</span>
-				<Input
-					className="w-28 pointer-coarse:w-36"
-					type="number"
-					numpad="digits"
-					min={1}
-					aria-label={t("playLimits.periodAmount")}
-					value={amount}
-					onChange={event => setAmount(event.target.value)}
-				/>
-				<div className="w-32">
-					<Select value={unit} onValueChange={v => setUnit(v as Unit)}>
-						<SelectTrigger aria-label={t("playLimits.periodUnit")}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{(Object.keys(UNITS) as Unit[]).map(u => (
-								<SelectItem key={u} value={u}>
-									{t(UNIT_LABELS[u])}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
+			</div>
+			<PeriodPicker label={t("playLimits.periodAmount")} value={periodMs} onChange={setPeriodMs} />
+			<div className="flex flex-wrap items-center gap-2">
 				<div className="w-56">
 					<Select value={countIn} onValueChange={v => setCountIn(v as PlayLimit["countIn"])}>
 						<SelectTrigger aria-label={t("playLimits.countWhere")}>

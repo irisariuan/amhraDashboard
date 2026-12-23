@@ -29,7 +29,7 @@ import { FeatureUnsupported } from "@/lib/api/songRules"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useAdded } from "@/hooks/use-added"
 import type { MessageKey, T } from "@/lib/i18n/translate"
-import { DurationPicker, untilOf, type Duration } from "./song-rules-view"
+import { DurationPicker, untilOf, USUAL_LENGTH, type Duration } from "./song-rules-view"
 import { Avatar } from "@/components/ui/avatar"
 import { Combobox } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
@@ -248,6 +248,7 @@ export function BlocksSection({ id }: { id: string }) {
 	const [reason, setReason] = useState("")
 	const [duration, setDuration] = useState<Duration>("1d")
 	const [date, setDate] = useState("")
+	const [length, setLength] = useState(USUAL_LENGTH)
 	const { added, showAdded } = useAdded(data?.blocks.map(entry => entry.id) ?? [])
 
 	const frame = { icon: <ShieldAlert aria-hidden />, title: t("moderation.blocksTitle"), hint: id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro") }
@@ -280,7 +281,7 @@ export function BlocksSection({ id }: { id: string }) {
 
 	const block = async () => {
 		if (!picked) return notify.warning(t("toast.check"), { description: t("moderation.pickMember") })
-		const until = untilOf(duration, date)
+		const until = untilOf(duration, date, length)
 		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 		if (await apply(addBlock(id, { userId: picked.id, until: until ?? null, reason: reason || null }))) {
 			showAdded()
@@ -295,7 +296,7 @@ export function BlocksSection({ id }: { id: string }) {
 			{data.canEdit && (
 				<div className="mb-4 space-y-2 rounded-lg border border-ink/10 p-3">
 					<MemberPicker id={id} picked={picked} onPick={setPicked} />
-					<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} />
+					<DurationPicker value={duration} date={date} onChange={setDuration} length={length} onLength={setLength} onDate={setDate} />
 					<div className="flex flex-wrap gap-2">
 						<Input
 							className="min-w-0 flex-1"

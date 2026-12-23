@@ -9,12 +9,15 @@ import { cn } from "@/lib/utils"
 
 // Distances between marks, in ms
 const STEPS = [
-  1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000,
-  1_800_000, 3_600_000, 7_200_000, 14_400_000, 21_600_000, 43_200_000, 86_400_000, 172_800_000, 604_800_000,
+  1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000,
+  1_800_000, 3_600_000, 7_200_000, 14_400_000, 21_600_000, 43_200_000, 86_400_000, 172_800_000, 432_000_000, 604_800_000, 864_000_000,
+  2_592_000_000, 5_184_000_000, 7_776_000_000,
 ]
 // The least room (px) between two labels, and between two marks
 const LABEL_ROOM = 74
 const MARK_ROOM = 7
+// The least room between two times that a marker lands on
+const LAND_ROOM = 4
 
 const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, least), Math.max(most, least))
 
@@ -22,6 +25,14 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
 export function rulerSteps(per: number, one: number) {
   const step = STEPS.find((s) => s >= one && s / per >= LABEL_ROOM) ?? STEPS[STEPS.length - 1]
   return { step, small: STEPS.find((s) => s >= one && s / per >= MARK_ROOM && step % s === 0) ?? step }
+}
+
+/** The nearest round time (ms) to `ms` where a marker can rest with `per` ms for each px, or `max` itself */
+export function landOn(ms: number, per: number, one: number, max: number) {
+  // A hair less, as `per` comes out of a logarithm
+  const grain = STEPS.find((s) => s >= one && s / per >= LAND_ROOM * 0.98) ?? STEPS[STEPS.length - 1]
+  const near = Math.round(ms / grain) * grain
+  return Math.abs(max - ms) < Math.abs(near - ms) ? max : near
 }
 
 // Also for labels on their way out, which get no new props any more

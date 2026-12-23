@@ -19,9 +19,9 @@ type Key = (typeof KEYS)[number] | "clear"
 const TYPED: Record<string, Key> = { ",": ".", ";": ":", "：": ":", Backspace: "back", Delete: "clear", Enter: "done" }
 
 // From the end of a written time to its front
-const UNITS: readonly TimeUnit[] = ["ms", "second", "minute", "hour"]
+const UNITS: readonly TimeUnit[] = ["ms", "second", "minute", "hour", "day"]
 
-const ALOUD = { ms: "millisecond", second: "second", minute: "minute", hour: "hour" } as const
+const ALOUD = { ms: "millisecond", second: "second", minute: "minute", hour: "hour", day: "day" } as const
 
 // Steps down and up for each unit
 const NUDGES: Record<TimeUnit, readonly (readonly [number, TimeUnit])[]> = {
@@ -29,6 +29,7 @@ const NUDGES: Record<TimeUnit, readonly (readonly [number, TimeUnit])[]> = {
   second: [[-10, "second"], [-1, "second"], [1, "second"], [10, "second"]],
   minute: [[-1, "hour"], [-10, "minute"], [10, "minute"], [1, "hour"]],
   hour: [[-6, "hour"], [-1, "hour"], [1, "hour"], [6, "hour"]],
+  day: [[-7, "day"], [-1, "day"], [1, "day"], [7, "day"]],
 }
 
 /**
@@ -117,7 +118,7 @@ function Pad({
   const read = typed === null ? now : readTyped(typed, unit)
   const fitted = Math.min(Math.max(read, 0), max)
   const [whole, part] = (typed ?? "").split(".")
-  const colons = unit === "hour" ? 0 : unit === "minute" || !hours ? 1 : 2
+  const colons = unit === "hour" || unit === "day" ? 0 : unit === "minute" || !hours ? 1 : 2
   const can = (key: Key) => {
     // On to the next part, if there is one
     if (editing && (key === ":" || key === ".")) return editing.of !== unit
@@ -144,11 +145,12 @@ function Pad({
     const next = UNITS[UNITS.indexOf(of) - 1]
     const after = of === unit ? null : next
     if (key === ":" || key === ".") return edit(after)
-    const size = of === "ms" ? 3 : 2
+    // Days, and hours that nothing larger follows, can take three
+    const size = of === "ms" || !colons ? 3 : 2
     const digits = key === "back" ? before.slice(0, -1) : (before + key).slice(0, size)
     // Milliseconds fill up from the front, as they do after a point
     const amount = Number(of === "ms" ? digits.padEnd(3, "0") : digits)
-    const above = of === "hour" || (of === "minute" && !hours) ? Infinity : of === "ms" ? 1000 : 60
+    const above = of === "day" || of === "hour" || (of === "minute" && !hours) ? Infinity : of === "ms" ? 1000 : 60
     if (amount >= above) return
     const one = UNIT_MS[of]
     const current = Math.floor(fitted / one) % above
@@ -190,7 +192,7 @@ function Pad({
     }
     // Zeros in front say nothing yet
     const digits = a.replace(/^0+(?=\d)/, "")
-    if (digits.length <= (colons + 1) * 2 + (unit === "hour" ? 1 : 0)) setTyped(digits)
+    if (digits.length <= (colons + 1) * 2 + (colons ? 0 : 1)) setTyped(digits)
   }
 
   function nudge(by: number) {
