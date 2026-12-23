@@ -19,6 +19,7 @@ import {
 	type ServerSettingsPatch,
 	type ServerSettingsView as View,
 	type ServerSettingValue,
+	type GuildChannel,
 } from "@/lib/api/servers"
 import { cn } from "@/lib/utils"
 import { ResetButton } from "@/components/shared/default-tick"
@@ -84,7 +85,7 @@ function settingText(t: T, part: "setLabel" | "setDesc", entry: ServerSettingEnt
 const settingLabel = (t: T, entry: ServerSettingEntry) => settingText(t, "setLabel", entry, entry.label)
 const settingDescription = (t: T, entry: ServerSettingEntry) => settingText(t, "setDesc", entry, entry.description)
 
-type VoiceChannel = { id: string; name: string }
+type VoiceChannel = GuildChannel
 
 /** A value as words, for the tick's label and placeholders */
 function describe(
@@ -292,7 +293,7 @@ function ChannelField({
 	onUnset,
 }: {
 	entry: ServerSettingEntry
-	channels: { id: string; name: string }[]
+	channels: GuildChannel[]
 	/** What stands there while none is picked */
 	placeholder?: string
 	onSet: (value: ServerSettingValue) => void | Promise<unknown>
@@ -322,13 +323,15 @@ function ChannelField({
 	const limit = voice ? (entry.max ?? 1) : Infinity
 	const several = entry.type === "textChannels" || (voice && (limit > 1 || chosen.length > 1))
 	const full = several && chosen.length >= limit
-	const options = [
+	const listed: GuildChannel[] = [
 		// Chosen before and gone from the server since
 		...chosen.filter(channelId => !known.has(channelId)).map(channelId => ({ id: channelId, name: voice ? t("serverSet.unknownChannel") : channelId })),
 		...channels,
-	].map(channel => ({
+	]
+	const options = listed.map(channel => ({
 		value: channel.id,
 		label: channel.name,
+		section: channel.category ? { key: channel.category.id, title: channel.category.name } : undefined,
 		icon: <Icon className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />,
 		disabled: full && !chosen.includes(channel.id),
 	}))

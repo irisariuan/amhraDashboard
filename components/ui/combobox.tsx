@@ -16,6 +16,7 @@ import { useContextActions } from "@/hooks/use-context-actions"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { useSlidePick } from "@/hooks/use-slide-pick"
 import { useSort } from "@/hooks/use-sort"
+import { bySection, type Section } from "@/lib/sections"
 import { cn } from "@/lib/utils"
 
 /*
@@ -51,6 +52,8 @@ export interface Choice {
   hint?: string
   /** In front of the label: an avatar, a # or a colour */
   icon?: React.ReactNode
+  /** Listed under its heading, which can be searched for too. Those without one come first */
+  section?: Section
   disabled?: boolean
 }
 
@@ -86,6 +89,17 @@ function Marked({ text, query }: { text: string; query: string }) {
       {text.slice(at + query.length)}
     </>
   )
+}
+
+/** Lines in order, split where another section begins */
+function splitParts(lines: Choice[]) {
+  const parts: { section?: Section; items: Choice[]; first: number }[] = []
+  lines.forEach((line, i) => {
+    const last = parts[parts.length - 1]
+    if (last && last.section?.key === line.section?.key) last.items.push(line)
+    else parts.push({ section: line.section, items: [line], first: i })
+  })
+  return parts
 }
 
 function Picker({
@@ -142,7 +156,8 @@ function Picker({
   const [active, setActive] = React.useState<string | null>(null)
 
   const query = plain(typed ?? "").trim()
-  const found = onSearch || !query ? options : options.filter((o) => plain(o.label).includes(query) || plain(o.hint ?? "").includes(query))
+  const sorted = React.useMemo(() => (options.some((o) => o.section) ? bySection(options, (o) => o.section).flatMap((part) => part.items) : options), [options])
+  const found = onSearch || !query ? sorted : sorted.filter((o) => [o.label, o.hint, o.section?.title].some((text) => plain(text ?? "").includes(query)))
   // Full-width letters and digits, as typed on Japanese keyboards, are made plain
   const typedOwn = (query && own?.(typed!.normalize("NFKC").trim())) || null
   const extra = typedOwn && !options.some((o) => o.value === typedOwn.value) ? [typedOwn] : []
@@ -151,6 +166,8 @@ function Picker({
   const addMore = () => setDrawn((now) => now + PART)
   // After the others, or before them if their end is far away
   const lines = found.length > PART ? [...extra, ...found.slice(0, drawn)] : [...found, ...extra]
+  // `first` is the place of its first line among all of them
+  const parts = splitParts(lines)
   const usable = lines.filter((o) => !o.disabled)
   // The options may have changed since: then the first one is next
   const at = usable.some((o) => o.value === active) ? active : query ? (usable[0]?.value ?? null) : null
@@ -180,7 +197,7 @@ function Picker({
     if (disabled || open) return
     setActive(multi ? null : (chosen[0] ?? null))
     // As far as the one that is chosen, which it opens at
-    setDrawn(PART + (multi ? 0 : Math.max(options.findIndex((o) => o.value === chosen[0]), 0)))
+    setDrawn(PART + (multi ? 0 : Math.max(sorted.findIndex((o) => o.value === chosen[0]), 0)))
     setOpen(true)
   }
   function close() {
@@ -229,6 +246,42 @@ function Picker({
     const to = now < 0 ? (step > 0 ? 0 : usable.length - 1) : Math.min(Math.max(now + step, 0), usable.length - 1)
     setActive(usable[to].value)
     if (rest && to > usable.length - NEAR_LINES) addMore()
+  }
+
+  const line = (option: Choice, i: number) => {
+    const on = chosen.includes(option.value)
+    return (
+      <div
+        key={option.value}
+        id={lineId(option.value)}
+        role="option"
+        data-value={option.value}
+        aria-selected={on}
+        aria-disabled={option.disabled || undefined}
+        // More of them than are drawn
+        aria-setsize={rest ? found.length + extra.length : undefined}
+        aria-posinset={rest ? i + 1 : undefined}
+        data-highlighted={at === option.value || undefined}
+        onPointerMove={(event) => {
+          // Safari on phones reports a tap as a mouse move too
+          const mouse = event.pointerType === "mouse" && event.timeStamp - touchedRef.current > 1000
+          if (mouse && active !== option.value) setActive(option.disabled ? null : option.value)
+        }}
+        onClick={() => !sliding.justSlid() && pick(option.value)}
+        className={cn(MENU_LINE, "gap-2")}
+      >
+        {on && <Check aria-hidden className="absolute left-2 h-4 w-4 text-sky-300" />}
+        {option.icon}
+        <span className="min-w-0 truncate">
+          <Marked text={option.label} query={query} />
+        </span>
+        {option.hint && (
+          <span className="ml-auto max-w-[45%] shrink-0 truncate pl-2 text-xs text-zinc-500">
+            <Marked text={option.hint} query={query} />
+          </span>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -346,38 +399,16 @@ function Picker({
         onPointerLeave={(event) => open && event.pointerType === "mouse" && setActive(null)}
         className="cursor-default"
       >
-        {lines.map((option, i) => {
-          const on = chosen.includes(option.value)
+        {parts.map(({ section, items, first }) => {
+          const inside = items.map((option, i) => line(option, first + i))
+          if (!section) return inside
+          const heading = `${lineId(section.key)}-section`
           return (
-            <div
-              key={option.value}
-              id={lineId(option.value)}
-              role="option"
-              data-value={option.value}
-              aria-selected={on}
-              aria-disabled={option.disabled || undefined}
-              // More of them than are drawn
-              aria-setsize={rest ? found.length + extra.length : undefined}
-              aria-posinset={rest ? i + 1 : undefined}
-              data-highlighted={at === option.value || undefined}
-              onPointerMove={(event) => {
-                // Safari on phones reports a tap as a mouse move too
-                const mouse = event.pointerType === "mouse" && event.timeStamp - touchedRef.current > 1000
-                if (mouse && active !== option.value) setActive(option.disabled ? null : option.value)
-              }}
-              onClick={() => !sliding.justSlid() && pick(option.value)}
-              className={cn(MENU_LINE, "gap-2")}
-            >
-              {on && <Check aria-hidden className="absolute left-2 h-4 w-4 text-sky-300" />}
-              {option.icon}
-              <span className="min-w-0 truncate">
-                <Marked text={option.label} query={query} />
-              </span>
-              {option.hint && (
-                <span className="ml-auto max-w-[45%] shrink-0 truncate pl-2 text-xs text-zinc-500">
-                  <Marked text={option.hint} query={query} />
-                </span>
-              )}
+            <div key={`section:${section.key}`} role="group" aria-labelledby={heading}>
+              <div id={heading} role="presentation" className="truncate px-2 pt-2.5 pb-1 text-xs font-medium text-zinc-400">
+                <Marked text={section.title} query={query} />
+              </div>
+              {inside}
             </div>
           )
         })}
