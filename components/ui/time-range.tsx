@@ -65,7 +65,19 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
  * choice to pick a start and a length instead: the start then takes the length
  * along, and the handle at the end sets how long it is.
  */
-export function TimeRange({
+export function TimeRange(props: Omit<React.ComponentProps<typeof TimeRuler>, "single">) {
+  return <TimeRuler {...props} />
+}
+
+/**
+ * Picks only how long something is, up to `max` ms: one marker on the ruler of
+ * `TimeRange`, which counts from 0. A press anywhere brings the marker there.
+ */
+export function TimeLength({ value, onChange, ...props }: { value: number; onChange: (ms: number) => void } & Pick<React.ComponentProps<typeof TimeRuler>, "max" | "unit" | "shortest" | "disabled" | "className" | "aria-label">) {
+  return <TimeRuler {...props} single value={{ start: 0, end: value }} onChange={(next) => onChange(next.end)} />
+}
+
+function TimeRuler({
   value,
   max: length,
   unit = "ms",
@@ -74,6 +86,7 @@ export function TimeRange({
   typed,
   lengths,
   longest = Infinity,
+  single,
   disabled,
   className,
   "aria-label": ariaLabel,
@@ -91,6 +104,8 @@ export function TimeRange({
   lengths?: boolean
   /** The most there can be between start and end, when picked as a length */
   longest?: number
+  /** Only the end can be moved, which then is the length */
+  single?: boolean
   disabled?: boolean
   className?: string
   "aria-label"?: string
@@ -102,7 +117,7 @@ export function TimeRange({
   const endRef = React.useRef<HTMLDivElement>(null)
   const { start, end } = value
   const [byLength, setByLength] = React.useState(false)
-  const lasting = !!lengths && byLength
+  const lasting = single || (!!lengths && byLength)
   const one = UNIT_MS[unit]
   const max = Math.floor(length / one) * one
   const hours = max >= 3_600_000
@@ -134,6 +149,8 @@ export function TimeRange({
     x: number
     still: number
     moved: boolean
+    /** Pressed beside the marker, which comes to the pointer */
+    jumps: boolean
     length: number
     /** Zoom to go back to, once holding still has changed it */
     before: number | null
@@ -253,6 +270,12 @@ export function TimeRange({
     const now = drag.current
     const { per } = look()
     if (!now || (now.what !== "start" && now.what !== "end")) return
+    if (now.jumps && !now.moved) {
+      now.moved = true
+      follow()
+      waitStill()
+      return
+    }
     const ms = now.what === "start" ? start : end
     if (now.away) {
       if (per >= widest * 0.99) return
@@ -319,17 +342,23 @@ export function TimeRange({
     const nearStart = x - s >= -reach && x - s <= inner
     const nearEnd = e - x >= -reach && e - x <= inner
     // Of two that are close together, the one on the pointer's side
-    const strip = folded(x, s, e, width, reach)
-    const what: Held =
-      strip ?? (nearStart && (!nearEnd || x < (s + e) / 2) ? "start" : nearEnd ? "end" : x > s && x < e && (s >= 0 || e <= width) ? "both" : "view")
+    // A single marker has no start that could be out of view
+    const strip = folded(x, single ? 0 : s, e, width, reach)
+    const byMarker = nearEnd || strip === "end"
+    // With one marker, a press beside it takes it there. Zoomed in, a drag there moves the view
+    const jumps = !!single && !byMarker && view.per >= widest * 0.999
+    const what: Held = single
+      ? byMarker || jumps ? "end" : "view"
+      : strip ?? (nearStart && (!nearEnd || x < (s + e) / 2) ? "start" : nearEnd ? "end" : x > s && x < e && (s >= 0 || e <= width) ? "both" : "view")
     drag.current = {
       id: event.pointerId,
       what,
       // A strip is pulled out to the pointer
-      off: strip ? 0 : what === "end" ? x - e : what === "view" ? 0 : x - s,
+      off: strip || jumps ? 0 : what === "end" ? x - e : what === "view" ? 0 : x - s,
       x,
       still: x,
       moved: false,
+      jumps,
       length: end - start,
       before: null,
       away: false,
@@ -340,8 +369,16 @@ export function TimeRange({
     if (what === "start" || what === "end") {
       const handle = what === "start" ? startRef : endRef
       handle.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+      // A finger may only be about to scroll the page
+      if (jumps && event.pointerType !== "touch") come()
       waitStill()
     }
+  }
+
+  function come() {
+    if (!drag.current) return
+    drag.current.moved = true
+    follow()
   }
 
   function move(event: React.PointerEvent) {
@@ -387,10 +424,11 @@ export function TimeRange({
     setHeld(null)
     if (!now || event.type === "pointercancel") return
     const { from, per } = look()
-    if (now.what === "view" && !now.moved) {
+    if (now.jumps && !now.moved) setEnd(from + now.x * per)
+    else if (now.what === "view" && !now.moved) {
       // A click beside it brings the nearer end there
       const ms = from + now.x * per
-      if (Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
+      if (!single && Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
       else setEnd(ms)
     }
     // Not closer again, if it was held off the ruler for longer
@@ -550,10 +588,10 @@ export function TimeRange({
           disabled={disabled}
         />
       )}
-      <div className="grid grid-cols-3 gap-2">
-        <TimeField label={t("dateTime.start")} ms={start} max={typed ? max : lastStart} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("start", ms)} />
+      <div className={cn("grid gap-2", single ? "max-w-44" : "grid-cols-3")}>
+        {!single && <TimeField label={t("dateTime.start")} ms={start} max={typed ? max : lastStart} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("start", ms)} />}
         <TimeField label={t("timeRange.length")} ms={end - start} max={typed ? max : lastEnd - start} hours={hours} unit={unit} disabled={disabled} onChange={(ms) => put("length", ms)} />
-        {lasting ? (
+        {single ? null : lasting ? (
           // It follows from the other two
           <div className="grid min-w-0 content-start gap-1 text-xs text-zinc-400">
             {t("dateTime.end")}
@@ -586,7 +624,7 @@ export function TimeRange({
             <div className="absolute inset-y-0 inset-x-[13px]">
               <div
                 className="absolute inset-0 opacity-60"
-                style={{ clipPath: `inset(0 ${clamp(width - right, -14, width + 14)}px 0 ${clamp(left, -14, width + 14)}px)` }}
+                style={{ clipPath: `inset(0 ${clamp(width - right, -14, width + 14)}px 0 ${clamp(single ? left - 14 : left, -14, width + 14)}px)` }}
               >
                 <div className="absolute inset-y-0 -inset-x-3.5">
                   <MeshCanvas className="absolute inset-0" />
@@ -617,7 +655,7 @@ export function TimeRange({
               </RulerView>
             </div>
           </div>
-          {handle("start")}
+          {!single && handle("start")}
           {handle("end")}
         </div>
       </div>
