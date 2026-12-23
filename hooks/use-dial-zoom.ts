@@ -58,6 +58,7 @@ export function useDialZoom({
 			anchor.jump(at.get())
 		}
 		began.current = true
+		now.since = time
 		zoomTo(to)
 	})
 	useEffect(() => {
