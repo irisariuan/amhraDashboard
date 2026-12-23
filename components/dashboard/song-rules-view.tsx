@@ -39,6 +39,8 @@ import { useAdded } from "@/hooks/use-added"
 import { useDraft, useRowForms, type Draft } from "@/hooks/use-row-forms"
 import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
+import { UNIT_MS } from "@/lib/time-span"
+import { PeriodPicker } from "./period-picker"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
 import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
@@ -63,15 +65,16 @@ import { AiOverrides } from "./ai-overrides"
  *   admins can decide on single songs over the AI (ai-overrides.tsx).
  */
 
-const HOUR = 60 * 60 * 1000
+export type Duration = "1h" | "1d" | "7d" | "30d" | "length" | "forever" | "date" | "keep"
 
-export type Duration = "1h" | "1d" | "7d" | "30d" | "forever" | "date" | "keep"
+/** The length "another length" starts with */
+export const USUAL_LENGTH = 3 * UNIT_MS.day
 
-const DURATIONS: Record<Exclude<Duration, "date" | "keep" | "forever">, number> = {
-	"1h": HOUR,
-	"1d": 24 * HOUR,
-	"7d": 7 * 24 * HOUR,
-	"30d": 30 * 24 * HOUR,
+const DURATIONS: Record<Exclude<Duration, "length" | "date" | "keep" | "forever">, number> = {
+	"1h": UNIT_MS.hour,
+	"1d": UNIT_MS.day,
+	"7d": 7 * UNIT_MS.day,
+	"30d": 30 * UNIT_MS.day,
 }
 
 const DURATION_LABELS: Record<Duration, MessageKey> = {
@@ -79,17 +82,18 @@ const DURATION_LABELS: Record<Duration, MessageKey> = {
 	"1d": "songRules.for1d",
 	"7d": "songRules.for7d",
 	"30d": "songRules.for30d",
+	length: "songRules.forLength",
 	forever: "songRules.forever",
 	date: "songRules.untilDate",
 	keep: "songRules.keepEnd",
 }
 
 /** The `until` a duration choice means; undefined to leave it as it is, NaN for a bad date */
-export function untilOf(duration: Duration, date: string): number | null | undefined {
+export function untilOf(duration: Duration, date: string, length: number): number | null | undefined {
 	if (duration === "keep") return undefined
 	if (duration === "forever") return null
 	if (duration === "date") return date ? new Date(date).getTime() : Number.NaN
-	return Date.now() + DURATIONS[duration]
+	return Date.now() + (duration === "length" ? length : DURATIONS[duration])
 }
 
 function endText(t: T, ban: SongBan) {
@@ -140,18 +144,23 @@ function endIsPast(t: T, until: number | null | undefined) {
 export function DurationPicker({
 	value,
 	date,
+	length,
 	onChange,
 	onDate,
+	onLength,
 	withKeep = false,
 }: {
 	value: Duration
 	date: string
+	/** Of "another length", in ms */
+	length: number
 	onChange: (value: Duration) => void
 	onDate: (date: string) => void
+	onLength: (ms: number) => void
 	withKeep?: boolean
 }) {
 	const t = useT()
-	const options: Duration[] = [...(withKeep ? (["keep"] as const) : []), "1h", "1d", "7d", "30d", "forever", "date"]
+	const options: Duration[] = [...(withKeep ? (["keep"] as const) : []), "1h", "1d", "7d", "30d", "length", "forever", "date"]
 	return (
 		<div className="flex flex-wrap gap-2">
 			<div className="w-44">
@@ -170,6 +179,11 @@ export function DurationPicker({
 			</div>
 			{value === "date" && (
 				<DateTimePicker className="w-60" aria-label={t("songRules.untilDate")} value={date} onChange={onDate} />
+			)}
+			{value === "length" && (
+				<div className="w-full">
+					<PeriodPicker label={t("songRules.howLong")} value={length} onChange={onLength} />
+				</div>
 			)}
 		</div>
 	)
@@ -191,6 +205,7 @@ function BanEditor({
 	const [reason, setReason] = useDraft(draft, "reason", ban.reason ?? "")
 	const [duration, setDuration] = useDraft<Duration>(draft, "duration", "keep")
 	const [date, setDate] = useDraft(draft, "date", "")
+	const [length, setLength] = useDraft(draft, "length", USUAL_LENGTH)
 
 	return (
 		<div className="space-y-2">
@@ -199,7 +214,7 @@ function BanEditor({
 				value={value}
 				onChange={event => setValue(event.target.value)}
 			/>
-			<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} withKeep />
+			<DurationPicker value={duration} date={date} onChange={setDuration} length={length} onLength={setLength} onDate={setDate} withKeep />
 			<Input
 				aria-label={t("songRules.reason")}
 				placeholder={t("songRules.reasonPlaceholder")}
@@ -210,7 +225,7 @@ function BanEditor({
 				<Button
 					size="sm"
 					onClick={async () => {
-						const until = untilOf(duration, date)
+						const until = untilOf(duration, date, length)
 						if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 						if (endIsPast(t, until)) return
 						const change: SongBanInput = { value, reason }
@@ -367,6 +382,7 @@ export function SongBansSection({ id }: { id: string }) {
 	const [reason, setReason] = useState("")
 	const [duration, setDuration] = useState<Duration>("forever")
 	const [date, setDate] = useState("")
+	const [length, setLength] = useState(USUAL_LENGTH)
 	const { added, showAdded } = useAdded(data?.bans.map(ban => ban.id) ?? [])
 
 	const frame = { icon: <Ban aria-hidden />, title: t("songRules.bansTitle"), hint: id === "global" ? t("songRules.bansIntroAll") : t("songRules.bansIntro") }
@@ -386,7 +402,7 @@ export function SongBansSection({ id }: { id: string }) {
 	}
 
 	const add = async () => {
-		const until = untilOf(duration, date)
+		const until = untilOf(duration, date, length)
 		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
 		if (endIsPast(t, until)) return
 		if (!value.trim()) return
@@ -435,7 +451,7 @@ export function SongBansSection({ id }: { id: string }) {
 						/>
 					</div>
 					{kind === "name" && <p className="text-xs text-zinc-500">{t("songRules.patternHelp")}</p>}
-					<DurationPicker value={duration} date={date} onChange={setDuration} onDate={setDate} />
+					<DurationPicker value={duration} date={date} onChange={setDuration} length={length} onLength={setLength} onDate={setDate} />
 					<div className="flex flex-wrap gap-2">
 						<Input
 							className="min-w-48 flex-1"

@@ -1,10 +1,10 @@
 /** Times inside something, such as a song, in whole milliseconds */
 
 /** The smallest part of a time that is shown and can be picked */
-export type TimeUnit = "ms" | "second" | "minute" | "hour"
-export const UNIT_MS: Record<TimeUnit, number> = { ms: 1, second: 1000, minute: 60_000, hour: 3_600_000 }
-// Read as if they were seconds, minutes and hours are this many times as long
-const TIMES: Record<TimeUnit, number> = { ms: 1, second: 1, minute: 60, hour: 3600 }
+export type TimeUnit = "ms" | "second" | "minute" | "hour" | "day"
+export const UNIT_MS: Record<TimeUnit, number> = { ms: 1, second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000 }
+// Read as if they were seconds, minutes, hours and days are this many times as long
+const TIMES: Record<TimeUnit, number> = { ms: 1, second: 1, minute: 60, hour: 3600, day: 86_400 }
 
 const pad = (n: number, to = 2) => String(n).padStart(to, "0")
 
@@ -18,9 +18,9 @@ export function writeSpan(ms: number, parts: 0 | 1 | 2 | 3 = 3, hours = false): 
 	return `${start}:${pad(s)}${parts ? `.${pad(all % 1000, 3).slice(0, parts)}` : ""}`
 }
 
-/** A time down to its unit: "1:23.456", "1:23", "1:23" for an hour and 23 minutes, or "1" for an hour */
+/** A time down to its unit: "1:23.456", "1:23", "1:23" for an hour and 23 minutes, or "1" for an hour or a day */
 export function writeTime(ms: number, unit: TimeUnit, hours = false): string {
-	if (unit === "hour") return String(Math.round(ms / 3_600_000))
+	if (unit === "hour" || unit === "day") return String(Math.round(ms / UNIT_MS[unit]))
 	if (unit !== "minute") return writeSpan(ms, unit === "ms" ? 3 : 0, hours)
 	const all = Math.round(ms / 60_000)
 	return `${Math.floor(all / 60)}:${pad(all % 60)}`
@@ -28,7 +28,7 @@ export function writeTime(ms: number, unit: TimeUnit, hours = false): string {
 
 /** How such a time is put together, to tell "1:23" and "1:23" apart */
 export const shapeOf = (unit: TimeUnit, hours: boolean) =>
-	unit === "hour" ? "h" : unit === "minute" ? "h:mm" : `${hours ? "h:mm" : "m"}:ss${unit === "ms" ? ".000" : ""}`
+	unit === "day" ? "d" : unit === "hour" ? "h" : unit === "minute" ? "h:mm" : `${hours ? "h:mm" : "m"}:ss${unit === "ms" ? ".000" : ""}`
 
 /** Reads what `writeTime` writes, and also a plain number of units; null for anything else */
 export function readTime(text: string, unit: TimeUnit): number | null {
@@ -62,7 +62,7 @@ export function digitWorth(text: string, index: number, timeUnit: TimeUnit): num
  */
 export function groupTyped(typed: string, unit: TimeUnit): string {
 	const [whole, part] = typed.split(".")
-	const grouped = unit === "hour" || whole.includes(":") ? whole : whole.replace(/\B(?=(\d\d)+$)/g, ":")
+	const grouped = unit === "hour" || unit === "day" || whole.includes(":") ? whole : whole.replace(/\B(?=(\d\d)+$)/g, ":")
 	return (grouped || "0") + (part === undefined ? "" : `.${part}`)
 }
 

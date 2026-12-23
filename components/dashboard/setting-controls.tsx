@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { NumberDisplay } from "@/components/ui/number-display"
 import { Segmented } from "@/components/ui/segmented"
-import { TimeField } from "@/components/ui/time-range"
+import { TimeLength } from "@/components/ui/time-range"
 import { ScrubBar } from "@/components/dashboard/song/scrub-bar"
 import { useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
@@ -12,7 +12,7 @@ import { UNIT_MS, type TimeUnit } from "@/lib/time-span"
 
 /**
  * What each number among a server's settings is set with, and how it is
- * written: an amount on a slider, a length of time in a time field, a count in
+ * written: an amount on a slider, a length of time on a ruler, a count in
  * a number field, the last two with the usual values to pick beside them.
  * A number not named here gets a plain number field.
  */
@@ -62,10 +62,10 @@ export const NUMBER_CONTROLS: Record<string, NumberControl> = {
 	maxVolume: { kind: "slider", step: 1, text: percent },
 }
 
-/** What a time field changes is saved this long (ms) after the last change */
+/** What a ruler or its field changes is saved this long (ms) after the last change */
 const PAUSE = 700
 
-/** Saves a value that changes many times in a row, such as while it is swiped, once it rests */
+/** Saves a value that changes many times in a row, such as while it is dragged, once it rests and is let go */
 function useRestingSave(saved: number, unset: boolean, save: (value: number) => unknown) {
 	// What was picked, until it is saved
 	const [draft, setDraft] = useState<number | null>(null)
@@ -87,16 +87,38 @@ function useRestingSave(saved: number, unset: boolean, save: (value: number) => 
 		}
 	}
 	const flushNow = useEffectEvent(() => void flush())
+	const rest = () => {
+		clearTimeout(timer.current)
+		timer.current = setTimeout(() => void flush(), PAUSE)
+	}
+
+	// Held still to look closer, it is not picked yet
+	const pressed = useRef(false)
+	function press() {
+		if (pressed.current) return
+		pressed.current = true
+		clearTimeout(timer.current)
+		const ends = new AbortController()
+		const release = () => {
+			ends.abort()
+			pressed.current = false
+			if (waiting.current !== null) rest()
+		}
+		window.addEventListener("pointerup", release, { signal: ends.signal })
+		window.addEventListener("pointercancel", release, { signal: ends.signal })
+	}
 	// Another server opened, or another page: what was picked still counts
 	useEffect(() => () => flushNow(), [])
 
 	function change(value: number) {
 		setDraft(value)
 		waiting.current = value
-		clearTimeout(timer.current)
-		timer.current = setTimeout(() => void flush(), PAUSE)
+		if (!pressed.current) rest()
 	}
-	return { shown: draft ?? saved, picked: draft !== null, change, flush }
+	const leave = () => {
+		if (!pressed.current) void flush()
+	}
+	return { shown: draft ?? saved, picked: draft !== null, change, flush, press, leave }
 }
 
 /** The usual values, one of them lit when it is the one in use */
@@ -134,7 +156,7 @@ export function Presets({
 	)
 }
 
-/** A length of time: the usual ones to pick, or any other in the field */
+/** A length of time: the usual ones to pick, or any other on the ruler */
 export function TimeSetting({
 	label,
 	value,
@@ -152,10 +174,10 @@ export function TimeSetting({
 	disabled: boolean
 	onSave: (value: number) => unknown
 }) {
-	const { shown, picked, change, flush } = useRestingSave(value, unset, onSave)
+	const { shown, picked, change, flush, press, leave } = useRestingSave(value, unset, onSave)
 	const t = useT()
 	return (
-		<div className="space-y-2" onBlur={() => void flush()}>
+		<div className="space-y-3" onBlur={leave} onPointerDown={press}>
 			<Presets
 				label={label}
 				value={shown}
@@ -168,21 +190,17 @@ export function TimeSetting({
 					void flush()
 				}}
 			/>
-			<div className="flex items-center gap-3">
-				<div className="w-40 shrink-0">
-					<TimeField
-						bare
-						label={label}
-						ms={shown * control.one}
-						max={max * control.one}
-						hours={max * control.one >= HOUR}
-						unit={control.unit}
-						disabled={disabled}
-						onChange={ms => change(Math.round(ms / control.one))}
-					/>
-				</div>
-				<span className="min-w-0 text-sm text-zinc-400">{control.text(t, shown)}</span>
-			</div>
+			<TimeLength
+				aria-label={label}
+				value={shown * control.one}
+				max={max * control.one}
+				unit={control.unit}
+				shortest={0}
+				gray={unset && !picked}
+				disabled={disabled}
+				onChange={ms => change(Math.round(ms / control.one))}
+				beside={<span className="flex min-h-10 min-w-0 items-center text-sm text-zinc-400">{control.text(t, shown)}</span>}
+			/>
 		</div>
 	)
 }
