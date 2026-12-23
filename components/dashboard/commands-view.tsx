@@ -72,16 +72,17 @@ export function CommandPicker({
 	groups: CommandGroup[]
 	off: OffList
 	lit: "allowed" | "off"
-	/** Off whatever is picked here */
-	fixed?: OffList
+	/** Off whatever is picked here, and why */
+	fixed?: { off: OffList; why: string }[]
 	onChange: (off: OffList) => void
 }) {
 	const t = useT()
 	const litOff = lit === "off"
+	const fixedBy = (group: CommandGroup, command: string) => fixed.find(each => isOff(each.off, group, command))
 	return (
 		<div className="space-y-4">
 			{groups.map(group => {
-				const open = group.commands.filter(command => !isOff(fixed, group, command))
+				const open = group.commands.filter(command => !fixedBy(group, command))
 				const lits = open.filter(command => isOff(off, group, command) === litOff).length
 				const all = open.length > 0 && lits === open.length
 				return (
@@ -97,14 +98,14 @@ export function CommandPicker({
 						</label>
 						<div className="flex flex-wrap gap-2">
 							{group.commands.map(command => {
-								const gone = isOff(fixed, group, command)
+								const gone = fixedBy(group, command)
 								const isLit = !gone && isOff(off, group, command) === litOff
 								return (
 									<Chip
 										key={command}
 										on={isLit}
-										disabled={gone}
-										title={gone ? t("commands.offEverywhere") : undefined}
+										disabled={!!gone}
+										title={gone?.why}
 										onClick={() => onChange(withCommand(off, group, command, isLit !== litOff))}
 									>
 										{commandName(t, command)}
@@ -141,15 +142,17 @@ const ERRORS: Record<string, MessageKey> = {
 
 export function CommandsSection({ id, server }: { id: string; server: ServerSettingsView }) {
 	const t = useT()
-	const { data, error, isLoading, mutate } = useSWR(["/api/servers/commands", id], () => getCommands(id), {
-		shouldRetryOnError: false,
-	})
 	// A role added here has nothing off yet, so it is kept here until it has
 	const [pending, setPending] = useState<string[]>([])
 	const [shown, setShown] = useState<string>()
 	// Taps come faster than answers: saved one after another, and shown at once
 	const queue = useRef(Promise.resolve())
 	const saving = useRef(0)
+	const { data, error, isLoading, mutate } = useSWR(["/api/servers/commands", id], () => getCommands(id), {
+		shouldRetryOnError: false,
+		// An answer from before a save would undo it on screen, and with the next tap for good
+		isPaused: () => saving.current > 0,
+	})
 
 	const isGlobal = id === "global"
 	const frame = {
@@ -187,7 +190,15 @@ export function CommandsSection({ id, server }: { id: string; server: ServerSett
 
 	const names = new Map(server.guildRoles.map(role => [role.id, role]))
 	const listed = Object.keys(data.roles)
-	const rows = [EVERYONE, ...listed, ...pending.filter(role => !listed.includes(role))]
+	// In the server's own order, whatever changed last: a row must not move from under a finger
+	const order = new Map(server.guildRoles.map((role, at) => [role.id, at]))
+	const place = (role: string) => order.get(role) ?? order.size
+	const rows = [
+		EVERYONE,
+		...[...new Set([...listed, ...pending])].sort((a, b) => place(a) - place(b) || a.localeCompare(b)),
+	]
+	const labelOf = (target: string) =>
+		target === EVERYONE ? t("commands.everyone") : (names.get(target)?.name ?? t("serverSet.roleN", { id: target }))
 	// Those who may turn commands off are not held to it
 	const free = server.guildRoles.filter(role => !rows.includes(role.id) && !server.roles[role.id]?.includes("commands"))
 	const total = data.groups.reduce((sum, group) => sum + group.commands.length, 0)
@@ -201,12 +212,17 @@ export function CommandsSection({ id, server }: { id: string; server: ServerSett
 				rows={rows}
 				rowKey={target => target}
 				reveal={shown}
-				searchText={target => names.get(target)?.name ?? target}
+				searchText={labelOf}
 				item={target => {
 					const role = names.get(target)
-					const label = target === EVERYONE ? t("commands.everyone") : (role?.name ?? t("serverSet.roleN", { id: target }))
+					const label = labelOf(target)
 					const off = offOf(data, target)
-					const count = countOff(data.groups, off)
+					// A role can't get back what is off for everyone
+					const fixed = [
+						{ off: data.global, why: t("commands.offEverywhere") },
+						...(target === EVERYONE ? [] : [{ off: data.everyone, why: t("commands.offForEveryone") }]),
+					]
+					const count = countOff(data.groups, [...off, ...fixed.flatMap(each => each.off)])
 					return (
 						<>
 							<div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
@@ -232,11 +248,16 @@ export function CommandsSection({ id, server }: { id: string; server: ServerSett
 									</Button>
 								)}
 							</div>
-							{off.length > 0 && <p className="mb-2 text-xs text-zinc-400">{t("commands.offList", { list: offText(t, data.groups, off) })}</p>}
-							<Fold small title={t("commands.choose")} defaultOpen={target === shown}>
+							<Fold
+								small
+								title={<>{t("commands.choose")}<span className="sr-only"> ({label})</span></>}
+								defaultOpen={target === shown}
+							>
 								<p className="mb-3 mt-1 text-xs text-zinc-500">{t("commands.chooseHint")}</p>
-								<CommandPicker groups={data.groups} off={off} lit="allowed" fixed={data.global} onChange={next => save(target, next)} />
+								<CommandPicker groups={data.groups} off={off} lit="allowed" fixed={fixed} onChange={next => save(target, next)} />
 							</Fold>
+							{/* Under the commands, which it would push away as it grows */}
+							{off.length > 0 && <p className="mt-2 text-xs text-zinc-400">{t("commands.offList", { list: offText(t, data.groups, off) })}</p>}
 						</>
 					)
 				}}

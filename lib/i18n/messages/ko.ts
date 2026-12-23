@@ -1496,4 +1496,9 @@ export const ko: Messages = {
 	"commands.name.transcript": "받아쓰기",
 	"commands.name.voicefeedback": "음성피드백",
 	"commands.name.voicelanguage": "음성언어",
+	"commands.offForEveryone": "모두에게 꺼짐",
+	"moderation.replaces": "이미 차단되어 있습니다: {what}. 새 차단으로 바뀝니다.",
+	"moderation.loosenTitle": "차단을 완화할까요?",
+	"moderation.loosenAsk": "{name} 님은 지금 봇 전체에서 차단되어 있습니다. 바꾸면 다음만 차단됩니다: {what}.",
+	"moderation.loosen": "차단 바꾸기",
 }

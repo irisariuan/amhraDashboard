@@ -1496,4 +1496,9 @@ export const ja: Messages = {
 	"commands.name.transcript": "文字起こし",
 	"commands.name.voicefeedback": "音声フィードバック",
 	"commands.name.voicelanguage": "音声言語",
+	"commands.offForEveryone": "全員に対してオフ",
+	"moderation.replaces": "すでにブロック中です（{what}）。新しいブロックに置き換わります。",
+	"moderation.loosenTitle": "ブロックをゆるめますか？",
+	"moderation.loosenAsk": "{name} は今、ボット全体からブロックされています。変更すると、ブロックされるのは次だけになります：{what}。",
+	"moderation.loosen": "置き換える",
 }

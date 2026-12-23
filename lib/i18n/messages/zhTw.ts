@@ -1463,7 +1463,7 @@ export const zhTw: Messages = {
 	"player.refused.command-off": "此功能在此伺服器已對你關閉。",
 	"moderation.kind.commands_off": "已關閉指令",
 	"moderation.kind.commands_on": "已重新開啟指令",
-	"moderation.errWholeBot": "封鎖整個機器人，或更改這類封鎖，需要「管理」權限。",
+	"moderation.errWholeBot": "禁止成員使用整個機器人，或更改這類封鎖，需要「管理」權限。",
 	"moderation.pickCommand": "請至少選擇一個指令。",
 	"moderation.wholeBot": "整個機器人",
 	"moderation.someCommands": "部分指令",
@@ -1496,4 +1496,9 @@ export const zhTw: Messages = {
 	"commands.name.transcript": "顯示轉錄",
 	"commands.name.voicefeedback": "語音回饋",
 	"commands.name.voicelanguage": "語音語言",
+	"commands.offForEveryone": "已對所有人關閉",
+	"moderation.replaces": "已被封鎖：{what}。新的封鎖會取代它。",
+	"moderation.loosenTitle": "要放寬這個封鎖嗎？",
+	"moderation.loosenAsk": "{name} 目前被封鎖，無法使用整個機器人。更改後只會封鎖：{what}。",
+	"moderation.loosen": "取代封鎖",
 }

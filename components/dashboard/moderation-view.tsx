@@ -34,6 +34,7 @@ import { Avatar } from "@/components/ui/avatar"
 import { Combobox } from "@/components/ui/combobox"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
+import { useConfirm } from "@/components/ui/confirm"
 import { Segmented } from "@/components/ui/segmented"
 import { CommandPicker, offText } from "./commands-view"
 import type { CommandGroup } from "@/lib/api/commands"
@@ -131,6 +132,10 @@ function endText(t: T, block: MemberBlock) {
 	return t("songRules.endsAt", { time: new Date(block.until).toLocaleString() })
 }
 
+/** What a block keeps someone from */
+const fromText = (t: T, block: MemberBlock, groups: CommandGroup[] = []) =>
+	block.commands ? offText(t, groups, block.commands) : t("moderation.wholeBot")
+
 function BlockTable({
 	blocks,
 	groups,
@@ -147,7 +152,7 @@ function BlockTable({
 	mayRemove?: (block: MemberBlock) => boolean
 }) {
 	const t = useT()
-	const from = (block: MemberBlock) => (block.commands ? offText(t, groups ?? [], block.commands) : t("moderation.wholeBot"))
+	const from = (block: MemberBlock) => fromText(t, block, groups)
 	const who = (block: MemberBlock) => (
 		<div className="flex items-center gap-3">
 			<Avatar name={block.name ?? block.userId} size="sm" />
@@ -278,6 +283,7 @@ export function BlocksSection({ id }: { id: string }) {
 	const [length, setLength] = useState(USUAL_LENGTH)
 	const [some, setSome] = useState(false)
 	const [commands, setCommands] = useState<string[]>([])
+	const { ask, box } = useConfirm()
 	const { added, showAdded } = useAdded(data?.blocks.map(entry => entry.id) ?? [])
 
 	const frame = { icon: <ShieldAlert aria-hidden />, title: t("moderation.blocksTitle"), hint: id === "global" ? t("moderation.blocksIntroAll") : t("moderation.blocksIntro") }
@@ -312,11 +318,25 @@ export function BlocksSection({ id }: { id: string }) {
 	const mayAll = data.canBlockAll !== false
 	const onlySome = !!data.groups && (some || !mayAll)
 
+	// One block each: a new one takes its place
+	const old = data.blocks.find(entry => entry.userId === picked?.id)
+
 	const block = async () => {
 		if (!picked) return notify.warning(t("toast.check"), { description: t("moderation.pickMember") })
 		if (onlySome && !commands.length) return notify.warning(t("toast.check"), { description: t("moderation.pickCommand") })
 		const until = untilOf(duration, date, length)
 		if (Number.isNaN(until)) return notify.warning(t("toast.check"), { description: t("songRules.pickDate"), icon: <CalendarClock /> })
+		const go = () => void place(picked, until)
+		if (!old || old.commands || !onlySome || !mayAll) return go()
+		ask({
+			title: t("moderation.loosenTitle"),
+			body: t("moderation.loosenAsk", { name: picked.name, what: offText(t, data.groups ?? [], commands) }),
+			label: t("moderation.loosen"),
+			yes: go,
+		})
+	}
+
+	const place = async (picked: MemberHit, until: number | null | undefined) => {
 		if (await apply(addBlock(id, { userId: picked.id, until: until ?? null, reason: reason || null, commands: onlySome ? commands : undefined }))) {
 			showAdded()
 			setPicked(null)
@@ -327,10 +347,13 @@ export function BlocksSection({ id }: { id: string }) {
 
 	return (
 		<Card {...frame}>
-
+			{box}
 			{data.canEdit && (
 				<div className="mb-4 space-y-2 rounded-lg border border-ink/10 p-3">
 					<MemberPicker id={id} picked={picked} onPick={setPicked} />
+					{old && data.groups && (
+						<Notice>{t("moderation.replaces", { what: fromText(t, old, data.groups) })}</Notice>
+					)}
 					{data.groups && mayAll && (
 						<Segmented
 							aria-label={t("moderation.colFrom")}

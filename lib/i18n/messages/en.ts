@@ -1520,6 +1520,11 @@ export const en = {
 	"commands.name.transcript": "transcript",
 	"commands.name.voicefeedback": "voicefeedback",
 	"commands.name.voicelanguage": "voicelanguage",
+	"commands.offForEveryone": "Off for everyone",
+	"moderation.replaces": "Already blocked from: {what}. A new block replaces that one.",
+	"moderation.loosenTitle": "Loosen this block?",
+	"moderation.loosenAsk": "{name} is blocked from the whole bot now. After this, only these stay blocked: {what}.",
+	"moderation.loosen": "Replace block",
 } as const
 
 export type MessageKey = keyof typeof en
