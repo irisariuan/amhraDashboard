@@ -58,6 +58,7 @@ export function Fader({
 			<Slider
 				max={max}
 				steps={1}
+				dots={25}
 				// The queues around it scroll
 				wheel="focused"
 				value={Math.round(shown * 100)}

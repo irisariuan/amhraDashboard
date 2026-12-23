@@ -2,22 +2,19 @@
 import { MixerHorizontalIcon } from "@radix-ui/react-icons"
 import { mutate } from "swr"
 import { useT } from "@/components/i18n/i18n-provider"
+import { CROSSFADE, fadeText, SKIP_FADE, TimeSetting } from "@/components/dashboard/setting-controls"
 import { Toggle } from "@/components/shared/toggle"
 import { Button } from "@/components/ui/button"
-import { NumberDisplay } from "@/components/ui/number-display"
 import { Popup } from "@/components/ui/popup"
 import { editSong, songKey } from "@/lib/api/songs"
 import { SongEditType, type SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
-import { ScrubBar } from "./scrub-bar"
 import { songFailed } from "./song-toasts"
 import { SpeedFields, times, useSpeed } from "./speed-controls"
 
 // The bot's bounds for SetCrossfade
 const MAX_CROSSFADE_MS = 15_000
 const MAX_SKIP_FADE_MS = 5_000
-
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 
 /**
  * How this server's player plays, in one popup: loop, radio, skipping
@@ -35,7 +32,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 		data.loop && t("player.loop"),
 		data.autoSuggest && t("player.radio"),
 		data.autoSkip && t("settings.startAutoSkip"),
-		data.canCrossfade && data.crossfadeMs > 0 && `${t("fade.title")} ${seconds(data.crossfadeMs)}`,
+		data.canCrossfade && data.crossfadeMs > 0 && `${t("fade.title")} ${fadeText(t, data.crossfadeMs)}`,
 		sped && t("speed.title") + " " + times(speed),
 	].filter(Boolean)
 	const name = on.length ? t("player.settingsOn", { on: on.join(" · ") }) : t("player.settings")
@@ -96,36 +93,28 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 					/>
 				)}
 				<Group title={t("fade.title")} hint={t(data.canCrossfade ? "fade.description" : "fade.needsRust")}>
-					<div className="flex flex-col gap-1 text-sm">
-						<span className="flex justify-between">
-							{t("fade.between")}
-							<NumberDisplay className="text-zinc-400" value={data.crossfadeMs} format={seconds} />
-						</span>
-						<ScrubBar
+					<div className="flex flex-col gap-2 text-sm">
+						<span aria-hidden>{t("fade.between")}</span>
+						<TimeSetting
 							label={t("fade.betweenLabel")}
-							now={data.crossfadeMs}
-							totalValue={MAX_CROSSFADE_MS}
-							enabled={data.canCrossfade}
-							scrolls
-							sparks
-							onRelease={v => setFade({ crossfadeMs: Math.round(v / 100) * 100 })}
-							formatter={seconds}
+							value={data.crossfadeMs}
+							max={MAX_CROSSFADE_MS}
+							control={CROSSFADE}
+							unset={false}
+							disabled={!data.canCrossfade}
+							onSave={ms => setFade({ crossfadeMs: ms })}
 						/>
 					</div>
-					<div className="flex flex-col gap-1 text-sm">
-						<span className="flex justify-between">
-							{t("fade.skipping")}
-							<NumberDisplay className="text-zinc-400" value={data.skipFadeMs} format={seconds} />
-						</span>
-						<ScrubBar
+					<div className="flex flex-col gap-2 text-sm">
+						<span aria-hidden>{t("fade.skipping")}</span>
+						<TimeSetting
 							label={t("fade.skippingLabel")}
-							now={data.skipFadeMs}
-							totalValue={MAX_SKIP_FADE_MS}
-							enabled={data.canCrossfade}
-							scrolls
-							sparks
-							onRelease={v => setFade({ skipFadeMs: Math.round(v / 100) * 100 })}
-							formatter={seconds}
+							value={data.skipFadeMs}
+							max={MAX_SKIP_FADE_MS}
+							control={SKIP_FADE}
+							unset={false}
+							disabled={!data.canCrossfade}
+							onSave={ms => setFade({ skipFadeMs: ms })}
 						/>
 					</div>
 				</Group>

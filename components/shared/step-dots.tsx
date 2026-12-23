@@ -22,6 +22,7 @@ const circle = (x: number, y: number, r: number) =>
  */
 export function StepDots({
 	unit,
+	first,
 	view,
 	length,
 	place,
@@ -30,6 +31,8 @@ export function StepDots({
 }: {
 	/** One step, as a share of the whole */
 	unit: number
+	/** Every how many steps there is a dot before it zooms in, if not as many as fit */
+	first?: number
 	view: MotionValue<SliderView>
 	/** In px. Left out, it is as long as this element */
 	length?: number
@@ -52,7 +55,7 @@ export function StepDots({
 		const shown = zoomedOnly ? into : 1
 		const drawn = ["", ""]
 		if (long && shown) {
-			const tiers = dotTiers(unit, long).map(every => ({ every, grown: into * dotGrowth(every * unit * long * now.zoom) }))
+			const tiers = dotTiers(unit, long, first).map(every => ({ every, grown: into * dotGrowth(every * unit * long * now.zoom) }))
 			tiers[0].grown = 1
 			const seen = tiers.filter(tier => tier.grown > 0)
 			const finest = seen[seen.length - 1].every
@@ -83,7 +86,7 @@ export function StepDots({
 			sizes.disconnect()
 		}
 	}, [view])
-	useEffect(() => draw(), [unit, length, zoomedOnly])
+	useEffect(() => draw(), [unit, first, length, zoomedOnly])
 
 	return (
 		<svg ref={svg} aria-hidden className={cn("pointer-events-none absolute inset-0 size-full overflow-visible", className)}>
