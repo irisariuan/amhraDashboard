@@ -11,13 +11,14 @@ import type { MessageKey } from "@/lib/i18n/translate"
 const ERROR_TEXT: Record<JoinError, MessageKey> = {
 	"other-channel": "join.error.other-channel",
 	blocked: "player.refused.blocked",
+	"command-off": "player.refused.command-off",
 	"no-channel": "join.error.no-channel",
 	"no-access": "join.error.no-access",
 	busy: "join.error.busy",
 	failed: "join.error.failed",
 }
 /** Trying again changes nothing about these */
-const FINAL = new Set<JoinError>(["other-channel", "blocked", "no-channel"])
+const FINAL = new Set<JoinError>(["other-channel", "blocked", "command-off", "no-channel"])
 
 export interface JoinTarget {
 	guildId: string

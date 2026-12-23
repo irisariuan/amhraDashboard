@@ -36,7 +36,8 @@ const ERROR_TEXT: Record<Exclude<ScheduleError, "refused">, MessageKey> = {
 
 async function respond(t: T, playerId: string, entry: ScheduledPlay, action: "cancel" | "queue") {
 	const cover = thumbnailFor(entry.url)
-	if (await respondToSchedule(playerId, entry.id, action)) {
+	const result = await respondToSchedule(playerId, entry.id, action)
+	if (result === "done") {
 		if (action === "queue") {
 			notify.success(t("schedule.willPlayNext"), { description: entry.title, icon: <ListPlus />, cover })
 		} else {
@@ -48,6 +49,8 @@ async function respond(t: T, playerId: string, entry: ScheduledPlay, action: "ca
 				action: undo(t, () => void schedule(t, playerId, entry.url, entry.premiere ? undefined : entry.at, entry.queue)),
 			})
 		}
+	} else if (result === "refused") {
+		notify.error(t("common.saveFailed"), { description: failure(t).why, cover })
 	} else {
 		notify.error(t("schedule.tooLate"), { description: t("schedule.tooLateHint", { title: entry.title }), cover })
 	}
