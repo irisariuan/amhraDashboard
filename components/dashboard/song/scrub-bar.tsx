@@ -106,7 +106,7 @@ export function ScrubBar({
 	// The thumb and fill chase `shown` on a spring that can turn mid-way
 	const position = useMotionValue(shown)
 	const trackRef = useRef<HTMLDivElement>(null)
-	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), rest: steps ? () => shown : undefined, onPan: () => follow() })
+	const zoom = useSliderZoom({ length: trackRef, step: steps && steps / (totalValue || 1), rest: () => shown, thumb: position, onPan: () => follow() })
 	// Of the steps, a drag stops at those that have a dot
 	const stopAt = (share: number, from?: number) => {
 		const unit = (steps ?? 0) / (totalValue || 1)
@@ -127,11 +127,12 @@ export function ScrubBar({
 		p => `inset(${room} ${100 - p * 100}% ${room} ${room} round 9999px)`,
 	)
 	useEffect(() => {
+		if (zoom.gliding()) return
 		// The small steps of a playing song need no spring
 		const step = Math.abs(shown - position.get())
 		if (reduce || (step < 0.005 && !position.isAnimating())) position.jump(shown)
 		else animate(position, shown, steps && dragging ? DAMPED_SPRING : SPRING)
-	}, [shown, position, reduce, steps, dragging])
+	}, [shown, position, reduce, steps, dragging, zoom])
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
@@ -360,6 +361,7 @@ export function ScrubBar({
 					{/* The thumb blurs as it moves; its value beside it stays sharp */}
 					<Moving
 						aria-hidden
+						sharp={dragging && !!steps}
 						className="pointer-events-none absolute top-1/2 z-20 -mt-[7px] -ml-[7px] size-3.5"
 						style={{ left }}
 					>
