@@ -346,6 +346,12 @@ export function OverviewSkeleton({ showHelpers }: { showHelpers: boolean }) {
 					<HelperRowsSkeleton />
 				</Card>
 			)}
+			{showHelpers && (
+				<Card title={t("proxies.title")}>
+					<BoneText className="w-full max-w-lg text-sm" />
+					<HelperRowsSkeleton />
+				</Card>
+			)}
 		</SkeletonView>
 	)
 }
