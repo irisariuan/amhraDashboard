@@ -553,7 +553,7 @@ export const ko: Messages = {
 	"helpers.loadFailed": "도우미를 불러오지 못했습니다.",
 	"proxies.title": "프록시",
 	"proxies.intro": "YouTube가 봇의 자체 주소를 거부할 때 대신 거쳐서 다운로드하는 주소입니다. 위에서부터 될 때까지 차례로 시도합니다. 드래그해서 순서를 바꿀 수 있습니다.",
-	"proxies.tooOld": "실행 중인 봇이 이 목록보다 오래된 버전입니다. 개요에서 업데이트 적용을 누르면 여기에 표시됩니다.",
+	"proxies.tooOld": "실행 중인 봇이 이 목록보다 오래된 버전입니다. 개요에서 지금 적용을 누르면 여기에 표시됩니다.",
 	"proxies.needKey": "프록시를 추가하기 전에 봇의 .env에 HELPER_TOKEN_KEY(긴 임의 문자열)를 설정하고 다시 시작하세요.",
 	"proxies.none": "아직 프록시가 없습니다. 봇이 YouTube에 직접 연결합니다.",
 	"proxies.fromEnv_one": "봇이 .env의 YOUTUBE_PROXIES에 있는 {count}개를 사용합니다. 여기에 추가하면 이 목록만 사용됩니다.",

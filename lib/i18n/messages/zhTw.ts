@@ -553,7 +553,7 @@ export const zhTw: Messages = {
 	"helpers.loadFailed": "無法載入小幫手。",
 	"proxies.title": "代理伺服器",
 	"proxies.intro": "YouTube 拒絕機器人自己的位址時，改為經由這些位址下載。會從最上面開始逐一嘗試，直到成功為止。拖曳即可調整順序。",
-	"proxies.tooOld": "執行中的機器人比這份清單舊。在總覽按「套用更新」後，就會顯示在這裡。",
+	"proxies.tooOld": "執行中的機器人比這份清單舊。在總覽按「立即套用」後，就會顯示在這裡。",
 	"proxies.needKey": "加入代理伺服器前，請在機器人的 .env 設定 HELPER_TOKEN_KEY（任意長的隨機字串）並重新啟動。",
 	"proxies.none": "還沒有代理伺服器，機器人會直接連線到 YouTube。",
 	"proxies.fromEnv_one": "機器人正在使用 .env 中 YOUTUBE_PROXIES 的 {count} 個項目。在這裡加入後，就只會使用這份清單。",

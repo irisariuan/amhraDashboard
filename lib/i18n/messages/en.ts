@@ -570,7 +570,7 @@ export const en = {
 	"helpers.loadFailed": "Could not load the helpers.",
 	"proxies.title": "Proxies",
 	"proxies.intro": "Other addresses to download from YouTube through, for when it refuses the bot's own. They are tried from the top until one works. Drag to change the order.",
-	"proxies.tooOld": "The running bot is older than this list. Press Apply update on the Overview, and it shows up here.",
+	"proxies.tooOld": "The running bot is older than this list. Press Apply now on the Overview, and it shows up here.",
 	"proxies.needKey": "Set HELPER_TOKEN_KEY in the bot's .env (any long random string) and restart it before adding proxies.",
 	"proxies.none": "No proxies yet: the bot connects to YouTube directly.",
 	"proxies.fromEnv_one": "The bot uses the {count} entry of YOUTUBE_PROXIES in its .env. Once you add one here, only this list counts.",

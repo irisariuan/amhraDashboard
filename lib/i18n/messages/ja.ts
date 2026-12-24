@@ -553,7 +553,7 @@ export const ja: Messages = {
 	"helpers.loadFailed": "ヘルパーを読み込めませんでした。",
 	"proxies.title": "プロキシ",
 	"proxies.intro": "YouTube がボット自身のアドレスを拒否したときに、代わりに経由してダウンロードするアドレスです。上から順に、つながるまで試します。ドラッグで順番を変えられます。",
-	"proxies.tooOld": "動作中のボットはこの一覧より古いバージョンです。概要の「更新を適用」を押すと、ここに表示されます。",
+	"proxies.tooOld": "動作中のボットはこの一覧より古いバージョンです。概要の「今すぐ適用」を押すと、ここに表示されます。",
 	"proxies.needKey": "プロキシを追加する前に、ボットの .env に HELPER_TOKEN_KEY（長いランダムな文字列）を設定して再起動してください。",
 	"proxies.none": "プロキシはまだありません。ボットは YouTube に直接接続します。",
 	"proxies.fromEnv_one": "ボットは .env の YOUTUBE_PROXIES にある{count}件を使っています。ここに追加すると、この一覧だけが使われます。",
