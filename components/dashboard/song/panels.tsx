@@ -6,6 +6,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import type { SongReply } from "@/lib/api/types";
 import { AddSongForm } from "./add-song-form";
 import { Queue } from "./queue";
+import { RadioQueue } from "./radio-queue";
 import { Lyrics } from "./lyrics";
 import { Suggestions } from "./suggestions";
 import { TrackRow } from "./history-item";
@@ -63,6 +64,9 @@ export function Panels({
 							<Queue key={playerId} queue={data.queue} canMix={!!data.canMix} playerId={playerId} />
 						) : (
 							<Empty small icon={<ListMusic />} title={t("player.queueEmpty")} />
+						)}
+						{data.autoSuggest && data.radioQueue && (
+							<RadioQueue songs={data.radioQueue} next={data.isPlaying && !data.queue?.length} playerId={playerId} />
 						)}
 					</TabsContent>
 					<TabsContent

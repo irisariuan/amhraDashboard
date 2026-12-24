@@ -68,6 +68,11 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
   and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;
   `?q=` replaces a wrong automatic match with a search.
+- **Radio picks:** while the radio is on, the player reports `radioQueue`
+  (`{ url, title, channel?, durationMs?, reason? }[]`), the songs it plays once the queue is
+  empty, next first. The Queue tab lists them in a section below the queue. The `removeRadioSong`
+  edit (`{ url }`) takes one off, and the bot picks another. Without `radioQueue` in the reply (an
+  older bot, which put its pick in the queue) the section is left out.
 - **Player settings:** loop, radio, skipping non-music parts, crossfade and speed share one dialog,
   opened from the playback bar. `loop`, `autoSuggest` and `autoSkip` are both the edits and their
   one boolean (`{ autoSkip: true }`), and the player reports each under the same name; without
