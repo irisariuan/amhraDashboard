@@ -547,6 +547,13 @@ export function AiReviewSkeleton({ icon, title, hint, server }: { icon: React.Re
 						<Bone className="h-32 w-full" />
 						<Bone className="mt-2 h-9 w-24" />
 					</div>
+					{server && (
+						<div className={box}>
+							<p className="text-sm font-medium text-zinc-100">{t("songRules.ahead")}</p>
+							<p className="mb-2 text-xs text-zinc-500">{t("songRules.aheadHint")}</p>
+							<Bone className="mt-1 h-10 w-full" />
+						</div>
+					)}
 					<div className={cn(box, "space-y-2")}>
 						<p className="text-sm font-medium text-zinc-100">{t("songRules.testTitle")}</p>
 						<div className="flex flex-wrap gap-2">

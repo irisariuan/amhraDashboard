@@ -1228,6 +1228,8 @@ export const ko: Messages = {
 	"songRules.step3": "3. 이 서버의 규칙",
 	"songRules.rulesAll": "모든 서버 공통 규칙",
 	"songRules.rulesHint": "한 줄에 규칙 하나, 쉬운 말로. 최대 30개.",
+	"songRules.ahead": "미리 검토할 곡 수",
+	"songRules.aheadHint": "재생 중인 곡 외에, 대기열에서 기다리는 곡을 몇 곡까지 미리 검토할지 정합니다. 규칙을 어기는 곡은 재생되기 전에 건너뜁니다. 곡이 많을수록 봇 AI의 작업이 늘어납니다.",
 	"songRules.rulesPlaceholder": "노골적인 가사의 곡 금지\n정치적인 곡 금지",
 	"songRules.globalRules": "모든 서버 공통 규칙 (먼저 확인)",
 	"songRules.saveRules": "규칙 저장",
