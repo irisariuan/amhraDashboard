@@ -1259,6 +1259,8 @@ export const en = {
 	"songRules.step3": "3. This server's rules",
 	"songRules.rulesAll": "Rules for every server",
 	"songRules.rulesHint": "One rule per line, in plain words. Up to 30.",
+	"songRules.ahead": "Upcoming songs to check",
+	"songRules.aheadHint": "How many songs waiting in the queue are checked before their turn, besides the one playing. A song that breaks a rule is then skipped before anyone hears it. More songs means more work for the bot's AI.",
 	"songRules.rulesPlaceholder": "No songs with explicit lyrics\nNo political songs",
 	"songRules.globalRules": "Rules for every server (always checked first)",
 	"songRules.saveRules": "Save rules",

@@ -1235,6 +1235,8 @@ export const zhTw: Messages = {
 	"songRules.step3": "3. 此伺服器的規則",
 	"songRules.rulesAll": "所有伺服器共用的規則",
 	"songRules.rulesHint": "每行一條規則，用平常的話寫，最多 30 條。",
+	"songRules.ahead": "預先審查的歌曲數",
+	"songRules.aheadHint": "除了正在播放的歌曲外，要預先審查播放清單中接下來的幾首歌。違反規則的歌曲會在播出前就被跳過。數量越多，機器人 AI 的工作量越大。",
 	"songRules.rulesPlaceholder": "不播放歌詞露骨的歌曲\n不播放政治歌曲",
 	"songRules.globalRules": "所有伺服器共用的規則（先檢查）",
 	"songRules.saveRules": "儲存規則",

@@ -1235,6 +1235,8 @@ export const ja: Messages = {
 	"songRules.step3": "3. このサーバーのルール",
 	"songRules.rulesAll": "全サーバー共通のルール",
 	"songRules.rulesHint": "1行に1つ、普通の言葉で書きます。最大30個。",
+	"songRules.ahead": "先に審査する曲の数",
+	"songRules.aheadHint": "再生中の曲に加えて、キューで待っている曲を何曲先まで審査するかを決めます。ルールに違反する曲は、流れる前にスキップされます。曲数が多いほど、ボットの AI の負担が増えます。",
 	"songRules.rulesPlaceholder": "露骨な歌詞の曲は禁止\n政治的な曲は禁止",
 	"songRules.globalRules": "全サーバー共通のルール（先に確認）",
 	"songRules.saveRules": "ルールを保存",

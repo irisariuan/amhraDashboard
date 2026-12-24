@@ -41,6 +41,7 @@ import { formatLogDate } from "@/lib/format"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 import { UNIT_MS } from "@/lib/time-span"
 import { PeriodPicker } from "./period-picker"
+import { SliderSetting } from "./setting-controls"
 import { Notice } from "@/components/ui/notice"
 import { Card } from "@/components/ui/card"
 import { actionsColumn, DataTable, LongText, type DataColumn } from "@/components/ui/data-table"
@@ -500,6 +501,12 @@ function VerdictText({ verdict, rules }: { verdict: AiVerdict; rules: string[] }
 	)
 }
 
+const AHEAD_CONTROL = {
+	kind: "slider",
+	step: 1,
+	text: (t: T, value: number) => (value === 0 ? t("settings.off") : String(value)),
+} as const
+
 /** How often the AI review card asks again, also after a failed try */
 const AI_REFRESH_MS = 30_000
 
@@ -670,6 +677,25 @@ export function AiReviewSection({ id }: { id: string }) {
 						</div>
 					)}
 				</div>
+
+				{/* How far into the queue it looks; not on bots from before this */}
+				{isServer && data.maxAhead !== undefined && (
+					<div className={cn("rounded-lg border border-ink/10 p-3", !data.effectiveAllowed && "opacity-50")}>
+						<p className="text-sm font-medium text-zinc-100">{t("songRules.ahead")}</p>
+						<p className="mb-2 text-xs text-zinc-500">{t("songRules.aheadHint")}</p>
+						<SliderSetting
+							label={t("songRules.ahead")}
+							value={data.ahead ?? data.defaultAhead ?? 1}
+							min={0}
+							max={data.maxAhead}
+							control={AHEAD_CONTROL}
+							unset={data.ahead == null}
+							none=""
+							disabled={!editable || !data.effectiveAllowed}
+							onSave={ahead => save({ ahead })}
+						/>
+					</div>
+				)}
 
 				{/* Try the rules on a song */}
 				{editable && (

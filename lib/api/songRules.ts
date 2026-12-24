@@ -107,6 +107,10 @@ export interface AiReviewView {
 	effectiveAllowed: boolean
 	/** Null on the every-server level, which has no switch of its own */
 	enabled: boolean | null
+	/** Queued songs reviewed ahead of time: null when never set, or on the every-server level. Missing on older bots, as the two below */
+	ahead?: number | null
+	defaultAhead?: number
+	maxAhead?: number
 	rules: string[]
 	/** Every-server rules, shown read-only on a server's page */
 	globalRules: string[]
@@ -128,7 +132,7 @@ export async function getAiReview(id: ServerId): Promise<AiReviewView> {
 
 export async function saveAiReview(
 	id: ServerId,
-	change: { allowed?: boolean | null; enabled?: boolean; rules?: string[] },
+	change: { allowed?: boolean | null; enabled?: boolean; ahead?: number; rules?: string[] },
 ) {
 	return result<AiReviewView>(await apiFetch(`/api/servers/${id}/ai-review`, { method: "POST", body: change }))
 }
