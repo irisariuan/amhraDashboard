@@ -3,7 +3,7 @@ import { ListMinus, ListPlus, ListVideo } from "lucide-react"
 import { mutate } from "swr"
 import { notify, retry, undo } from "@/components/ui/toast"
 import { addSong, editSong, failure, getSong, songKey } from "@/lib/api/songs"
-import { SongEditType, type QueueItem } from "@/lib/api/types"
+import { SongEditType, type QueueItem, type RadioSong } from "@/lib/api/types"
 import { getVideoDetails } from "@/lib/api/videos"
 import { goTo } from "@/lib/go-to"
 import type { MessageKey, T, Vars } from "@/lib/i18n/translate"
@@ -81,6 +81,16 @@ export async function removeFromQueue(t: T, playerId: string, item: QueueItem, i
 	} else {
 		// Another song may be at its place by now, so it is not simply tried again
 		songFailed(t, "player.removeFromQueueFailed")
+	}
+	void mutate(songKey(playerId))
+}
+
+/** Takes a song off the radio's list, where another takes its place */
+export async function removeFromRadio(t: T, playerId: string, { url, title }: RadioSong) {
+	if (await editSong(playerId, SongEditType.RemoveRadioSong, { url })) {
+		notify.success(t("player.removedFromRadio"), { description: title, icon: <ListMinus />, cover: thumbnailFor(url) })
+	} else {
+		songFailed(t, "player.removeFromRadioFailed")
 	}
 	void mutate(songKey(playerId))
 }

@@ -9,6 +9,17 @@ export interface QueueItem {
 	seek?: number
 }
 
+/** A song the radio picked, waiting for the queue to run out. */
+export interface RadioSong {
+	url: string
+	title: string
+	channel?: string
+	/** Null or absent when the length was not known */
+	durationMs?: number | null
+	/** Why it was picked: "Because you played …" or "New from …" */
+	reason?: string
+}
+
 /** A video set to cut in at a given time. See docs/API.md, "Scheduled plays". */
 export interface ScheduledPlay {
 	id: string
@@ -40,6 +51,11 @@ export interface SongReply {
 		startTime: number
 	} | null
 	queue: QueueItem[]
+	/**
+	 * What the radio plays once the queue is empty, next first; empty while it
+	 * is off. Absent on a bot that puts its picks in the queue
+	 */
+	radioQueue?: RadioSong[]
 	volume: number
 	isPlaying: boolean
 	history: string[]
@@ -183,6 +199,7 @@ export enum SongEditType {
 	Loop = "loop",
 	SkipSegment = "skipSegment",
 	AutoSuggest = "autoSuggest",
+	RemoveRadioSong = "removeRadioSong",
 	AutoSkip = "autoSkip",
 	SetMainVolume = "setMainVolume",
 	SetSpeed = "setSpeed",

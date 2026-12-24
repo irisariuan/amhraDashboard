@@ -45,6 +45,7 @@ type EditDetailMap = {
 	[SongEditType.SetQueue]: { queue: QueueItem[] }
 	[SongEditType.Loop]: { loop: boolean }
 	[SongEditType.AutoSuggest]: { autoSuggest: boolean }
+	[SongEditType.RemoveRadioSong]: { url: string }
 	[SongEditType.AutoSkip]: { autoSkip: boolean }
 	[SongEditType.SetMainVolume]: { volume: number }
 	/** 0 to 10 on a 0.01 step; queue 1 when `track` is left out */
