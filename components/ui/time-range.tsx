@@ -50,6 +50,8 @@ const EDGE = 22
 const PAN = 9
 // A handle's width (px), and that of the strip it folds into at the side of the view
 const HANDLE = 14
+// It gets this much wider while it is held
+const HELD = 1.25
 const STRIP = 4
 // A handle can be taken from this far away (px)
 const REACH = 14
@@ -530,6 +532,17 @@ function TimeRuler({
   const right = xOf(shown.end)
   const whole = view.per >= widest * 0.999
   const zoomed = !whole && width > 0
+  // The times and marks fade out just before a handle. Right under its edge, white
+  // ones would shine through where that lies between two pixels, and flicker as it moves
+  const gaps = `linear-gradient(90deg, ${(single ? (["end"] as const) : (["start", "end"] as const))
+    .map((which) => {
+      const [at, thick] = handleBox(which, which === "start" ? left : right, width)
+      const more = held === which ? thick * (HELD - 1) : 0
+      const from = HANDLE + at - (which === "start" ? more : 0)
+      const to = HANDLE + at + thick + (which === "end" ? more : 0)
+      return `#000 ${from - 5}px, transparent ${from - 1}px, transparent ${to + 1}px, #000 ${to + 5}px`
+    })
+    .join(", ")})`
 
   const handle = (which: "start" | "end") => {
     const x = which === "start" ? left : right
@@ -558,13 +571,13 @@ function TimeRuler({
           held === which && "z-20",
         )}
         // Beside the time it marks, so the two never lie on each other
-        style={{ left: 0, transform: `translateX(${at}px)`, "--thick": `${thick}px` } as React.CSSProperties}
+        style={{ left: 0, transform: `translateX(${at}px)`, "--thick": `${thick}px`, "--wide": held === which && fold < 0.5 ? HELD : 1 } as React.CSSProperties}
       >
         <span
           className={cn(
             "grid h-full w-full place-items-center overflow-hidden border shadow-[0_0_14px_-2px_var(--amhra-handle-glow)] transition-[scale,box-shadow] duration-200 group-focus-visible:shadow-[0_0_0_2px_var(--color-sky-300),0_0_18px_var(--amhra-handle-glow)]",
             which === "start" ? "origin-right rounded-l-lg" : "origin-left rounded-r-lg",
-            held === which && fold < 0.5 && "scale-x-125",
+            "scale-x-(--wide)",
           )}
           // As a strip it is round at both ends, and bright enough to be found
           style={{
@@ -649,29 +662,33 @@ function TimeRuler({
                   <MeshCanvas className="absolute inset-0" />
                 </div>
               </div>
-              {Array.from({ length: marks }, (_, i) => {
-                const n = first + i
-                const major = (n * small) % step === 0
-                const inside = n * small >= shown.start && n * small <= shown.end
-                return (
-                  <span
-                    key={n * small}
-                    className={cn("absolute bottom-0 w-px", major ? "h-4" : "h-2", inside ? "bg-ink/60" : "bg-ink/25")}
-                    style={{ left: 0, transform: `translateX(${xOf(n * small)}px)` }}
-                  />
-                )
-              })}
-              <RulerView value={{ ...view, width }}>
-                <AnimatePresence initial={false}>
-                  {Array.from({ length: marks }, (_, i) => (first + i) * small)
-                    .filter((ms) => ms % step === 0)
-                    .map((ms) => (
-                      <RulerLabel key={ms} ms={ms} inside={ms >= shown.start && ms <= shown.end}>
-                        {unit === "ms" ? writeSpan(ms, parts, hours) : write(ms)}
-                      </RulerLabel>
-                    ))}
-                </AnimatePresence>
-              </RulerView>
+              <div className="absolute inset-y-0 -inset-x-3.5" style={{ maskImage: gaps, WebkitMaskImage: gaps }}>
+                <div className="absolute inset-y-0 inset-x-3.5">
+                  {Array.from({ length: marks }, (_, i) => {
+                    const n = first + i
+                    const major = (n * small) % step === 0
+                    const inside = n * small >= shown.start && n * small <= shown.end
+                    return (
+                      <span
+                        key={n * small}
+                        className={cn("absolute bottom-0 w-px", major ? "h-4" : "h-2", inside ? "bg-ink/60" : "bg-ink/25")}
+                        style={{ left: 0, transform: `translateX(${xOf(n * small)}px)` }}
+                      />
+                    )
+                  })}
+                  <RulerView value={{ ...view, width }}>
+                    <AnimatePresence initial={false}>
+                      {Array.from({ length: marks }, (_, i) => (first + i) * small)
+                        .filter((ms) => ms % step === 0)
+                        .map((ms) => (
+                          <RulerLabel key={ms} ms={ms} inside={ms >= shown.start && ms <= shown.end}>
+                            {unit === "ms" ? writeSpan(ms, parts, hours) : write(ms)}
+                          </RulerLabel>
+                        ))}
+                    </AnimatePresence>
+                  </RulerView>
+                </div>
+              </div>
             </div>
           </div>
           {!single && handle("start")}
