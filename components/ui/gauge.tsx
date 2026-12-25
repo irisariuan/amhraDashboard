@@ -333,7 +333,8 @@ export function Gauge({
       >
         <motion.span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: trackPath }} />
         <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
-          <MeshCanvas />
+          {/* A little larger, as its edge is put on a whole pixel, which could cut the line flat */}
+          <MeshCanvas className="-inset-px h-[calc(100%+2px)] w-[calc(100%+2px)]" />
         </motion.span>
         <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
           {TICKS.map((where, i) => {

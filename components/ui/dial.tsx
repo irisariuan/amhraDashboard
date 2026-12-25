@@ -118,6 +118,8 @@ export function Dial({
   const y = useTransform(seen, (now) => point(size, now, middle)[1])
   // On a full ring a shade ahead of the thumb still shows where it is
   const shade = useTransform(long, (now) => Math.min(Math.max(Math.abs(now) - 0.97, 0) * 12, 1))
+  // It begins outside of the line's round end, which has the thumb in its middle. Turned with it, that is always at the top
+  const roundEnd = `radial-gradient(circle at 50% ${width / 2}px, transparent ${width / 2 - 0.25}px, #000 ${width / 2 + 0.25}px)`
   const facing = useTransform(() => `rotate(${short((seen.get() % 1) * 360)}deg) scaleX(${long.get() < 0 ? -1 : 1})`)
   const ticks = useTransform(zoom, (now) => 1 - Math.min((now - 1) / 0.4, 1))
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -309,10 +311,11 @@ export function Dial({
       >
         <span aria-hidden className="absolute inset-0 bg-[var(--amhra-track)]" style={{ clipPath: band(size, width, 0, 1) }} />
         <motion.span aria-hidden className="absolute inset-0" style={{ clipPath }}>
-          <MeshCanvas />
+          {/* A little larger, as its edge is put on a whole pixel, which could cut the line flat */}
+          <MeshCanvas className="-inset-px h-[calc(100%+2px)] w-[calc(100%+2px)]" />
           <motion.span
             className="absolute inset-0 bg-[conic-gradient(rgb(0_0_0/0.6),transparent_35%)]"
-            style={{ opacity: shade, transform: facing }}
+            style={{ opacity: shade, transform: facing, maskImage: roundEnd, WebkitMaskImage: roundEnd }}
           />
         </motion.span>
         <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
