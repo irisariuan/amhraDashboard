@@ -160,8 +160,7 @@ export function Schedules({
 							</SelectContent>
 						</Select>
 					)}
-					<Button type="submit" disabled={!validUrl} loading={busy}>
-						<ClockIcon className="mr-1.5" />
+					<Button type="submit" disabled={!validUrl} loading={busy} icon={<ClockIcon className="mr-1.5" />}>
 						{t("schedule.submit")}
 					</Button>
 				</div>

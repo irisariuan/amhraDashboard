@@ -59,8 +59,7 @@ export function AccountView({ account }: { account: Account }) {
 			</Card>
 
 			<div className="mt-6 grid gap-3 sm:grid-cols-2">
-				<Button variant="outline" onClick={handleAddPasskey} loading={busy}>
-					<KeyRound aria-hidden className="h-4 w-4" />
+				<Button variant="outline" onClick={handleAddPasskey} loading={busy} icon={<KeyRound aria-hidden className="h-4 w-4" />}>
 					{t("account.addPasskey")}
 				</Button>
 				{DISCORD_LINK && (

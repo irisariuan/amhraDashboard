@@ -279,10 +279,10 @@ function Editor({
 					size="sm"
 					disabled={full}
 					loading={busy === "add-track"}
+					icon={<PlusIcon className="mr-1.5" />}
 					onClick={() => act("add-track", () => editSong(playerId, SongEditType.AddMixTrack, {}), ERROR_TEXT.full)}
 					className="text-zinc-400 hover:text-ink"
 				>
-					<PlusIcon className="mr-1.5" />
 					{full ? t("tracks.noRoom") : t("tracks.addQueue")}
 				</Button>
 			),
@@ -593,8 +593,7 @@ function Toolbar({
 						</SelectItem>
 					</SelectContent>
 				</Select>
-				<Button type="submit" disabled={blocked || !input.trim()} loading={adding}>
-					{!adding && <PlusIcon />}
+				<Button type="submit" disabled={blocked || !input.trim()} loading={adding} icon={<PlusIcon />}>
 					{adding ? t("common.adding") : t("common.add")}
 				</Button>
 			</form>
