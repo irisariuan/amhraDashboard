@@ -196,8 +196,8 @@ export function useLoadingEnd(ref: RefObject<HTMLElement | null>, kind: "box" | 
 			queueMicrotask(() => {
 				// Still there (React only checks its effects), or another view took over
 				if (el.isConnected || at?.dataset.view !== view) return
-				// The nearest thing around it that stayed
-				const anchor = around.find((up) => up.isConnected)
+				// The button of an icon, or the nearest thing around it that stayed
+				const anchor = button?.isConnected ? button : around.find((up) => up.isConnected)
 				if (!anchor) return
 				// Other loading boxes took its place: it is not over yet
 				if ([...fresh].some((each) => each.isConnected && anchor.contains(each))) return

@@ -1,5 +1,5 @@
 "use client"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { AnimatePresence, useReducedMotion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { useLoadingEnd } from "@/components/shared/loading-end"
@@ -37,6 +37,9 @@ export function IconSwap({
 	children: React.ReactNode
 }) {
 	const reduce = useReducedMotion()
+	// Loading from the start, the loader simply stands there
+	const [atFirst, setAtFirst] = useState(loading)
+	if (atFirst && !loading) setAtFirst(false)
 	const transition = reduce ? { duration: 0 } : SPRING
 	const lane = (
 		<span className={cn("pointer-events-none absolute overflow-clip", whole ? "inset-px" : "-inset-1")}>
@@ -49,7 +52,7 @@ export function IconSwap({
 			</AnimatePresence>
 			{/* Not in there: it leaves with its own animation */}
 			{loading && (
-				<Moving as="span" initial={{ x: reduce ? 0 : "-100%" }} animate={{ x: 0 }} transition={transition} className={PLACE}>
+				<Moving as="span" initial={atFirst || reduce ? false : { x: "-100%" }} animate={{ x: 0 }} transition={transition} className={PLACE}>
 					<ButtonSpinner />
 				</Moving>
 			)}
