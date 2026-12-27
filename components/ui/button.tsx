@@ -5,6 +5,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { IconSwap } from "@/components/shared/icon-swap"
 import { useLoadingEnd } from "@/components/shared/loading-end"
 import { Spinner } from "@/components/shared/spinner"
 
@@ -43,6 +44,9 @@ const buttonVariants = cva(
   }
 )
 
+/** Whether the button around it is busy. Undefined in one that never loads */
+const Loading = React.createContext<boolean | undefined>(undefined)
+
 /** Zooms away when the button is done */
 function ButtonSpinner() {
   const icon = React.useRef<HTMLSpanElement>(null)
@@ -58,19 +62,39 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
-  /** Busy: shows Amhra's loading animation in front and blocks clicks */
+  /**
+   * Busy: shows Amhra's loading animation and blocks clicks. It takes the place
+   * of the icon, or stands in front of the words where there is none
+   */
   loading?: boolean
+  /** Stands in front of the words. Not with `asChild` */
+  icon?: React.ReactNode
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, asChild = false, loading, disabled, children, ...props },
+    { className, variant, size, asChild = false, loading, icon, disabled, children, ...props },
     ref
   ) => {
     const Comp = asChild ? Slot : "button"
+    const alone = size?.startsWith("icon")
+    let content = children
+    if (!asChild && alone && loading !== undefined) {
+      content = <IconSwap whole loading={loading}>{children}</IconSwap>
+    } else if (!asChild && React.isValidElement(children) && children.type === ShortLabel) {
+      // It shows the loading itself, as only one of its two looks has an icon
+      content = <Loading.Provider value={loading}>{children}</Loading.Provider>
+    } else if (!asChild && !alone) {
+      content = (
+        <>
+          {icon ? <IconSwap loading={!!loading}>{icon}</IconSwap> : loading && <ButtonSpinner />}
+          {children}
+        </>
+      )
+    }
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn("relative", buttonVariants({ variant, size, className }))}
         ref={ref}
         disabled={asChild ? disabled : disabled || loading}
         aria-busy={loading || undefined}
@@ -79,14 +103,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         data-loading={loading || undefined}
         {...props}
       >
-        {loading && !asChild ? (
-          <>
-            <ButtonSpinner />
-            {!size?.startsWith("icon") && children}
-          </>
-        ) : (
-          children
-        )}
+        {content}
       </Comp>
     )
   }
@@ -99,11 +116,17 @@ Button.displayName = "Button"
  * `aria-label`, which the tooltip then shows.
  */
 function ShortLabel({ icon, children }: { icon: React.ReactNode; children: string }) {
+  const loading = React.useContext(Loading)
   return (
     <>
-      <span aria-hidden className="sm:hidden [&>svg]:h-4 [&>svg]:w-4">
-        {icon}
+      <span aria-hidden className="sm:hidden [&_svg]:h-4 [&_svg]:w-4">
+        {loading === undefined ? icon : <IconSwap whole loading={loading}>{icon}</IconSwap>}
       </span>
+      {loading && (
+        <span className="max-sm:hidden">
+          <ButtonSpinner />
+        </span>
+      )}
       <span className="max-sm:hidden">{children}</span>
     </>
   )

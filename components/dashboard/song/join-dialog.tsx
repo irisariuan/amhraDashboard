@@ -66,6 +66,7 @@ export function JoinDialog({
 								variant="ghost"
 								className="-m-2 h-10 w-[calc(100%+1rem)] justify-start px-2 font-normal"
 								loading={joining === channel.channelId}
+								icon={<Volume2 aria-hidden className="h-4 w-4 shrink-0 text-zinc-400" />}
 								disabled={joining !== null}
 								onClick={async event => {
 									const row = event.currentTarget
@@ -73,7 +74,6 @@ export function JoinDialog({
 									if (!(await onJoin(channel))) setTimeout(() => row.focus())
 								}}
 							>
-								{joining !== channel.channelId && <Volume2 aria-hidden className="h-4 w-4 shrink-0 text-zinc-400" />}
 								<span className="min-w-0 truncate">{channel.channelName}</span>
 								{channel.mine && <span className="shrink-0 text-sky-300">{t("shell.yourChannel")}</span>}
 								{channel.people > 0 && (

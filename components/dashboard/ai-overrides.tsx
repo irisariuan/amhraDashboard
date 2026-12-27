@@ -63,11 +63,11 @@ function ChooseButtons({
 					size="sm"
 					variant="outline"
 					loading={busy === true}
+					icon={<Check aria-hidden="true" className="text-emerald-300" />}
 					disabled={disabled || busy !== null}
 					aria-label={song && t("songRules.alwaysAllowN", { name: song })}
 					onClick={() => void choose(true)}
 				>
-					<Check aria-hidden="true" className="text-emerald-300" />
 					{t("songRules.alwaysAllow")}
 				</Button>
 			)}
@@ -77,11 +77,11 @@ function ChooseButtons({
 					size="sm"
 					variant="outline"
 					loading={busy === false}
+					icon={<X aria-hidden="true" className="text-red-300" />}
 					disabled={disabled || busy !== null}
 					aria-label={song && t("songRules.alwaysBlockN", { name: song })}
 					onClick={() => void choose(false)}
 				>
-					<X aria-hidden="true" className="text-red-300" />
 					{t("songRules.alwaysBlock")}
 				</Button>
 			)}
