@@ -5,9 +5,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
-import { IconSwap } from "@/components/shared/icon-swap"
-import { useLoadingEnd } from "@/components/shared/loading-end"
-import { Spinner } from "@/components/shared/spinner"
+import { ButtonSpinner, IconSwap } from "@/components/shared/icon-swap"
 
 // Amhra's button. The main one is dark glass with the icon's rainbow as its
 // edge; the edge slides and glows on hover and keyboard focus.
@@ -46,17 +44,6 @@ const buttonVariants = cva(
 
 /** Whether the button around it is busy. Undefined in one that never loads */
 const Loading = React.createContext<boolean | undefined>(undefined)
-
-/** Zooms away when the button is done */
-function ButtonSpinner() {
-  const icon = React.useRef<HTMLSpanElement>(null)
-  useLoadingEnd(icon, "icon")
-  return (
-    <span ref={icon} className="grid">
-      <Spinner decorative className="h-4 w-4 lg:h-4 lg:w-4" />
-    </span>
-  )
-}
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
