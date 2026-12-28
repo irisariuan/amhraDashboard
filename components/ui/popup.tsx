@@ -63,7 +63,8 @@ export function Popup({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       {/* Only the content scrolls, so the edge, the title and the close button stay put */}
       <DialogContent
-        className={cn("grid-rows-[auto_minmax(0,1fr)] overflow-clip pb-0", className)}
+        scrolls={false}
+        className={cn("grid-rows-[auto_minmax(0,1fr)] pb-0", className)}
         onOpenAutoFocus={onOpenAutoFocus}
         {...(!description && { "aria-describedby": undefined })}
       >

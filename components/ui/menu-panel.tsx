@@ -262,7 +262,7 @@ export function MenuPanel({
       transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: open ? 0.12 : 0.16 } }}
       onAnimationComplete={rest}
       className={cn(
-        "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-hidden rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_40px_-18px_rgba(92,225,255,0.4)] outline-hidden backdrop-blur-md [--amhra-ring-opacity:0.5]",
+        "fixed inset-auto z-50 m-0 min-w-[8rem] flex-col overflow-clip rounded-xl amhra-ring bg-zinc-950/95 p-0 text-zinc-100 shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_40px_-18px_rgba(92,225,255,0.4)] outline-hidden backdrop-blur-md [--amhra-ring-opacity:0.5]",
         "will-change-transform open:flex",
         !open && "pointer-events-none",
         className
