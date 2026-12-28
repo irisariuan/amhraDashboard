@@ -64,8 +64,11 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onEscapeKeyDown, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** Whether all of it scrolls as one. Not for content with a part of its own that does */
+    scrolls?: boolean
+  }
+>(({ className, children, scrolls = true, onEscapeKeyDown, ...props }, ref) => {
   const open = React.useContext(OpenContext)
   const reduce = useReducedMotion()
   React.useEffect(() => watchScreen(() => {}), [])
@@ -101,7 +104,8 @@ const DialogContent = React.forwardRef<
           >
             <Moving
               className={cn(
-                "fixed left-[50%] top-[calc((100%+var(--keyboard-top,0px)-var(--keyboard,0px))/2)] z-50 grid transition-[top,max-height] duration-300 ease-out motion-reduce:transition-none max-h-[calc(100dvh-var(--keyboard,0px)-var(--keyboard-top,0px)-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl translate-x-[-50%] translate-y-[-50%] gap-4 amhra-ring bg-zinc-950/95 p-6 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",
+                "fixed left-[50%] top-[calc((100%+var(--keyboard-top,0px)-var(--keyboard,0px))/2)] z-50 grid transition-[top,max-height] duration-300 ease-out motion-reduce:transition-none max-h-[calc(100dvh-var(--keyboard,0px)-var(--keyboard-top,0px)-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-clip rounded-2xl translate-x-[-50%] translate-y-[-50%] amhra-ring bg-zinc-950/95 text-zinc-100 shadow-[0_0_60px_-20px_rgba(92,225,255,0.35),0_0_80px_-30px_rgba(163,92,255,0.45)] [--amhra-ring-opacity:0.55]",
+                scrolls ? "grid-rows-[minmax(0,1fr)]" : "gap-4 p-6",
                 className
               )}
               initial={{ opacity: 0, scale: 0.94, y: 8 }}
@@ -109,7 +113,12 @@ const DialogContent = React.forwardRef<
               exit={{ opacity: 0, scale: 0.96, y: 4 }}
               transition={{ default: spring, opacity: reduce ? { duration: 0 } : { duration: 0.15 } }}
             >
-              {children}
+              {/* The box itself never scrolls: its ring reaches 1px past it, which would count as more to scroll to */}
+              {scrolls ? (
+                <div className="grid min-w-0 gap-4 overflow-x-hidden overflow-y-auto overscroll-contain p-6">{children}</div>
+              ) : (
+                children
+              )}
               <DialogPrimitive.Close data-dialog-close="" className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none">
                 <X className="h-4 w-4" />
                 <CloseLabel />
