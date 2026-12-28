@@ -41,8 +41,8 @@ export function Panels({
 				onValueChange={setTab}
 				className="flex w-full min-w-0 flex-col lg:min-h-0 lg:flex-1"
 			>
-				{/* Five tabs are wider than a phone: the row scrolls sideways there */}
-				<TabsList className="max-w-full justify-start self-start max-lg:overflow-x-auto max-lg:[scrollbar-width:none]">
+				{/* Five tabs are wider than a phone: the row scrolls sideways there, and up and down stays with the page */}
+				<TabsList className="max-w-full justify-start self-start max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:[scrollbar-width:none]">
 					<TabsTrigger value="queue">
 						{t("player.tabQueue")}
 						{data.queue?.length ? ` (${data.queue.length})` : ""}

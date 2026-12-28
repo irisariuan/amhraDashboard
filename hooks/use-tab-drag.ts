@@ -6,6 +6,9 @@ import { SPRING, type Box } from "@/components/shared/slide-highlight"
 const DRAG_START = 5
 // How far (px) the highlight can be pulled past the ends at most
 const LIMIT = 10
+// Held this near (px) the end of a row that scrolls, the row goes along, at most this fast (px a frame)
+const EDGE = 44
+const PACE = 8
 // Livelier than the usual one: it swings a little past the tab and back
 export const BOUNCE = { ...SPRING, damping: 25 }
 
@@ -16,13 +19,25 @@ const rubber = (over: number) => Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0
  * Lets the highlight be dragged along the tabs, as in an iOS segmented
  * control. It takes the width of the tab it is over, stretches past the
  * ends, and picks the nearest tab when let go. A mouse can start on any tab;
- * a finger on the chosen one, so the others still scroll a long row.
+ * a finger on the chosen one, so the others still scroll a long row. Held
+ * near the end of such a row, it scrolls along to the tabs out of sight.
  * `tabs` finds them in the list, `choose` picks one.
  */
 export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
   const [held, setHeld] = React.useState<Box | null>(null)
-  const drag = React.useRef<{ id: number; from: number; offset: number; moved: boolean } | null>(null)
+  const drag = React.useRef<{
+    id: number
+    list: HTMLElement
+    /** Where the pointer was pressed, and is now, on screen */
+    from: number
+    x: number
+    offset: number
+    moved: boolean
+    /** Stops all that goes on while it is held */
+    stop: AbortController
+  } | null>(null)
   const under = React.useRef<HTMLElement | null>(null)
+  React.useEffect(() => () => drag.current?.stop.abort(), [])
 
   const cover = (tab: HTMLElement | null) => {
     under.current?.removeAttribute("data-under")
@@ -36,11 +51,9 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
       width: el.offsetWidth,
       middle: el.offsetLeft + el.offsetWidth / 2,
     }))
-  // Where the pointer is in the list, scrolled along with it
-  const place = (event: React.PointerEvent<HTMLElement>) => {
-    const list = event.currentTarget
-    return event.clientX - list.getBoundingClientRect().left - list.clientLeft + list.scrollLeft
-  }
+  // Where that is in the list, scrolled along with it
+  const place = (list: HTMLElement, x: number) =>
+    x - list.getBoundingClientRect().left - list.clientLeft + list.scrollLeft
 
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     // The focus ring is for the keyboard; some browsers also show it after a press
@@ -48,26 +61,66 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
     const pressed = (event.target as HTMLElement).closest<HTMLElement>(tabs)
     if (event.button !== 0 || drag.current || !pressed) return
     if (event.pointerType !== "mouse" && pressed.dataset.state !== "active" && pressed.dataset.state !== "checked") return
-    const at = place(event)
+    const list = event.currentTarget
+    const stop = new AbortController()
     drag.current = {
       id: event.pointerId,
-      from: at,
-      offset: at - (pressed.offsetLeft + pressed.offsetWidth / 2),
+      list,
+      from: event.clientX,
+      x: event.clientX,
+      offset: place(list, event.clientX) - (pressed.offsetLeft + pressed.offsetWidth / 2),
       moved: false,
+      stop,
     }
+    // An iPhone asks only at the first move whether it may scroll the row
+    const { clientX, clientY } = event
+    let sideways: boolean | undefined
+    list.addEventListener(
+      "touchmove",
+      (move: TouchEvent) => {
+        const touch = move.touches[0]
+        sideways ??= Math.abs(touch.clientX - clientX) >= Math.abs(touch.clientY - clientY)
+        if (sideways && move.cancelable) move.preventDefault()
+      },
+      { passive: false, signal: stop.signal }
+    )
   }
   const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     const now = drag.current
     if (!now || now.id !== event.pointerId) return
-    const at = place(event)
+    now.x = event.clientX
     if (!now.moved) {
-      if (Math.abs(at - now.from) < DRAG_START) return
+      if (Math.abs(now.x - now.from) < DRAG_START) return
       now.moved = true
-      event.currentTarget.setPointerCapture(event.pointerId)
+      now.list.setPointerCapture(event.pointerId)
+      along()
     }
-    const all = tabsOf(event.currentTarget)
-    if (all.length === 0) return
-    const wanted = at - now.offset
+    follow()
+  }
+  /** Near an end of the row, it scrolls on to the tabs there */
+  const along = () => {
+    const now = drag.current
+    if (!now) return
+    const { list, x, from } = now
+    const { left, right } = list.getBoundingClientRect()
+    // Pressed near an end already, it goes that way only once pulled that way
+    const into = x < from ? Math.min(x - left - EDGE, 0) : Math.max(x - right + EDGE, 0)
+    // The highlight pulled past the last tab makes the row longer: no further than the tab
+    const last = tabsOf(list).at(-1)
+    const most = last ? last.x + last.width + parseFloat(getComputedStyle(list).paddingRight) - list.clientWidth : 0
+    const was = list.scrollLeft
+    const to = Math.min(Math.max(was + Math.max(-1, Math.min(into / EDGE, 1)) * PACE, 0), Math.max(most, 0))
+    if (into && list.scrollWidth > list.clientWidth) list.scrollLeft = to
+    if (list.scrollLeft !== was) follow()
+    const frame = requestAnimationFrame(along)
+    now.stop.signal.onabort = () => cancelAnimationFrame(frame)
+  }
+  /** The highlight goes where the pointer is */
+  const follow = () => {
+    const now = drag.current
+    const all = now ? tabsOf(now.list) : []
+    if (!now || all.length === 0) return
+    const wanted = place(now.list, now.x) - now.offset
     const middle = Math.min(Math.max(wanted, all[0].middle), all[all.length - 1].middle)
     // Between two tabs its width is between theirs
     const next = Math.max(all.findIndex((tab) => tab.middle >= middle), 0)
@@ -86,14 +139,25 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
     })
     cover((share < 0.5 ? a : b).el)
   }
+  /** Scrolls the row until all of the tab is in sight */
+  const show = (list: HTMLElement, tab: HTMLElement) => {
+    const beside = parseFloat(getComputedStyle(list).paddingLeft)
+    const least = tab.offsetLeft + tab.offsetWidth + beside - list.clientWidth
+    const left = Math.min(Math.max(list.scrollLeft, least), tab.offsetLeft - beside)
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (Math.abs(left - list.scrollLeft) >= 1) list.scrollTo({ left, behavior: still ? "auto" : "smooth" })
+  }
   const end = (event: React.PointerEvent<HTMLElement>, pick: boolean) => {
     const now = drag.current
     if (!now || now.id !== event.pointerId) return
     drag.current = null
+    now.stop.abort()
     const tab = under.current
     cover(null)
     setHeld(null)
-    if (pick && now.moved && tab) choose(tab)
+    if (!pick || !now.moved || !tab) return
+    choose(tab)
+    show(now.list, tab)
   }
   return {
     held,
