@@ -182,6 +182,8 @@ function BlockTable({
 			header: t("table.colEnds"),
 			className: "whitespace-nowrap",
 			cell: block => (block.until === null ? t("songRules.permanent") : new Date(block.until).toLocaleString()),
+			// For good comes after any date
+			sort: block => block.until ?? Infinity,
 		},
 		{ id: "by", header: t("table.colSetBy"), cell: block => <LongText>{block.by}</LongText> },
 		{ id: "reason", header: t("songRules.reason"), cell: block => <LongText className="min-w-28">{block.reason ?? "—"}</LongText> },
@@ -439,7 +441,7 @@ function LogTime({ at }: { at: number }) {
 
 function logColumns(t: T, present: LogKind[]): DataColumn<LogRow>[] {
 	return [
-		{ id: "time", header: t("logs.colTime"), cell: row => <LogTime at={row.entry.at} /> },
+		{ id: "time", header: t("logs.colTime"), cell: row => <LogTime at={row.entry.at} />, sort: row => row.entry.at },
 		{
 			id: "event",
 			header: t("table.colEvent"),

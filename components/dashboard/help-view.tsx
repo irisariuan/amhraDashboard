@@ -219,6 +219,7 @@ function ticketColumns(t: T, staff: boolean, onOpen: (ticket: TicketSummary) => 
 			className: "w-full",
 			cell: (ticket) => <TicketSubject ticket={ticket} staff={staff} onOpen={onOpen} />,
 			text: (ticket) => `${ticket.subject} ${ticket.preview}`,
+			sort: (ticket) => ticket.subject,
 		},
 		...(staff
 			? [
@@ -240,6 +241,7 @@ function ticketColumns(t: T, staff: boolean, onOpen: (ticket: TicketSummary) => 
 			id: "updated",
 			header: t("table.colUpdated"),
 			cell: (ticket) => <span className="whitespace-nowrap text-xs text-zinc-500">{formatAgo(ticket.updatedAt, t)}</span>,
+			sort: (ticket) => ticket.updatedAt,
 		},
 	]
 }

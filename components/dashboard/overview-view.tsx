@@ -540,6 +540,7 @@ const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
 		header: t("overview.colListeners"),
 		className: "text-right tabular-nums",
 		cell: s => (s.listeners === null || s.listeners === undefined ? "—" : <NumberDisplay value={s.listeners} />),
+		sort: s => s.listeners,
 	},
 	{
 		id: "playing",
@@ -552,10 +553,12 @@ const serverColumns = (t: T): DataColumn<ServerStatus>[] => [
 		header: t("overview.colQueued"),
 		className: "text-right tabular-nums",
 		cell: s => <NumberDisplay value={s.queued} />,
+		sort: s => s.queued,
 	},
 	{
 		id: "state",
 		header: t("overview.colState"),
+		sort: s => serverState(t, s).text,
 		cell: s => {
 			const state = serverState(t, s)
 			return (

@@ -219,7 +219,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 						>
 							{/* On a phone only the icon, in the colour of the parts, or the volume would have no room */}
 							<span className="max-sm:sr-only">{t("player.skipNonMusic")}</span>
-							<FastForward className="size-4 text-[#fbb324]" />
+							<FastForward className="size-4 text-[#ffc21a]" />
 						</Button>
 					)}
 					<div className="flex min-w-0 flex-1 items-center gap-2 sm:ml-auto sm:w-40 sm:flex-none">

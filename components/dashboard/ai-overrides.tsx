@@ -207,12 +207,13 @@ function RecentTable({ reviews, onChoose }: { reviews: RecentReview[]; onChoose?
 		</div>
 	)
 	const columns: DataColumn<RecentReview>[] = [
-		{ id: "song", header: t("table.colSong"), className: "w-full", cell: review => <LongText className="min-w-40">{song(review)}</LongText> },
+		{ id: "song", header: t("table.colSong"), className: "w-full", cell: review => <LongText className="min-w-40">{song(review)}</LongText>, sort: review => review.title },
 		{ id: "result", header: t("table.colResult"), cell: answer },
 		{
 			id: "time",
 			header: t("logs.colTime"),
 			cell: review => <span className="whitespace-nowrap text-xs text-zinc-500">{formatLogDate(review.at, t.lang)}</span>,
+			sort: review => review.at,
 		},
 		...(onChoose ? [actionsColumn(t, buttons)] : []),
 	]

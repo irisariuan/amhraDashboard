@@ -7,13 +7,15 @@ import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LyricsSkeleton } from "./skeletons"
-import { useLyrics } from "@/hooks/use-lyrics"
+import { lyricsKey, useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, songKey, isFetched } from "@/lib/api/songs"
-import { type LyricLine, SongEditType, type SongReply } from "@/lib/api/types"
+import { type LyricLine, type LyricsSource, SongEditType, type SongReply } from "@/lib/api/types"
 import { setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
-import { useT } from "@/components/i18n/i18n-provider"
+import { useI18n, useT } from "@/components/i18n/i18n-provider"
+import { LANG_TAGS } from "@/lib/i18n/config"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Empty } from "@/components/ui/empty"
 import { MicVocal } from "lucide-react"
 import { LyricsTiming } from "./lyrics-timing"
@@ -41,7 +43,8 @@ function lineIndexAt(lines: LyricLine[], ms: number) {
 }
 
 /**
- * Lyrics for the playing track, from LRCLIB via the bot.
+ * Lyrics for the playing track, from the places the bot finds them: LRCLIB,
+ * YouTube Music and the video's subtitles, with a menu to switch between them.
  *
  * Synced lyrics follow playback, scrolling the current line into view and
  * seeking when a line is clicked; plain lyrics are shown as text. The match is
@@ -56,16 +59,28 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	const [draft, setDraft] = useState("")
 	const [timing, setTiming] = useState(false)
 
-	const { data: reply, error, isLoading } = useLyrics(playerId, link, query)
+	// A picked source belongs to the song and search it was picked for
+	const [picked, setPicked] = useState<{ source: string; link: string | null; query: string | null } | null>(null)
+	const wanted = picked && picked.link === link && picked.query === query ? picked.source : null
+
+	const { data: reply, error, isLoading } = useLyrics(playerId, link, query, wanted)
+	// The menu stays while another source loads, or fails to
+	const [known, setKnown] = useState<{ sources: LyricsSource[]; link: string | null; query: string | null } | null>(null)
+	const answered = reply && (query || reply.link === link) ? reply.sources : undefined
+	if (answered && (known?.sources !== answered || known.link !== link || known.query !== query)) {
+		setKnown({ sources: answered, link, query })
+	}
+	const sources = known && known.link === link && known.query === query ? known.sources : []
+	const source = reply ? (reply.source ?? null) : wanted
 	// Without a search, an answer for another track is stale
 	const lyrics = reply && (query || reply.link === link) ? reply.content : null
 
-	// The delay is the playing song's, shared with everyone who plays it. The
+	// The delay is the playing song's for this source, shared with everyone who plays it. The
 	// synced times arrive already moved by `reply.delayMs`; a change shows at
 	// once by moving them the difference, and is saved after a pause
 	const savedDelay = reply?.delayMs ?? 0
-	const [draftDelay, setDraftDelay] = useState<{ ms: number; link: string | null } | null>(null)
-	const delayMs = draftDelay && draftDelay.link === link ? draftDelay.ms : savedDelay
+	const [draftDelay, setDraftDelay] = useState<{ ms: number; link: string | null; source: string | null } | null>(null)
+	const delayMs = draftDelay && draftDelay.link === link && draftDelay.source === source ? draftDelay.ms : savedDelay
 	const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 	useEffect(() => () => clearTimeout(saveTimer.current), [])
 	const synced = useMemo(() => {
@@ -76,19 +91,19 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 
 	async function saveDelay(ms: number | null) {
 		if (!link) return
-		const saved = await setLyricsDelay(playerId, link, ms)
+		const saved = await setLyricsDelay(playerId, link, ms, source ?? undefined)
 		if (!saved) {
 			notify.error(t("lyrics.delayFailed"), { description: t("toast.refused"), action: retry(t, () => void saveDelay(ms)) })
 			setDraftDelay(null)
 			return
 		}
 		// A change already shows its value, and may have been followed by another
-		if (ms === null) setDraftDelay({ ms: saved.delayMs, link })
-		await mutate(["lyrics", playerId, link, query])
+		if (ms === null) setDraftDelay({ ms: saved.delayMs, link, source })
+		await mutate(lyricsKey(playerId, link, query, wanted))
 	}
 
 	function changeDelay(ms: number) {
-		setDraftDelay({ ms, link })
+		setDraftDelay({ ms, link, source })
 		clearTimeout(saveTimer.current)
 		saveTimer.current = setTimeout(() => saveDelay(ms), DELAY_SAVE_MS)
 	}
@@ -142,7 +157,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 		// The search field stays, so another song can be searched for at once
 		body = <LyricsSkeleton />
 	} else if (error) {
-		body = <Empty small icon={<MicVocal />} title={t("lyrics.unavailable")} />
+		body = <Empty small icon={<MicVocal />} title={wanted ? t("lyrics.sourceFailed") : t("lyrics.unavailable")} />
 	} else if (!lyrics) {
 		body = <Empty small icon={<MicVocal />} title={query ? t("lyrics.notFoundFor", { query }) : t("lyrics.notFoundSong")} />
 	} else if (!lyrics.synced && !lyrics.plain) {
@@ -161,7 +176,8 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 						</p>
 					</div>
 					<span className="flex-none text-[10px] uppercase tracking-wide text-zinc-500">
-						{canFollow ? t("lyrics.synced") : t("lyrics.plain")} · LRCLIB
+						{canFollow ? t("lyrics.synced") : t("lyrics.plain")}
+						{sources.length ? (lyrics.credit ? ` · ${lyrics.credit}` : "") : " · LRCLIB"}
 					</span>
 				</div>
 				{canFollow && synced && (
@@ -181,7 +197,49 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	return (
 		<div className="flex flex-col gap-3 pb-4">
 			{searchForm}
+			{sources.length > 0 && (
+				<SourceMenu sources={sources} value={source} onPick={id => setPicked({ source: id, link, query })} />
+			)}
 			{body}
+		</div>
+	)
+}
+
+/** Which of the places that have the song's lyrics to show them from */
+function SourceMenu({
+	sources,
+	value,
+	onPick,
+}: {
+	sources: LyricsSource[]
+	value: string | null
+	onPick: (id: string) => void
+}) {
+	const { t, lang } = useI18n()
+	const name = (source: LyricsSource) => {
+		if (source.kind === "lrclib") return "LRCLIB"
+		if (source.kind === "youtube-music") return "YouTube Music"
+		let language = source.language ?? ""
+		try {
+			language = new Intl.DisplayNames([LANG_TAGS[lang]], { type: "language" }).of(language) ?? language
+		} catch {
+			// Not a code Intl knows; shown as it is
+		}
+		const notes = [source.label, source.auto && t("lyrics.auto")].filter(Boolean).join(", ")
+		return t("lyrics.captions", { language: notes ? `${language} (${notes})` : language })
+	}
+	return (
+		<div className="px-2">
+			<Select value={value ?? ""} onValueChange={onPick}>
+				<SelectTrigger aria-label={t("lyrics.source")} className="h-8 text-sm">
+					<SelectValue placeholder={t("lyrics.source")} />
+				</SelectTrigger>
+				<SelectContent>
+					{sources.map(source => (
+						<SelectItem key={source.id} value={source.id}>{name(source)}</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
 		</div>
 	)
 }

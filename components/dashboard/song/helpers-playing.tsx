@@ -28,6 +28,11 @@ export function HelpersPlaying({
 			<DataTable
 				rows={helpers}
 				rowKey={helper => helper.botId}
+				sorts={[
+					{ id: "name", label: t("table.colName"), value: helper => helper.name },
+					{ id: "channel", label: t("overview.colVoice"), value: helper => helper.channelName },
+					{ id: "queued", label: t("overview.colQueued"), value: helper => helper.queueLength },
+				]}
 				item={({ playerId, ...helper }) => (
 					<div className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
 						<Avatar src={helper.avatarUrl} name={helper.name ?? t("helpers.helperBot")} size="xs" />

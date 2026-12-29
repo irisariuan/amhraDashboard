@@ -61,6 +61,10 @@ export function JoinDialog({
 						rowKey={channel => channel.channelId}
 						section={sectionOf}
 						searchText={channel => channel.channelName}
+						sorts={[
+							{ id: "name", label: t("table.colName"), value: channel => channel.channelName },
+							{ id: "people", label: t("table.colPeople"), value: channel => channel.people },
+						]}
 						item={channel => (
 							<Button
 								variant="ghost"

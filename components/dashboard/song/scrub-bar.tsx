@@ -49,15 +49,15 @@ export type Marker = {
 	| { closed: true }
 )
 
-/** An open part's band on the track, faint until the fill reaches it */
-function Band({ from, to, view, faint }: { from: number; to: number; view: MotionValue<SliderView>; faint?: boolean }) {
+/** An open part, as a frame around it: the fill shows through */
+function Frame({ from, to, view }: { from: number; to: number; view: MotionValue<SliderView> }) {
 	const left = useTransform(view, view => `${toView(from, view) * 100}%`)
 	const width = useTransform(view, view => `${(to - from) * view.zoom * 100}%`)
 	return (
 		<motion.div
 			data-marker
-			// Its edge sets it off from the fill, whose colours may come close to its own
-			className={cn("absolute inset-y-0 min-w-1.5 rounded-full bg-[#fbb324]", faint ? "opacity-45" : "ring-1 ring-zinc-950/70")}
+			// The thin dark line within sets it off from the fill, whose colours may come close to its own
+			className="absolute inset-y-0 min-w-2 rounded-full border-[1.5px] border-[#ffc21a] shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.45)]"
 			style={{ left, width }}
 		/>
 	)
@@ -197,9 +197,6 @@ export function ScrubBar({
 		else animate(fetched, limit, { ...SPRING, ...FINE })
 	}, [limit, fetched, reduce])
 	const restClip = useTransform(() => `inset(0 0 0 ${clamp(toView(fetched.get(), zoom.view.get())) * 100}% round 9999px)`)
-
-	const bands = (faint?: boolean) =>
-		open.map(({ from, to }) => <Band key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} faint={faint} />)
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
@@ -417,16 +414,17 @@ export function ScrubBar({
 				aria-hidden
 				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
-				{open.length > 0 && <div className="absolute inset-0 overflow-hidden rounded-full">{bands(true)}</div>}
 				<motion.div
 					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
 					style={{ clipPath }}
 				>
 					<MeshCanvas className="rounded-full" />
-					{bands()}
 				</motion.div>
 				{markers && (
 					<div className="absolute inset-0 overflow-hidden rounded-full">
+						{open.map(({ from, to }) => (
+							<Frame key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} />
+						))}
 						{/* What it cannot go to yet, over the other parts as it dims them too */}
 						<motion.div
 							data-beyond
