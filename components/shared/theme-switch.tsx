@@ -6,7 +6,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
-const THEMES = [
+export const THEMES = [
 	["dark", Moon],
 	["light", Sun],
 	["system", Monitor],
@@ -14,13 +14,18 @@ const THEMES = [
 
 const never = () => () => {}
 
-/** Dark, light or the device's own, remembered on this browser. */
-export function ThemeSwitch({ className }: { className?: string }) {
-	const t = useT()
+/** The chosen theme, and what picks another */
+export function useThemeChoice() {
 	const { theme, setTheme } = useTheme()
 	// The server cannot know the choice, so the first draw shows the default
 	const ready = useSyncExternalStore(never, () => true, () => false)
-	const now = (ready && theme) || "dark"
+	return { theme: (ready && theme) || "dark", setTheme }
+}
+
+/** Dark, light or the device's own, remembered on this browser. */
+export function ThemeSwitch({ className }: { className?: string }) {
+	const t = useT()
+	const { theme: now, setTheme } = useThemeChoice()
 	const Icon = THEMES.find(([name]) => name === now)?.[1] ?? Moon
 	return (
 		<Select value={now} onValueChange={setTheme}>

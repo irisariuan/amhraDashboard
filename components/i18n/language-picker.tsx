@@ -48,10 +48,10 @@ export function AccountLanguageSync({ enabled }: { enabled: boolean }) {
 }
 
 /**
- * A compact language switch. Signed in, a pick is saved to the account, so
- * the bot answers in it too; otherwise it is remembered on this browser.
+ * The language shown, and what picks another. Signed in, a pick is saved to the
+ * account, so the bot answers in it too; otherwise it is remembered on this browser.
  */
-export function LanguagePicker({ saveToAccount = false, className }: { saveToAccount?: boolean; className?: string }) {
+export function useLanguagePick(saveToAccount: boolean) {
 	const { lang, setLang, t } = useI18n()
 	const { data, mutate } = useAccountSettings(saveToAccount)
 	// The language now, for a save that finishes after another pick
@@ -88,6 +88,16 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 		if (next !== "saved") mutate(next, { revalidate: false })
 	}
 
+	return { lang, pick }
+}
+
+/** How a language's name is marked, for the browser to pick its letters */
+export const langTag = (code: Lang) => (code === "zhTw" ? "zh-TW" : code)
+
+/** A compact language switch */
+export function LanguagePicker({ saveToAccount = false, className }: { saveToAccount?: boolean; className?: string }) {
+	const { t } = useI18n()
+	const { lang, pick } = useLanguagePick(saveToAccount)
 	return (
 		<Select value={lang} onValueChange={pick}>
 			<SelectTrigger
@@ -100,7 +110,7 @@ export function LanguagePicker({ saveToAccount = false, className }: { saveToAcc
 			</SelectTrigger>
 			<SelectContent align="end">
 				{LANGS.map(code => (
-					<SelectItem key={code} value={code} lang={code === "zhTw" ? "zh-TW" : code}>
+					<SelectItem key={code} value={code} lang={langTag(code)}>
 						{LANG_NAMES[code]}
 					</SelectItem>
 				))}

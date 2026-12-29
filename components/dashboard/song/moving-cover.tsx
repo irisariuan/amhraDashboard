@@ -99,7 +99,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		}
 		if (!layer.current || !shown) return
 		// The still cover on top at the small end, so neither end shows a jump
-		const now = frame?.querySelector("img")?.currentSrc
+		const now = (frame?.querySelector<HTMLImageElement>('[data-cover="album"] img') ?? frame?.querySelector("img"))?.currentSrc
 		if (picture.current) {
 			if (now && picture.current.src !== now) picture.current.src = now
 			picture.current.style.opacity = String(Math.min(Math.max(1 - at / 0.45, 0), 1))
@@ -162,9 +162,9 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 					{/* Only to begin and end with. Its address is set as it moves */}
 					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img ref={picture} alt="" onLoad={() => setSized(count => count + 1)} className="absolute left-0 top-0 max-w-none origin-top-left object-cover" />
-					{/* The page's own colour over it, for the words on top to stay readable in both themes */}
-					<div ref={scrim} style={BUT_NEAR_CURSOR} className="absolute inset-0 bg-page/60">
-						<div className="absolute inset-0 bg-linear-to-b from-page/50 via-transparent to-page/70 lg:bg-linear-to-r lg:from-transparent lg:via-page/10 lg:to-page/50" />
+					{/* A little of the page's own colour over it, and more where the lists are, for the words on top to stay readable in both themes */}
+					<div ref={scrim} style={BUT_NEAR_CURSOR} className="absolute inset-0 bg-page/20">
+						<div className="absolute inset-0 bg-linear-to-b from-page/20 via-transparent via-30% to-page/70 lg:bg-linear-to-r lg:from-transparent lg:from-30% lg:via-page/20 lg:via-60% lg:to-page/55" />
 					</div>
 				</>
 			)}

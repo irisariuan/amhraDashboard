@@ -3,6 +3,7 @@ import { Music } from "lucide-react"
 import type { RefObject } from "react"
 import { Empty } from "@/components/ui/empty"
 import { useT } from "@/components/i18n/i18n-provider"
+import { cn } from "@/lib/utils"
 import { usePlayer } from "@/hooks/use-player"
 import { NowPlaying } from "./now-playing"
 import { Panels } from "./panels"
@@ -49,7 +50,7 @@ export function SongDashboard({
 			/>
 			<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
 			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
-				<div className="flex min-w-0 items-center justify-center">
+				<div className={cn("flex min-w-0 justify-center", moving ? "items-end" : "items-center")}>
 					<NowPlaying data={data} playerId={playerId} moving={moving} coverRef={coverRef} />
 				</div>
 				<div className="min-w-0 lg:min-h-0">
