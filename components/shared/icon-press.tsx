@@ -1,14 +1,18 @@
 "use client"
 import { useEffect } from "react"
+import { actIcons } from "@/components/shared/icon-acts"
+import { flyArrows } from "@/components/shared/arrow-flight"
+import { burstCross } from "@/components/shared/cross-burst"
 
 const BUTTON = ".amhra-icon-button"
 // A tap is over sooner than its animation can be seen: it shows for at least this long (ms)
 const LEAST = 260
 
 /**
- * Tells the icons of icon buttons that they are pressed: `data-pressing` for as
- * long as it lasts, and one more turn in `--turns` for each click. How each icon
- * moves then is in app/amhra-ui.css, "Icon buttons".
+ * Tells the icons of icon buttons that they are pressed, with `data-pressing`
+ * (app/amhra-ui.css, "Icon buttons"), and sets off what each does on a click:
+ * arrows fly (arrow-flight.ts), a cross comes apart (cross-burst.ts), all
+ * others have an act of their own (icon-acts.ts).
  */
 export function IconPress() {
 	useEffect(() => {
@@ -48,9 +52,14 @@ export function IconPress() {
 			held = { button, since: performance.now() }
 		}
 		const click = (event: MouseEvent) => {
+			const any = event.target instanceof Element ? event.target.closest("button, a") : null
+			if (any && !any.matches("[aria-disabled=true], [aria-busy=true]")) {
+				flyArrows(any)
+				actIcons(any)
+			}
 			const button = buttonOf(event)
 			if (!button) return
-			button.style.setProperty("--turns", String(Number(button.style.getPropertyValue("--turns")) + 1))
+			burstCross(button)
 			// From the keyboard, there was no pointer
 			if (event.detail > 0) return
 			press(button)

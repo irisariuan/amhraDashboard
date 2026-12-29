@@ -1,5 +1,5 @@
 "use client"
-import { PlusCircledIcon } from "@/components/shared/icons"
+import { PlusCircledIcon, useAdded } from "@/components/shared/icons"
 import { useEffect, useRef, useState } from "react"
 import { ListPlus } from "lucide-react"
 import { notify } from "@/components/ui/toast"
@@ -34,6 +34,7 @@ export function AddSongForm({ playerId }: { playerId: string }) {
 	const t = useT()
 	const [query, setQuery] = useState("")
 	const [busy, setBusy] = useState(false)
+	const [done, added] = useAdded()
 	const containerRef = useRef<HTMLDivElement>(null)
 
 	const [preview, setPreview] = useState<{
@@ -74,6 +75,7 @@ export function AddSongForm({ playerId }: { playerId: string }) {
 		search.setOpen(false)
 		try {
 			if (!(await addToQueue(t, playerId, url, title))) return
+			added()
 			setQuery("")
 			search.clear()
 		} finally {
@@ -86,6 +88,7 @@ export function AddSongForm({ playerId }: { playerId: string }) {
 		setBusy(true)
 		try {
 			if (await editSong(playerId, SongEditType.AddPlaylist, { url, next })) {
+				added()
 				mutate(songKey(playerId))
 				setQuery("")
 				const icon = <ListPlus />
@@ -159,7 +162,7 @@ export function AddSongForm({ playerId }: { playerId: string }) {
 					role="combobox"
 				/>
 				<Button type="submit" loading={busy} size="icon" aria-label={t("player.addToQueue")} title={t("player.addToQueue")}>
-					<PlusCircledIcon />
+					<PlusCircledIcon done={done} />
 				</Button>
 			</form>
 

@@ -982,12 +982,14 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 }
 
 /*
-  Icon buttons. The icon leans into what its button does under the mouse or
-  the keyboard's focus, and does it when pressed: the lid of a bin opens, a plus
-  turns, an arrow goes its way. All of it is worked out from three numbers on
-  the button, `--lean` and `--press` (0 or 1) and `--turns` (one more for each
-  click, shared/icon-press.tsx), so a transition takes it from wherever it is
-  to wherever it goes next. An icon not named here grows a little.
+  Icon buttons. Under the mouse or the keyboard's focus the icon leans into what
+  its button does, held down it goes further, and on a click it does it.
+
+  - Leaning and holding are worked out from `--lean` and `--press` on the button
+    (0 or 1, shared/icon-press.tsx) with `translate`, `rotate` and `scale`. A
+    transition takes them from wherever they are to wherever they go next.
+  - A click has `transform` to itself, worked out from `--go` on the icon, which
+    a spring takes from 0 to 1 (shared/icon-acts.ts). The two add up.
 
   Lucide's icons are known by their class, others by `data-icon` (shared/icons.tsx).
   Buttons with only an icon have `amhra-icon-button`, which `Button size="icon"` brings.
@@ -1046,15 +1048,24 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
     rotate: calc((var(--lean) + var(--press)) * 90deg);
     scale: 1;
   }
+  /* It turned into a tick, which has to stand upright */
+  .amhra-icon-button [data-icon="plus"][data-done] > g,
+  .amhra-icon-button [data-icon="plus-circled"][data-done] > g {
+    rotate: 0deg;
+  }
   .amhra-icon-button [data-icon="loop"] > * {
-    rotate: calc(var(--lean) * 180deg);
+    translate: calc((var(--lean) + var(--press)) * -0.8px) 0;
+  }
+  .amhra-icon-button [data-icon="loop"] > :nth-child(2) {
+    translate: calc((var(--lean) + var(--press)) * 0.8px) 0;
   }
   .amhra-icon-button :is(.lucide-refresh-cw, .lucide-rotate-cw) > * {
-    rotate: calc(var(--lean) * 40deg + var(--turns, 0) * 360deg);
+    /* Held down, it winds up */
+    rotate: calc(var(--lean) * 40deg - var(--press) * 75deg);
     scale: 1;
   }
   .amhra-icon-button .lucide-rotate-ccw > * {
-    rotate: calc(var(--lean) * -40deg - var(--turns, 0) * 360deg);
+    rotate: calc(var(--lean) * -40deg + var(--press) * 75deg);
     scale: 1;
   }
   .amhra-icon-button .lucide-sun > * {
@@ -1180,6 +1191,135 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   }
   .amhra-icon-button [data-icon="sliders"] [data-part="bottom"] {
     translate: calc(var(--lean) * -4px) 0;
+  }
+
+  /* On a click */
+  :is(.lucide, [data-icon]) {
+    /* There and back, and one way and then the other */
+    --wave: sin(var(--go, 0) * 180deg);
+    --swing: sin(var(--go, 0) * 360deg);
+  }
+  /* Shrinks, then swells, unless it has an act of its own below */
+  .amhra-icon-button :is(.lucide, [data-icon="play"], [data-icon="speaker"]) > * {
+    transform: scale(calc(1 - var(--swing) * 0.22));
+  }
+  :is(button, a, .amhra-icon-button) :is(.lucide-refresh-cw, .lucide-rotate-cw) > * {
+    transform-origin: 50% 50%;
+    transform: rotate(calc(var(--go, 0) * 360deg));
+  }
+  :is(button, a, .amhra-icon-button) .lucide-rotate-ccw > * {
+    transform-origin: 50% 50%;
+    transform: rotate(calc(var(--go, 0) * -360deg));
+  }
+  .amhra-icon-button :is(.lucide-plus, .lucide-disc-3, .lucide-sun, [data-icon="plus"]) > *,
+  .amhra-icon-button [data-icon="plus-circled"] > [data-part="plus"],
+  .amhra-icon-button .lucide-clock > path {
+    transform: rotate(calc(var(--go, 0) * 360deg));
+  }
+  .amhra-icon-button .lucide-clock > circle {
+    transform: none;
+  }
+  .amhra-icon-button [data-icon="stop"] > * {
+    transform: rotate(calc(var(--go, 0) * 90deg)) scale(calc(1 - var(--wave) * 0.35));
+  }
+  /* The lid flies open and the bin gulps */
+  .amhra-icon-button .lucide-trash-2 > * {
+    transform-origin: 12px 22px;
+    transform: scale(calc(1 + var(--wave) * 0.1), calc(1 - var(--wave) * 0.16));
+  }
+  .amhra-icon-button .lucide-trash-2 > :nth-child(n + 4) {
+    transform-origin: 21px 6px;
+    transform: rotate(calc(var(--wave) * 48deg));
+  }
+  .amhra-icon-button [data-icon="trash"] > path {
+    transform-origin: 7.5px 12.5px;
+    transform: scale(calc(1 + var(--wave) * 0.1), calc(1 - var(--wave) * 0.16));
+  }
+  .amhra-icon-button [data-icon="trash"] > [data-part="lid"] {
+    transform: rotate(calc(var(--wave) * 48deg));
+  }
+  /* The knobs are pushed to and fro */
+  .amhra-icon-button .lucide-settings-2 > * {
+    transform: none;
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(2n) {
+    transform: translateX(calc(var(--swing) * 3px));
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(2n + 1) {
+    transform: translateX(calc(var(--swing) * -3px));
+  }
+  .amhra-icon-button [data-icon="sliders"] [data-part="top"] {
+    transform: translateX(calc(var(--swing) * 2.5px));
+  }
+  .amhra-icon-button [data-icon="sliders"] [data-part="bottom"] {
+    transform: translateX(calc(var(--swing) * -2.5px));
+  }
+  /* Looks around */
+  .amhra-icon-button :is(.lucide-search, [data-icon="search"]) > * {
+    transform: translate(calc(var(--swing) * var(--u) * 2.5), calc((1 - cos(var(--go, 0) * 360deg)) * var(--u) * -1.5));
+  }
+  .amhra-icon-button .lucide-zoom-in > * {
+    transform: scale(calc(1 + var(--wave) * 0.4));
+  }
+  .amhra-icon-button .lucide-zoom-out > * {
+    transform: scale(calc(1 - var(--wave) * 0.4));
+  }
+  .amhra-icon-button .lucide-maximize-2 > :nth-child(-n + 2) {
+    transform: translate(calc(var(--wave) * var(--u) * 3), calc(var(--wave) * var(--u) * -3));
+  }
+  .amhra-icon-button .lucide-maximize-2 > :nth-child(n + 3) {
+    transform: translate(calc(var(--wave) * var(--u) * -3), calc(var(--wave) * var(--u) * 3));
+  }
+  /* Writes a line */
+  .amhra-icon-button .lucide-pencil > * {
+    transform: translateX(calc(var(--wave) * var(--u) * 3)) rotate(calc(sin(var(--go, 0) * 1080deg) * 9deg));
+  }
+  .amhra-icon-button .lucide-eraser > * {
+    transform: translateX(calc(sin(var(--go, 0) * 720deg) * var(--u) * 2));
+  }
+  /* The dots hop, each a little after the last */
+  .amhra-icon-button :is(.lucide-ellipsis, .lucide-grip, .lucide-grip-vertical) > * {
+    --late: 0;
+    transform: translateY(calc(max(sin((var(--go, 0) * 2 - var(--late)) * 180deg), 0) * var(--u) * -3));
+  }
+  .amhra-icon-button .lucide-ellipsis > [cx="12"],
+  .amhra-icon-button :is(.lucide-grip, .lucide-grip-vertical) > [cy="12"] {
+    --late: 0.5;
+  }
+  .amhra-icon-button .lucide-ellipsis > [cx="19"],
+  .amhra-icon-button :is(.lucide-grip, .lucide-grip-vertical) > [cy="19"] {
+    --late: 1;
+  }
+  .amhra-icon-button [data-icon="grip"] > * {
+    transform: scaleY(calc(1 - var(--swing) * 0.3));
+  }
+  /* The two sheets change places */
+  .amhra-icon-button .lucide-copy > rect {
+    transform: translate(calc(var(--wave) * -6px), calc(var(--wave) * -6px));
+  }
+  .amhra-icon-button .lucide-copy > path {
+    transform: translate(calc(var(--wave) * 6px), calc(var(--wave) * 6px));
+  }
+  .amhra-icon-button .lucide-info > path {
+    transform: translateY(calc(var(--swing) * var(--u) * -2));
+  }
+  .amhra-icon-button .lucide-power > :nth-child(1) {
+    transform: translateY(calc(var(--wave) * var(--u) * 2));
+  }
+  .amhra-icon-button .lucide-power > :nth-child(2) {
+    transform: rotate(calc(var(--go, 0) * 360deg));
+  }
+  .amhra-icon-button .lucide-zap > * {
+    transform: rotate(calc(sin(var(--go, 0) * 1080deg) * 14deg)) scale(calc(1 + var(--wave) * 0.25));
+  }
+  .amhra-icon-button .lucide-user-plus > * {
+    transform: translateY(calc(var(--swing) * var(--u)));
+  }
+  .amhra-icon-button .lucide-user-plus > line {
+    transform: rotate(calc(var(--go, 0) * 180deg));
+  }
+  .amhra-icon-button :is(.lucide-moon, [data-icon="lock"]) > * {
+    transform: rotate(calc(var(--swing) * -16deg));
   }
 
   /* On and off */

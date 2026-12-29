@@ -1,6 +1,8 @@
 "use client"
+import { useEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import * as Radix from "@radix-ui/react-icons"
+import { loopArrows } from "@/components/shared/icon-acts"
 import { SPRING } from "@/components/shared/slide-highlight"
 
 /*
@@ -18,10 +20,9 @@ const named = (Icon: RadixIcon, name: string) =>
 	function NamedIcon(props: Props) {
 		return <Icon data-icon={name} {...(props as React.ComponentProps<RadixIcon>)} />
 	}
-export const PlusIcon = named(Radix.PlusIcon, "plus")
 export const Cross2Icon = named(Radix.Cross2Icon, "x")
-export const LoopIcon = named(Radix.LoopIcon, "loop")
 export const ResetIcon = named(Radix.ResetIcon, "undo")
+export const ExternalLinkIcon = named(Radix.ExternalLinkIcon, "external")
 export const MagnifyingGlassIcon = named(Radix.MagnifyingGlassIcon, "search")
 export const DragHandleDots2Icon = named(Radix.DragHandleDots2Icon, "grip")
 
@@ -55,13 +56,56 @@ export function TrashIcon(props: Props) {
 	)
 }
 
-export function PlusCircledIcon(props: Props) {
+// The two lines of a plus become the two of a tick
+const PLUS = ["M2.75 7.5L12.25 7.5", "M7.5 12.25L7.5 2.75"]
+const TICK = ["M3.5 8L6.25 11.25", "M6.25 11.25L11.75 3.75"]
+const SMALL_PLUS = ["M4.5 7.5L10.5 7.5", "M7.5 10.5L7.5 4.5"]
+const SMALL_TICK = ["M5 7.8L6.8 9.7", "M6.8 9.7L10.2 5.3"]
+
+function Lines({ of }: { of: string[] }) {
+	const reduce = useReducedMotion()
+	return of.map((d, i) => <motion.path key={i} initial={false} animate={{ d }} transition={reduce ? { duration: 0 } : SPRING} />)
+}
+
+type Added = Props & { /** It has been added: a tick instead (useAdded) */ done?: boolean }
+
+export function PlusIcon({ done, ...props }: Added) {
 	return (
-		<Drawn name="plus-circled" {...props}>
-			<circle cx="7.5" cy="7.5" r="6.15" strokeWidth={0.95} />
-			<path data-part="plus" d="M7.5 4.5v6M4.5 7.5h6" />
+		<Drawn name="plus" data-done={done || undefined} {...props}>
+			<g>
+				<Lines of={done ? TICK : PLUS} />
+			</g>
 		</Drawn>
 	)
+}
+
+export function PlusCircledIcon({ done, ...props }: Added) {
+	return (
+		<Drawn name="plus-circled" data-done={done || undefined} {...props}>
+			<circle cx="7.5" cy="7.5" r="6.15" strokeWidth={0.95} />
+			<g data-part="plus">
+				<Lines of={done ? SMALL_TICK : SMALL_PLUS} />
+			</g>
+		</Drawn>
+	)
+}
+
+// How long (ms) the tick stays
+const TICKED = 1600
+
+/** Whether something was added just now, for the `done` of a plus, and what says so */
+export function useAdded(): [done: boolean, added: () => void] {
+	const [done, setDone] = useState(false)
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+	useEffect(() => () => clearTimeout(timer.current), [])
+	return [
+		done,
+		() => {
+			clearTimeout(timer.current)
+			setDone(true)
+			timer.current = setTimeout(() => setDone(false), TICKED)
+		},
+	]
 }
 
 export function TrackNextIcon(props: Props) {
@@ -69,6 +113,17 @@ export function TrackNextIcon(props: Props) {
 		<Drawn name="next" {...props}>
 			<path d="M2.5 2.75 11.5 7.5l-9 4.75z" />
 			<path data-part="bar" d="M12.5 2.75v9.5" strokeWidth={1.1} />
+		</Drawn>
+	)
+}
+
+const LOOP = loopArrows(0)
+
+export function LoopIcon(props: Props) {
+	return (
+		<Drawn name="loop" {...props}>
+			<path d={LOOP[0]} />
+			<path d={LOOP[1]} />
 		</Drawn>
 	)
 }
@@ -109,12 +164,9 @@ const PLAY = ["M3.5 2.75L3.5 7.5L3.5 12.25", "M3.5 2.75L12.5 7.5L3.5 12.25"]
 
 /** Play while `paused`, else pause. One turns into the other */
 export function PlayPauseIcon({ paused, ...props }: Props & { paused: boolean }) {
-	const reduce = useReducedMotion()
 	return (
 		<Drawn name="play" {...props}>
-			{(paused ? PLAY : PAUSE).map((d, i) => (
-				<motion.path key={i} initial={false} animate={{ d }} transition={reduce ? { duration: 0 } : SPRING} />
-			))}
+			<Lines of={paused ? PLAY : PAUSE} />
 		</Drawn>
 	)
 }

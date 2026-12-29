@@ -268,6 +268,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<"
     >
       {children}
       <ChevronDown
+        data-turns=""
         aria-hidden
         className="h-4 w-4 shrink-0 opacity-60 transition-transform duration-200 motion-reduce:transition-none"
       />

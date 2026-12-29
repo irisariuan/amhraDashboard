@@ -1,5 +1,5 @@
 "use client"
-import { LoopIcon, PlayPauseIcon, PlusIcon, TrackNextIcon, TrashIcon } from "@/components/shared/icons"
+import { LoopIcon, PlayPauseIcon, PlusIcon, TrackNextIcon, TrashIcon, useAdded } from "@/components/shared/icons"
 import { useRef, useState } from "react"
 import { notify, retry } from "@/components/ui/toast"
 import { thumbnailFor } from "../song/video-card"
@@ -513,6 +513,7 @@ function Toolbar({
 	const [input, setInput] = useState("")
 	const [chosen, setTarget] = useState<string>("1")
 	const [adding, setAdding] = useState(false)
+	const [done, added] = useAdded()
 	const containerRef = useRef<HTMLDivElement>(null)
 	// A queue that has gone falls back to queue 1
 	const target = chosen === "new" || lanes.some(lane => lane.id === chosen) ? chosen : "1"
@@ -540,6 +541,7 @@ function Toolbar({
 				notify.error(t("player.addToQueueFailed"), { description: t(ERROR_TEXT[result.error]), cover: thumbnailFor(url) })
 				return
 			}
+			added()
 			setInput("")
 			search.clear()
 			onChanged()
@@ -590,7 +592,7 @@ function Toolbar({
 						</SelectItem>
 					</SelectContent>
 				</Select>
-				<Button type="submit" disabled={blocked || !input.trim()} loading={adding} icon={<PlusIcon />}>
+				<Button type="submit" disabled={blocked || !input.trim()} loading={adding} icon={<PlusIcon done={done} />}>
 					{adding ? t("common.adding") : t("common.add")}
 				</Button>
 			</form>

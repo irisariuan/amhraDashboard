@@ -1,9 +1,10 @@
 "use client"
 import { AnimatePresence } from "framer-motion"
 import { ListPlus, RadioTower, Trash2 } from "lucide-react"
-import { PlusIcon, TrashIcon } from "@/components/shared/icons"
+import { TrashIcon } from "@/components/shared/icons"
 import { WipeAway } from "@/components/shared/wipe-out"
 import { ActionMenu, type Action } from "@/components/ui/action-menu"
+import { AddButton } from "./add-button"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -42,10 +43,10 @@ export function RadioQueue({ songs, next, playerId }: { songs: RadioSong[]; next
 
 function RadioEntry({ song, next, playerId }: { song: RadioSong; next: boolean; playerId: string }) {
 	const t = useT()
-	const add = () => void addToQueue(t, playerId, song.url, song.title)
+	const add = () => addToQueue(t, playerId, song.url, song.title)
 	const remove = () => void removeFromRadio(t, playerId, song)
 	const actions: Action[] = [
-		{ label: t("player.addToQueue"), icon: <ListPlus />, run: add },
+		{ label: t("player.addToQueue"), icon: <ListPlus />, run: () => void add() },
 		{ label: t("player.removeFromRadio"), icon: <Trash2 />, danger: true, apart: true, run: remove },
 	]
 	const quiet = "h-9 w-9 shrink-0 text-zinc-400 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
@@ -76,16 +77,7 @@ function RadioEntry({ song, next, playerId }: { song: RadioSong; next: boolean; 
 					>
 						<TrashIcon />
 					</Button>
-					<Button
-						variant="ghost"
-						size="icon"
-						className={`${quiet} hover:text-sky-300 active:text-sky-300`}
-						onClick={add}
-						aria-label={t("player.addTitleToQueue", { title: song.title })}
-						title={t("player.addToQueue")}
-					>
-						<PlusIcon />
-					</Button>
+					<AddButton onAdd={add} label={t("player.addTitleToQueue", { title: song.title })} />
 					<ActionMenu
 						title={song.title}
 						actions={actions}
