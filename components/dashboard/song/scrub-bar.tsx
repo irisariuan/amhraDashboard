@@ -171,7 +171,7 @@ export function ScrubBar({
 		if (reduce || limit < fetched.get()) fetched.jump(limit)
 		else animate(fetched, limit, { ...SPRING, ...FINE })
 	}, [limit, fetched, reduce])
-	const restClip = useTransform(() => `inset(0 0 0 ${clamp(toView(fetched.get(), zoom.view.get())) * 100}%)`)
+	const restClip = useTransform(() => `inset(0 0 0 ${clamp(toView(fetched.get(), zoom.view.get())) * 100}% round 9999px)`)
 
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
