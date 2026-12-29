@@ -13,7 +13,7 @@ import { notify, undo } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
 import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, isFetched, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
 import { PlayerSettings } from "./player-settings"
@@ -106,7 +106,9 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 		await mutate(songKey(playerId))
 	}
 	async function seek(seconds: number) {
-		if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.round(seconds) }))) {
+		// Rounded up, it could be just past what is fetched
+		const sec = data && isFetched(data, Math.round(seconds)) ? Math.round(seconds) : Math.floor(seconds)
+		if (!(await editSong(playerId, SongEditType.SetTime, { sec }))) {
 			songFailed(t, "player.seekFailed", () => void seek(seconds))
 		}
 		await mutate(songKey(playerId))
@@ -139,6 +141,8 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
 							enabled={data.canSeek && !!data.song}
+							reach={data.song && data.fetchedMs != null ? data.fetchedMs / 1000 : undefined}
+							beyond={t("player.processing")}
 							onRelease={seek}
 							formatter={formatClock}
 						/>

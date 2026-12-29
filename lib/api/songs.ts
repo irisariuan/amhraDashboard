@@ -4,7 +4,7 @@ import { type QueueItem, SongEditType, type SongReply } from "./types"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /** Why a player action was turned down, by the server's moderation or a web admin's lock, as newer bots say */
-export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel" | "locked" | "command-off"
+export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel" | "locked" | "command-off" | "processing"
 const REFUSALS: Record<Refusal, MessageKey> = {
 	blocked: "player.refused.blocked",
 	"dj-only": "player.refused.dj-only",
@@ -14,13 +14,14 @@ const REFUSALS: Record<Refusal, MessageKey> = {
 	"other-channel": "player.refused.other-channel",
 	locked: "player.refused.locked",
 	"command-off": "player.refused.command-off",
+	processing: "player.refused.processing",
 }
 let lastRefusal: Refusal | null = null
 
 /** Keeps why the last player action was refused, when the bot said */
 export async function noteRefusal(res: Response) {
 	lastRefusal = null
-	if (res.ok || (res.status !== 403 && res.status !== 429)) return
+	if (res.ok || ![403, 409, 429].includes(res.status)) return
 	const body: { error?: string } | null = await res.json().catch(() => null)
 	if (body?.error && body.error in REFUSALS) lastRefusal = body.error as Refusal
 }
@@ -209,6 +210,9 @@ export function receiveSong(reply: SongReply | null): SongReply | null {
 	received.set(reply, noted)
 	return noted
 }
+
+/** Whether the song is fetched as far as this, so that it can be moved to */
+export const isFetched = ({ fetchedMs }: SongReply, seconds: number) => fetchedMs == null || seconds * 1000 < fetchedMs
 
 export function songKey(playerId: string) {
 	return `/api/song/get/${playerId}`
