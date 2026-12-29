@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils"
 
 /*
   The one way things are cleared: a streak of colour wipes them off from their
-  end to their start. `WipeOut` lies over a field that is empty already,
-  `WipeAway` is a tag or a row that goes.
+  end to their start. `WipeOut` lies over a field that is empty already, and
+  brings its placeholder back behind the streak. `WipeAway` is a tag or a row
+  that goes.
 */
 
 /** Where the wipe is, in px from the start, as a mask for the words and a place for the streak */
@@ -20,6 +21,8 @@ function useWipe() {
   // How much of it is done
   const share = useMotionValue(0)
   const mask = useTransform(at, (x) => `linear-gradient(to right, #000 ${x - 18}px, transparent ${x + 4}px)`)
+  // What comes in behind it
+  const behind = useTransform(at, (x) => `linear-gradient(to right, transparent ${x - 14}px, #000 ${x + 8}px)`)
   const x = useTransform(at, (x) => x - 16)
   const opacity = useTransform(share, [0, 0.12, 0.75, 1], [0, 1, 1, 0])
   const run = React.useCallback(
@@ -36,7 +39,7 @@ function useWipe() {
       }),
     [at, share]
   )
-  return { run, mask: { maskImage: mask, WebkitMaskImage: mask }, streak: { x, opacity } }
+  return { run, mask: { maskImage: mask, WebkitMaskImage: mask }, behind: { maskImage: behind, WebkitMaskImage: behind }, streak: { x, opacity } }
 }
 
 function Streak({ style, className }: { style: ReturnType<typeof useWipe>["streak"]; className?: string }) {
@@ -45,38 +48,66 @@ function Streak({ style, className }: { style: ReturnType<typeof useWipe>["strea
     </motion.span>
 }
 
-/** What was just cleared, wiped off. `className` puts it over the field's own text */
+/**
+ * What was just cleared, wiped off. `className` puts it over the field's own
+ * text. The field hides its own placeholder until `done`
+ */
 export function WipeOut({
   scroll = 0,
+  placeholder,
+  lines,
+  place,
   done,
   className,
   children,
 }: {
   /** How far the field was scrolled */
   scroll?: number
+  /** Comes back behind the streak */
+  placeholder?: string
+  /** Text of several lines, from the top; `scroll` is then how far down it was */
+  lines?: boolean
+  /** Where the words are in the box, instead of by `className` */
+  place?: { left: number; width: number }
   done: () => void
   className?: string
   children: React.ReactNode
 }) {
   const box = React.useRef<HTMLSpanElement>(null)
   const words = React.useRef<HTMLSpanElement>(null)
-  const { run, mask, streak } = useWipe()
+  const back = React.useRef<HTMLSpanElement>(null)
+  const { run, mask, behind, streak } = useWipe()
   const finish = React.useEffectEvent(done)
 
   React.useLayoutEffect(() => {
     if (!box.current || !words.current) return
-    const moving = run(Math.min(words.current.offsetWidth - scroll, box.current.offsetWidth) + 6, () => finish())
+    // Too long for the field, it looks as it does there (placeholder-slide.tsx)
+    const hint = back.current
+    if (hint && !lines) hint.toggleAttribute("data-placeholder-slides", hint.scrollWidth > hint.clientWidth)
+    const end = Math.max(words.current.offsetWidth - (lines ? 0 : scroll), hint?.offsetWidth ?? 0)
+    const moving = run(Math.min(end, box.current.offsetWidth) + 6, () => finish())
     return () => moving.stop()
-  }, [run, scroll])
+  }, [run, scroll, lines])
 
   return (
-    <span ref={box} aria-hidden className={cn("pointer-events-none absolute inset-y-0 flex items-center", className)}>
-      <motion.span className="flex h-full w-full items-center overflow-hidden" style={mask}>
-        <span ref={words} className="flex shrink-0 items-center gap-1.5 whitespace-pre" style={{ marginLeft: -scroll }}>
+    <span ref={box} aria-hidden className={cn("pointer-events-none absolute inset-y-0 flex items-center", className)} style={place}>
+      <motion.span className={cn("flex h-full w-full overflow-hidden", !lines && "items-center")} style={mask}>
+        <span
+          ref={words}
+          className={lines ? "h-fit max-w-full whitespace-pre-wrap wrap-break-word" : "flex shrink-0 items-center gap-1.5 whitespace-pre"}
+          style={lines ? { marginTop: -scroll } : { marginLeft: -scroll }}
+        >
           {children}
         </span>
       </motion.span>
-      <Streak style={streak} />
+      {placeholder?.trim() && (
+        <motion.span className={cn("absolute inset-0 flex overflow-hidden text-zinc-400", !lines && "items-center")} style={behind}>
+          <span ref={back} className={lines ? "h-fit max-w-full whitespace-pre-wrap wrap-break-word" : "max-w-full truncate"}>
+            {placeholder}
+          </span>
+        </motion.span>
+      )}
+      <Streak style={streak} className={lines ? "h-full" : undefined} />
     </span>
   )
 }
