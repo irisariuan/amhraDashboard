@@ -20,7 +20,6 @@ import { QueueEntry } from "./queue-item"
 type VideoDetails = Awaited<ReturnType<typeof getVideoDetails>>
 
 export const MIX_ERROR_TEXT: Record<MixError, MessageKey> = {
-	not_native: "mix.error.notNative",
 	not_connected: "mix.error.notConnected",
 	full: "mix.error.full",
 	not_found: "mix.error.notFound",
@@ -29,17 +28,15 @@ export const MIX_ERROR_TEXT: Record<MixError, MessageKey> = {
 }
 
 /**
- * Drag up or down to reorder, pushed to the bot on release. Where the bot can
- * mix, dragging sideways instead takes a song out of the queue and starts it
+ * Drag up or down to reorder, pushed to the bot on release. Dragging
+ * sideways instead takes a song out of the queue and starts it
  * on a queue of its own, on top of whatever is playing.
  */
 export function Queue({
 	queue: fromBot,
-	canMix,
 	playerId,
 }: {
 	queue: QueueItem[]
-	canMix: boolean
 	playerId: string
 }) {
 	const t = useT()
@@ -117,7 +114,7 @@ export function Queue({
 			return (cache.get(unstable_serialize(["video", url]))?.data as VideoDetails | undefined)?.title ?? url
 		},
 		list: true,
-		onAside: canMix ? key => split(byKey.get(key)!) : undefined,
+		onAside: key => split(byKey.get(key)!),
 	})
 
 	return (
@@ -146,7 +143,6 @@ export function Queue({
 									playerId={playerId}
 									index={at}
 									value={item}
-									canMix={canMix}
 									splitting={away && held === key}
 									onMove={to => moveTo(key, to)}
 									last={at === order.length - 1}

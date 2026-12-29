@@ -27,12 +27,12 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 	const t = useT()
 	// Out here, as a speed picked just before the popup closes is still to be sent
 	const { speed, openChange, ...speedFields } = useSpeed(data, playerId)
-	const sped = speedFields.enabled && speed !== 1
+	const sped = speed !== 1
 	const on = [
 		data.loop && t("player.loop"),
 		data.autoSuggest && t("player.radio"),
 		data.autoSkip && t("settings.startAutoSkip"),
-		data.canCrossfade && data.crossfadeMs > 0 && `${t("fade.title")} ${fadeText(t, data.crossfadeMs)}`,
+		data.crossfadeMs > 0 && `${t("fade.title")} ${fadeText(t, data.crossfadeMs)}`,
 		sped && t("speed.title") + " " + times(speed),
 	].filter(Boolean)
 	const name = on.length ? t("player.settingsOn", { on: on.join(" · ") }) : t("player.settings")
@@ -92,7 +92,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 						onChange={v => void setAutoSkip(v)}
 					/>
 				)}
-				<Group title={t("fade.title")} hint={t(data.canCrossfade ? "fade.description" : "fade.needsRust")}>
+				<Group title={t("fade.title")} hint={t("fade.description")}>
 					<div className="flex flex-col gap-2 text-sm">
 						<span aria-hidden>{t("fade.between")}</span>
 						<TimeSetting
@@ -101,7 +101,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 							max={MAX_CROSSFADE_MS}
 							control={CROSSFADE}
 							unset={false}
-							disabled={!data.canCrossfade}
+							disabled={false}
 							onSave={ms => setFade({ crossfadeMs: ms })}
 						/>
 					</div>
@@ -113,12 +113,12 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 							max={MAX_SKIP_FADE_MS}
 							control={SKIP_FADE}
 							unset={false}
-							disabled={!data.canCrossfade}
+							disabled={false}
 							onSave={ms => setFade({ skipFadeMs: ms })}
 						/>
 					</div>
 				</Group>
-				<Group title={t("speed.title")} hint={t(speedFields.enabled ? "speed.description" : "speed.needsRust")}>
+				<Group title={t("speed.title")} hint={t("speed.description")}>
 					<SpeedFields {...speedFields} />
 				</Group>
 			</div>

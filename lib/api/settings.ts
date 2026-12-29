@@ -74,24 +74,19 @@ export interface GlobalSettings {
 	PORT?: number
 	WEBSITE?: string | null
 	HTTPS?: boolean
-	USE_YOUTUBE_DL?: boolean
 	VOLUME_MODIFIER?: number
 	AUTO_LEAVE?: number
 	AUTO_LEAVE_ALONE?: number
 	NORMALIZE_VOLUME?: boolean
 	CROSSFADE_IN_MS?: number
 	SKIP_FADE_IN_MS?: number
-	USE_NATIVE_FETCH?: boolean
 	NATIVE_FETCH_BIN?: string
 	USE_BROWSER_FETCH?: boolean
 	BROWSER_BIN?: string
-	USE_RUST_VOICE?: boolean
 	NATIVE_VOICE_BIN?: string
 	USE_COOKIES?: boolean
 	MAX_CACHE_IN_GB?: number
 	DIRECT_STREAM_OVER_MB?: number
-	MAX_REPLAY_BUFFER_IN_SEC?: number
-	MAX_STREAM_BUFFER_IN_MB?: number
 	/**
 	 * Settings this build of the dashboard does not name. The form is generated
 	 * from the bot's schema, so it can legitimately be newer than these types;

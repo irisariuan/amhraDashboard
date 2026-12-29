@@ -15,6 +15,7 @@ const ERROR_TEXT: Record<JoinError, MessageKey> = {
 	"no-channel": "join.error.no-channel",
 	"no-access": "join.error.no-access",
 	busy: "join.error.busy",
+	"no-voice": "join.error.no-voice",
 	failed: "join.error.failed",
 }
 /** Trying again changes nothing about these */

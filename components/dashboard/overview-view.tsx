@@ -409,9 +409,15 @@ function SystemCard({ status }: { status: BotStatus }) {
 				<Row label={t("overview.memory")}>{formatBytes(bot.memory.rssBytes)}</Row>
 				<Row label={t("overview.latency")}>{bot.discordPingMs === null ? t("common.unknown") : `${bot.discordPingMs} ms`}</Row>
 				<Row label={t("overview.voiceEngine")}>
-					{voice.rust ? (voice.sidecarRunning ? t("overview.rustRunning") : t("overview.rustStopped")) : "JavaScript"}
+					{voice.problem ? (
+						<span className="text-amber-300">
+							{t(voice.problem === "missing" ? "overview.voiceMissing" : "overview.voiceFailing")}
+						</span>
+					) : (
+						t(voice.sidecarRunning ? "overview.voiceRunning" : "overview.voiceStopped")
+					)}
 				</Row>
-				{voice.rust && <Row label={t("overview.voiceSessions")}>{voice.voiceSessions}</Row>}
+				<Row label={t("overview.voiceSessions")}>{voice.voiceSessions}</Row>
 				{bot.version.nativeSha && (
 					<Row label={t("overview.voiceBuild")}>{version(bot.version.nativeSha)}</Row>
 				)}
