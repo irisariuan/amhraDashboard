@@ -79,6 +79,7 @@ export interface GlobalSettings {
 	VOLUME_MODIFIER?: number
 	AUTO_LEAVE?: number
 	AUTO_LEAVE_ALONE?: number
+	NORMALIZE_VOLUME?: boolean
 	CROSSFADE_IN_MS?: number
 	SKIP_FADE_IN_MS?: number
 	USE_NATIVE_FETCH?: boolean
