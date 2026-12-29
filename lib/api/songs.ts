@@ -114,7 +114,6 @@ export async function addSong(
 }
 
 export type MixError =
-	| "not_native"
 	| "not_connected"
 	| "full"
 	| "not_found"
@@ -124,7 +123,6 @@ export type MixError =
 const MIX_ERRORS: Record<number, MixError> = {
 	// The request itself was refused, such as a bot older than this dashboard
 	400: "rejected",
-	501: "not_native",
 	409: "not_connected",
 	422: "full",
 	404: "not_found",

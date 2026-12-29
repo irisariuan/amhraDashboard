@@ -115,17 +115,15 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   opened from the playback bar. `loop`, `autoSuggest` and `autoSkip` are both the edits and their
   one boolean (`{ autoSkip: true }`), and the player reports each under the same name; without
   `autoSkip` in the reply (an older bot) that switch is left out. `403` with `error: "locked"` when a web admin locked it.
-- **Crossfade:** the `setCrossfade` edit (`crossfadeMs` ≤ 15000, `skipFadeMs` ≤ 5000), shown
-  disabled when the player reports `canCrossfade: false` (the bot is not on its Rust voice path).
+- **Crossfade:** the `setCrossfade` edit (`crossfadeMs` ≤ 15000, `skipFadeMs` ≤ 5000).
 - **Speed:** the `setSpeed` edit (`{ speed, track? }`, `speed` 0 to 10 on a 0.01 step, pitch
-  kept, 0 holding the song silent; queue 1 when `track` is left out, `501` without the Rust voice
-  path). The player reports `speed` and `canSpeed`, and each queue its own `speed`. The song clock
-  runs at `speed`: position is `startFrom + (now - startTime - pausedInMs) * speed`, since the bot
+  kept, 0 holding the song silent; queue 1 when `track` is left out). The
+  player reports `speed`, and each queue its own `speed`. The song clock runs at `speed`: position is `startFrom + (now - startTime - pausedInMs) * speed`, since the bot
   moves `startTime` and `startFrom` to the moment the speed changed; a queue's `positionMs`
   likewise moves `speed` times as fast as the clock.
 - **Scheduled plays:** a Scheduled tab backed by `POST /api/schedule/add`
   (`{ guildId, helperId?, url, at?, queue? }`, `at` in epoch ms, `queue` the queue to cut in on, 1 when
-  left out; `501` for another queue without the Rust voice path) and `POST /api/schedule/respond`
+  left out) and `POST /api/schedule/respond`
   (`{ guildId, helperId?, id, action: "cancel" | "queue" }`). Pending entries arrive as `schedules` on
   `/api/song/get/:playerId`, each with its `queue`. At its time a scheduled video interrupts whatever is playing, and the
   interrupted track goes back to the head of the queue with a `seek` so it resumes after. Ten
@@ -137,9 +135,7 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
 - **Tracks (the queues):** a Tracks view edits every queue the guild has like a track editor,
   one lane each, all alike. Queue 1 is the one `/play` fills; up to 8 more (2 to 9) play over it
   at once, each a full player: one song at a time with its own volume, its own songs, a gap of
-  silence between songs, loop and pause. `/api/song/get/:playerId` reports `canMix` (false when
-  the bot is not on its Rust voice path, which is the only one that plays more than queue 1) and
-  `queues: [{ id, volume, gapMs, loop, paused, stalled, playing, loading, queue, dueInMs }]`, queue 1
+  silence between songs, loop and pause. `/api/song/get/:playerId` reports `queues: [{ id, volume, gapMs, loop, paused, stalled, playing, loading, queue, dueInMs }]`, queue 1
   first. `id` is the queue's number as a string. `volume` is the queue's own level, linear, under
   the bot's `volume`; for queue 1 it is the same as `mix.mainVolume`. Songs are
   `{ title, url, durationMs, gapBeforeMs }`: `title` is null for a song queued by URL alone, as

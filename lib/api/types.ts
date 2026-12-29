@@ -96,7 +96,6 @@ export interface SongReply {
 	volume: number
 	isPlaying: boolean
 	history: string[]
-	useYoutubeDl: boolean
 	paused: boolean
 	pausedInMs: number
 	pausedTimestamp: number
@@ -113,16 +112,10 @@ export interface SongReply {
 	crossfadeMs: number
 	/** The shorter fade used when a track is skipped rather than ending */
 	skipFadeMs: number
-	/** Only the bot's Rust voice path mixes tracks; elsewhere fades are ignored */
-	canCrossfade: boolean
 	/** Queue 1's playback speed, 0 to 10; the song clock runs this fast. Absent on older bots */
 	speed?: number
-	/** Only the bot's Rust voice path can change speed. Absent on older bots */
-	canSpeed?: boolean
 	/** Absent on a bot that predates scheduling */
 	schedules?: ScheduledPlay[]
-	/** Only the bot's Rust voice path can mix songs over the queue. Absent on older bots */
-	canMix?: boolean
 	/** Tracks playing on top of the queue. Absent on a bot that predates mixing */
 	mix?: Mix
 	/**

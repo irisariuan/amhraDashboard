@@ -29,13 +29,11 @@ export const times = (speed: number) => `${speed.toFixed(2)}×`
 /**
  * Queue 1's playback speed, 0 to 10 on a 0.01 step, pitch kept; 0 holds the
  * song silent. Kept by whatever opens the dialog that shows `SpeedFields`, and
- * told by `openChange` when it does. Only the bot's Rust voice path can
- * stretch audio, so elsewhere the fields are shown but disabled.
+ * told by `openChange` when it does.
  */
 export function useSpeed(data: SongReply, playerId: string) {
 	const t = useT()
 	const speed = data.speed ?? 1
-	const enabled = data.canSpeed ?? false
 
 	// What was picked, until the bot has it
 	const [draft, setDraft] = useState<number | null>(null)
@@ -110,12 +108,11 @@ export function useSpeed(data: SongReply, playerId: string) {
 		if (/^[\d.,-]$/.test(event.key) && waiting.current !== null) sendAfter(TYPING_PAUSE)
 	}
 
-	return { speed, enabled, picked, set, turn, press, letGo, typing, openChange }
+	return { speed, picked, set, turn, press, letGo, typing, openChange }
 }
 
 /** The gauge, whose number can be typed, and beside it, where there is room, the usual speeds */
 export function SpeedFields({
-	enabled,
 	picked,
 	set,
 	turn,
@@ -135,7 +132,6 @@ export function SpeedFields({
 					step={STEP}
 					size={176}
 					format={times}
-					disabled={!enabled}
 					scrolls
 					sparks
 				/>
@@ -148,7 +144,6 @@ export function SpeedFields({
 				value={PRESETS.includes(picked) ? picked : null}
 				options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}
 				onChange={preset => preset !== null && set(preset)}
-				disabled={!enabled}
 			/>
 		</div>
 	)

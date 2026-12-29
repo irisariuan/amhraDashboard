@@ -55,7 +55,6 @@ import { useT } from "@/components/i18n/i18n-provider"
 import type { MessageKey } from "@/lib/i18n/translate"
 
 const ERROR_TEXT: Record<MixError, MessageKey> = {
-	not_native: "mix.error.notNative",
 	not_connected: "mix.error.notConnected",
 	full: "tracks.error.full",
 	not_found: "tracks.error.notFound",
@@ -92,9 +91,6 @@ export function TrackEditor({ playerId }: { playerId: string }) {
 	if (isLoading) return <EditorSkeleton />
 	if (!data) {
 		return <Empty icon={<AudioLines />} title={t("player.notInitialized")} className="h-full justify-center" />
-	}
-	if (!data.canMix) {
-		return <Empty icon={<AudioLines />} title={t(ERROR_TEXT.not_native)} className="h-full justify-center" />
 	}
 	if (!data.queues?.length) {
 		return <Empty icon={<AudioLines />} title={t("tracks.tooOld")} className="h-full justify-center" />

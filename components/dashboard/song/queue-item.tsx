@@ -17,7 +17,6 @@ export function QueueEntry({
 	index,
 	last,
 	value,
-	canMix,
 	splitting,
 	onMove,
 }: {
@@ -25,9 +24,7 @@ export function QueueEntry({
 	index: number
 	last: boolean
 	value: QueueItem
-	/** Pulled aside, it goes on a queue of its own */
-	canMix: boolean
-	/** Pulled that far, so letting go does it */
+	/** Pulled aside so far that letting go puts it on a queue of its own */
 	splitting: boolean
 	onMove: (to: number) => void
 }) {
@@ -63,8 +60,8 @@ export function QueueEntry({
 						data-no-rubber=""
 						data-rubber={undefined}
 						className="w-6 shrink-0 cursor-grab touch-none rounded-md text-zinc-600 hover:bg-transparent hover:text-zinc-300 active:scale-100 active:cursor-grabbing active:text-zinc-200"
-						aria-label={canMix ? t("player.dragOrMix") : t("player.dragToReorder")}
-						title={canMix ? t("player.dragOrMix") : t("player.dragToReorder")}
+						aria-label={t("player.dragOrMix")}
+						title={t("player.dragOrMix")}
 					>
 						<DragHandleDots2Icon />
 					</Button>

@@ -34,7 +34,7 @@ export interface Helper {
 export interface HelpersReply {
 	/** HELPER_TOKEN_KEY is set in the bot's .env; without it nothing can be added */
 	keySet: boolean
-	/** USE_RUST_VOICE is on and its binaries are built */
+	/** The bot's voice programs are there and work */
 	rustVoice: boolean
 	/** The amhra-fleet binary is built */
 	fleetBuilt: boolean
