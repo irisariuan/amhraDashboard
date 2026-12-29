@@ -301,7 +301,8 @@ function SearchInput({ className, ref, resetTo, ...props }: Inner) {
           INSIDE_BUTTON,
           "ml-1 size-8 transition-[scale,opacity,color,background-color] motion-reduce:transition-none",
           resetTo === undefined
-            ? "peer-placeholder-shown:invisible peer-placeholder-shown:scale-50 peer-placeholder-shown:opacity-0"
+            ? // While there is nothing to clear, the placeholder has its room
+              "peer-placeholder-shown:-ml-6 peer-placeholder-shown:invisible peer-placeholder-shown:scale-50 peer-placeholder-shown:opacity-0"
             : value === resetTo && "invisible scale-50 opacity-0",
         )}
       >
