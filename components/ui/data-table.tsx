@@ -237,7 +237,7 @@ function SortArrow({ way, small }: { way: Sorted["way"]; small?: boolean }) {
   return (
     <ArrowUp
       aria-hidden
-      className={cn("transition-[rotate] duration-300 ease-out motion-reduce:transition-none", small ? "h-3 w-3" : "h-4 w-4", way === -1 && "rotate-180")}
+      className={cn("transition-[rotate,scale] duration-300 ease-out motion-reduce:transition-none", small ? "h-3 w-3" : "h-4 w-4", way === -1 && "rotate-180")}
     />
   )
 }

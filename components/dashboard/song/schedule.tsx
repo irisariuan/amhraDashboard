@@ -1,5 +1,6 @@
 "use client"
-import { ClockIcon, Cross2Icon, TrackNextIcon } from "@radix-ui/react-icons"
+import { ClockIcon } from "@radix-ui/react-icons"
+import { Cross2Icon, TrackNextIcon } from "@/components/shared/icons"
 import { useState } from "react"
 import { thumbnailFor } from "./video-card"
 import { notify, undo } from "@/components/ui/toast"

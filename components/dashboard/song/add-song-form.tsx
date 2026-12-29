@@ -1,5 +1,5 @@
 "use client"
-import { PlusCircledIcon } from "@radix-ui/react-icons"
+import { PlusCircledIcon } from "@/components/shared/icons"
 import { useEffect, useRef, useState } from "react"
 import { ListPlus } from "lucide-react"
 import { notify } from "@/components/ui/toast"

@@ -1,5 +1,5 @@
 "use client"
-import { PlusIcon } from "@radix-ui/react-icons"
+import { PlusIcon } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
 import { SuggestionsSkeleton } from "./skeletons"
 import { useSuggestions } from "@/hooks/use-suggestions"

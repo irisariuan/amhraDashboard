@@ -941,7 +941,7 @@ function ClipBox({
             tabIndex={-1}
             aria-label={t("common.removeName", { name: clip.label })}
             onClick={onRemove}
-            className="absolute bottom-1.5 right-1.5 z-10 hidden size-6 items-center justify-center rounded-full bg-black/55 @[4.5rem]:flex text-white transition-[opacity,background-color] duration-150 hover:bg-red-500/80 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:group-focus-visible/clip:opacity-100"
+            className="amhra-icon-button absolute bottom-1.5 right-1.5 z-10 hidden size-6 items-center justify-center rounded-full bg-black/55 @[4.5rem]:flex text-white transition-[opacity,background-color] duration-150 hover:bg-red-500/80 can-hover:opacity-0 can-hover:group-hover/clip:opacity-100 can-hover:group-focus-visible/clip:opacity-100"
           >
             <X className="size-3.5" aria-hidden />
           </button>

@@ -2,14 +2,12 @@
 import { useRef } from "react"
 import { FastForward } from "lucide-react"
 import {
-	ExitIcon,
 	PauseIcon,
 	PlayIcon,
 	SpeakerLoudIcon,
 	SpeakerOffIcon,
-	StopIcon,
-	TrackNextIcon,
 } from "@radix-ui/react-icons"
+import { ExitIcon, PlayPauseIcon, SpeakerIcon, StopIcon, TrackNextIcon } from "@/components/shared/icons"
 import { notify, undo } from "@/components/ui/toast"
 import { mutate } from "swr"
 import { Button } from "@/components/ui/button"
@@ -156,28 +154,17 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 				{/* On a phone: transport on one row, volume and disconnect on the next */}
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
 					<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-wrap sm:justify-start">
-						{data.song &&
-							(data.paused ? (
-								<Button
-									size="icon"
-									className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
-									onClick={() => run(SongEditType.Resume)}
-									aria-label={t("player.resume")}
-									title={t("player.resume")}
-								>
-									<PlayIcon />
-								</Button>
-							) : (
-								<Button
-									size="icon"
-									className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
-									onClick={() => run(SongEditType.Pause)}
-									aria-label={t("player.pause")}
-									title={t("player.pause")}
-								>
-									<PauseIcon />
-								</Button>
-							))}
+						{data.song && (
+							<Button
+								size="icon"
+								className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
+								onClick={() => run(data.paused ? SongEditType.Resume : SongEditType.Pause)}
+								aria-label={t(data.paused ? "player.resume" : "player.pause")}
+								title={t(data.paused ? "player.resume" : "player.pause")}
+							>
+								<PlayPauseIcon paused={data.paused} />
+							</Button>
+						)}
 						{(data.song || data.loading) && (
 							<Button
 								variant="ghost"
@@ -227,7 +214,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							aria-label={data.isMuting ? t("player.unmute") : t("player.mute")}
 							title={data.isMuting ? t("player.unmute") : t("player.mute")}
 						>
-							{data.isMuting ? <SpeakerOffIcon /> : <SpeakerLoudIcon />}
+							<SpeakerIcon muted={data.isMuting} />
 						</Button>
 						<div className="flex-1">
 							<ScrubBar

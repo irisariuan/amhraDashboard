@@ -198,7 +198,7 @@ function EyeIcon({ crossed }: { crossed: boolean }) {
     transition: reduce ? { duration: 0 } : ({ type: "spring", visualDuration: 0.35, bounce: 0, opacity: { duration: 0.08, delay: crossed ? 0 : 0.2 } } as const),
   }
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4" data-icon="eye" aria-hidden>
       <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
         <rect width="24" height="24" fill="#fff" stroke="none" />
         {/* A gap beside the line */}

@@ -1,7 +1,7 @@
 "use client"
 import { AnimatePresence } from "framer-motion"
 import { ListPlus, RadioTower, Trash2 } from "lucide-react"
-import { PlusIcon, TrashIcon } from "@radix-ui/react-icons"
+import { PlusIcon, TrashIcon } from "@/components/shared/icons"
 import { WipeAway } from "@/components/shared/wipe-out"
 import { ActionMenu, type Action } from "@/components/ui/action-menu"
 import { Button } from "@/components/ui/button"

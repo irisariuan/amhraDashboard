@@ -1,5 +1,6 @@
 "use client"
-import { DragHandleDots2Icon, MixIcon, TrashIcon } from "@radix-ui/react-icons"
+import { MixIcon } from "@radix-ui/react-icons"
+import { DragHandleDots2Icon, TrashIcon } from "@/components/shared/icons"
 import { Button } from "@/components/ui/button"
 import type { QueueItem } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"

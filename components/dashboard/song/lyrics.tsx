@@ -1,5 +1,5 @@
 "use client"
-import { MagnifyingGlassIcon, ResetIcon } from "@radix-ui/react-icons"
+import { MagnifyingGlassIcon, ResetIcon } from "@/components/shared/icons"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { notify, retry } from "@/components/ui/toast"
 import { songFailed } from "./song-toasts"

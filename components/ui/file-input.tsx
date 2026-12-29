@@ -180,7 +180,7 @@ export function FileInput({ className, ref, onChange, ...props }: Omit<React.Com
                   aria-label={t("file.remove", { name: file.name })}
                   disabled={props.disabled}
                   onClick={() => put(files.filter((other) => other !== file))}
-                  className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-red-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+                  className="amhra-icon-button grid size-8 shrink-0 place-items-center rounded-md text-zinc-400 transition-colors duration-150 hover:bg-ink/[0.06] hover:text-red-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
                 >
                   <X className="size-4" aria-hidden />
                 </button>

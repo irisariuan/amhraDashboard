@@ -1,5 +1,5 @@
 "use client"
-import { ResetIcon } from "@radix-ui/react-icons"
+import { ResetIcon } from "@/components/shared/icons"
 import { AudioWaveform } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useT } from "@/components/i18n/i18n-provider"

@@ -1,12 +1,5 @@
 "use client"
-import {
-	LoopIcon,
-	PauseIcon,
-	PlayIcon,
-	PlusIcon,
-	TrackNextIcon,
-	TrashIcon,
-} from "@radix-ui/react-icons"
+import { LoopIcon, PlayPauseIcon, PlusIcon, TrackNextIcon, TrashIcon } from "@/components/shared/icons"
 import { useRef, useState } from "react"
 import { notify, retry } from "@/components/ui/toast"
 import { thumbnailFor } from "../song/video-card"
@@ -454,7 +447,7 @@ function LaneHeader({
 						busy={busy === `set:${lane.id}:paused`}
 						onClick={() => onSet({ paused: !paused })}
 					>
-						{paused ? <PlayIcon /> : <PauseIcon />}
+						<PlayPauseIcon paused={paused} />
 					</LaneButton>
 					<LaneButton
 						label={lane.loop ? t("tracks.stopLoop") : t("tracks.loopQueue")}

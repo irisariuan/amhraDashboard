@@ -186,7 +186,7 @@ function SongAbout({ info, videoTitle }: { info: SongInfo; videoTitle?: string }
 	return (
 		<HoverCard openDelay={150}>
 			<HoverCardTrigger asChild>
-				<button type="button" aria-label={t("player.about")} className="relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
+				<button type="button" aria-label={t("player.about")} className="amhra-icon-button relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
 					<Info aria-hidden className="size-4" />
 				</button>
 			</HoverCardTrigger>

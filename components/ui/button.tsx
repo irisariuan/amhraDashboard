@@ -30,9 +30,9 @@ const buttonVariants = cva(
         default: "h-10 px-4 py-2",
         sm: "h-9 px-3",
         lg: "h-11 px-8",
-        icon: "h-10 w-10",
+        icon: "amhra-icon-button h-10 w-10",
         // In a row or on a card, among other small things
-        "icon-sm": "h-8 w-8 [&_svg]:h-4 [&_svg]:w-4",
+        "icon-sm": "amhra-icon-button h-8 w-8 [&_svg]:h-4 [&_svg]:w-4",
       },
     },
     defaultVariants: {
@@ -118,6 +118,6 @@ function ShortLabel({ icon, children }: { icon: React.ReactNode; children: strin
     </>
   )
 }
-const SHORT_BUTTON = "max-sm:w-9 max-sm:px-0"
+const SHORT_BUTTON = "amhra-icon-button max-sm:w-9 max-sm:px-0"
 
 export { Button, buttonVariants, ShortLabel, SHORT_BUTTON }

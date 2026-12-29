@@ -65,7 +65,7 @@ export function Notice({
               aria-label={t("common.close")}
               data-close=""
               onClick={onClose}
-              className="-mr-1.5 grid h-8 w-8 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+              className="amhra-icon-button -mr-1.5 grid h-8 w-8 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
             >
               <X aria-hidden className="h-4 w-4" />
             </button>
