@@ -102,7 +102,7 @@ export function SortList<Item>({
                   data-no-pull=""
                   disabled={disabled}
                   aria-label={t("sort.grip", { name: nameOf(item) })}
-                  className="grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-zinc-500 transition-colors hover:text-zinc-200 active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+                  className="amhra-icon-button grid h-10 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-zinc-500 transition-colors hover:text-zinc-200 active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
                 >
                   <GripVertical aria-hidden className="h-4 w-4" />
                 </button>

@@ -105,7 +105,7 @@ export function TagsInput({
                   onChange(values.filter((other) => other !== value))
                   input.current?.focus()
                 }}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-zinc-400 transition-colors hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+                className="amhra-icon-button grid h-7 w-7 shrink-0 place-items-center rounded-md text-zinc-400 transition-colors hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
               >
                 <X aria-hidden className="h-3.5 w-3.5" />
               </button>

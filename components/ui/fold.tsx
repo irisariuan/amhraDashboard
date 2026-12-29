@@ -83,7 +83,7 @@ export function Fold({
           {hint && <span className="mt-0.5 block truncate text-xs text-zinc-400">{hint}</span>}
         </span>
         <motion.span aria-hidden initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : SPRING}>
-          <ChevronDown className={small ? "h-3.5 w-3.5" : "h-4 w-4 text-zinc-400"} />
+          <ChevronDown data-turns="" className={small ? "h-3.5 w-3.5" : "h-4 w-4 text-zinc-400"} />
         </motion.span>
       </button>
       <motion.div

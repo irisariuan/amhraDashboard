@@ -635,7 +635,7 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 					) : (
 						<Pill tone="good">{t("overview.online")}</Pill>
 					)}
-					<Button variant="ghost" size="sm" onClick={refresh} aria-label={t("common.refresh")}>
+					<Button variant="ghost" size="sm" className="amhra-icon-button" onClick={refresh} aria-label={t("common.refresh")}>
 						<RefreshCw aria-hidden className="h-4 w-4" />
 					</Button>
 				</div>

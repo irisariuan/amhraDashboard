@@ -3,6 +3,7 @@ import { LoadingCursor } from "@/components/shared/loading-cursor"
 import { PageMenu } from "@/components/shared/page-menu"
 import { EdgeGlow } from "@/components/shared/edge-glow"
 import { TouchSelection } from "@/components/shared/touch-selection"
+import { IconPress } from "@/components/shared/icon-press"
 import { RubberPull } from "@/components/shared/rubber-pull"
 import { GlowCaret } from "@/components/shared/glow-caret"
 import { GlowSelection } from "@/components/shared/glow-selection"
@@ -70,6 +71,7 @@ export default async function RootLayout({
 				<GlowSelection />
 				<EdgeGlow />
 				<RubberPull />
+				<IconPress />
 				<PlaceholderSlide />
 				<Tooltips />
 			</body>

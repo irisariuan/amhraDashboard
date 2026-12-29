@@ -1,7 +1,8 @@
 "use client"
 
 import { createContext, useContext, useMemo, useState } from "react"
-import { ExternalLinkIcon, UpdateIcon } from "@radix-ui/react-icons"
+import { UpdateIcon } from "@radix-ui/react-icons"
+import { ExternalLinkIcon } from "@/components/shared/icons"
 import { PackageSearch } from "lucide-react"
 import { notify, retry } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"

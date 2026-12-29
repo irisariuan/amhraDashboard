@@ -194,7 +194,7 @@ export function PadKey({
       whileTap={reduce ? undefined : { scale: 0.88 }}
       transition={SPRING}
       className={cn(
-        "grid h-11 touch-manipulation select-none place-items-center rounded-xl text-lg font-medium tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-35",
+        "amhra-icon-button grid h-11 touch-manipulation select-none place-items-center rounded-xl text-lg font-medium tabular-nums transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 disabled:pointer-events-none disabled:opacity-35",
         colourful ? "relative isolate overflow-hidden text-white hover:brightness-110" : strong ? "bg-ink/[0.07] text-zinc-100 hover:bg-ink/[0.13]" : "bg-ink/[0.03] text-sky-300 hover:bg-ink/[0.1]",
         className,
       )}

@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react"
 import useSWR from "swr"
-import { Check, Hash, Lock, LockOpen, Server, Trash2, UsersRound, Volume2 } from "lucide-react"
+import { Check, Hash, Lock, Server, Trash2, UsersRound, Volume2 } from "lucide-react"
 import { notify } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
+import { LockIcon } from "@/components/shared/icons"
 import { Switch, useSwitchActions } from "@/components/shared/toggle"
 import {
 	getManagedServers,
@@ -187,7 +188,7 @@ function LockControl({
 				locked && "bg-amber-500/15 text-amber-300 shadow-[0_0_14px_-6px_rgba(251,191,36,0.6)] hover:bg-amber-500/25 hover:text-amber-200",
 			)}
 		>
-			{locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+			<LockIcon locked={locked} aria-hidden="true" />
 		</Button>
 	)
 }

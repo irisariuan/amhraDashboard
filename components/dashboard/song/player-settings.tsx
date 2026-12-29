@@ -1,8 +1,8 @@
 "use client"
-import { MixerHorizontalIcon } from "@radix-ui/react-icons"
 import { mutate } from "swr"
 import { useT } from "@/components/i18n/i18n-provider"
 import { CROSSFADE, fadeText, SKIP_FADE, TimeSetting } from "@/components/dashboard/setting-controls"
+import { MixerHorizontalIcon } from "@/components/shared/icons"
 import { Toggle } from "@/components/shared/toggle"
 import { Button } from "@/components/ui/button"
 import { Popup } from "@/components/ui/popup"
@@ -71,7 +71,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 			trigger={
 				<Button
 					variant="ghost"
-					className={cn("min-w-10 px-2 text-xs tabular-nums", on.length > 0 && "text-sky-300")}
+					className={cn("amhra-icon-button min-w-10 px-2 text-xs tabular-nums", on.length > 0 && "text-sky-300")}
 					title={name}
 					aria-label={name}
 				>

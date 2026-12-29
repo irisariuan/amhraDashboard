@@ -980,3 +980,383 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 [data-over-cover] main:not([data-view="player"]) > :not([data-player-view]) {
   animation: amhra-view-in 0.35s ease-out;
 }
+
+/*
+  Icon buttons. Under the mouse or the keyboard's focus the icon leans into what
+  its button does, held down it goes further, and on a click it does it.
+
+  - Leaning and holding are worked out from `--lean` and `--press` on the button
+    (0 or 1, shared/icon-press.tsx) with `translate`, `rotate` and `scale`. A
+    transition takes them from wherever they are to wherever they go next.
+  - A click has `transform` to itself, worked out from `--go` on the icon, which
+    a spring takes from 0 to 1 (shared/icon-acts.ts). The two add up.
+
+  Lucide's icons are known by their class, others by `data-icon` (shared/icons.tsx).
+  Buttons with only an icon have `amhra-icon-button`, which `Button size="icon"` brings.
+*/
+@layer components {
+  .amhra-icon-button {
+    --lean: 0;
+    --press: 0;
+    --amhra-spring: linear(0, 0.095, 0.31, 0.557, 0.781, 0.951, 1.06, 1.114, 1.126, 1.111, 1.083, 1.051, 1.024, 1.004, 0.991, 0.985, 0.984, 0.986, 0.99, 0.994, 0.997, 1, 1.001, 1.002, 1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) and (pointer: fine) {
+      .amhra-icon-button:hover:not([aria-disabled="true"], [aria-busy="true"]) {
+        --lean: 1;
+      }
+    }
+    .amhra-icon-button:focus-visible {
+      --lean: 1;
+    }
+    .amhra-icon-button[data-pressing] {
+      --lean: 1;
+      --press: 1;
+    }
+  }
+
+  .amhra-icon-button :is(.lucide, [data-icon]) {
+    /* About 1px on the screen, in the units each kind is drawn in */
+    --u: 1px;
+    overflow: visible;
+    scale: calc(1 - var(--press) * 0.1);
+    transition: scale 0.25s var(--amhra-spring);
+  }
+  .amhra-icon-button :is(.lucide, [data-icon="lock"]) {
+    --u: 1.5px;
+  }
+  /* The eye blinks on its own (ui/password-input.tsx) */
+  :where(.amhra-icon-button :is(.lucide, [data-icon]:not([data-icon="eye"])) *) {
+    transform-origin: 50% 50%;
+    transition:
+      translate 0.5s var(--amhra-spring),
+      rotate 0.5s var(--amhra-spring),
+      scale 0.5s var(--amhra-spring),
+      opacity 0.15s;
+  }
+  /* Grows, unless it has a way of its own below */
+  .amhra-icon-button :is(.lucide, [data-icon="play"]) > * {
+    scale: calc(1 + var(--lean) * 0.12);
+  }
+  .amhra-icon-button :is(.lucide-zoom-out, [data-icon="stop"]) > * {
+    scale: calc(1 - var(--lean) * 0.12);
+  }
+
+  /* Turns */
+  .amhra-icon-button :is(.lucide-plus, .lucide-x, [data-icon="plus"], [data-icon="x"]) > *,
+  .amhra-icon-button [data-icon="plus-circled"] > [data-part="plus"] {
+    rotate: calc((var(--lean) + var(--press)) * 90deg);
+    scale: 1;
+  }
+  /* It turned into a tick, which has to stand upright */
+  .amhra-icon-button [data-icon="plus"][data-done] > g,
+  .amhra-icon-button [data-icon="plus-circled"][data-done] > g {
+    rotate: 0deg;
+  }
+  .amhra-icon-button [data-icon="loop"] > * {
+    translate: calc((var(--lean) + var(--press)) * -0.8px) 0;
+  }
+  .amhra-icon-button [data-icon="loop"] > :nth-child(2) {
+    translate: calc((var(--lean) + var(--press)) * 0.8px) 0;
+  }
+  .amhra-icon-button :is(.lucide-refresh-cw, .lucide-rotate-cw) > * {
+    /* Held down, it winds up */
+    rotate: calc(var(--lean) * 40deg - var(--press) * 75deg);
+    scale: 1;
+  }
+  .amhra-icon-button .lucide-rotate-ccw > * {
+    rotate: calc(var(--lean) * -40deg + var(--press) * 75deg);
+    scale: 1;
+  }
+  .amhra-icon-button .lucide-sun > * {
+    rotate: calc((var(--lean) + var(--press)) * 45deg);
+    scale: 1;
+  }
+  .amhra-icon-button .lucide-disc-3 > * {
+    rotate: calc((var(--lean) + var(--press)) * 90deg);
+    scale: 1;
+  }
+  .amhra-icon-button .lucide-clock > path {
+    rotate: calc((var(--lean) + var(--press)) * 90deg);
+  }
+  .amhra-icon-button :is(.lucide-moon, .lucide-zap, .lucide-eraser, .lucide-search, [data-icon="search"]) > * {
+    rotate: calc((var(--lean) + var(--press)) * -12deg);
+  }
+  /* About its tip */
+  .amhra-icon-button .lucide-pencil > * {
+    transform-origin: 2px 22px;
+    rotate: calc(var(--lean) * -10deg + var(--press) * 20deg);
+    scale: 1;
+  }
+
+  .amhra-icon-button [data-icon="eye"] {
+    scale: calc(1 + var(--lean) * 0.1 - var(--press) * 0.15);
+  }
+
+  /* Goes its way */
+  .amhra-icon-button :is(.lucide-chevron-right, .lucide-arrow-right, .lucide-fast-forward, [data-icon="next"]) > * {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * 1.4) 0;
+    scale: 1;
+  }
+  .amhra-icon-button [data-icon="next"] > [data-part="bar"] {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * 2) 0;
+  }
+  .amhra-icon-button :is(.lucide-chevron-left, .lucide-arrow-left, .lucide-delete, .lucide-undo-2, [data-icon="undo"]) > * {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * -1.4) 0;
+    scale: 1;
+  }
+  .amhra-icon-button :is(.lucide-chevron-up, .lucide-arrow-up) > * {
+    translate: 0 calc((var(--lean) + var(--press)) * var(--u) * -1.2);
+    scale: 1;
+  }
+  .amhra-icon-button :is(.lucide-chevron-down, .lucide-arrow-down) > * {
+    translate: 0 calc((var(--lean) + var(--press)) * var(--u) * 1.2);
+    scale: 1;
+  }
+  .amhra-icon-button [data-icon="exit"] > [data-part="arrow"] {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * 1.4) 0;
+  }
+
+  /* Parts that move apart */
+  .amhra-icon-button :is(.lucide-trash-2, .lucide-maximize-2, .lucide-ellipsis, .lucide-copy, .lucide-info, .lucide-power, .lucide-user-plus, .lucide-settings-2, .lucide-grip-vertical) > * {
+    scale: 1;
+  }
+  .amhra-icon-button .lucide-trash-2 > :nth-child(n + 4),
+  .amhra-icon-button [data-icon="trash"] > [data-part="lid"] {
+    translate: 0 calc((var(--lean) + var(--press)) * var(--u) * -0.7);
+    rotate: calc((var(--lean) + var(--press) * 0.7) * 14deg);
+  }
+  .amhra-icon-button .lucide-trash-2 > :nth-child(n + 4) {
+    transform-origin: 21px 6px;
+  }
+  .amhra-icon-button [data-icon="trash"] > [data-part="lid"] {
+    transform-origin: 11.5px 3.5px;
+  }
+  .amhra-icon-button .lucide-maximize-2 > :nth-child(-n + 2) {
+    translate: calc((var(--lean) + var(--press)) * var(--u)) calc((var(--lean) + var(--press)) * var(--u) * -1);
+  }
+  .amhra-icon-button .lucide-maximize-2 > :nth-child(n + 3) {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * -1) calc((var(--lean) + var(--press)) * var(--u));
+  }
+  .amhra-icon-button .lucide-ellipsis > :nth-child(2) {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * 1.2) 0;
+  }
+  .amhra-icon-button .lucide-ellipsis > :nth-child(3) {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * -1.2) 0;
+  }
+  .amhra-icon-button .lucide-grip-vertical > [cy="5"] {
+    translate: 0 calc((var(--lean) + var(--press)) * var(--u) * -1);
+  }
+  .amhra-icon-button .lucide-grip-vertical > [cy="19"] {
+    translate: 0 calc((var(--lean) + var(--press)) * var(--u));
+  }
+  .amhra-icon-button [data-icon="grip"] > * {
+    scale: 1 calc(1 + (var(--lean) + var(--press)) * 0.12);
+  }
+  .amhra-icon-button .lucide-copy > rect {
+    translate: calc((var(--lean) - var(--press) * 2) * var(--u)) calc((var(--lean) - var(--press) * 2) * var(--u));
+  }
+  .amhra-icon-button .lucide-copy > path {
+    translate: calc((var(--lean) - var(--press) * 2) * var(--u) * -1) calc((var(--lean) - var(--press) * 2) * var(--u) * -1);
+  }
+  .amhra-icon-button .lucide-info > path {
+    translate: 0 calc((var(--lean) + var(--press)) * var(--u) * -0.8);
+  }
+  .amhra-icon-button .lucide-power > :nth-child(1) {
+    translate: 0 calc((var(--press) * 3 - var(--lean)) * var(--u));
+  }
+  .amhra-icon-button .lucide-user-plus > line {
+    transform-origin: 19px 11px;
+    rotate: calc((var(--lean) + var(--press)) * 90deg);
+  }
+
+  /* The knobs change sides. No swing, or they would run into their lines */
+  .amhra-icon-button :is(.lucide-settings-2, [data-icon="sliders"]) * {
+    transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(1) {
+    translate: calc(var(--lean) * 5px) 0;
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(2) {
+    translate: calc(var(--lean) * -5px) 0;
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(3) {
+    translate: calc(var(--lean) * -10px) 0;
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(4) {
+    translate: calc(var(--lean) * 10px) 0;
+  }
+  .amhra-icon-button [data-icon="sliders"] [data-part="top"] {
+    translate: calc(var(--lean) * 4px) 0;
+  }
+  .amhra-icon-button [data-icon="sliders"] [data-part="bottom"] {
+    translate: calc(var(--lean) * -4px) 0;
+  }
+
+  /* On a click */
+  :is(.lucide, [data-icon]) {
+    /* There and back, and one way and then the other */
+    --wave: sin(var(--go, 0) * 180deg);
+    --swing: sin(var(--go, 0) * 360deg);
+  }
+  /* Shrinks, then swells, unless it has an act of its own below */
+  .amhra-icon-button :is(.lucide, [data-icon="play"], [data-icon="speaker"]) > * {
+    transform: scale(calc(1 - var(--swing) * 0.22));
+  }
+  :is(button, a, .amhra-icon-button) :is(.lucide-refresh-cw, .lucide-rotate-cw) > * {
+    transform-origin: 50% 50%;
+    transform: rotate(calc(var(--go, 0) * 360deg));
+  }
+  :is(button, a, .amhra-icon-button) .lucide-rotate-ccw > * {
+    transform-origin: 50% 50%;
+    transform: rotate(calc(var(--go, 0) * -360deg));
+  }
+  .amhra-icon-button :is(.lucide-plus, .lucide-disc-3, .lucide-sun, [data-icon="plus"]) > *,
+  .amhra-icon-button [data-icon="plus-circled"] > [data-part="plus"],
+  .amhra-icon-button .lucide-clock > path {
+    transform: rotate(calc(var(--go, 0) * 360deg));
+  }
+  .amhra-icon-button .lucide-clock > circle {
+    transform: none;
+  }
+  .amhra-icon-button [data-icon="stop"] > * {
+    transform: rotate(calc(var(--go, 0) * 90deg)) scale(calc(1 - var(--wave) * 0.35));
+  }
+  /* The lid flies open and the bin gulps */
+  .amhra-icon-button .lucide-trash-2 > * {
+    transform-origin: 12px 22px;
+    transform: scale(calc(1 + var(--wave) * 0.1), calc(1 - var(--wave) * 0.16));
+  }
+  .amhra-icon-button .lucide-trash-2 > :nth-child(n + 4) {
+    transform-origin: 21px 6px;
+    transform: rotate(calc(var(--wave) * 48deg));
+  }
+  .amhra-icon-button [data-icon="trash"] > path {
+    transform-origin: 7.5px 12.5px;
+    transform: scale(calc(1 + var(--wave) * 0.1), calc(1 - var(--wave) * 0.16));
+  }
+  .amhra-icon-button [data-icon="trash"] > [data-part="lid"] {
+    transform: rotate(calc(var(--wave) * 48deg));
+  }
+  /* The knobs are pushed to and fro */
+  .amhra-icon-button .lucide-settings-2 > * {
+    transform: none;
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(2n) {
+    transform: translateX(calc(var(--swing) * 3px));
+  }
+  .amhra-icon-button .lucide-settings-2 > :nth-child(2n + 1) {
+    transform: translateX(calc(var(--swing) * -3px));
+  }
+  .amhra-icon-button [data-icon="sliders"] [data-part="top"] {
+    transform: translateX(calc(var(--swing) * 2.5px));
+  }
+  .amhra-icon-button [data-icon="sliders"] [data-part="bottom"] {
+    transform: translateX(calc(var(--swing) * -2.5px));
+  }
+  /* Looks around */
+  .amhra-icon-button :is(.lucide-search, [data-icon="search"]) > * {
+    transform: translate(calc(var(--swing) * var(--u) * 2.5), calc((1 - cos(var(--go, 0) * 360deg)) * var(--u) * -1.5));
+  }
+  .amhra-icon-button .lucide-zoom-in > * {
+    transform: scale(calc(1 + var(--wave) * 0.4));
+  }
+  .amhra-icon-button .lucide-zoom-out > * {
+    transform: scale(calc(1 - var(--wave) * 0.4));
+  }
+  .amhra-icon-button .lucide-maximize-2 > :nth-child(-n + 2) {
+    transform: translate(calc(var(--wave) * var(--u) * 3), calc(var(--wave) * var(--u) * -3));
+  }
+  .amhra-icon-button .lucide-maximize-2 > :nth-child(n + 3) {
+    transform: translate(calc(var(--wave) * var(--u) * -3), calc(var(--wave) * var(--u) * 3));
+  }
+  /* Writes a line */
+  .amhra-icon-button .lucide-pencil > * {
+    transform: translateX(calc(var(--wave) * var(--u) * 3)) rotate(calc(sin(var(--go, 0) * 1080deg) * 9deg));
+  }
+  .amhra-icon-button .lucide-eraser > * {
+    transform: translateX(calc(sin(var(--go, 0) * 720deg) * var(--u) * 2));
+  }
+  /* The dots hop, each a little after the last */
+  .amhra-icon-button :is(.lucide-ellipsis, .lucide-grip, .lucide-grip-vertical) > * {
+    --late: 0;
+    transform: translateY(calc(max(sin((var(--go, 0) * 2 - var(--late)) * 180deg), 0) * var(--u) * -3));
+  }
+  .amhra-icon-button .lucide-ellipsis > [cx="12"],
+  .amhra-icon-button :is(.lucide-grip, .lucide-grip-vertical) > [cy="12"] {
+    --late: 0.5;
+  }
+  .amhra-icon-button .lucide-ellipsis > [cx="19"],
+  .amhra-icon-button :is(.lucide-grip, .lucide-grip-vertical) > [cy="19"] {
+    --late: 1;
+  }
+  .amhra-icon-button [data-icon="grip"] > * {
+    transform: scaleY(calc(1 - var(--swing) * 0.3));
+  }
+  /* The two sheets change places */
+  .amhra-icon-button .lucide-copy > rect {
+    transform: translate(calc(var(--wave) * -6px), calc(var(--wave) * -6px));
+  }
+  .amhra-icon-button .lucide-copy > path {
+    transform: translate(calc(var(--wave) * 6px), calc(var(--wave) * 6px));
+  }
+  .amhra-icon-button .lucide-info > path {
+    transform: translateY(calc(var(--swing) * var(--u) * -2));
+  }
+  .amhra-icon-button .lucide-power > :nth-child(1) {
+    transform: translateY(calc(var(--wave) * var(--u) * 2));
+  }
+  .amhra-icon-button .lucide-power > :nth-child(2) {
+    transform: rotate(calc(var(--go, 0) * 360deg));
+  }
+  .amhra-icon-button .lucide-zap > * {
+    transform: rotate(calc(sin(var(--go, 0) * 1080deg) * 14deg)) scale(calc(1 + var(--wave) * 0.25));
+  }
+  .amhra-icon-button .lucide-user-plus > * {
+    transform: translateY(calc(var(--swing) * var(--u)));
+  }
+  .amhra-icon-button .lucide-user-plus > line {
+    transform: rotate(calc(var(--go, 0) * 180deg));
+  }
+  .amhra-icon-button :is(.lucide-moon, [data-icon="lock"]) > * {
+    transform: rotate(calc(var(--swing) * -16deg));
+  }
+
+  /* On and off */
+  [data-icon="speaker"] > [data-part="wave"] {
+    transform-origin: 7px 7.5px;
+    scale: calc(1 + (var(--lean, 0) + var(--press, 0)) * 0.08);
+  }
+  [data-icon="speaker"][data-muted] > [data-part="wave"] {
+    scale: 0.4;
+    opacity: 0;
+  }
+  [data-icon="speaker"] > [data-part="cross"] {
+    transform-origin: 12.5px 7.5px;
+    scale: 0;
+    opacity: 0;
+  }
+  [data-icon="speaker"][data-muted] > [data-part="cross"] {
+    scale: calc(1 + (var(--lean, 0) + var(--press, 0)) * 0.12);
+    opacity: 1;
+  }
+  [data-icon="lock"] > [data-part="shackle"] {
+    stroke-dasharray: 1 2;
+    transition:
+      translate 0.5s var(--amhra-spring),
+      stroke-dasharray 0.3s ease-out;
+    translate: 0 calc((var(--press, 0) - var(--lean, 0)) * 1px);
+  }
+  /* The end of the shackle comes out of the lock */
+  [data-icon="lock"][data-open] > [data-part="shackle"] {
+    stroke-dasharray: 0.79 2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .amhra-icon-button :is(.lucide, [data-icon]),
+    .amhra-icon-button :is(.lucide, [data-icon]) *,
+    [data-icon="lock"] > [data-part="shackle"] {
+      transition: none;
+    }
+  }
+}

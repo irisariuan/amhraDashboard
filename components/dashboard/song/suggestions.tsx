@@ -1,6 +1,6 @@
 "use client"
-import { PlusIcon } from "@radix-ui/react-icons"
-import { Button } from "@/components/ui/button"
+import { PlusIcon } from "@/components/shared/icons"
+import { AddButton } from "./add-button"
 import { SuggestionsSkeleton } from "./skeletons"
 import { useSuggestions } from "@/hooks/use-suggestions"
 import { addToQueue } from "./song-toasts"
@@ -40,16 +40,7 @@ export function Suggestions({ playerId }: { playerId: string }) {
 					subtitle={s.channel}
 					tags={s.reason ? <span className="block w-full truncate text-sky-300/70">{s.reason}</span> : undefined}
 					trailing={
-						<Button
-							variant="ghost"
-							size="icon"
-							className="h-9 w-9 shrink-0 text-zinc-400 hover:text-sky-300 active:text-sky-300 can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
-							onClick={() => add(s.url, s.title)}
-							aria-label={t("player.addTitleToQueue", { title: s.title })}
-							title={t("player.addToQueue")}
-						>
-							<PlusIcon />
-						</Button>
+						<AddButton onAdd={() => add(s.url, s.title)} label={t("player.addTitleToQueue", { title: s.title })} />
 					}
 				/>
 			))}

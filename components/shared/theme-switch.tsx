@@ -32,7 +32,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
 			<SelectTrigger
 				aria-label={t("theme.label")}
 				title={t("theme.label")}
-				className={cn("h-9 w-auto shrink-0 gap-1.5 border-ink/10 bg-transparent px-2.5", className)}
+				className={cn("amhra-icon-button h-9 w-auto shrink-0 gap-1.5 border-ink/10 bg-transparent px-2.5", className)}
 			>
 				<Icon aria-hidden className="size-4 text-zinc-400" />
 			</SelectTrigger>
