@@ -6,8 +6,8 @@ import { useSyncExternalStore } from "react"
  * tap, and goes by the element: one of its own for each song would stay still.
  */
 
-/** One song's comes over the last one's */
-const AT_ONCE = 2
+/** One song's comes over the last one's, and one more for when songs are skipped faster than that */
+const AT_ONCE = 3
 const free: HTMLVideoElement[] = []
 const all = new Set<HTMLVideoElement>()
 

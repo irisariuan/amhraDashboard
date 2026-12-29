@@ -31,6 +31,11 @@ const DRIFT = [17, 23, 13]
 /** How strong a part looks at least, and what the music adds: a glow, not a lamp */
 const LEAST = 0.08
 const MOST = 0.4
+/** How much larger the music makes a part */
+const SWELL = 0.13
+
+/** Behind words over a moving cover, which has those colours itself: only a strong beat shows there */
+const STRONG = { most: 0.92, swell: 0.5 }
 
 /** With nothing to follow, it breathes slowly around this */
 const CALM = 0.42
@@ -97,9 +102,10 @@ function paint(part: HTMLCanvasElement, spots: (typeof PARTS)[number], colours: 
  * with the bass, the middle and the high sounds of the song, and drift slowly.
  * It stands still where motion is reduced. Goes in the cover's (positioned)
  * box, behind all there is in the player's (isolated) one. Also behind the words
- * over a moving cover, which `className` gives its size.
+ * over a moving cover, `strong` there, and `className` gives it its size.
  */
-export function CoverGlow({ playerId, data, picture, most = MOST, className }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement } | null; /** What the music adds at most */ most?: number; className?: string }) {
+export function CoverGlow({ playerId, data, picture, strong = false, className }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement } | null; strong?: boolean; className?: string }) {
+	const { most, swell } = strong ? STRONG : { most: MOST, swell: SWELL }
 	const box = useRef<HTMLDivElement>(null)
 	const light = useTheme().resolvedTheme === "light"
 	const grooveAt = useGroove(playerId, data)
@@ -135,7 +141,7 @@ export function CoverGlow({ playerId, data, picture, most = MOST, className }: {
 				shown[band] = follow(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
 				const turn = (seconds / DRIFT[band]) * Math.PI * 2
 				part.style.opacity = String(LEAST + most * shown[band])
-				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.95 + 0.13 * shown[band]).toFixed(4)})`
+				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.95 + swell * shown[band]).toFixed(4)})`
 			})
 			last = now
 		}
@@ -150,7 +156,7 @@ export function CoverGlow({ playerId, data, picture, most = MOST, className }: {
 			seen.disconnect()
 			cancelAnimationFrame(frame)
 		}
-	}, [most])
+	}, [most, swell])
 
 	// Near the cursor it is brighter, as all that is colourful here
 	useEffect(() => (box.current ? followLight(box.current) : undefined), [])
@@ -160,7 +166,7 @@ export function CoverGlow({ playerId, data, picture, most = MOST, className }: {
 			ref={box}
 			aria-hidden
 			data-cover-glow
-			className={cn("pointer-events-none absolute -inset-1/2 transition-opacity duration-700 motion-reduce:transition-none", !picture && "opacity-0", className)}
+			className={cn("pointer-events-none absolute -inset-1/2 transition-opacity duration-700 motion-reduce:transition-none", strong && "brightness-120", !picture && "opacity-0", className)}
 		>
 			{PARTS.map((_, band) => (
 				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: LEAST + most * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />

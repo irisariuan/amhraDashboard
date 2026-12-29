@@ -45,6 +45,17 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 	}
 }
 
+/** Any tap, wherever on the dashboard, lets all moving covers from then on play. The one that opens the player may be the only one */
+export function useUnlockedVideos() {
+	const still = useReducedMotion()
+	const plays = useCoverChoice() === "full" && !still
+	useEffect(() => {
+		if (!plays) return
+		document.addEventListener("click", unlockVideos, true)
+		return () => document.removeEventListener("click", unlockVideos, true)
+	}, [plays])
+}
+
 /**
  * The playing song's moving album cover, behind the whole page. It grows out of
  * the small cover (`small`) once it moves, and shrinks back into it when the
@@ -61,15 +72,10 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
 	const fitting = (from: typeof cover) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
 	const path = fitting(cover)
-	// Another song's is tried again: by now it may be allowed
-	useEffect(() => setRefused(false), [path])
-	// Any tap lets the covers of the songs after this one play too
-	const plays = choice === "full" && !still
+	// Another song's is tried again: by now it may be allowed. Not while there is none, as the next one's would be fetched ahead
 	useEffect(() => {
-		if (!plays) return
-		document.addEventListener("click", unlockVideos, true)
-		return () => document.removeEventListener("click", unlockVideos, true)
-	}, [plays])
+		if (path) setRefused(false)
+	}, [path])
 	const own = path && !refused && failed !== path ? path : null
 	// The one to be seen; the next song's comes over it only once it moves. Back
 	// on the player, the one that was there before is there at once
@@ -229,7 +235,8 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 		box.current.append(video)
 		const events = new AbortController()
 		const on = (name: string, listener: () => void) => video.addEventListener(name, listener, { signal: events.signal })
-		let release = () => {}
+		// One fetched ahead is held on to from the start, or it could be let go of just now
+		let kept = isKept(src) ? keepVideo(src) : null
 		const play = () => {
 			if (!video.src || events.signal.aborted) return
 			if (document.hidden) return video.pause()
@@ -247,8 +254,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 		mayPlay(video).then(async may => {
 			if (events.signal.aborted) return
 			if (!may && !document.hidden) return setRefused(true)
-			const kept = keepVideo(src)
-			release = kept.release
+			kept ??= keepVideo(src)
 			try {
 				const address = await kept.address
 				if (events.signal.aborted) return
@@ -263,7 +269,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 			video.remove()
 			giveBack(video)
 			// Also of a download nobody waits for
-			release()
+			kept?.release()
 		}
 	}, [src])
 

@@ -126,11 +126,11 @@ export function NowPlaying({
 			<div className={cn("relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
 				{/* The page's own colour, soft behind the words, for bright covers */}
 				<span aria-hidden className={cn("pointer-events-none absolute -inset-x-10 -bottom-5 -top-8 -z-10 rounded-[3rem] bg-page/60 opacity-0 blur-2xl transition-opacity duration-500 motion-reduce:transition-none", moving && "opacity-100")} />
-				{/* And in it the cover's, with the beat, as around a small cover */}
+				{/* And in it the cover's, with the beat, as around a small cover. It fades out before its box ends */}
 				<AnimatePresence initial={false}>
 					{moving && (
-						<motion.div key="beat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/4 -bottom-5 -top-14 -z-10 overflow-clip">
-							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} most={0.7} className="inset-0" />
+						<motion.div key="beat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-5 -top-20 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60%">
+							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} strong className="inset-0" />
 						</motion.div>
 					)}
 				</AnimatePresence>
