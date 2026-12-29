@@ -68,20 +68,34 @@ export async function getPlaylistDetails(
 
 /**
  * Lyrics for a guild's current track, or for `query` when the automatic match
- * was wrong; from `source` if it has them. Throws on a failed request so SWR can tell "no lyrics" from "the
- * lyrics service is down".
+ * was wrong; from `source` if it has them. Without one the bot shows what they
+ * picked before, or subtitles in `lang`. Throws on a failed request so SWR can
+ * tell "no lyrics" from "the lyrics service is down".
  */
 export async function getLyrics(
 	playerId: string,
+	lang: string,
 	query?: string,
 	source?: string,
 ): Promise<LyricsReply> {
-	const params = new URLSearchParams()
+	const params = new URLSearchParams({ lang })
 	if (query) params.set("q", query)
 	if (source) params.set("source", source)
-	const res = await apiFetch(`/api/lyrics/${playerId}${params.size ? `?${params}` : ""}`)
+	const res = await apiFetch(`/api/lyrics/${playerId}?${params}`)
 	if (!res.ok) throw new Error(`Lyrics request failed (${res.status})`)
 	return res.json()
+}
+
+/**
+ * Has the bot try this kind of source first for every song, or with null go
+ * back to choosing by itself. False when the request failed.
+ */
+export async function rememberLyricsSource(playerId: string, link: string | null, source: string | null): Promise<boolean> {
+	const res = await apiFetch(`/api/lyrics/${playerId}/source`, {
+		method: "POST",
+		body: { link, source },
+	}).catch(() => null)
+	return Boolean(res?.ok)
 }
 
 /**
