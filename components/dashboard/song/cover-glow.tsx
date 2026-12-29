@@ -28,12 +28,12 @@ const PARTS: [x: number, y: number, radius: number][][] = [
 /** Seconds each part takes to drift there and back */
 const DRIFT = [17, 23, 13]
 
-/** How strong a part looks at least, and what the music adds: a glow, not a lamp */
-const LEAST = 0.08
-const MOST = 0.4
+/** How strong a part looks at least, and what the music adds: nearly gone between beats, so that they show without a strong glow all the time */
+const LEAST = 0.05
+const MOST = 0.72
 
 /** With nothing to follow, it breathes slowly around this */
-const CALM = 0.42
+const CALM = 0.32
 
 function canvas(size: number) {
 	const el = document.createElement("canvas")
@@ -134,7 +134,7 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 				shown[band] = follow(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
 				const turn = (seconds / DRIFT[band]) * Math.PI * 2
 				part.style.opacity = String(LEAST + MOST * shown[band])
-				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.95 + 0.13 * shown[band]).toFixed(4)})`
+				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.93 + 0.2 * shown[band]).toFixed(4)})`
 			})
 			last = now
 		}
