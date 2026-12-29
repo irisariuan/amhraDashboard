@@ -48,8 +48,10 @@ import { HelpView } from "./help-view";
 import { ServerSettingsView } from "./server-settings-view";
 import { SettingsView } from "./settings-view";
 import { WebAdminsView } from "./web-admins-view";
+import { WebsiteSettings } from "./website-settings";
 import { LoadingBar, PlaybackBar } from "./song/playback-bar";
 import { JoinDialog } from "./song/join-dialog";
+import { CoverSwitch } from "./song/cover-switch";
 import { type CoverState, MovingCover } from "./song/moving-cover";
 import { NoPlayer } from "./song/no-player";
 import { SongDashboard } from "./song/song-dashboard";
@@ -344,17 +346,11 @@ export function DashboardShell({
 							)}
 						</div>
 					)}
-					{/* Icons alone on a phone, which leaves the room to the server's name */}
-					<ThemeSwitch
-						className={cn(
-							"max-sm:[&>svg:last-child]:hidden",
-							!onPlayer && "ml-auto",
-						)}
-					/>
-					<LanguagePicker
-						saveToAccount={!isVisitor}
-						className="max-sm:[&>span]:hidden max-sm:[&>svg:last-child]:hidden"
-					/>
+					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
+					{/* One button on a phone, which leaves the room to the server's name */}
+					<WebsiteSettings saveToAccount={!isVisitor} className={cn("shrink-0 sm:hidden", !onPlayer && "ml-auto")} />
+					<ThemeSwitch className={cn("max-sm:hidden", !onPlayer && "ml-auto")} />
+					<LanguagePicker saveToAccount={!isVisitor} className="max-sm:hidden" />
 					<PhoneTabBar
 						label={t("nav.label")}
 						className="-mx-1 w-[calc(100%+0.5rem)] sm:hidden"
