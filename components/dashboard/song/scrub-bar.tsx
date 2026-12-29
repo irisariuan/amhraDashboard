@@ -49,15 +49,14 @@ export type Marker = {
 	| { closed: true }
 )
 
-/** An open part, as a frame around it: the fill shows through */
+/** An open part, as a frame around it. The gap in between keeps it apart from the fill, whatever colour that has there */
 function Frame({ from, to, view }: { from: number; to: number; view: MotionValue<SliderView> }) {
-	const left = useTransform(view, view => `${toView(from, view) * 100}%`)
-	const width = useTransform(view, view => `${(to - from) * view.zoom * 100}%`)
+	const left = useTransform(view, view => `calc(${toView(from, view) * 100}% - 3px)`)
+	const width = useTransform(view, view => `calc(${(to - from) * view.zoom * 100}% + 6px)`)
 	return (
 		<motion.div
 			data-marker
-			// The thin dark line within sets it off from the fill, whose colours may come close to its own
-			className="absolute inset-y-0 min-w-2 rounded-full border-[1.5px] border-[#ffc21a] shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.45)]"
+			className="absolute -inset-y-[3px] rounded-full border-[1.5px] border-[#ffc21a]"
 			style={{ left, width }}
 		/>
 	)
@@ -422,10 +421,7 @@ export function ScrubBar({
 				</motion.div>
 				{markers && (
 					<div className="absolute inset-0 overflow-hidden rounded-full">
-						{open.map(({ from, to }) => (
-							<Frame key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} />
-						))}
-						{/* What it cannot go to yet, over the other parts as it dims them too */}
+						{/* What it cannot go to yet */}
 						<motion.div
 							data-beyond
 							className="absolute inset-0 bg-zinc-950/60 bg-[repeating-linear-gradient(135deg,transparent_0_4px,--alpha(var(--color-ink)/18%)_4px_6px)]"
@@ -435,6 +431,16 @@ export function ScrubBar({
 				)}
 				{totalValue > 0 && <StepDots unit={steps ? steps / totalValue : 0.01} view={zoom.view} zoomedOnly={!steps} />}
 			</motion.div>
+			{open.length > 0 && (
+				// As wide as the track and what the frames stick out, and as high as the track within
+				<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 -inset-x-[3px] flex items-center overflow-x-clip px-[3px]" style={{ maskImage }}>
+					<div className="relative h-1.5 w-full transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none">
+						{open.map(({ from, to }) => (
+							<Frame key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} />
+						))}
+					</div>
+				</motion.div>
+			)}
 			{enabled && (
 				<>
 					<div
