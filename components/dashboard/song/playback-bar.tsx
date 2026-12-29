@@ -15,12 +15,13 @@ import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
 import { editSong, isFetched, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { useBarHeight } from "@/lib/page-bars"
 import { PlayerSettings } from "./player-settings"
 import type { MessageKey } from "@/lib/i18n/translate"
 import { songFailed } from "./song-toasts"
 import { thumbnailFor } from "./video-card"
-import { Waiting } from "./waiting"
+import { Waiting, waitingFor } from "./waiting"
 import { type Marker, ScrubBar } from "./scrub-bar"
 import { PlaybackBarSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -47,6 +48,9 @@ const DONE: Record<Undoable | SongEditType.Skip | SongEditType.SkipSegment | Son
 	[SongEditType.Unmute]: { button: "player.unmute", text: "songEdit.unmute", icon: <SpeakerLoudIcon />, back: SongEditType.Mute },
 	[SongEditType.Quit]: { button: "player.disconnect", text: "songEdit.quit", icon: <ExitIcon />, hint: "player.quitHint" },
 }
+
+/** Of five columns, by how many things stand after it */
+const VOLUME_ENDS = ["max-sm:col-end-6", "max-sm:col-end-5", "max-sm:col-end-4"]
 
 function Frame({ children }: { children: React.ReactNode }) {
 	const bar = useRef<HTMLDivElement>(null)
@@ -131,6 +135,9 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 	// The bot allows up to 500%; show 0–200% unless the guild is already louder
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
+	// On a phone, how many things stand after the volume
+	const beside = Number(!!skipTo) + Number(!!data.song && !!waitingFor(data))
+
 	return (
 		<Frame>
 			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
@@ -151,13 +158,13 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 					</div>
 					<span className="w-10">{formatClock(duration)}</span>
 				</div>
-				{/* On a phone: transport on one row, volume and disconnect on the next */}
-				<div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
-					<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-wrap sm:justify-start">
+				{/* On a phone: play in the middle of five, and the volume on the next row with what comes and goes */}
+				<div className="grid grid-cols-5 items-center gap-y-1 max-sm:justify-items-center sm:flex sm:gap-x-2">
+					<div className="contents min-w-0 items-center gap-1 sm:flex sm:flex-wrap">
 						{data.song && (
 							<Button
 								size="icon"
-								className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md"
+								className="h-11 w-11 rounded-full max-sm:col-start-3 max-sm:row-start-1 sm:h-10 sm:w-10 sm:rounded-md"
 								onClick={() => run(data.paused ? SongEditType.Resume : SongEditType.Pause)}
 								aria-label={t(data.paused ? "player.resume" : "player.pause")}
 								title={t(data.paused ? "player.resume" : "player.pause")}
@@ -169,6 +176,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							<Button
 								variant="ghost"
 								size="icon"
+								className="max-sm:col-start-4 max-sm:row-start-1"
 								onClick={() => run(SongEditType.Skip)}
 								aria-label={t("player.skip")}
 								title={t("player.skip")}
@@ -179,21 +187,23 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 						<Button
 							variant="ghost"
 							size="icon"
+							className="max-sm:col-start-2 max-sm:row-start-1"
 							onClick={() => run(SongEditType.Stop)}
 							aria-label={t("player.stop")}
 							title={t("player.stop")}
 						>
 							<StopIcon />
 						</Button>
-						<PlayerSettings data={data} playerId={playerId} />
-						<Waiting data={data} short className="sm:ml-2" />
+						<PlayerSettings data={data} playerId={playerId} className="max-sm:col-start-5 max-sm:row-start-1" />
+						{/* With nothing to pause yet, it is in that place */}
+						<Waiting data={data} short className={cn("sm:ml-2", data.song ? "max-sm:row-start-2" : "max-sm:col-start-3 max-sm:row-start-1")} />
 					</div>
-					{/* It comes and goes, so it sits where no other button moves: after the volume on a phone */}
+					{/* It comes and goes, so it sits where no other button moves */}
 					{!!skipTo && (
 						<Button
 							variant="secondary"
 							size="sm"
-							className="order-1 shrink-0 sm:order-none"
+							className="shrink-0 max-sm:row-start-2"
 							onClick={() => run(SongEditType.SkipSegment)}
 							disabled={processing}
 							title={t(processing ? "player.processing" : "player.skipNonMusic")}
@@ -203,7 +213,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							<FastForward className="size-4 text-[#ffc21a]" />
 						</Button>
 					)}
-					<div className="flex min-w-0 flex-1 items-center gap-2 sm:ml-auto sm:w-40 sm:flex-none">
+					<div className={cn("flex min-w-0 items-center gap-2 max-sm:col-start-1 max-sm:row-start-2 max-sm:w-full sm:ml-auto sm:w-40", VOLUME_ENDS[beside])}>
 						<Button
 							variant="ghost"
 							size="icon"
@@ -231,7 +241,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="order-2 shrink-0 text-zinc-400 hover:text-red-400 sm:order-none"
+						className="shrink-0 text-zinc-400 hover:text-red-400 max-sm:col-start-1 max-sm:row-start-1"
 						onClick={() => run(SongEditType.Quit)}
 						aria-label={t("player.disconnect")}
 						title={t("player.disconnect")}

@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongInfo, SongReply } from "@/lib/api/types";
 import { Info, Music } from "lucide-react";
@@ -23,6 +23,17 @@ import { useT } from "@/components/i18n/i18n-provider"
 
 // Behind words over a moving cover. A filter and no text-shadow, which their boxes cut off at the edges
 const SHADOW = "transition-[filter,color] duration-500 motion-reduce:transition-none";
+/**
+ * Blurs a moving cover behind the words: each a little more, and nearer to them,
+ * than the one before, so that it gets sharp bit by bit and no edge shows.
+ * They stand side by side, as a box around them that fades or is masked would
+ * leave them nothing to blur.
+ */
+const BLURS = [
+	{ blur: 5, near: "mask-x-from-70% mask-x-to-100% mask-t-from-45% mask-t-to-100% max-lg:mask-b-from-80% max-lg:mask-b-to-100%" },
+	{ blur: 12, near: "mask-x-from-65% mask-x-to-95% mask-t-from-40% mask-t-to-85% max-lg:mask-b-from-75% max-lg:mask-b-to-95%" },
+	{ blur: 26, near: "mask-x-from-60% mask-x-to-88% mask-t-from-35% mask-t-to-70% max-lg:mask-b-from-70% max-lg:mask-b-to-90%" },
+];
 const SHADED = "drop-shadow-[0_1px_7px_var(--color-page)]";
 
 /** What is only in one of the two layouts comes in once the words are nearly there */
@@ -88,6 +99,7 @@ export function NowPlaying({
 		if (other) new Image().src = other;
 	}, [other]);
 	const frame = useCoverFrame();
+	const wordsRef = useRef<HTMLDivElement>(null);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -133,14 +145,20 @@ export function NowPlaying({
 				)}
 				</div>
 			</div>
-			<div className={cn("relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
+			<div ref={wordsRef} className={cn("relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
+				{/* It gets stronger with the beat, as the glow over it does */}
+				<AnimatePresence initial={false}>
+					{moving && BLURS.map(({ blur, near }) => (
+						<motion.span key={blur} aria-hidden data-cover-blur initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ "--blur": `calc(${blur}px * (0.4 + 1.2 * var(--beat, 0.42)))` } as CSSProperties} className={cn("pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-28 lg:-bottom-5 -z-10 backdrop-blur-(--blur) mask-intersect", near)} />
+					))}
+				</AnimatePresence>
 				{/* The page's own colour, soft behind the words, for bright covers */}
 				<span aria-hidden className={cn("pointer-events-none absolute -inset-x-10 -bottom-5 -top-8 -z-10 rounded-[3rem] bg-page/60 opacity-0 blur-2xl transition-opacity duration-500 motion-reduce:transition-none", moving && "opacity-100")} />
 				{/* And in it the cover's, with the beat, as around a small cover. It fades out before its box ends */}
 				<AnimatePresence initial={false}>
 					{moving && (
 						<motion.div key={`beat ${frame?.src}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-20 lg:-bottom-5 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60% max-lg:mask-b-from-70%">
-							<CoverGlow playerId={playerId} data={data} picture={frame ?? pictures[kind] ?? null} strong className="inset-0" />
+							<CoverGlow playerId={playerId} data={data} picture={frame ?? pictures[kind] ?? null} strong className="inset-0" onBeat={strength => wordsRef.current?.style.setProperty("--beat", strength.toFixed(3))} />
 						</motion.div>
 					)}
 				</AnimatePresence>
