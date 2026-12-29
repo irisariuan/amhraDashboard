@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import type { SongInfo } from "@/lib/api/types"
+import { setRefused } from "@/lib/kept-videos"
 
 /** What the player shows of a song: the video's own picture, the album's cover, or its moving cover over the whole page */
 export const COVERS = ["original", "album", "full"] as const
@@ -23,6 +24,7 @@ function choice(): Cover {
 
 export function chooseCover(cover: Cover) {
 	picked = cover
+	if (cover === "full") setRefused(false)
 	try {
 		localStorage.setItem(KEY, cover)
 	} catch {
