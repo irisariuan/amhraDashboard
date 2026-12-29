@@ -49,6 +49,19 @@ export interface LoadingSong {
 	stage: string | null
 }
 
+/** What MusicBrainz has on the playing song (amhra lib/songInfo.ts) */
+export interface SongInfo {
+	title: string
+	artist: string
+	album: string | null
+	year: number | null
+	genres: string[]
+	/** For /api/cover/<id>; null when its album has no cover there */
+	coverId: string | null
+	/** Its page on MusicBrainz */
+	url: string
+}
+
 export interface SongReply {
 	song: {
 		link: string
@@ -59,6 +72,8 @@ export interface SongReply {
 		startFrom: number
 		startTime: number
 	} | null
+	/** Null until it is found, and where there is no sure match. Absent on older bots */
+	songInfo?: SongInfo | null
 	/** The song being fetched to play, while nothing plays yet. Absent on older bots */
 	loading?: LoadingSong | null
 	/** The song stands still at `song.startFrom` until its audio comes. Absent on older bots */

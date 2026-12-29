@@ -230,6 +230,7 @@ export const en = {
 	"player.coverOf": "Cover of {title}",
 	"player.currentSong": "the current song",
 	"player.unknownTitle": "Unknown title",
+	"player.infoFrom": "Info from {source}",
 	"player.skipNonMusic": "Skip non-music",
 	"player.addedToQueue": "Added to the queue",
 	"player.addToQueueFailed": "Couldn't add it to the queue",
