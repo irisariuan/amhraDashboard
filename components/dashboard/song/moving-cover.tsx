@@ -1,0 +1,222 @@
+"use client"
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
+import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
+import { usePlayer } from "@/hooks/use-player"
+import { useSmallScreen } from "@/hooks/use-small-screen"
+import { waitingFor } from "./waiting"
+
+/** What the page has to know: it fills the screen or is on its way there, is on its way back into the small cover, or is not there */
+export type CoverState = "open" | "closing" | null
+
+/** Browsers' own switch for people who pay for their data; not in Safari or Firefox */
+const savesData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
+
+/** Between the small cover and the whole screen, still once nothing of it can be seen to move; also how the words beside the cover move over */
+export const COVER_SPRING = { type: "spring", visualDuration: 0.65, bounce: 0.12 } as const
+
+const mix = (from: number, to: number, share: number) => from + (to - from) * share
+
+/** Lays the layer's videos and pictures over the part of it that shows: the small cover's place at 0, everything at 1 */
+function place(layer: HTMLElement, square: DOMRect | null, radius: number, share: number) {
+	const width = layer.clientWidth
+	const height = layer.clientHeight
+	// With no small cover to grow out of, from the middle
+	const from = square ?? new DOMRect(width / 4, height / 4, width / 2, height / 2)
+	const left = mix(from.left, 0, share)
+	const top = mix(from.top, 0, share)
+	const w = Math.max(mix(from.width, width, share), 0)
+	const h = Math.max(mix(from.height, height, share), 0)
+	layer.style.clipPath = share === 1 ? "" : `inset(${top}px ${width - left - w}px ${height - top - h}px ${left}px round ${Math.max(mix(radius, 0, share), 0)}px)`
+	for (const el of layer.querySelectorAll<HTMLVideoElement | HTMLImageElement>("video, img")) {
+		const ratio = (el instanceof HTMLVideoElement ? el.videoWidth / el.videoHeight : el.naturalWidth / el.naturalHeight) || 1
+		// As large as it is at the end, and scaled from there, which costs no layout on the way
+		const full = Math.max(height, width / ratio)
+		el.style.width = `${full * ratio}px`
+		el.style.height = `${full}px`
+		const scale = Math.max(h, w / ratio) / full
+		el.style.transform = `translate(${left + (w - full * ratio * scale) / 2}px, ${top + (h - full * scale) / 2}px) scale(${scale})`
+	}
+}
+
+/**
+ * The playing song's moving album cover, behind the whole page. It grows out of
+ * the small cover (`small`) once it moves, and shrinks back into it when the
+ * next song has none. `onState` hears where it is.
+ */
+export function MovingCover({ playerId, small, onState }: { playerId: string; small: RefObject<HTMLDivElement | null>; onState: (state: CoverState) => void }) {
+	const { data } = usePlayer(playerId)
+	const still = useReducedMotion()
+	const phone = useSmallScreen()
+	const [failed, setFailed] = useState<string | null>(null)
+	// The one to be seen; the next song's comes over it only once it moves
+	const [shown, setShown] = useState<string | null>(null)
+	const cover = data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
+	const path = phone ? (cover?.tall ?? cover?.square) : (cover?.square ?? cover?.tall)
+	const src = path && !still && failed !== path && !savesData() ? path : null
+	const open = !!src && !!shown
+
+	// Counts what has got its size since, to be laid out
+	const [sized, setSized] = useState(0)
+	const layer = useRef<HTMLDivElement>(null)
+	const picture = useRef<HTMLImageElement>(null)
+	const scrim = useRef<HTMLDivElement>(null)
+	/** 0 is the small cover, 1 the whole screen */
+	const share = useMotionValue(0)
+	const square = useRef<{ rect: DOMRect; radius: number } | null>(null)
+
+	const draw = useEffectEvent(() => {
+		const at = share.get()
+		const frame = small.current?.querySelector<HTMLElement>("[data-cover-frame]")
+		if (frame?.offsetWidth) {
+			// While it has a place; it has none once the big one is open. Without its own turns and stretches
+			const style = getComputedStyle(frame)
+			// Its squircle corners (app/globals.css) say a larger radius than they look
+			const radius = parseFloat(style.borderTopLeftRadius) / (parseFloat(style.getPropertyValue("--squircle")) || 1)
+			square.current = { rect: frame.getBoundingClientRect(), radius: radius || 0 }
+			// The layer lies there instead until it is back
+			frame.style.visibility = shown && at > 0.001 ? "hidden" : ""
+			small.current?.style.setProperty("--cover-open", String(shown ? Math.min(Math.max(at, 0), 1) : 0))
+		}
+		if (!layer.current || !shown) return
+		// The still cover on top at the small end, so neither end shows a jump
+		const now = frame?.querySelector("img")?.currentSrc
+		if (picture.current) {
+			if (now && picture.current.src !== now) picture.current.src = now
+			picture.current.style.opacity = String(Math.min(Math.max(1 - at / 0.45, 0), 1))
+		}
+		if (scrim.current) scrim.current.style.opacity = String(Math.min(Math.max(at, 0), 1))
+		place(layer.current, square.current?.rect ?? null, square.current?.radius ?? 0, at)
+	})
+
+	const tell = useEffectEvent(onState)
+	const gone = useEffectEvent(() => setShown(null))
+	// Before the page is painted, and before the small cover gives up its place
+	useLayoutEffect(() => {
+		draw()
+		tell(open ? "open" : shown ? "closing" : null)
+	}, [open, shown, sized])
+	useEffect(() => () => tell(null), [])
+
+	useEffect(() => {
+		if (!shown) return
+		// From wherever it is, so a change of songs halfway turns it round
+		const moving = animate(share, open ? 1 : 0, { ...COVER_SPRING, ...(open ? {} : { bounce: 0 }), restDelta: 5e-4, restSpeed: 5e-3, onUpdate: () => draw(), onComplete: () => !open && gone() })
+		return () => moving.stop()
+	}, [open, shown, share])
+
+	useEffect(() => {
+		if (!layer.current) return
+		const resized = new ResizeObserver(() => draw())
+		resized.observe(layer.current)
+		return () => resized.disconnect()
+	}, [])
+
+	// Brighter and more vivid near the cursor, as all that is colourful here
+	useEffect(() => {
+		if (shown && layer.current) return followLight(layer.current)
+	}, [shown])
+
+	return (
+		// As high as the screen without the browser's bars, so it is behind them too
+		<div ref={layer} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-lvh overflow-hidden">
+			<AnimatePresence custom={!!shown}>
+				{[...new Set([shown, src])].map(
+					path =>
+						path && (
+							<CoverVideo
+								key={path}
+								src={`/api/cover/moving?src=${encodeURIComponent(path)}`}
+								over={!!shown && path !== shown}
+								onSize={() => setSized(count => count + 1)}
+								onMove={() => setShown(path)}
+								onFail={() => {
+									setFailed(path)
+									if (shown === path) setShown(null)
+								}}
+							/>
+						),
+				)}
+			</AnimatePresence>
+			{shown && (
+				<>
+					{/* Only to begin and end with. Its address is set as it moves */}
+					{/* eslint-disable-next-line @next/next/no-img-element */}
+					<img ref={picture} alt="" onLoad={() => setSized(count => count + 1)} className="absolute left-0 top-0 max-w-none origin-top-left object-cover" />
+					{/* The page's own colour over it, for the words on top to stay readable in both themes */}
+					<div ref={scrim} style={BUT_NEAR_CURSOR} className="absolute inset-0 bg-page/60">
+						<div className="absolute inset-0 bg-linear-to-b from-page/50 via-transparent to-page/70 lg:bg-linear-to-r lg:from-transparent lg:via-page/10 lg:to-page/50" />
+					</div>
+				</>
+			)}
+		</div>
+	)
+}
+
+/** Seconds in which the next song's cover comes over the last one's */
+const FADE = 0.8
+/** The last one stays under the next until that is all there; with none to come, it is gone at once */
+const LEAVE = { gone: (replaced: boolean) => ({ opacity: 0, transition: { duration: 0, delay: replaced ? FADE : 0 } }) }
+
+/**
+ * The video. It must never get in the way of one the person is watching, in
+ * picture-in-picture or another app: it has no sound, says so before it loads,
+ * and cannot be put in picture-in-picture or sent to a TV itself.
+ */
+function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** Another is shown, and it fades in over that */ over: boolean; onSize: () => void; onMove: () => void; onFail: () => void }) {
+	const ref = useRef<HTMLVideoElement>(null)
+	const [moving, setMoving] = useState(false)
+	// Said when it is made: once it moves, it is the one that is shown
+	const [fades] = useState(over)
+	const fail = useEffectEvent(onFail)
+
+	useEffect(() => {
+		const video = ref.current
+		if (!video) return
+		// Safari's word for "mix with whatever else plays". The dashboard has no sound of its own
+		const session = (navigator as { audioSession?: { type: string } }).audioSession
+		if (session) session.type = "ambient"
+		// React sets only the property, but iPhones go by the attribute, and it has to be there first
+		video.defaultMuted = true
+		video.muted = true
+		video.src = src
+		const play = () => {
+			if (document.hidden) return video.pause()
+			// Refused, such as in Low Power Mode: the normal cover stays
+			video.play().catch((error: DOMException) => {
+				if (error.name !== "AbortError") fail()
+			})
+		}
+		play()
+		document.addEventListener("visibilitychange", play)
+		return () => {
+			document.removeEventListener("visibilitychange", play)
+			// Let go of the download and the decoder at once
+			video.pause()
+			video.removeAttribute("src")
+			video.load()
+		}
+	}, [src])
+
+	return (
+		<motion.div initial={{ opacity: 0 }} animate={{ opacity: moving ? 1 : 0 }} variants={LEAVE} exit="gone" transition={{ duration: fades ? FADE : 0 }} className="absolute inset-0">
+			<video
+				ref={ref}
+				muted
+				loop
+				playsInline
+				disablePictureInPicture
+				disableRemotePlayback
+				preload="auto"
+				tabIndex={-1}
+				onLoadedMetadata={onSize}
+				onPlaying={() => {
+					setMoving(true)
+					onMove()
+				}}
+				onError={onFail}
+				className="absolute left-0 top-0 max-w-none origin-top-left object-cover"
+			/>
+		</motion.div>
+	)
+}

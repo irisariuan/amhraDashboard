@@ -36,6 +36,11 @@ export function usePlaybackTime(data: SongReply | null): number {
 		return () => clearInterval(intervalId)
 	}, [ticking])
 
+	return playbackSeconds(data, now)
+}
+
+/** Where the song is at a time (as Date.now() has it), in seconds */
+export function playbackSeconds(data: SongReply | null, now: number): number {
 	if (!data?.song) return 0
 	const { startTime, startFrom } = data.song
 	if (data.stalled) return startFrom / 1000

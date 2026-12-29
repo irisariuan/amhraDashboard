@@ -58,6 +58,8 @@ export interface SongInfo {
 	genres: string[]
 	/** For /api/cover/<id>; null when its album has no cover there */
 	coverId: string | null
+	/** Its album's moving cover on Apple Music, for /api/cover/moving?src=. Absent on older bots */
+	movingCover?: { square?: string; tall?: string } | null
 	/** Its page on MusicBrainz */
 	url: string
 }
