@@ -302,6 +302,8 @@ export const ja: Messages = {
 	"lyrics.source": "歌詞の提供元",
 	"lyrics.captions": "YouTube 字幕：{language}",
 	"lyrics.auto": "自動生成",
+	"lyrics.automatic": "自動で選ぶ",
+	"lyrics.automaticFailed": "自動で選ぶ設定に戻せませんでした",
 	"lyrics.sourceFailed": "この歌詞を読み込めませんでした。ほかの提供元をお試しください。",
 	"lyrics.timing": "この曲の歌詞のタイミング",
 	"lyrics.timingHint": "どれか 1 行をドラッグすると、すべての行が一緒に動きます。再生位置の線には吸い付きます。",

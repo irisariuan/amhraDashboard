@@ -2,6 +2,7 @@ import { animate, cubicBezier } from "framer-motion"
 import { useLayoutEffect, type RefObject } from "react"
 
 import { FLY_OUT, flownTo, iconFlight } from "@/components/shared/icon-flight"
+import { betweenBars } from "@/lib/page-bars"
 
 /*
   How loading ends: the colours run from the middle out to the border of the
@@ -32,10 +33,13 @@ function cutBox(el: Element | null) {
 	let at = el
 	while (at && at !== document.documentElement) {
 		const { overflowX, overflowY } = getComputedStyle(at)
+		// Below the bars of the page, which scrolls around it
+		if (at.matches("[data-view]") && overflowY === "visible") break
 		if (/auto|scroll|hidden|clip/.test(overflowX + overflowY)) return at.getBoundingClientRect()
 		at = at.parentElement
 	}
-	return new DOMRect(0, 0, window.innerWidth, window.innerHeight)
+	const { top, bottom } = betweenBars(el, { top: 0, bottom: window.innerHeight })
+	return new DOMRect(0, top, window.innerWidth, Math.max(bottom - top, 0))
 }
 
 function layer(parent: HTMLElement, box: { left: number; top: number; width: number; height: number }) {

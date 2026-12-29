@@ -11,7 +11,7 @@ import { lyricsKey, useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, songKey, isFetched } from "@/lib/api/songs"
 import { type LyricLine, type LyricsSource, SongEditType, type SongReply } from "@/lib/api/types"
-import { setLyricsDelay } from "@/lib/api/videos"
+import { rememberLyricsSource, setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
 import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
@@ -26,6 +26,9 @@ const MANUAL_SCROLL_HOLD_MS = 4000
 const MAX_DELAY_MS = 10_000
 /** Changes this close together are sent as one change */
 const DELAY_SAVE_MS = 500
+
+/** The menu's way back to what the bot would show by itself */
+const AUTOMATIC = "automatic"
 
 /** Index of the line showing at `ms`, or -1 before the first one. */
 function lineIndexAt(lines: LyricLine[], ms: number) {
@@ -52,6 +55,7 @@ function lineIndexAt(lines: LyricLine[], ms: number) {
  */
 export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }) {
 	const t = useT()
+	const lang = LANG_TAGS[t.lang]
 	const link = data.song?.link ?? null
 	// A search belongs to the track it was typed for; a new song drops it
 	const [search, setSearch] = useState<{ query: string; link: string | null } | null>(null)
@@ -63,7 +67,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	const [picked, setPicked] = useState<{ source: string; link: string | null; query: string | null } | null>(null)
 	const wanted = picked && picked.link === link && picked.query === query ? picked.source : null
 
-	const { data: reply, error, isLoading } = useLyrics(playerId, link, query, wanted)
+	const { data: reply, error, isLoading } = useLyrics(playerId, lang, link, query, wanted)
 	// The menu stays while another source loads, or fails to
 	const [known, setKnown] = useState<{ sources: LyricsSource[]; link: string | null; query: string | null } | null>(null)
 	const answered = reply && (query || reply.link === link) ? reply.sources : undefined
@@ -99,7 +103,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 		}
 		// A change already shows its value, and may have been followed by another
 		if (ms === null) setDraftDelay({ ms: saved.delayMs, link, source })
-		await mutate(lyricsKey(playerId, link, query, wanted))
+		await mutate(lyricsKey(playerId, lang, link, query, wanted))
 	}
 
 	function changeDelay(ms: number) {
@@ -111,6 +115,30 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	function resetDelay() {
 		clearTimeout(saveTimer.current)
 		saveDelay(null)
+	}
+
+	// The bot remembers a pick for the songs after this one too. One at a time,
+	// so the last pick is the one that stays
+	const saving = useRef<Promise<unknown>>(Promise.resolve())
+	const remember = (id: string | null) => {
+		const saved = saving.current.then(() => rememberLyricsSource(playerId, link, id))
+		saving.current = saved
+		return saved
+	}
+
+	async function pickSource(id: string) {
+		if (id !== AUTOMATIC) {
+			setPicked({ source: id, link, query })
+			void remember(id)
+			return
+		}
+		const forgotten = await remember(null)
+		setPicked(null)
+		if (!forgotten && reply?.picked) {
+			notify.error(t("lyrics.automaticFailed"), { description: t("toast.refused"), action: retry(t, () => void pickSource(id)) })
+			return
+		}
+		await mutate(lyricsKey(playerId, lang, link, query, null))
 	}
 
 	function submit(event: React.FormEvent) {
@@ -198,7 +226,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 		<div className="flex flex-col gap-3 pb-4">
 			{searchForm}
 			{sources.length > 0 && (
-				<SourceMenu sources={sources} value={source} onPick={id => setPicked({ source: id, link, query })} />
+				<SourceMenu sources={sources} value={source} automatic={Boolean(wanted || reply?.picked)} onPick={id => void pickSource(id)} />
 			)}
 			{body}
 		</div>
@@ -209,10 +237,13 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 function SourceMenu({
 	sources,
 	value,
+	automatic,
 	onPick,
 }: {
 	sources: LyricsSource[]
 	value: string | null
+	/** Whether there is a pick to go back from */
+	automatic: boolean
 	onPick: (id: string) => void
 }) {
 	const { t, lang } = useI18n()
@@ -235,6 +266,7 @@ function SourceMenu({
 					<SelectValue placeholder={t("lyrics.source")} />
 				</SelectTrigger>
 				<SelectContent>
+					{automatic && <SelectItem value={AUTOMATIC}>{t("lyrics.automatic")}</SelectItem>}
 					{sources.map(source => (
 						<SelectItem key={source.id} value={source.id}>{name(source)}</SelectItem>
 					))}

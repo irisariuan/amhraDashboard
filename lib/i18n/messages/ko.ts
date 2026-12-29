@@ -302,6 +302,8 @@ export const ko: Messages = {
 	"lyrics.source": "가사 제공처",
 	"lyrics.captions": "YouTube 자막: {language}",
 	"lyrics.auto": "자동 생성",
+	"lyrics.automatic": "자동으로 선택",
+	"lyrics.automaticFailed": "자동 선택으로 되돌리지 못했습니다",
 	"lyrics.sourceFailed": "이 가사를 불러오지 못했습니다. 다른 제공처를 선택해 보세요.",
 	"lyrics.timing": "이 곡의 가사 타이밍",
 	"lyrics.timingHint": "아무 줄이나 드래그하면 모든 줄이 함께 움직입니다. 재생 위치에서는 딱 맞게 붙습니다.",
