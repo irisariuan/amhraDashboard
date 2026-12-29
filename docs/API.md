@@ -83,6 +83,9 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   and fills the player page behind everything, `tall` on phones, and shrinks back when the next song
   has none. It has no sound and cannot go into picture-in-picture. It is left out where motion is
   reduced or data is saved, and while the page is hidden.
+- **Which cover:** a switch beside the song picks the video's own picture, the album's cover or the
+  moving one over the whole page (the default). The browser remembers it (`lib/cover-choice.ts`). A
+  song without the chosen one shows the next best, and what it does not have is grayed out.
 - **Glow:** other songs' covers glow in the colours of their edges, brighter near the cursor. `GET /api/song/levels/:playerId?part=N`
   answers `{ link, partMs, stepMs, levels }`: how strong the bass, middle and high sounds are, a
   byte each per `stepMs`, in base64. `levels` is null until the song is wholly fetched and on bots

@@ -1,6 +1,7 @@
 "use client"
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
 import { usePlayer } from "@/hooks/use-player"
 import { useSmallScreen } from "@/hooks/use-small-screen"
@@ -8,9 +9,6 @@ import { waitingFor } from "./waiting"
 
 /** What the page has to know: it fills the screen or is on its way there, is on its way back into the small cover, or is not there */
 export type CoverState = "open" | "closing" | null
-
-/** Browsers' own switch for people who pay for their data; not in Safari or Firefox */
-const savesData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
 
 /** Between the small cover and the whole screen, still once nothing of it can be seen to move; also how the words beside the cover move over */
 export const COVER_SPRING = { type: "spring", visualDuration: 0.65, bounce: 0.12 } as const
@@ -42,7 +40,7 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 /**
  * The playing song's moving album cover, behind the whole page. It grows out of
  * the small cover (`small`) once it moves, and shrinks back into it when the
- * next song has none. `onState` hears where it is.
+ * next song has none or another cover is chosen. `onState` hears where it is.
  */
 export function MovingCover({ playerId, small, onState }: { playerId: string; small: RefObject<HTMLDivElement | null>; onState: (state: CoverState) => void }) {
 	const { data } = usePlayer(playerId)
@@ -51,9 +49,11 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const [failed, setFailed] = useState<string | null>(null)
 	// The one to be seen; the next song's comes over it only once it moves
 	const [shown, setShown] = useState<string | null>(null)
-	const cover = data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
+	const choice = useCoverChoice()
+	const wanted = coverShown(choice, coversOf(data?.songInfo, still)) === "full"
+	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
 	const path = phone ? (cover?.tall ?? cover?.square) : (cover?.square ?? cover?.tall)
-	const src = path && !still && failed !== path && !savesData() ? path : null
+	const src = path && failed !== path ? path : null
 	const open = !!src && !!shown
 
 	// Counts what has got its size since, to be laid out

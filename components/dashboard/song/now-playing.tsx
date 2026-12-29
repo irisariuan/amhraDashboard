@@ -1,5 +1,5 @@
 "use client";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { type RefObject, useState } from "react";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongReply } from "@/lib/api/types";
@@ -9,6 +9,8 @@ import { Empty } from "@/components/ui/empty";
 import { Picture } from "@/components/ui/picture";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
+import { Segmented } from "@/components/ui/segmented";
+import { chooseCover, COVERS, coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
 import { COVER_SPRING } from "./moving-cover";
@@ -37,6 +39,8 @@ export function NowPlaying({
 	const { data: details } = useVideoDetails(link ?? "");
 	// The real names where MusicBrainz knows the song, else as the video has them
 	const info = data.song ? data.songInfo : null;
+	const covers = coversOf(info, useReducedMotion());
+	const cover = coverShown(useCoverChoice(), covers);
 	const videoTitle = data.song?.title ?? loading?.title ?? details?.title;
 	const title = info?.title ?? videoTitle;
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
@@ -62,7 +66,7 @@ export function NowPlaying({
 					<CoverGlow playerId={playerId} data={data} picture={picture} />
 				</div>
 				<div data-cover-frame className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
-				<Picture src={info?.coverId && `/api/cover/${info.coverId}`} alt={coverAlt} onShow={showPicture}>
+				<Picture src={cover === "original" ? null : info?.coverId && `/api/cover/${info.coverId}`} alt={coverAlt} onShow={showPicture}>
 					<Picture src={art} alt={coverAlt} onShow={showPicture}>
 						<MeshCanvas />
 						<Music
@@ -103,6 +107,18 @@ export function NowPlaying({
 						</div>
 					)}
 				</div>
+				{covers.length > 1 && (
+					<Segmented
+						small
+						wrap
+						// The next best one shown can be chosen too, for other songs
+						keeps
+						aria-label={t("player.cover")}
+						value={cover}
+						onChange={chooseCover}
+						options={COVERS.map(value => ({ value, label: t(`player.cover.${value}`), disabled: !covers.includes(value) }))}
+					/>
+				)}
 				<Waiting data={data} />
 			</motion.div>
 		</div>
