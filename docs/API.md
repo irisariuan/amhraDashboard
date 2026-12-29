@@ -104,7 +104,7 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   `more` says that some sources have yet to answer, and the tab asks again. The timing set
   with `POST /api/lyrics/:playerId/delay` is kept per `source`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
-  and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;
+  and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback until you scroll away from the line, and seek on click;
   `?q=` replaces a wrong automatic match with a search.
 - **Radio picks:** while the radio is on, the player reports `radioQueue`
   (`{ url, title, channel?, durationMs?, reason? }[]`), the songs it plays once the queue is
