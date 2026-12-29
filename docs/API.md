@@ -77,10 +77,14 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   seconds, empty when it has none and absent on older bots. The seek bar marks them, and says so
   when one is pointed at. While one plays, `skipToTimestamp` is where it ends, and the control bar
   shows a button that sends `skipSegment`.
-- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
-  `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
+- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId?lang=…[&q=…][&source=…]`, answered as
+  `{ link, content, delayMs, sources, source, picked }`. `sources` are all that have the song
   ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the
   one `content` is from; both are absent on older bots, which only know LRCLIB.
+  Without `?source=` the bot shows what the person picked before (`picked` is true when there is
+  such a pick), then subtitles a person made in `lang`, then its usual order. The menu sends each
+  pick to `POST /api/lyrics/:playerId/source` (`{ link, source }`), and `source: null` for "Choose
+  automatically"; the answer's `saved` is false for an account with no Discord person behind it.
   `more` says that some sources have yet to answer, and the tab asks again. The timing set
   with `POST /api/lyrics/:playerId/delay` is kept per `source`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text

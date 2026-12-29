@@ -310,6 +310,8 @@ export const en = {
 	"lyrics.source": "Where the lyrics are from",
 	"lyrics.captions": "YouTube subtitles: {language}",
 	"lyrics.auto": "automatic",
+	"lyrics.automatic": "Choose automatically",
+	"lyrics.automaticFailed": "Couldn't go back to choosing automatically",
 	"lyrics.sourceFailed": "These lyrics couldn't be loaded. Try another source.",
 	"lyrics.timing": "Lyrics timing for this song",
 	"lyrics.timingHint": "Drag any line, and all of them move along. At the playhead it snaps into place.",

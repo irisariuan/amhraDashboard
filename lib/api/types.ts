@@ -479,6 +479,8 @@ export interface LyricsReply {
 	source?: string | null
 	/** Some sources have yet to answer; asking again brings them */
 	more?: boolean
+	/** They picked a source before, and the bot tries it first; absent on older bots */
+	picked?: boolean
 }
 
 export interface LyricsDelayReply {
