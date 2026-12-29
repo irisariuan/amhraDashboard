@@ -944,8 +944,12 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 
 /* Quiet words are a shade stronger over a moving cover */
 [data-over-cover] {
-  --color-zinc-600: var(--color-zinc-500);
   --color-zinc-500: var(--color-zinc-400);
+  /* The theme's own zinc-500, whose name is taken by the line above */
+  --color-zinc-600: oklch(55.2% 0.016 285.938);
+}
+.light [data-over-cover] {
+  --color-zinc-600: #6b6684;
 }
 
 /*

@@ -120,7 +120,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	return (
 		// As high as the screen without the browser's bars, so it is behind them too
 		<div ref={layer} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-lvh overflow-hidden">
-			<AnimatePresence>
+			<AnimatePresence custom={!!shown}>
 				{[...new Set([shown, src])].map(
 					path =>
 						path && (
@@ -152,6 +152,11 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		</div>
 	)
 }
+
+/** Seconds in which the next song's cover comes over the last one's */
+const FADE = 0.8
+/** The last one stays under the next until that is all there; with none to come, it is gone at once */
+const LEAVE = { gone: (replaced: boolean) => ({ opacity: 0, transition: { duration: 0, delay: replaced ? FADE : 0 } }) }
 
 /**
  * The video. It must never get in the way of one the person is watching, in
@@ -194,7 +199,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 	}, [src])
 
 	return (
-		<motion.div initial={{ opacity: 0 }} animate={{ opacity: moving ? 1 : 0 }} exit={{ opacity: 0 }} transition={{ duration: fades ? 0.8 : 0 }} className="absolute inset-0">
+		<motion.div initial={{ opacity: 0 }} animate={{ opacity: moving ? 1 : 0 }} variants={LEAVE} exit="gone" transition={{ duration: fades ? FADE : 0 }} className="absolute inset-0">
 			<video
 				ref={ref}
 				muted
