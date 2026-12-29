@@ -231,6 +231,7 @@ export const zhTw: Messages = {
 	"player.coverOf": "{title} 的封面",
 	"player.currentSong": "目前的歌曲",
 	"player.unknownTitle": "未知標題",
+	"player.infoFrom": "資料來自 {source}",
 	"player.skipNonMusic": "跳過非音樂部分",
 	"player.addedToQueue": "已加入播放清單",
 	"player.addToQueueFailed": "無法加入播放清單",

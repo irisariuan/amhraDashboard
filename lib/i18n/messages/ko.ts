@@ -231,6 +231,7 @@ export const ko: Messages = {
 	"player.coverOf": "{title} 커버",
 	"player.currentSong": "현재 곡",
 	"player.unknownTitle": "제목 없음",
+	"player.infoFrom": "{source} 제공 정보",
 	"player.skipNonMusic": "음악 아닌 부분 건너뛰기",
 	"player.addedToQueue": "대기열에 추가했습니다",
 	"player.addToQueueFailed": "대기열에 추가하지 못했습니다",
