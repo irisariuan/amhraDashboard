@@ -164,7 +164,7 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 			{PARTS.map((_, band) => (
 				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: LEAST + MOST * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />
 			))}
-			<canvas width={SIZE} height={SIZE} style={NEAR_CURSOR} className="absolute inset-0 h-full w-full opacity-70" />
+			<canvas width={SIZE} height={SIZE} style={NEAR_CURSOR} className="absolute inset-0 h-full w-full opacity-35" />
 		</div>
 	)
 }

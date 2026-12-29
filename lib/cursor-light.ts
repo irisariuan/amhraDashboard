@@ -1,15 +1,18 @@
 import { watchPointer } from "./pointer-place"
 
-/** How far (px) the cursor lights a picture or glow up, as it does the meshes (components/shared/mesh-canvas.tsx) */
-const REACH = 190
+/** How far (px) the cursor lights a picture or glow up: wide and faint, as they are far larger than the meshes (components/shared/mesh-canvas.tsx) */
+const REACH = 380
 
 /** For what is lit near the cursor: only there it shows, softly, as strong as the light is */
-export const NEAR_CURSOR = mask("transparent")
+export const NEAR_CURSOR = mask(0, 1)
 /** For what covers something that is lit: near the cursor it lets more of that through */
-export const BUT_NEAR_CURSOR = mask("#000", "rgb(0 0 0 / calc(1 - 0.6 * var(--light, 0)))")
+export const BUT_NEAR_CURSOR = mask(1, -0.3)
 
-function mask(away: string, near = "rgb(0 0 0 / var(--light, 0))") {
-	const image = `radial-gradient(circle ${REACH}px at var(--light-x, 0) var(--light-y, 0), ${near}, ${away})`
+/** How much shows away from the cursor, and what its light adds to that */
+function mask(away: number, adds: number) {
+	// Eased, so that no edge shows
+	const steps = [[0, 1], [0.25, 0.82], [0.5, 0.45], [0.75, 0.12], [1, 0]].map(([at, share]) => `rgb(0 0 0 / calc(${away} + ${adds * share} * var(--light, 0))) ${at * 100}%`)
+	const image = `radial-gradient(circle ${REACH}px at var(--light-x, 0) var(--light-y, 0), ${steps.join(", ")})`
 	return { maskImage: image, WebkitMaskImage: image }
 }
 
