@@ -87,7 +87,10 @@ export interface SongReply {
 	autoSuggest: boolean
 	/** Skips non-music parts by itself. Absent on a bot that cannot be told to from here */
 	autoSkip?: boolean
+	/** Where the non-music part that plays now ends, in seconds */
 	skipToTimestamp: number | null
+	/** The song's non-music parts, each from and to in seconds. Absent on older bots */
+	nonMusic?: [number, number][]
 	/** How long the seam between two tracks is mixed over, in milliseconds */
 	crossfadeMs: number
 	/** The shorter fade used when a track is skipped rather than ending */

@@ -232,6 +232,7 @@ export const en = {
 	"player.currentSong": "the current song",
 	"player.unknownTitle": "Unknown title",
 	"player.skipNonMusic": "Skip non-music",
+	"player.nonMusic": "Non-music",
 	"player.addedToQueue": "Added to the queue",
 	"player.addToQueueFailed": "Couldn't add it to the queue",
 	"player.addToQueue": "Add to queue",
