@@ -13,6 +13,7 @@ export function Picture({
   src,
   alt = "",
   lazy,
+  onShow,
   className,
   children,
 }: {
@@ -20,15 +21,23 @@ export function Picture({
   alt?: string
   /** Fetched only once it is about to be seen */
   lazy?: boolean
+  /** Told the picture once it has loaded */
+  onShow?: (picture: HTMLImageElement) => void
   className?: string
   children?: React.ReactNode
 }) {
   const [broken, setBroken] = React.useState<string | null>(null)
   const [loaded, setLoaded] = React.useState<string | null>(null)
-  const image = React.useCallback((el: HTMLImageElement | null) => {
+  const image = React.useRef<HTMLImageElement>(null)
+  const show = React.useEffectEvent((el: HTMLImageElement) => {
+    setLoaded(el.getAttribute("src"))
+    onShow?.(el)
+  })
+  React.useEffect(() => {
     // Done before the page could listen for it
-    if (el?.complete && el.naturalWidth) setLoaded(el.getAttribute("src"))
-  }, [])
+    const el = image.current
+    if (el?.complete && el.naturalWidth) show(el)
+  }, [src])
   if (!src || broken === src) return children
   return (
     <>
@@ -41,7 +50,10 @@ export function Picture({
         alt={alt}
         loading={lazy ? "lazy" : undefined}
         draggable={false}
-        onLoad={() => setLoaded(src)}
+        onLoad={event => {
+          setLoaded(src)
+          onShow?.(event.currentTarget)
+        }}
         onError={() => setBroken(src)}
         className={cn(
           "h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none",

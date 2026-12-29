@@ -16,10 +16,13 @@ import { HelpersPlaying } from "./helpers-playing"
  */
 export function SongDashboard({
 	playerId,
+	moving,
 	openable,
 	onOpen,
 }: {
 	playerId: string
+	/** The song's moving cover fills the page behind this */
+	moving: boolean
 	/** The ids of the players they may open */
 	openable: ReadonlySet<string>
 	onOpen: (playerId: string) => void
@@ -34,7 +37,7 @@ export function SongDashboard({
 
 	return (
 		// On a phone the page scrolls as one; side by side, each column fits the screen
-		<div className="flex flex-col lg:h-full">
+		<div className="isolate flex flex-col lg:h-full">
 			<ScheduleBanner
 				playerId={playerId}
 				schedules={data.schedules ?? []}
@@ -43,7 +46,7 @@ export function SongDashboard({
 			<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
 			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
 				<div className="flex min-w-0 items-center justify-center">
-					<NowPlaying data={data} />
+					<NowPlaying data={data} playerId={playerId} moving={moving} />
 				</div>
 				<div className="min-w-0 lg:min-h-0">
 					<Panels data={data} playerId={playerId} />

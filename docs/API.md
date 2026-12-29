@@ -42,6 +42,7 @@ token.
 | `POST /api/auth/anon` | Validate visitor token, set anon cookie |
 | `POST /api/auth/discord/unlink` | Unlink Discord |
 | `GET /api/register?code=…` | Discord OAuth exchange → set cookie → `/dashboard` |
+| `GET /api/cover/moving?src=…` | An album's moving cover from Apple Music as one silent mp4, with `Range`. `src` is a path from `songInfo.movingCover`; Apple never sees the viewer |
 | `GET/POST /api/[...path]` | Authenticated proxy for all other bot endpoints |
 
 ## Player features
@@ -77,6 +78,14 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   seconds, empty when it has none and absent on older bots. The seek bar marks them, and says so
   when one is pointed at. While one plays, `skipToTimestamp` is where it ends, and the control bar
   shows a button that sends `skipSegment`.
+- **Moving covers:** `songInfo.movingCover` (`{ square?, tall? }`, absent on older bots) says the
+  song's album has one on Apple Music. It then fills the player page behind everything, `tall` on
+  phones. It has no sound and cannot go into picture-in-picture. It is left out where motion is
+  reduced or data is saved, and while the page is hidden.
+- **Glow:** other songs' covers glow in their own colours. `GET /api/song/levels/:playerId?part=N`
+  answers `{ link, partMs, stepMs, levels }`: how strong the bass, middle and high sounds are, a
+  byte each per `stepMs`, in base64. `levels` is null until the song is wholly fetched and on bots
+  without the Rust program; the glow then only breathes slowly.
 - **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
   `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
   ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the

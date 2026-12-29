@@ -1,0 +1,150 @@
+"use client"
+import { useTheme } from "next-themes"
+import { useEffect, useEffectEvent, useRef } from "react"
+import { useGroove } from "@/hooks/use-groove"
+import { playbackSeconds } from "@/hooks/use-player"
+import type { SongReply } from "@/lib/api/types"
+import { BANDS, follow, strengthAt } from "@/lib/groove"
+import { cn } from "@/lib/utils"
+import { waitingFor } from "./waiting"
+
+/** Pixels across each part of the glow; it is all soft, so the browser stretches it */
+const SIZE = 72
+/** How few colours are left of the cover: this many across */
+const COLOURS = 6
+
+/**
+ * Where each band glows, as soft spots [x, y, radius] on a square twice as wide
+ * as the cover: bass below, the middle at both sides, high sounds above. They
+ * overlap, so the glow is one.
+ */
+const PARTS: [x: number, y: number, radius: number][][] = [
+	[[0.5, 0.7, 0.3], [0.32, 0.68, 0.28], [0.68, 0.68, 0.28]],
+	[[0.28, 0.46, 0.28], [0.72, 0.46, 0.28]],
+	[[0.5, 0.29, 0.28], [0.35, 0.33, 0.24], [0.65, 0.33, 0.24]],
+]
+
+/** Seconds each part takes to drift there and back */
+const DRIFT = [17, 23, 13]
+
+/** With nothing to follow, it breathes slowly around this */
+const CALM = 0.42
+
+function canvas(size: number) {
+	const el = document.createElement("canvas")
+	el.width = el.height = size
+	return el
+}
+
+/** The cover's colours, in place but blurred to a few. Read off with the canvas alone, which also works for pictures from another site */
+function coloursOf(picture: HTMLImageElement, light: boolean) {
+	const colours = canvas(COLOURS)
+	const ctx = colours.getContext("2d")
+	if (!ctx) return null
+	// The square of it that shows
+	const side = Math.min(picture.naturalWidth, picture.naturalHeight)
+	ctx.imageSmoothingQuality = "high"
+	ctx.drawImage(picture, (picture.naturalWidth - side) / 2, (picture.naturalHeight - side) / 2, side, side, 0, 0, COLOURS, COLOURS)
+	// Averaged colours are dull. This makes them more vivid, and leaves grey grey
+	ctx.globalCompositeOperation = "saturation"
+	ctx.globalAlpha = 0.45
+	ctx.fillStyle = "#f00"
+	ctx.fillRect(0, 0, COLOURS, COLOURS)
+	if (!light) {
+		// Light shines on a dark page; a dark cover would not
+		ctx.globalCompositeOperation = "lighter"
+		ctx.globalAlpha = 0.7
+		ctx.drawImage(colours, 0, 0)
+	}
+	return colours
+}
+
+function paint(part: HTMLCanvasElement, spots: (typeof PARTS)[number], colours: HTMLCanvasElement) {
+	const ctx = part.getContext("2d")
+	if (!ctx) return
+	ctx.globalCompositeOperation = "source-over"
+	ctx.clearRect(0, 0, SIZE, SIZE)
+	for (const [x, y, radius] of spots) {
+		const spot = ctx.createRadialGradient(x * SIZE, y * SIZE, 0, x * SIZE, y * SIZE, radius * SIZE)
+		// Eased, so that no edge shows
+		for (const [at, alpha] of [[0, 0.9], [0.35, 0.66], [0.6, 0.32], [0.8, 0.1], [1, 0]]) spot.addColorStop(at, `rgb(0 0 0 / ${alpha})`)
+		ctx.fillStyle = spot
+		ctx.fillRect(0, 0, SIZE, SIZE)
+	}
+	ctx.globalCompositeOperation = "source-in"
+	ctx.imageSmoothingQuality = "high"
+	ctx.drawImage(colours, 0, 0, SIZE, SIZE)
+}
+
+/**
+ * A glow around the cover, in its colours. Its parts get stronger and weaker
+ * with the bass, the middle and the high sounds of the song, and drift slowly.
+ * It stands still where motion is reduced. Goes in the cover's (positioned)
+ * box, behind all there is in the player's (isolated) one.
+ */
+export function CoverGlow({ playerId, data, picture }: { playerId: string; data: SongReply; picture: HTMLImageElement | null }) {
+	const box = useRef<HTMLDivElement>(null)
+	const light = useTheme().resolvedTheme === "light"
+	const grooveAt = useGroove(playerId, data)
+
+	useEffect(() => {
+		const colours = picture && coloursOf(picture, light)
+		if (!colours || !box.current) return
+		box.current.querySelectorAll("canvas").forEach((part, band) => paint(part, PARTS[band], colours))
+	}, [picture, light])
+
+	const wantedAt = useEffectEvent((seconds: number): (number | null)[] => {
+		if (data.paused || waitingFor(data)) return PARTS.map(() => null)
+		const ms = playbackSeconds(data, Date.now()) * 1000
+		const part = grooveAt(ms)
+		return PARTS.map((_, band) => part && strengthAt(part.groove, band, ms - part.from)).map(
+			(strength, band) => strength ?? CALM + 0.14 * Math.sin((seconds / DRIFT[band]) * 9 + band * 2),
+		)
+	})
+
+	useEffect(() => {
+		const el = box.current
+		if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+		const parts = [...el.querySelectorAll("canvas")]
+		const shown = new Array<number>(BANDS).fill(CALM)
+		let frame = 0
+		let last = performance.now()
+		const step = (now: number) => {
+			frame = requestAnimationFrame(step)
+			const seconds = now / 1000
+			const wanted = wantedAt(seconds)
+			parts.forEach((part, band) => {
+				// Paused or waiting: it dies down, but not out
+				shown[band] = follow(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
+				const turn = (seconds / DRIFT[band]) * Math.PI * 2
+				part.style.opacity = String(0.16 + 0.84 * shown[band])
+				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.95 + 0.13 * shown[band]).toFixed(4)})`
+			})
+			last = now
+		}
+		// Only while it can be seen; a hidden page gets no frames anyway
+		const seen = new IntersectionObserver(([entry]) => {
+			cancelAnimationFrame(frame)
+			last = performance.now()
+			if (entry.isIntersecting) frame = requestAnimationFrame(step)
+		})
+		seen.observe(el)
+		return () => {
+			seen.disconnect()
+			cancelAnimationFrame(frame)
+		}
+	}, [])
+
+	return (
+		<div
+			ref={box}
+			aria-hidden
+			data-cover-glow
+			className={cn("pointer-events-none absolute -inset-1/2 -z-10 transition-opacity duration-700 motion-reduce:transition-none", !picture && "opacity-0")}
+		>
+			{PARTS.map((_, band) => (
+				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: 0.16 + 0.84 * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />
+			))}
+		</div>
+	)
+}

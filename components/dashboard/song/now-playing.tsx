@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongReply } from "@/lib/api/types";
 import { Music } from "lucide-react";
@@ -7,6 +8,8 @@ import { Empty } from "@/components/ui/empty";
 import { Picture } from "@/components/ui/picture";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
+import { cn } from "@/lib/utils";
+import { CoverGlow } from "./cover-glow";
 import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
 import { useT } from "@/components/i18n/i18n-provider"
@@ -14,8 +17,13 @@ import { useT } from "@/components/i18n/i18n-provider"
 /** Large album-art-forward now-playing hero. */
 export function NowPlaying({
 	data,
+	playerId,
+	moving,
 }: {
 	data: SongReply;
+	playerId: string;
+	/** The moving cover fills the page: no small one is needed, and small words have to stand out from it */
+	moving: boolean;
 }) {
 	const t = useT();
 	// What is on its way is shown in the place it will play in
@@ -29,6 +37,8 @@ export function NowPlaying({
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
+	// What the glow takes its colours from
+	const [picture, setPicture] = useState<HTMLImageElement | null>(null);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -40,9 +50,11 @@ export function NowPlaying({
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
 		<div className="flex w-full max-w-full items-center gap-4 text-left lg:w-auto lg:flex-col lg:gap-5 lg:text-center">
-			<div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 sm:h-32 sm:w-32 lg:h-64 lg:w-64 lg:rounded-2xl">
-				<Picture src={info?.coverId && `/api/cover/${info.coverId}`} alt={coverAlt}>
-					<Picture src={art} alt={coverAlt}>
+			<div className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64", moving && !waitingFor(data) && "hidden")}>
+				<CoverGlow playerId={playerId} data={data} picture={picture} />
+				<div className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
+				<Picture src={info?.coverId && `/api/cover/${info.coverId}`} alt={coverAlt} onShow={setPicture}>
+					<Picture src={art} alt={coverAlt} onShow={setPicture}>
 						<MeshCanvas />
 						<Music
 							aria-hidden
@@ -55,6 +67,7 @@ export function NowPlaying({
 						<Spinner decorative white />
 					</span>
 				)}
+				</div>
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
 				<div className="w-full min-w-0">
@@ -65,17 +78,17 @@ export function NowPlaying({
 						href={data.song?.channel ?? details?.channel?.url}
 						target="_blank"
 						rel="noreferrer"
-						className="text-sm text-zinc-400 hover:text-zinc-200"
+						className={cn("text-sm text-zinc-400 hover:text-zinc-200", moving && "text-zinc-200 hover:text-zinc-100")}
 					>
 						{info?.artist ?? details?.channel?.name ?? "\u00a0"}
 					</a>
-					{release && <p className="mt-1 truncate text-xs text-zinc-500">{release}</p>}
+					{release && <p className={cn("mt-1 truncate text-xs text-zinc-500", moving && "text-zinc-300")}>{release}</p>}
 					{info && (
-						<div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center">
+						<div className={cn("mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center", moving && "text-zinc-300")}>
 							{info.genres.map(genre => (
 								<Pill key={genre} plain className="py-0 font-normal">{genre}</Pill>
 							))}
-							<a href={info.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-zinc-300 hover:underline">
+							<a href={info.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-zinc-100 hover:underline">
 								{t("player.infoFrom", { source: "MusicBrainz" })}
 							</a>
 						</div>

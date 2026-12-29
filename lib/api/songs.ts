@@ -196,6 +196,22 @@ export async function getSong(playerId: string): Promise<SongReply | null> {
 	return receiveSong(await res.json())
 }
 
+/** How strong the bass, middle and high sounds of the playing song are, over one part of it */
+export interface Levels {
+	/** The song they are of */
+	link: string | null
+	partMs: number
+	stepMs: number
+	/** Base64 (lib/groove.ts); null when the bot cannot tell */
+	levels: string | null
+}
+
+export async function getLevels(playerId: string, part: number): Promise<Levels> {
+	const res = await apiFetch(`/api/song/levels/${playerId}?part=${part}`)
+	if (!res.ok) throw new Error(`Levels answered ${res.status}`)
+	return res.json()
+}
+
 const received = new WeakMap<SongReply, SongReply>()
 
 /**
