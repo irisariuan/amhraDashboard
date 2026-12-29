@@ -235,6 +235,7 @@ export const zhTw: Messages = {
 	"player.cover.original": "原圖",
 	"player.cover.album": "專輯",
 	"player.cover.full": "全螢幕",
+	"player.coverHint": "歌曲沒有所選封面時，會顯示次佳的封面。",
 	"player.currentSong": "目前的歌曲",
 	"player.unknownTitle": "未知標題",
 	"player.infoFrom": "資料來自 {source}",

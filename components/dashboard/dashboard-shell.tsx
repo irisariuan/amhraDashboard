@@ -15,6 +15,7 @@ import {
 	QuestionMarkCircledIcon,
 	RocketIcon,
 } from "@radix-ui/react-icons";
+import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import useSWR from "swr";
@@ -63,6 +64,10 @@ import { AccountLanguageSync, LanguagePicker } from "@/components/i18n/language-
 import { SlideHighlight } from "@/components/shared/slide-highlight";
 import { ThemeSwitch } from "@/components/shared/theme-switch";
 import { Button } from "@/components/ui/button"
+
+/** From a full-screen cover to another view and back: it fades with the player's words while the next view comes in (amhra-ui.css) */
+const LEAVE = { duration: 0.35, ease: "easeOut" } as const;
+const AT_ONCE = { opacity: 0, transition: { duration: 0 } };
 
 type View =
 	| "overview"
@@ -241,7 +246,14 @@ export function DashboardShell({
 		// bar (lib/page-bars.ts). The track editor fits the screen and scrolls by itself. Clipped,
 		// as the glow of a slider at the very bottom would make the page longer
 		<div data-over-cover={cover ? "" : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
-			{view === "player" && playerId && <MovingCover key={playerId} playerId={playerId} small={smallCover} onState={setCover} />}
+			<AnimatePresence initial={false}>
+				{view === "player" && playerId && (
+					// Its box is that of the cover, which lies fixed in it once it is scaled
+					<motion.div key="cover" initial={{ opacity: 0, scale: 1.05 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.05 }} transition={LEAVE} className="pointer-events-none fixed inset-x-0 top-0 h-lvh">
+						<MovingCover key={playerId} playerId={playerId} small={smallCover} onState={setCover} />
+					</motion.div>
+				)}
+			</AnimatePresence>
 			{/*
 			 * Sidebar. The outer box keeps a fixed icon-wide slot in the layout;
 			 * the inner panel widens over the content on hover or keyboard focus
@@ -371,7 +383,7 @@ export function DashboardShell({
 				<main
 					data-view={view}
 					className={cn(
-						"flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5",
+						"relative flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5",
 						view === "tracks"
 							? "min-h-0 overflow-auto overscroll-contain"
 							: // A grid, so that what is as high as the view still is
@@ -379,12 +391,15 @@ export function DashboardShell({
 						!onPlayer && "max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
 					)}
 				>
-					{view === "player" &&
-						(playerId ? (
-							<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} />
-						) : playersLoading ? (
-							<PlayerSkeleton />
-						) : noPlayer)}
+					{view === "player" && !playerId && (playersLoading ? <PlayerSkeleton /> : noPlayer)}
+					{/* Laid over the next view as it goes, which has its place from the start */}
+					<AnimatePresence initial={false} mode="popLayout">
+						{view === "player" && playerId && (
+							<motion.div key="player" data-player-view initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cover ? { opacity: 0, pointerEvents: "none" } : AT_ONCE} transition={LEAVE} className="min-w-0 lg:h-full">
+								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} />
+							</motion.div>
+						)}
+					</AnimatePresence>
 					{view === "tracks" &&
 						(playerId ? (
 							<TrackEditor key={playerId} playerId={playerId} />

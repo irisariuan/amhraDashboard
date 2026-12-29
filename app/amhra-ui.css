@@ -970,3 +970,13 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   --glass: color-mix(in srgb, var(--color-page) 50%, transparent);
   background-image: linear-gradient(var(--glass), var(--glass));
 }
+
+/* A view opened from a full-screen cover comes in as the cover and the player fade (dashboard-shell.tsx) */
+@keyframes amhra-view-in {
+  from {
+    opacity: 0;
+  }
+}
+[data-over-cover] main:not([data-view="player"]) > :not([data-player-view]) {
+  animation: amhra-view-in 0.35s ease-out;
+}

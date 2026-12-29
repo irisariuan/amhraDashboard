@@ -235,6 +235,7 @@ export const ja: Messages = {
 	"player.cover.original": "元の画像",
 	"player.cover.album": "アルバム",
 	"player.cover.full": "全画面",
+	"player.coverHint": "選んだジャケットがない曲では、代わりのものを表示します。",
 	"player.currentSong": "再生中の曲",
 	"player.unknownTitle": "タイトル不明",
 	"player.infoFrom": "{source} の情報",

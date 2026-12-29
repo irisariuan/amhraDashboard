@@ -235,6 +235,7 @@ export const ko: Messages = {
 	"player.cover.original": "원본",
 	"player.cover.album": "앨범",
 	"player.cover.full": "전체 화면",
+	"player.coverHint": "선택한 커버가 없는 곡은 다른 커버로 표시됩니다.",
 	"player.currentSong": "현재 곡",
 	"player.unknownTitle": "제목 없음",
 	"player.infoFrom": "{source} 제공 정보",

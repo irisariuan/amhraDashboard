@@ -243,6 +243,7 @@ export const en = {
 	"player.cover.original": "Original",
 	"player.cover.album": "Album",
 	"player.cover.full": "Full screen",
+	"player.coverHint": "A song without this cover shows the next best one.",
 	"player.currentSong": "the current song",
 	"player.unknownTitle": "Unknown title",
 	"player.infoFrom": "Info from {source}",

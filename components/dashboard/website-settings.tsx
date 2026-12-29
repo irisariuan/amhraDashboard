@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Popup } from "@/components/ui/popup"
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
 import { Segmented } from "@/components/ui/segmented"
+import { chooseCover, COVERS, useCoverChoice } from "@/lib/cover-choice"
 import { LANG_NAMES, LANGS } from "@/lib/i18n/config"
 
-/** How the website itself looks, theme and language, behind one button: for phones, where the top bar has no room for both */
+/** How the website itself looks, behind one button: which cover the player shows, theme and language. For phones, whose top bar has no room for them */
 export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: boolean; className?: string }) {
 	const t = useT()
+	const cover = useCoverChoice()
 	const { theme, setTheme } = useThemeChoice()
 	const { lang, pick } = useLanguagePick(saveToAccount)
 	return (
@@ -24,6 +26,18 @@ export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: b
 			}
 		>
 			<div className="grid gap-5">
+				<section className="grid gap-2">
+					<h3 className="text-sm font-medium text-zinc-300">{t("player.cover")}</h3>
+					{/* What they like, for every song, so none is grayed out for what this song lacks */}
+					<Segmented
+						wrap
+						aria-label={t("player.cover")}
+						value={cover}
+						onChange={chooseCover}
+						options={COVERS.map(value => ({ value, label: t(`player.cover.${value}`) }))}
+					/>
+					<p className="text-xs text-zinc-500">{t("player.coverHint")}</p>
+				</section>
 				<section className="grid gap-2">
 					<h3 className="text-sm font-medium text-zinc-300">{t("theme.label")}</h3>
 					<Segmented

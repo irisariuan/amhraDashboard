@@ -9,7 +9,7 @@ import { chooseCover, COVERS, type Cover, coversOf, coverShown, useCoverChoice }
 
 const ICONS = { original: ImagePlay, album: Disc3, full: Maximize }
 
-/** Picks which cover of the playing song is shown: side by side in a wide top bar, else behind one button. Not there with only one to show */
+/** Picks which cover of the playing song is shown: side by side in a wide top bar, else behind one button. Not there with only one to show, nor on phones, which have it in the website settings */
 export function CoverSwitch({ playerId }: { playerId: string }) {
 	const t = useT()
 	const { data } = usePlayer(playerId)
@@ -34,7 +34,7 @@ export function CoverSwitch({ playerId }: { playerId: string }) {
 				<SelectTrigger
 					aria-label={t("player.cover")}
 					title={t("player.cover")}
-					className="h-9 w-auto shrink-0 gap-1.5 border-ink/10 bg-transparent px-2.5 max-sm:[&>svg:last-child]:hidden xl:hidden"
+					className="h-9 w-auto shrink-0 gap-1.5 border-ink/10 bg-transparent px-2.5 max-sm:hidden xl:hidden"
 				>
 					<Icon aria-hidden className="size-4 text-zinc-400" />
 				</SelectTrigger>
