@@ -7,8 +7,8 @@ import { getLyrics } from "@/lib/api/videos"
 const MORE_MS = 3000
 const MORE_ASKS = 8
 
-export const lyricsKey = (playerId: string, link: string | null, query: string | null, source: string | null) =>
-	["lyrics", playerId, link, query, source] as const
+export const lyricsKey = (playerId: string, lang: string, link: string | null, query: string | null, source: string | null) =>
+	["lyrics", playerId, lang, link, query, source] as const
 
 /**
  * Lyrics for the track playing in a guild.
@@ -19,6 +19,8 @@ export const lyricsKey = (playerId: string, link: string | null, query: string |
  */
 export function useLyrics(
 	playerId: string,
+	/** Subtitles in this language come first, such as `zh-TW` */
+	lang: string,
 	link: string | null,
 	query: string | null,
 	source: string | null,
@@ -26,8 +28,8 @@ export function useLyrics(
 	const [more, setMore] = useState(false)
 	const asks = useRef({ key: "", count: 0 })
 	const { data, error, isLoading } = useSWR(
-		link || query ? lyricsKey(playerId, link, query, source) : null,
-		() => getLyrics(playerId, query ?? undefined, source ?? undefined),
+		link || query ? lyricsKey(playerId, lang, link, query, source) : null,
+		() => getLyrics(playerId, lang, query ?? undefined, source ?? undefined),
 		{
 			revalidateOnFocus: false,
 			shouldRetryOnError: false,

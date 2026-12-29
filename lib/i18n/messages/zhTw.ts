@@ -302,6 +302,8 @@ export const zhTw: Messages = {
 	"lyrics.source": "歌詞來源",
 	"lyrics.captions": "YouTube 字幕：{language}",
 	"lyrics.auto": "自動產生",
+	"lyrics.automatic": "自動選擇",
+	"lyrics.automaticFailed": "無法改回自動選擇",
 	"lyrics.sourceFailed": "無法載入這份歌詞，請試試其他來源。",
 	"lyrics.timing": "這首歌的歌詞時間",
 	"lyrics.timingHint": "拖曳任一行，所有歌詞會一起移動。靠近播放位置時會自動對齊。",

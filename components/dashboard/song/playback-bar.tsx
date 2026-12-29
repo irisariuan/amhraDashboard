@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 import { FastForward } from "lucide-react"
 import {
 	ExitIcon,
@@ -17,6 +17,7 @@ import { usePlaybackTime, usePlayer } from "@/hooks/use-player"
 import { editSong, isFetched, songKey } from "@/lib/api/songs"
 import { SongEditType } from "@/lib/api/types"
 import { formatClock } from "@/lib/format"
+import { useBarHeight } from "@/lib/page-bars"
 import { PlayerSettings } from "./player-settings"
 import type { MessageKey } from "@/lib/i18n/translate"
 import { songFailed } from "./song-toasts"
@@ -52,19 +53,12 @@ const DONE: Record<Undoable | SongEditType.Skip | SongEditType.SkipSegment | Son
 function Frame({ children }: { children: React.ReactNode }) {
 	const bar = useRef<HTMLDivElement>(null)
 	// On a phone, toasts stay above it (app/amhra-ui.css)
-	useEffect(() => {
-		const root = document.documentElement
-		const sizes = new ResizeObserver(() => root.style.setProperty("--playback-bar", `${bar.current?.offsetHeight ?? 0}px`))
-		sizes.observe(bar.current!)
-		return () => {
-			sizes.disconnect()
-			root.style.removeProperty("--playback-bar")
-		}
-	}, [])
+	useBarHeight(bar, "--playback-bar")
 	return (
 		<div
 			ref={bar}
-			className="border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur sm:px-4 sm:pt-3"
+			data-page-bar="bottom"
+			className="border-t border-ink/10 bg-zinc-950/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur max-sm:sticky max-sm:bottom-0 max-sm:z-20 sm:px-4 sm:pt-3"
 		>
 			{children}
 		</div>

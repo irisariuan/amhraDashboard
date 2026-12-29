@@ -17,6 +17,7 @@ import { useCopyOut } from "@/hooks/use-copy-out"
 import { useSlidePick } from "@/hooks/use-slide-pick"
 import { useSort } from "@/hooks/use-sort"
 import { bySection, type Section } from "@/lib/sections"
+import { WIPING } from "@/hooks/use-wiped"
 import { cn } from "@/lib/utils"
 
 /*
@@ -154,6 +155,20 @@ function Picker({
   // null while nothing has been typed since it opened
   const [typed, setTyped] = React.useState<string | null>(null)
   const [active, setActive] = React.useState<string | null>(null)
+
+  // Also when the page empties it, as after sending a form
+  const [last, setLast] = React.useState({ shown, lead })
+  if (shown !== last.shown) {
+    setLast({ shown, lead })
+    if (!shown && !multi && !reduce && typed === null)
+      setGone(
+        <>
+          {last.lead}
+          {last.shown}
+        </>
+      )
+    else if (shown) setGone(null)
+  }
 
   const query = plain(typed ?? "").trim()
   const sorted = React.useMemo(() => (options.some((o) => o.section) ? bySection(options, (o) => o.section).flatMap((part) => part.items) : options), [options])
@@ -323,7 +338,7 @@ function Picker({
         spellCheck={false}
         enterKeyHint={multi ? "enter" : "done"}
         disabled={disabled}
-        placeholder={gone ? undefined : placeholder}
+        placeholder={placeholder}
         value={typed ?? shown}
         onChange={(event) => {
           setGone(null)
@@ -335,10 +350,10 @@ function Picker({
         onBlur={(event) => {
           if (event.relatedTarget && !box.current?.contains(event.relatedTarget)) close()
         }}
-        className="h-9 min-w-[5rem] flex-1 truncate bg-transparent outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed"
+        className={cn("h-9 min-w-[5rem] flex-1 truncate bg-transparent outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed", gone && WIPING)}
       />
       {gone && (
-        <WipeOut done={() => setGone(null)} className="left-3 right-20">
+        <WipeOut placeholder={placeholder} done={() => setGone(null)} className="left-3 right-20">
           {gone}
         </WipeOut>
       )}
@@ -348,14 +363,10 @@ function Picker({
           type="button"
           aria-label={t("common.clear")}
           onClick={() => {
-            if (!reduce && typed === null)
-              setGone(
-                <>
-                  {lead}
-                  {shown}
-                </>
-              )
-            else if (typed) search("")
+            if (typed) {
+              if (!reduce) setGone(typed)
+              search("")
+            }
             onClear()
             input.current?.focus()
           }}

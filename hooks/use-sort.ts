@@ -4,6 +4,7 @@ import { animate, motionValue, useReducedMotion, type MotionValue } from "framer
 import { useT } from "@/components/i18n/i18n-provider"
 import { motionBlur } from "@/components/shared/motion-blur"
 import { SPRING } from "@/components/shared/slide-highlight"
+import { betweenBars } from "@/lib/page-bars"
 import { visibleScreen } from "@/lib/visible-screen"
 
 // What is moved, and the part of it that a finger can take it by at once
@@ -291,7 +292,7 @@ export function useSort({
 			const now = drag.current
 			if (!now) return
 			const page = scrollerOf(el)
-			const seen = visibleScreen()
+			const seen = betweenBars(el, visibleScreen())
 			let [from, to] = [seen.top, seen.bottom]
 			if (page !== document.scrollingElement) {
 				const box = page.getBoundingClientRect()

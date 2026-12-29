@@ -758,8 +758,15 @@ function Picker({
         ] as const
       ).slice(0, kind === "time" ? 3 : 4).map(([kind, key]) => ({ name: t(key), pick: () => quick(kind) }))
 
+  // Also when the page empties it, as after sending a form
+  const [last, setLast] = React.useState(written)
+  if (written !== last) {
+    setLast(written)
+    setGone(written || reduce ? null : last)
+  }
+  const hint = placeholder ?? t(range ? "dateTime.rangePlaceholder" : HINTS[kind])
+
   function clear() {
-    if (!reduce) setGone(written ?? null)
     onPick(values.map(() => ""))
   }
   useContextActions(triggerRef, () => {
@@ -850,11 +857,11 @@ function Picker({
         )}
       >
         {kind === "time" ? <Clock {...ICON} /> : <CalendarIcon {...ICON} />}
-        <span className={cn("min-w-0 flex-1 truncate transition-colors duration-200", !written && "text-zinc-400", gone && !written && "text-transparent duration-0")}>
-          {written ?? placeholder ?? t(range ? "dateTime.rangePlaceholder" : HINTS[kind])}
+        <span className={cn("min-w-0 flex-1 truncate", !written && "text-zinc-400", gone && !written && "text-transparent")}>
+          {written ?? hint}
         </span>
         {gone && !written && (
-          <WipeOut done={() => setGone(null)} className="left-9 right-3">
+          <WipeOut placeholder={hint} done={() => setGone(null)} className="left-9 right-3">
             {gone}
           </WipeOut>
         )}

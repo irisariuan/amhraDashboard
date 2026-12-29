@@ -6,8 +6,10 @@ import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { DAMPED_SPRING } from "@/components/shared/slide-highlight"
+import { WipeOut } from "@/components/shared/wipe-out"
 import { edges, FIELD, INSIDE_BUTTON, write, type Edges } from "@/components/ui/field"
 import { useContextActions } from "@/hooks/use-context-actions"
+import { useWiped, WIPING } from "@/hooks/use-wiped"
 import { cn } from "@/lib/utils"
 
 // As high as it gets, as a share of the screen: by itself, and by hand
@@ -49,6 +51,7 @@ export function Textarea({
   const gripRef = React.useRef<HTMLDivElement>(null)
   const extra = EDGE + (resizable ? GRIP : 0)
   const fieldRef = React.useRef<HTMLTextAreaElement>(null)
+  const { gone, done, look } = useWiped(fieldRef)
   const height = useMotionValue<number | "auto">("auto")
   // Set by hand: at least this high, or (`cut`) exactly
   const ownRef = React.useRef<{ height: number; cut: boolean } | null>(null)
@@ -146,7 +149,8 @@ export function Textarea({
     const field = fieldRef.current
     if (resetTo === undefined || !field || field.readOnly || field.value === resetTo) return
     write(field, resetTo)
-    if (!reduce) field.animate({ opacity: [0, 1] }, { duration: 200, easing: "ease-out" })
+    // Emptied, it is wiped instead
+    if (!reduce && resetTo) field.animate({ opacity: [0, 1] }, { duration: 200, easing: "ease-out" })
   }
 
   useContextActions(boxRef, () => (resizable && ownRef.current ? [{ label: t("menu.autoHeight"), icon: <UnfoldVertical />, run: giveBack }] : []))
@@ -160,6 +164,7 @@ export function Textarea({
         className,
       )}
       style={{ height, ...(style as object) }}
+      onInput={look}
     >
       <textarea
         {...edges({ showInvalid, showValid })}
@@ -182,9 +187,15 @@ export function Textarea({
           "block w-full resize-none bg-transparent px-3 py-2 outline-hidden placeholder:text-zinc-400 disabled:cursor-not-allowed",
           resizable && "pb-1",
           resetTo !== undefined && "pr-11",
+          gone && WIPING,
         )}
         placeholder={props.placeholder ?? " "}
       />
+      {gone && (
+        <WipeOut key={gone.key} lines scroll={gone.scroll} placeholder={props.placeholder} done={done} place={gone.place} className="top-2">
+          {gone.text}
+        </WipeOut>
+      )}
       {resetTo !== undefined && (
         <button
           type="button"

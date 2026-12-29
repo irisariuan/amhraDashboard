@@ -12,6 +12,7 @@ import { usePadTaps } from "@/components/ui/pad"
 import { PasswordInput } from "@/components/ui/password-input"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
+import { useWiped, WIPING } from "@/hooks/use-wiped"
 import { WipeOut } from "@/components/shared/wipe-out"
 import { cn } from "@/lib/utils"
 
@@ -42,7 +43,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type,
   if (type === "number") return <NumberInput ref={ref} className={className} numpad={numpad} decimal={decimal} {...props} />
   if (type === "password") return <PasswordField ref={ref} className={className} {...props} />
   if (type === "search") return <SearchInput ref={ref} className={className} resetTo={resetTo} {...props} />
-  return <input type={type} className={cn(FIELD, "flex h-10", className)} ref={ref} {...props} />
+  return <PlainInput ref={ref} type={type} className={className} {...props} />
 })
 Input.displayName = "Input"
 
@@ -53,6 +54,21 @@ function useInner(ref: React.ForwardedRef<HTMLInputElement>) {
   const inner = React.useRef<HTMLInputElement>(null)
   React.useImperativeHandle(ref, () => inner.current!)
   return inner
+}
+
+function PlainInput({ className, ref, ...props }: Inner) {
+  const input = useInner(ref)
+  const { gone, done, look } = useWiped(input)
+  return (
+    <div className={cn(FIELD, BOX, "p-0", className)} onInput={look}>
+      <input ref={input} {...props} className={cn(INNER, "rounded-[inherit] px-3 [text-transform:inherit]", gone && WIPING)} />
+      {gone && (
+        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={props.placeholder} done={done} place={gone.place}>
+          {gone.text}
+        </WipeOut>
+      )}
+    </div>
+  )
 }
 
 // Held down, a step repeats: after a pause (ms), then faster and faster
@@ -231,37 +247,18 @@ function PasswordField({ ref, ...props }: Inner) {
 function SearchInput({ className, ref, resetTo, ...props }: Inner) {
   const t = useT()
   const input = useInner(ref)
-  const reduce = useReducedMotion()
   // What was just cleared, while it is wiped away
-  const [gone, setGone] = React.useState<{ text: string; scroll: number; key: number } | null>(null)
-  // Emptied by the page, as after adding a song, it is wiped too
-  const [last, setLast] = React.useState("")
+  const { gone, done, look, replace } = useWiped(input)
   const value = props.value
-  if (typeof value === "string" && value !== last) {
-    setLast(value)
-    if (!value && !reduce) setGone({ text: last, scroll: 0, key: (gone?.key ?? 0) + 1 })
-  }
-
   const target = resetTo ?? ""
 
   /** Empties it, or puts the saved text back */
   function clear() {
-    const el = input.current
-    if (!el || el.value === target) return
-    if (!reduce && el.value) setGone({ text: el.value, scroll: el.scrollLeft, key: (gone?.key ?? 0) + 1 })
-    write(el, target)
+    if (input.current && input.current.value !== target) replace(target)
   }
 
   return (
-    <div
-      className={cn(FIELD, BOX, "py-0 pr-1", className)}
-      // New words end the wipe of the old ones
-      onInput={() => {
-        const now = input.current?.value ?? ""
-        if (value !== undefined) setLast(now)
-        if (gone && now) setGone(null)
-      }}
-    >
+    <div className={cn(FIELD, BOX, "py-0 pr-1", className)} onInput={look}>
       <input
         ref={input}
         type={resetTo === undefined ? "search" : "text"}
@@ -270,11 +267,11 @@ function SearchInput({ className, ref, resetTo, ...props }: Inner) {
         {...props}
         className={cn(
           INNER,
-          "peer placeholder:transition-colors placeholder:duration-200 [&::-webkit-search-cancel-button]:appearance-none",
-          gone && "placeholder:text-transparent placeholder:duration-0",
+          "peer [&::-webkit-search-cancel-button]:appearance-none",
+          gone && WIPING,
           // The saved text comes in once the other is wiped away
           resetTo !== undefined && "transition-[-webkit-text-fill-color] duration-200",
-          resetTo !== undefined && gone && "duration-0 [-webkit-text-fill-color:transparent]",
+          gone && !gone.empty && "duration-0 [-webkit-text-fill-color:transparent]",
         )}
         onKeyDown={(event) => {
           props.onKeyDown?.(event)
@@ -288,7 +285,7 @@ function SearchInput({ className, ref, resetTo, ...props }: Inner) {
         }}
       />
       {gone && (
-        <WipeOut key={gone.key} scroll={gone.scroll} done={() => setGone(null)} className="left-3 right-10">
+        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={gone.empty ? props.placeholder : undefined} done={done} place={gone.place}>
           {gone.text}
         </WipeOut>
       )}

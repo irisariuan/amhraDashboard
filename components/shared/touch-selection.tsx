@@ -11,6 +11,7 @@ import { HOLD, STILL } from "@/components/ui/action-menu"
 import { useCopyOut } from "@/hooks/use-copy-out"
 import { between, heldText, holdText, isText, spotAt, textsIn, watchHeldText, wordAt, wordsIn, type Spot } from "@/lib/held-text"
 import { lieOver } from "@/lib/lie-over"
+import { betweenBars } from "@/lib/page-bars"
 import { visibleScreen } from "@/lib/visible-screen"
 import { cn } from "@/lib/utils"
 
@@ -89,7 +90,7 @@ export function TouchSelection() {
 			over.style.setProperty("--small", `${small}`)
 			const root = scrollerOf(around)
 			const seen = visibleScreen()
-			const box = root === document.scrollingElement ? seen : root.getBoundingClientRect()
+			const box = root === document.scrollingElement ? betweenBars(around, seen) : root.getBoundingClientRect()
 			const [low, high] = [Math.max(seen.top, box.top), Math.min(seen.bottom, box.bottom)]
 			const ends = (["start", "end"] as const).map((which) => {
 				const line = lineAt(range, which)
@@ -141,8 +142,9 @@ export function TouchSelection() {
 		/** Near the top or bottom the page goes along */
 		const along = () => {
 			if (!drag) return
-			const seen = visibleScreen()
-			const root = scrollerOf(heldText()?.commonAncestorContainer.parentElement ?? null)
+			const around = heldText()?.commonAncestorContainer.parentElement ?? null
+			const root = scrollerOf(around)
+			const seen = betweenBars(around, visibleScreen())
 			const into = drag.y < seen.top + EDGE ? drag.y - seen.top - EDGE : drag.y > seen.bottom - EDGE ? drag.y - seen.bottom + EDGE : 0
 			if (into) {
 				const was = root.scrollTop

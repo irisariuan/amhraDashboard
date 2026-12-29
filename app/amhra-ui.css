@@ -927,7 +927,7 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--amhra-verdict) 14%, transparent), 0 0 16px -6px var(--amhra-verdict);
 }
 .amhra-edge-focus:user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid], [type="email"], [type="url"]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus),
-.amhra-edge-focus:has(> :is(input, textarea):user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus)) {
+.amhra-edge-focus:has(> :is(input, textarea):user-valid:is([required], [min], [max], [pattern], [minlength], [aria-invalid], [type="email"], [type="url"]):not([data-no-valid], [aria-invalid="true"], :placeholder-shown, :focus)) {
   --amhra-verdict: var(--amhra-right);
   border-color: var(--amhra-verdict);
   background: var(--amhra-fill);
