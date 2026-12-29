@@ -53,7 +53,7 @@ import { WebsiteSettings } from "./website-settings";
 import { LoadingBar, PlaybackBar } from "./song/playback-bar";
 import { JoinDialog } from "./song/join-dialog";
 import { CoverSwitch } from "./song/cover-switch";
-import { type CoverState, MovingCover } from "./song/moving-cover";
+import { type CoverState, MovingCover, useUnlockedVideos } from "./song/moving-cover";
 import { NoPlayer } from "./song/no-player";
 import { SongDashboard } from "./song/song-dashboard";
 import { PlayerSkeleton } from "./song/skeletons";
@@ -139,6 +139,7 @@ export function DashboardShell({
 
 	// The playing song's moving cover is behind the page
 	const [cover, setCover] = useState<CoverState>(null);
+	useUnlockedVideos();
 	const smallCover = useRef<HTMLDivElement>(null);
 	const header = useRef<HTMLElement>(null);
 	useBarHeight(header, "--page-top");

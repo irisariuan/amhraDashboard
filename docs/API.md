@@ -86,10 +86,13 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   the last three (`lib/kept-videos.ts`), so coming back to the player shows it at once.
   `nextSongInfo` is the same as `songInfo` for the song that plays next (absent on older bots); its
   covers are fetched ahead, once the playing song's is there.
+- **From one moving cover to the next:** the next comes into focus over the last. The last one's stays for up to
+  4 s while the next song loads, instead of shrinking back in between.
 - **Which cover:** a switch in the top bar (on phones, in the website settings) picks the video's own picture, the album's cover or the
   moving one over the whole page (the default). The browser remembers it (`lib/cover-choice.ts`). A
   song without the chosen one shows the next best, and what it does not have is grayed out.
-- **Glow:** other songs' covers glow in the colours of their edges, brighter near the cursor. `GET /api/song/levels/:playerId?part=N`
+- **Glow:** other songs' covers glow in the colours of their edges, brighter near the cursor, and so does the
+  shadow behind the words over a moving cover. `GET /api/song/levels/:playerId?part=N`
   answers `{ link, partMs, stepMs, levels }`: how strong the bass, middle and high sounds are, a
   byte each per `stepMs`, in base64. `levels` is null until the song is wholly fetched and on bots
   without the Rust program; the glow then only breathes slowly.

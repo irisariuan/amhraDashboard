@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from "react"
-
 /**
  * Moving covers this page has downloaded, to be shown again without asking for
  * them again. Browsers do not keep what a <video> loads by itself, as they ask
@@ -73,29 +71,3 @@ export function keepVideo(src: string) {
 		},
 	}
 }
-
-/**
- * Whether the browser refuses to play videos by themselves, as iPhones do in
- * Low Power Mode. Then none is downloaded, for any song, until something that
- * may have changed it: the page is come back to, or the moving cover is chosen.
- */
-let refused = false
-const listeners = new Set<() => void>()
-
-export function setRefused(now: boolean) {
-	if (refused === now) return
-	refused = now
-	for (const listener of listeners) listener()
-}
-
-function subscribe(listener: () => void) {
-	const back = () => document.hidden || setRefused(false)
-	listeners.add(listener)
-	document.addEventListener("visibilitychange", back)
-	return () => {
-		listeners.delete(listener)
-		document.removeEventListener("visibilitychange", back)
-	}
-}
-
-export const useRefused = () => useSyncExternalStore(subscribe, () => refused, () => false)
