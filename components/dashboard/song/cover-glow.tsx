@@ -96,9 +96,10 @@ function paint(part: HTMLCanvasElement, spots: (typeof PARTS)[number], colours: 
  * A glow around the cover, in its colours. Its parts get stronger and weaker
  * with the bass, the middle and the high sounds of the song, and drift slowly.
  * It stands still where motion is reduced. Goes in the cover's (positioned)
- * box, behind all there is in the player's (isolated) one.
+ * box, behind all there is in the player's (isolated) one. Also behind the words
+ * over a moving cover, which `className` gives its size.
  */
-export function CoverGlow({ playerId, data, picture }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement } | null }) {
+export function CoverGlow({ playerId, data, picture, most = MOST, className }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement } | null; /** What the music adds at most */ most?: number; className?: string }) {
 	const box = useRef<HTMLDivElement>(null)
 	const light = useTheme().resolvedTheme === "light"
 	const grooveAt = useGroove(playerId, data)
@@ -133,7 +134,7 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 				// Paused or waiting: it dies down, but not out
 				shown[band] = follow(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
 				const turn = (seconds / DRIFT[band]) * Math.PI * 2
-				part.style.opacity = String(LEAST + MOST * shown[band])
+				part.style.opacity = String(LEAST + most * shown[band])
 				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.95 + 0.13 * shown[band]).toFixed(4)})`
 			})
 			last = now
@@ -149,7 +150,7 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 			seen.disconnect()
 			cancelAnimationFrame(frame)
 		}
-	}, [])
+	}, [most])
 
 	// Near the cursor it is brighter, as all that is colourful here
 	useEffect(() => (box.current ? followLight(box.current) : undefined), [])
@@ -159,10 +160,10 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 			ref={box}
 			aria-hidden
 			data-cover-glow
-			className={cn("pointer-events-none absolute -inset-1/2 transition-opacity duration-700 motion-reduce:transition-none", !picture && "opacity-0")}
+			className={cn("pointer-events-none absolute -inset-1/2 transition-opacity duration-700 motion-reduce:transition-none", !picture && "opacity-0", className)}
 		>
 			{PARTS.map((_, band) => (
-				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: LEAST + MOST * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />
+				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: LEAST + most * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />
 			))}
 			<canvas width={SIZE} height={SIZE} style={NEAR_CURSOR} className="absolute inset-0 h-full w-full opacity-35" />
 		</div>

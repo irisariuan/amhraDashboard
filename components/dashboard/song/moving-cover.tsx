@@ -17,6 +17,9 @@ const addressOf = (path: string) => `/api/cover/moving?src=${encodeURIComponent(
 /** Between the small cover and the whole screen, still once nothing of it can be seen to move; also how the words beside the cover move over */
 export const COVER_SPRING = { type: "spring", visualDuration: 0.65, bounce: 0.12 } as const
 
+/** How long the last song's cover waits for the next song */
+const BETWEEN_MS = 4000
+
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 
 /** Lays the layer's videos and pictures over the part of it that shows: the small cover's place at 0, everything at 1 */
@@ -57,10 +60,19 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
 	const fitting = (from: typeof cover) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
 	const path = fitting(cover)
-	const src = path && !refused && failed !== path ? path : null
+	const own = path && !refused && failed !== path ? path : null
 	// The one to be seen; the next song's comes over it only once it moves. Back
 	// on the player, the one that was there before is there at once
-	const [shown, setShown] = useState(() => (src && isKept(addressOf(src)) ? src : null))
+	const [shown, setShown] = useState(() => (own && isKept(addressOf(own)) ? own : null))
+	// Until the next song is there the last one's stays, to go over into its cover. Not for long
+	const loading = data && !data.song ? data.loading?.url : null
+	const [late, setLate] = useState<string | null>(null)
+	useEffect(() => {
+		if (!loading) return
+		const timer = setTimeout(() => setLate(loading), BETWEEN_MS)
+		return () => clearTimeout(timer)
+	}, [loading])
+	const src = loading && loading !== late && choice === "full" && !refused && !still ? shown : own
 	const open = !!src && !!shown
 
 	// The next song's covers are fetched ahead, once this one's is there
@@ -174,8 +186,15 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 
 /** Seconds in which the next song's cover comes over the last one's */
 const FADE = 0.8
-/** The last one stays under the next until that is all there; with none to come, it is gone at once */
-const LEAVE = { gone: (replaced: boolean) => ({ opacity: 0, transition: { duration: 0, delay: replaced ? FADE : 0 } }) }
+/** Where it comes from: nearer, and out of focus */
+const FAR = { opacity: 0, scale: 1.12, filter: "blur(18px)" }
+const NEAR = { opacity: 1, scale: 1, filter: "blur(0px)" }
+const FOCUS = { type: "spring", visualDuration: FADE, bounce: 0, opacity: { duration: FADE * 0.75, ease: "easeInOut" } } as const
+/** The last one goes out of focus under the next, and stays until that is all there; with none to come, it is gone at once */
+const LEAVE = {
+	gone: (replaced: boolean) =>
+		replaced ? { opacity: 0, scale: 1.06, filter: "blur(18px)", transition: { ...FOCUS, opacity: { duration: 0, delay: FADE * 0.8 } } } : { opacity: 0, transition: { duration: 0 } },
+}
 
 /**
  * The video. It must never get in the way of one the person is watching, in
@@ -230,7 +249,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 	}, [src])
 
 	return (
-		<motion.div initial={{ opacity: 0 }} animate={{ opacity: moving ? 1 : 0 }} variants={LEAVE} exit="gone" transition={{ duration: fades ? FADE : 0 }} className="absolute inset-0">
+		<motion.div initial={fades ? FAR : { opacity: 0 }} animate={moving ? NEAR : fades ? FAR : { opacity: 0 }} variants={LEAVE} exit="gone" transition={fades ? FOCUS : { duration: 0 }} className="absolute inset-0">
 			<video
 				ref={ref}
 				muted

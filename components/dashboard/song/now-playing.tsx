@@ -19,6 +19,10 @@ import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
 import { useT } from "@/components/i18n/i18n-provider"
 
+// Behind words over a moving cover. A filter and no text-shadow, which their boxes cut off at the edges
+const SHADOW = "transition-[filter,color] duration-500 motion-reduce:transition-none";
+const SHADED = "drop-shadow-[0_1px_7px_var(--color-page)]";
+
 /** What is only in one of the two layouts comes in once the words are nearly there */
 const AFTER = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3, delay: 0.3 } } as const;
 
@@ -65,6 +69,7 @@ export function NowPlaying({
 	const kind = cover !== "original" && info?.coverId ? "album" : "original";
 	const videoTitle = data.song?.title ?? loading?.title ?? details?.title;
 	const title = info?.title ?? videoTitle;
+	const artist = info?.artist ?? details?.channel?.name;
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
@@ -118,39 +123,48 @@ export function NowPlaying({
 				)}
 				</div>
 			</div>
-			<div className={cn("relative isolate min-w-0 transition-[text-shadow] duration-500", moving ? "w-fit max-w-full [text-shadow:0_1px_14px_var(--color-page)]" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
+			<div className={cn("relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
 				{/* The page's own colour, soft behind the words, for bright covers */}
-				<span aria-hidden className={cn("pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 rounded-[3rem] bg-page/60 opacity-0 blur-2xl transition-opacity duration-500 motion-reduce:transition-none", moving && "opacity-100")} />
-				<Morph of={titleRef} when={moving} transition={COVER_SPRING}>
+				<span aria-hidden className={cn("pointer-events-none absolute -inset-x-10 -bottom-5 -top-8 -z-10 rounded-[3rem] bg-page/60 opacity-0 blur-2xl transition-opacity duration-500 motion-reduce:transition-none", moving && "opacity-100")} />
+				{/* And in it the cover's, with the beat, as around a small cover */}
+				<AnimatePresence initial={false}>
+					{moving && (
+						<motion.div key="beat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/4 -bottom-5 -top-14 -z-10 overflow-clip">
+							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} most={0.7} className="inset-0" />
+						</motion.div>
+					)}
+				</AnimatePresence>
+				<Morph of={titleRef} when={moving} words={title} transition={COVER_SPRING}>
+					{/* With room at its edges for the tails of letters, but not for the top of a line too many */}
 					<h2
 						ref={titleRef}
 						title={info ? videoTitle : undefined}
-						className={cn("line-clamp-2 font-bold leading-tight", moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl xl:text-6xl" : "text-lg sm:text-2xl lg:line-clamp-1")}
+						className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em] font-bold leading-tight", SHADOW, moving && SHADED, moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl lg:line-clamp-1")}
 					>
 						<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
 					</h2>
 				</Morph>
-				<Morph of={artistRef} when={moving} transition={COVER_SPRING}>
+				<Morph of={artistRef} when={moving} words={artist} transition={COVER_SPRING}>
 					<a
 						ref={artistRef}
 						href={data.song?.channel ?? details?.channel?.url}
 						target="_blank"
 						rel="noreferrer"
-						className={cn("inline-block max-w-full transition-colors duration-300", moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
+						className={cn("inline-block max-w-full", SHADOW, moving && SHADED, moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
 					>
-						{info?.artist ?? details?.channel?.name ?? "\u00a0"}
+						{artist ?? "\u00a0"}
 					</a>
 				</Morph>
 				{info && (
 					<div className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? "text-sm text-zinc-300" : "text-xs text-zinc-500 lg:justify-center")}>
 						{release && (
-							<Morph of={releaseRef} when={moving} transition={COVER_SPRING}>
-								<span ref={releaseRef} className="min-w-0 truncate">{release}</span>
+							<Morph of={releaseRef} when={moving} words={release} transition={COVER_SPRING}>
+								<span ref={releaseRef} className={cn("min-w-0 truncate", SHADOW, moving && SHADED)}>{release}</span>
 							</Morph>
 						)}
 						{/* Three lines are all there is over a moving cover; the rest is behind the (i) */}
 						{moving && (
-							<motion.span {...AFTER} className="flex shrink-0 items-center gap-2">
+							<motion.span key={link} {...AFTER} className="flex shrink-0 items-center gap-2">
 								{info.genres[0] && <Pill plain className="py-0 font-normal">{info.genres[0]}</Pill>}
 								<SongAbout info={info} videoTitle={videoTitle} />
 							</motion.span>
