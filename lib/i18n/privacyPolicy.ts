@@ -55,7 +55,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"Amhra works with these services. Each has its own privacy policy:",
 				{ list: [
 					"**Discord**: the bot runs in Discord, so what you say and do there goes through Discord.",
-					"**YouTube**: to find and play songs. We send the search words, not who you are.",
+					"**YouTube**: to find and play songs, and to find their lyrics and subtitles. We send the search words and the song, not who you are.",
 					"**LRCLIB**: to find lyrics. We send the song name, not who you are.",
 				] },
 				"The language model that reads your requests runs on our own server. If we ever use an outside AI service, we will add it here before we start.",
@@ -159,7 +159,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"Amhra は次のサービスと連携しています。それぞれに独自のプライバシーポリシーがあります。",
 				{ list: [
 					"**Discord**：ボットは Discord 上で動くため、そこでの発言や操作は Discord を通ります。",
-					"**YouTube**：曲の検索と再生のため。検索語を送りますが、あなたが誰かは送りません。",
+					"**YouTube**：曲の検索と再生、歌詞と字幕の検索のため。検索語と曲を送りますが、あなたが誰かは送りません。",
 					"**LRCLIB**：歌詞の検索のため。曲名を送りますが、あなたが誰かは送りません。",
 				] },
 				"依頼を読み取る言語モデルは当方のサーバー上で動いています。外部の AI サービスを使う場合は、使い始める前にここに追記します。",
@@ -263,7 +263,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"Amhra는 다음 서비스와 함께 작동합니다. 각 서비스에는 자체 개인정보 처리방침이 있습니다.",
 				{ list: [
 					"**Discord**: 봇이 Discord에서 작동하므로 그곳에서의 대화와 행동은 Discord를 거칩니다.",
-					"**YouTube**: 곡을 찾고 재생하기 위해. 검색어를 보내며 이용자가 누구인지는 보내지 않습니다.",
+					"**YouTube**: 곡을 찾고 재생하며 가사와 자막을 찾기 위해. 검색어와 곡을 보내며 이용자가 누구인지는 보내지 않습니다.",
 					"**LRCLIB**: 가사를 찾기 위해. 곡 이름을 보내며 이용자가 누구인지는 보내지 않습니다.",
 				] },
 				"요청을 읽는 언어 모델은 당사 서버에서 작동합니다. 외부 AI 서비스를 쓰게 되면 시작하기 전에 여기에 추가합니다.",
@@ -367,7 +367,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"Amhra 會與以下服務配合運作，各服務有自己的隱私權政策：",
 				{ list: [
 					"**Discord**：機器人在 Discord 上運作，所以你在那裡的言行會經過 Discord。",
-					"**YouTube**：用來搜尋及播放歌曲。我們只傳送搜尋字詞，不傳送你的身分。",
+					"**YouTube**：用來搜尋及播放歌曲，以及尋找歌詞和字幕。我們只傳送搜尋字詞和歌曲，不傳送你的身分。",
 					"**LRCLIB**：用來搜尋歌詞。我們只傳送歌曲名稱，不傳送你的身分。",
 				] },
 				"讀取你請求的語言模型在我們自己的伺服器上運作。如我們將來使用外部 AI 服務，會在開始前先列於此處。",

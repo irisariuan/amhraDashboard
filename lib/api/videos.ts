@@ -68,15 +68,18 @@ export async function getPlaylistDetails(
 
 /**
  * Lyrics for a guild's current track, or for `query` when the automatic match
- * was wrong. Throws on a failed request so SWR can tell "no lyrics" from "the
+ * was wrong; from `source` if it has them. Throws on a failed request so SWR can tell "no lyrics" from "the
  * lyrics service is down".
  */
 export async function getLyrics(
 	playerId: string,
 	query?: string,
+	source?: string,
 ): Promise<LyricsReply> {
-	const search = query ? `?q=${encodeURIComponent(query)}` : ""
-	const res = await apiFetch(`/api/lyrics/${playerId}${search}`)
+	const params = new URLSearchParams()
+	if (query) params.set("q", query)
+	if (source) params.set("source", source)
+	const res = await apiFetch(`/api/lyrics/${playerId}${params.size ? `?${params}` : ""}`)
 	if (!res.ok) throw new Error(`Lyrics request failed (${res.status})`)
 	return res.json()
 }
@@ -90,10 +93,12 @@ export async function setLyricsDelay(
 	playerId: string,
 	link: string,
 	delayMs: number | null,
+	/** Each source has its own; LRCLIB's when left out */
+	source?: string,
 ): Promise<LyricsDelayReply | null> {
 	const res = await apiFetch(`/api/lyrics/${playerId}/delay`, {
 		method: "POST",
-		body: { link, delayMs },
+		body: { link, delayMs, source },
 	}).catch(() => null)
 	if (!res?.ok) return null
 	return res.json()
