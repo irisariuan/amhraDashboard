@@ -5,8 +5,10 @@ import { Eye, EyeOff } from "lucide-react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 
 import { useT } from "@/components/i18n/i18n-provider"
+import { WipeOut } from "@/components/shared/wipe-out"
 import { BOX, FIELD, INNER, INSIDE_BUTTON } from "@/components/ui/field"
 import { useContextActions } from "@/hooks/use-context-actions"
+import { useWiped, WIPING } from "@/hooks/use-wiped"
 import { cn } from "@/lib/utils"
 
 // Any letter, which the browser draws as its own dot: that differs in size and
@@ -57,6 +59,7 @@ export function PasswordInput({
   const t = useT()
   const reduce = useReducedMotion()
   const [shown, setShown] = React.useState(false)
+  const { gone, done, look } = useWiped(inputRef)
   const [text, setText] = React.useState<string[] | null>(null)
   const layer = React.useRef<HTMLSpanElement>(null)
   // 0 for dots, 1 for letters. A press half way turns it round from there
@@ -138,6 +141,7 @@ export function PasswordInput({
       className={cn(FIELD, BOX, "py-0 pr-1", className)}
       // Typing goes on in the field itself
       onInput={() => {
+        look()
         if (text) setText(null)
         if (value !== undefined) setLast(inputRef.current?.value ?? "")
       }}
@@ -145,9 +149,14 @@ export function PasswordInput({
       <input
         ref={inputRef}
         type={shown ? "text" : "password"}
-        className={cn(INNER, text && "[-webkit-text-fill-color:transparent]")}
+        className={cn(INNER, text && "[-webkit-text-fill-color:transparent]", gone && WIPING)}
         {...props}
       />
+      {gone && (
+        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={props.placeholder} done={done} className="left-3 right-10">
+          {shown ? gone.text : <span className={AS_DOT}>{DOT.repeat([...gone.text].length)}</span>}
+        </WipeOut>
+      )}
       {text && (
         <span
           aria-hidden
