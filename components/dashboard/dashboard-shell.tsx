@@ -16,7 +16,7 @@ import {
 	RocketIcon,
 } from "@radix-ui/react-icons";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import useSWR from "swr";
 import {
 	Select,
@@ -35,6 +35,7 @@ import {
 	holdsAnyAdminFlag,
 	type Account,
 } from "@/lib/api/types";
+import { useBarHeight } from "@/lib/page-bars";
 import { cn } from "@/lib/utils";
 import { AccountView } from "./account-view";
 import { AdministrationView } from "./administration-view";
@@ -127,6 +128,9 @@ export function DashboardShell({
 	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one player, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
+
+	const header = useRef<HTMLElement>(null);
+	useBarHeight(header, "--page-top");
 
 	const [choosing, setChoosing] = useState(false);
 	const { data: joinable = [] } = useSWR(onPlayer ? "/api/joinable" : null, getJoinable, {
@@ -227,7 +231,10 @@ export function DashboardShell({
 	];
 
 	return (
-		<div className="flex h-full w-full bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+		// On a phone the page scrolls as a whole, below the header and the playback
+		// bar (lib/page-bars.ts). The track editor fits the screen and scrolls by itself. Clipped,
+		// as the glow of a slider at the very bottom would make the page longer
+		<div className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
 			{/*
 			 * Sidebar. The outer box keeps a fixed icon-wide slot in the layout;
 			 * the inner panel widens over the content on hover or keyboard focus
@@ -282,7 +289,11 @@ export function DashboardShell({
 
 			<div className="flex-1 flex flex-col min-w-0">
 				{/* Top bar, including navigation while the sidebar is hidden. */}
-				<header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
+				<header
+					ref={header}
+					data-page-bar="top"
+					className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0"
+				>
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && (
 						<div className="ml-auto flex min-w-0 max-w-72 flex-1 gap-2 sm:w-72 sm:flex-none">
@@ -353,7 +364,17 @@ export function DashboardShell({
 				</header>
 
 				{/* Main view */}
-				<main data-view={view} className="flex-1 overflow-auto overscroll-contain p-3 min-h-0 sm:p-5">
+				<main
+					data-view={view}
+					className={cn(
+						"flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5",
+						view === "tracks"
+							? "min-h-0 overflow-auto overscroll-contain"
+							: // A grid, so that what is as high as the view still is
+								"max-sm:isolate max-sm:grid max-sm:grid-cols-[minmax(0,1fr)] max-sm:overflow-x-clip max-sm:[--sticky-top:var(--page-top)]",
+						!onPlayer && "max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+					)}
+				>
 					{view === "player" &&
 						(playerId ? (
 							<SongDashboard key={playerId} playerId={playerId} openable={openable} onOpen={openPlayer} />
