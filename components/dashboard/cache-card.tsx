@@ -187,6 +187,7 @@ export function CacheCard() {
 			header: t("table.colSong"),
 			className: "w-full",
 			text: song => `${song.title ?? ""} ${song.id}`,
+			sort: song => song.title,
 			cell: song => (
 				<LongText className="min-w-40 font-medium text-zinc-100">
 					<SongName song={song} />
@@ -194,8 +195,8 @@ export function CacheCard() {
 			),
 		},
 		{ id: "state", header: t("overview.colState"), className: "whitespace-nowrap", cell: song => stateOf(song) ?? "—" },
-		{ id: "used", header: t("cache.colUsed"), className: "whitespace-nowrap", cell: song => formatAgo(song.usedAt, t) },
-		{ id: "size", header: t("cache.colSize"), className: "whitespace-nowrap text-right tabular-nums", cell: song => formatBytes(song.bytes) },
+		{ id: "used", header: t("cache.colUsed"), className: "whitespace-nowrap", cell: song => formatAgo(song.usedAt, t), sort: song => song.usedAt },
+		{ id: "size", header: t("cache.colSize"), className: "whitespace-nowrap text-right tabular-nums", cell: song => formatBytes(song.bytes), sort: song => song.bytes },
 		actionsColumn(t, buttons),
 	]
 

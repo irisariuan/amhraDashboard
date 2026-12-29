@@ -287,13 +287,15 @@ function BanTable({
 		/>
 	)
 	const columns: DataColumn<SongBan>[] = [
-		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: ban => <LongText className="min-w-40">{song(ban)}</LongText>, text: ban => `${ban.title ?? ""} ${ban.value}` },
+		{ id: "song", header: t("table.colSong"), className: "w-2/5", cell: ban => <LongText className="min-w-40">{song(ban)}</LongText>, text: ban => `${ban.title ?? ""} ${ban.value}`, sort: nameOf },
 		{ id: "type", header: t("table.colType"), cell: kindOf },
 		{
 			id: "ends",
 			header: t("table.colEnds"),
 			className: "whitespace-nowrap",
 			cell: ban => (ban.until === null ? t("songRules.permanent") : formatLogDate(ban.until, t.lang)),
+			// For good comes after any date
+			sort: ban => ban.until ?? Infinity,
 		},
 		{ id: "by", header: t("table.colSetBy"), cell: ban => <LongText>{setByName(t, ban)}</LongText> },
 		{ id: "reason", header: t("songRules.reason"), className: "w-1/4", cell: ban => <LongText className="min-w-28">{ban.reason ?? "—"}</LongText> },

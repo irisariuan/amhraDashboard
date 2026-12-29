@@ -254,6 +254,10 @@ export function HelpersCard() {
 					className="mt-3"
 					rows={helpers}
 					rowKey={(helper) => helper.id}
+					sorts={[
+						{ id: "name", label: t("table.colName"), value: (helper) => helper.label ?? helper.username },
+						{ id: "servers", label: t("table.colServers"), value: (helper) => helper.serverCount },
+					]}
 					item={(helper) => <HelperRow helper={helper} onChanged={refresh} />}
 				/>
 			)}

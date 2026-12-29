@@ -93,6 +93,11 @@ export function WebAdminsView() {
 				rows={data.content}
 				rowKey={account => account.id}
 				searchText={account => [account.displayName, account.discordUsername, account.id].filter(Boolean).join(" ")}
+				// Not by what they may do: a row must not move from under a finger
+				sorts={[
+					{ id: "name", label: t("table.colName"), value: account => account.displayName ?? account.discordUsername },
+					{ id: "discord", label: t("table.colDiscordName"), value: account => account.discordUsername },
+				]}
 				item={account => {
 					const name = account.displayName ?? account.discordUsername ?? t("admins.accountN", { id: account.id })
 					const locked = account.self || account.flags.some(held => !mine.includes(held))

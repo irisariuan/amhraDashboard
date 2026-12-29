@@ -639,6 +639,7 @@ export function BotProfileView() {
 							// All of them, always: a search or another page would close a form that is filled in
 							searchLabel={false}
 							pageSizes={[100]}
+							sorts={[{ id: "name", label: t("table.colName"), value: helper => helper.username ?? helper.label }]}
 							item={helper => helper.username ?? helper.label}
 							instead={helper => <HelperRow helper={helper} shared={data.helpersPresence} onChanged={refresh} />}
 						/>
