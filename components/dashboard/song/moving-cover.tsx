@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } fr
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
-import { isKept, keepVideo } from "@/lib/kept-videos"
+import { isKept, keepVideo, setRefused, useRefused } from "@/lib/kept-videos"
 import { usePlayer } from "@/hooks/use-player"
 import { useSmallScreen } from "@/hooks/use-small-screen"
 import { waitingFor } from "./waiting"
@@ -50,13 +50,14 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const { data } = usePlayer(playerId)
 	const still = useReducedMotion()
 	const phone = useSmallScreen()
+	const refused = useRefused()
 	const [failed, setFailed] = useState<string | null>(null)
 	const choice = useCoverChoice()
 	const wanted = coverShown(choice, coversOf(data?.songInfo, still)) === "full"
 	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
 	const fitting = (from: typeof cover) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
 	const path = fitting(cover)
-	const src = path && failed !== path ? path : null
+	const src = path && !refused && failed !== path ? path : null
 	// The one to be seen; the next song's comes over it only once it moves. Back
 	// on the player, the one that was there before is there at once
 	const [shown, setShown] = useState(() => (src && isKept(addressOf(src)) ? src : null))
@@ -65,7 +66,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	// The next song's covers are fetched ahead, once this one's is there
 	const next = data?.nextSongInfo
 	const nextShown = coverShown(choice, coversOf(next, still))
-	const nextPath = nextShown === "full" && (!src || open) ? fitting(next?.movingCover) : null
+	const nextPath = nextShown === "full" && !refused && (!src || open) ? fitting(next?.movingCover) : null
 	const nextCover = nextShown === "original" ? null : next?.coverId
 	useEffect(() => {
 		if (nextPath) return keepVideo(addressOf(nextPath)).release
@@ -204,7 +205,8 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 			if (document.hidden) return video.pause()
 			// Refused, such as in Low Power Mode: the normal cover stays
 			video.play().catch((error: DOMException) => {
-				if (error.name !== "AbortError") fail()
+				if (error.name === "NotAllowedError") setRefused(true)
+				else if (error.name !== "AbortError") fail()
 			})
 		}
 		address.then(
