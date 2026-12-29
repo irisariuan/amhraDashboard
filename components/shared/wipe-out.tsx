@@ -56,6 +56,7 @@ export function WipeOut({
   scroll = 0,
   placeholder,
   lines,
+  place,
   done,
   className,
   children,
@@ -66,6 +67,8 @@ export function WipeOut({
   placeholder?: string
   /** Text of several lines, from the top; `scroll` is then how far down it was */
   lines?: boolean
+  /** Where the words are in the box, instead of by `className` */
+  place?: { left: number; width: number }
   done: () => void
   className?: string
   children: React.ReactNode
@@ -87,7 +90,7 @@ export function WipeOut({
   }, [run, scroll, lines])
 
   return (
-    <span ref={box} aria-hidden className={cn("pointer-events-none absolute inset-y-0 flex items-center", className)}>
+    <span ref={box} aria-hidden className={cn("pointer-events-none absolute inset-y-0 flex items-center", className)} style={place}>
       <motion.span className={cn("flex h-full w-full overflow-hidden", !lines && "items-center")} style={mask}>
         <span
           ref={words}

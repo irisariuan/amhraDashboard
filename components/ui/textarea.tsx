@@ -192,7 +192,7 @@ export function Textarea({
         placeholder={props.placeholder ?? " "}
       />
       {gone && (
-        <WipeOut key={gone.key} lines scroll={gone.scroll} placeholder={props.placeholder} done={done} className={cn("left-3 right-3 top-2", resetTo !== undefined && "right-11")}>
+        <WipeOut key={gone.key} lines scroll={gone.scroll} placeholder={props.placeholder} done={done} place={gone.place} className="top-2">
           {gone.text}
         </WipeOut>
       )}

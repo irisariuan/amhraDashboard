@@ -61,9 +61,9 @@ function PlainInput({ className, ref, ...props }: Inner) {
   const { gone, done, look } = useWiped(input)
   return (
     <div className={cn(FIELD, BOX, "p-0", className)} onInput={look}>
-      <input ref={input} {...props} className={cn(INNER, "rounded-[inherit] px-3", gone && WIPING)} />
+      <input ref={input} {...props} className={cn(INNER, "rounded-[inherit] px-3 [text-transform:inherit]", gone && WIPING)} />
       {gone && (
-        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={props.placeholder} done={done} className="inset-x-3">
+        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={props.placeholder} done={done} place={gone.place}>
           {gone.text}
         </WipeOut>
       )}
@@ -285,7 +285,7 @@ function SearchInput({ className, ref, resetTo, ...props }: Inner) {
         }}
       />
       {gone && (
-        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={gone.empty ? props.placeholder : undefined} done={done} className="left-3 right-10">
+        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={gone.empty ? props.placeholder : undefined} done={done} place={gone.place}>
           {gone.text}
         </WipeOut>
       )}

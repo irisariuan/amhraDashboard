@@ -153,7 +153,7 @@ export function PasswordInput({
         {...props}
       />
       {gone && (
-        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={props.placeholder} done={done} className="left-3 right-10">
+        <WipeOut key={gone.key} scroll={gone.scroll} placeholder={props.placeholder} done={done} place={gone.place}>
           {shown ? gone.text : <span className={AS_DOT}>{DOT.repeat([...gone.text].length)}</span>}
         </WipeOut>
       )}
