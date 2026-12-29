@@ -83,6 +83,8 @@ export interface GlobalSettings {
 	SKIP_FADE_IN_MS?: number
 	USE_NATIVE_FETCH?: boolean
 	NATIVE_FETCH_BIN?: string
+	USE_BROWSER_FETCH?: boolean
+	BROWSER_BIN?: string
 	USE_RUST_VOICE?: boolean
 	NATIVE_VOICE_BIN?: string
 	USE_COOKIES?: boolean
