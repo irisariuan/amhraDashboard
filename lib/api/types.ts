@@ -65,6 +65,8 @@ export interface SongInfo {
 }
 
 export interface SongReply {
+	/** The same of the song that plays next, to have its covers ready. Absent on older bots */
+	nextSongInfo?: SongInfo | null
 	song: {
 		link: string
 		channel?: string

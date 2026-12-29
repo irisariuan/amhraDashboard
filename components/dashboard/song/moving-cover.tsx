@@ -3,12 +3,16 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } fr
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
+import { isKept, keepVideo } from "@/lib/kept-videos"
 import { usePlayer } from "@/hooks/use-player"
 import { useSmallScreen } from "@/hooks/use-small-screen"
 import { waitingFor } from "./waiting"
 
 /** What the page has to know: it fills the screen or is on its way there, is on its way back into the small cover, or is not there */
 export type CoverState = "open" | "closing" | null
+
+/** Through the dashboard's server, so Apple never sees the viewer */
+const addressOf = (path: string) => `/api/cover/moving?src=${encodeURIComponent(path)}`
 
 /** Between the small cover and the whole screen, still once nothing of it can be seen to move; also how the words beside the cover move over */
 export const COVER_SPRING = { type: "spring", visualDuration: 0.65, bounce: 0.12 } as const
@@ -47,14 +51,28 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const still = useReducedMotion()
 	const phone = useSmallScreen()
 	const [failed, setFailed] = useState<string | null>(null)
-	// The one to be seen; the next song's comes over it only once it moves
-	const [shown, setShown] = useState<string | null>(null)
 	const choice = useCoverChoice()
 	const wanted = coverShown(choice, coversOf(data?.songInfo, still)) === "full"
 	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
-	const path = phone ? (cover?.tall ?? cover?.square) : (cover?.square ?? cover?.tall)
+	const fitting = (from: typeof cover) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
+	const path = fitting(cover)
 	const src = path && failed !== path ? path : null
+	// The one to be seen; the next song's comes over it only once it moves. Back
+	// on the player, the one that was there before is there at once
+	const [shown, setShown] = useState(() => (src && isKept(addressOf(src)) ? src : null))
 	const open = !!src && !!shown
+
+	// The next song's covers are fetched ahead, once this one's is there
+	const next = data?.nextSongInfo
+	const nextShown = coverShown(choice, coversOf(next, still))
+	const nextPath = nextShown === "full" && (!src || open) ? fitting(next?.movingCover) : null
+	const nextCover = nextShown === "original" ? null : next?.coverId
+	useEffect(() => {
+		if (nextPath) return keepVideo(addressOf(nextPath)).release
+	}, [nextPath])
+	useEffect(() => {
+		if (nextCover) new Image().src = `/api/cover/${nextCover}`
+	}, [nextCover])
 
 	// Counts what has got its size since, to be laid out
 	const [sized, setSized] = useState(0)
@@ -62,7 +80,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const picture = useRef<HTMLImageElement>(null)
 	const scrim = useRef<HTMLDivElement>(null)
 	/** 0 is the small cover, 1 the whole screen */
-	const share = useMotionValue(0)
+	const share = useMotionValue(shown ? 1 : 0)
 	const square = useRef<{ rect: DOMRect; radius: number } | null>(null)
 
 	const draw = useEffectEvent(() => {
@@ -126,7 +144,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 						path && (
 							<CoverVideo
 								key={path}
-								src={`/api/cover/moving?src=${encodeURIComponent(path)}`}
+								src={addressOf(path)}
 								over={!!shown && path !== shown}
 								onSize={() => setSized(count => count + 1)}
 								onMove={() => setShown(path)}
@@ -179,22 +197,33 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 		// React sets only the property, but iPhones go by the attribute, and it has to be there first
 		video.defaultMuted = true
 		video.muted = true
-		video.src = src
+		const { address, release } = keepVideo(src)
+		let gone = false
 		const play = () => {
+			if (!video.src) return
 			if (document.hidden) return video.pause()
 			// Refused, such as in Low Power Mode: the normal cover stays
 			video.play().catch((error: DOMException) => {
 				if (error.name !== "AbortError") fail()
 			})
 		}
-		play()
+		address.then(
+			address => {
+				if (gone) return
+				video.src = address
+				play()
+			},
+			() => !gone && fail(),
+		)
 		document.addEventListener("visibilitychange", play)
 		return () => {
 			document.removeEventListener("visibilitychange", play)
-			// Let go of the download and the decoder at once
+			gone = true
+			// Let go of the decoder at once, and of a download nobody waits for
 			video.pause()
 			video.removeAttribute("src")
 			video.load()
+			release()
 		}
 	}, [src])
 
