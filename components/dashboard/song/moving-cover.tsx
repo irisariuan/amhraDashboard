@@ -1,10 +1,15 @@
 "use client"
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
+import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
+import { setCoverFrame } from "@/lib/cover-frame"
+import { albumCoversOf, movingCoversOf, turnCover, useTurned } from "@/lib/cover-turn"
 import { giveBack, mayPlay, setRefused, takeVideo, unlockVideos, useRefused } from "@/lib/cover-videos"
+import type { MovingCover as MovingCoverOf } from "@/lib/api/types"
 import { isKept, keepVideo } from "@/lib/kept-videos"
+import { useRipples } from "@/lib/ripple-choice"
+import { getRipple, type Spot, Water } from "@/lib/ripple"
 import { usePlayer } from "@/hooks/use-player"
 import { useSmallScreen } from "@/hooks/use-small-screen"
 import { waitingFor } from "./waiting"
@@ -18,21 +23,29 @@ const addressOf = (path: string) => `/api/cover/moving?src=${encodeURIComponent(
 /** Between the small cover and the whole screen, still once nothing of it can be seen to move; also how the words beside the cover move over */
 export const COVER_SPRING = { type: "spring", visualDuration: 0.65, bounce: 0.12 } as const
 
+/** A device that takes longer than this for each of so many frames goes without the ripples */
+const SLOW_MS = 70
+const SLOW_FRAMES = 24
+
 /** How long the last song's cover waits for the next song */
 const BETWEEN_MS = 4000
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 
-/** Lays the layer's videos and pictures over the part of it that shows: the small cover's place at 0, everything at 1 */
-function place(layer: HTMLElement, square: DOMRect | null, radius: number, share: number) {
+/** The part of the layer that shows: the small cover's place at 0, everything at 1 */
+function spotAt(layer: HTMLElement, square: DOMRect | null, share: number): Spot {
 	const width = layer.clientWidth
 	const height = layer.clientHeight
 	// With no small cover to grow out of, from the middle
 	const from = square ?? new DOMRect(width / 4, height / 4, width / 2, height / 2)
-	const left = mix(from.left, 0, share)
-	const top = mix(from.top, 0, share)
-	const w = Math.max(mix(from.width, width, share), 0)
-	const h = Math.max(mix(from.height, height, share), 0)
+	return { left: mix(from.left, 0, share), top: mix(from.top, 0, share), width: Math.max(mix(from.width, width, share), 0), height: Math.max(mix(from.height, height, share), 0) }
+}
+
+/** Lays the layer's videos and pictures over that part */
+function place(layer: HTMLElement, square: DOMRect | null, radius: number, share: number) {
+	const width = layer.clientWidth
+	const height = layer.clientHeight
+	const { left, top, width: w, height: h } = spotAt(layer, square, share)
 	layer.style.clipPath = share === 1 ? "" : `inset(${top}px ${width - left - w}px ${height - top - h}px ${left}px round ${Math.max(mix(radius, 0, share), 0)}px)`
 	for (const el of layer.querySelectorAll<HTMLVideoElement | HTMLImageElement>("video, img")) {
 		const ratio = (el instanceof HTMLVideoElement ? el.videoWidth / el.videoHeight : el.naturalWidth / el.naturalHeight) || 1
@@ -43,6 +56,16 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 		const scale = Math.max(h, w / ratio) / full
 		el.style.transform = `translate(${left + (w - full * ratio * scale) / 2}px, ${top + (h - full * scale) / 2}px) scale(${scale})`
 	}
+}
+
+/** What lies over the cover in the player and is clicked for itself */
+const THINGS = "a, button, input, select, textarea, label, h2, p, li, span, img, [role=slider], .bg-panel, .bg-ink\\/5"
+
+/** Whether a click there is one on the cover */
+function isBare(target: EventTarget | null, main: HTMLElement) {
+	if (!(target instanceof Element) || [...target.childNodes].some(node => node instanceof Text && node.data.trim())) return false
+	const thing = target.closest(THINGS)
+	return !thing || !main.contains(thing)
 }
 
 /** Any tap, wherever on the dashboard, lets all moving covers from then on play. The one that opens the player may be the only one */
@@ -69,9 +92,12 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const [failed, setFailed] = useState<string | null>(null)
 	const choice = useCoverChoice()
 	const wanted = coverShown(choice, coversOf(data?.songInfo, still)) === "full"
-	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
-	const fitting = (from: typeof cover) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
-	const path = fitting(cover)
+	const info = wanted && data?.song && !waitingFor(data) ? data.songInfo : null
+	const movingCovers = movingCoversOf(info)
+	const turned = useTurned(info, "full", movingCovers)
+	const fitting = (from: MovingCoverOf | null | undefined) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
+	// The usual one instead of another edition's that cannot be played
+	const path = fitting(turned) !== failed ? fitting(turned) : fitting(movingCovers[0])
 	// Another song's is tried again: by now it may be allowed. Not while there is none, as the next one's would be fetched ahead
 	useEffect(() => {
 		if (path) setRefused(false)
@@ -91,16 +117,43 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const src = loading && loading !== late && choice === "full" && !refused && !still ? shown : own
 	const open = !!src && !!shown
 
+	// A click on it goes to the next one, if the album has more
+	const turn = useEffectEvent(() => info && turnCover(info, "full"))
+	const turns = open && movingCovers.length > 1
+	useEffect(() => {
+		const main = turns && document.querySelector("main")
+		if (!main) return
+		const events = new AbortController()
+		let down = { x: 0, y: 0 }
+		const { signal } = events
+		main.addEventListener("pointerdown", ({ clientX, clientY }) => void (down = { x: clientX, y: clientY }), { signal })
+		main.addEventListener("pointermove", ({ target }) => void (main.style.cursor = isBare(target, main) ? "pointer" : ""), { signal })
+		main.addEventListener(
+			"click",
+			({ target, clientX, clientY }) => {
+				// Not a drag, such as to select words
+				if (Math.hypot(clientX - down.x, clientY - down.y) < 8 && isBare(target, main)) turn()
+			},
+			{ signal },
+		)
+		return () => {
+			events.abort()
+			main.style.cursor = ""
+		}
+	}, [turns])
+
 	// The next song's covers are fetched ahead, once this one's is there
 	const next = data?.nextSongInfo
+	const nextTurned = useTurned(next, "full", movingCoversOf(next))
+	const nextStill = useTurned(next, "album", albumCoversOf(next))
 	const nextShown = coverShown(choice, coversOf(next, still))
-	const nextPath = nextShown === "full" && !refused && (!src || open) ? fitting(next?.movingCover) : null
-	const nextCover = nextShown === "original" ? null : next?.coverId
+	const nextPath = nextShown === "full" && !refused && (!src || open) ? fitting(nextTurned) : null
+	const nextCover = nextShown === "original" ? null : nextStill
 	useEffect(() => {
 		if (nextPath) return keepVideo(addressOf(nextPath)).release
 	}, [nextPath])
 	useEffect(() => {
-		if (nextCover) new Image().src = `/api/cover/${nextCover}`
+		if (nextCover) new Image().src = nextCover
 	}, [nextCover])
 
 	// Counts what has got its size since, to be laid out
@@ -143,7 +196,13 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		draw()
 		tell(open ? "open" : shown ? "closing" : null)
 	}, [open, shown, sized])
-	useEffect(() => () => tell(null), [])
+	useEffect(
+		() => () => {
+			tell(null)
+			setCoverFrame(null)
+		},
+		[],
+	)
 
 	useEffect(() => {
 		if (!shown) return
@@ -158,6 +217,87 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		resized.observe(layer.current)
 		return () => resized.disconnect()
 	}, [])
+
+	const ripples = useRipples() && !!shown
+	// The cursor or a finger stirs it like water: as much as it is fast, and then it settles.
+	// A canvas over the video, only while there is something to see
+	const rippled = useEffectEvent((canvas: HTMLCanvasElement, water: Water) => {
+		if (!layer.current) return false
+		const videos = [...layer.current.querySelectorAll("video")].filter(video => video.readyState >= 2)
+		const over = picture.current
+		const opacity = Number(over?.style.opacity || 0)
+		let above = over && opacity > 0 ? { source: over as HTMLImageElement | HTMLVideoElement, opacity } : null
+		if (above && !(over?.complete && over.naturalWidth)) return false
+		if (videos.length === 2) {
+			// The next cover comes in through the waves
+			if (above) return false
+			above = { source: videos[1], opacity: Number(videos[1].parentElement?.style.opacity || 0) }
+		} else if (videos.length !== 1) return false
+		const { clientWidth, clientHeight } = layer.current
+		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get()), { source: videos[0], opacity: 1 }, above, water)) return false
+		canvas.style.opacity = String(water.strength)
+		if (!canvas.isConnected) scrim.current?.before(canvas)
+		return true
+	})
+	useEffect(() => {
+		if (!ripples) return
+		const canvas = getRipple()?.canvas
+		if (!canvas) return
+		canvas.className = "absolute inset-0 h-full w-full"
+		const water = new Water()
+		let slow = 0
+		let last = 0
+		let running = false
+		let seen = 0
+		const stop = () => {
+			running = false
+			cancelFrame(step)
+			canvas.remove()
+		}
+		const step = ({ timestamp }: { timestamp: number }) => {
+			const delta = Math.max(timestamp - last, 1)
+			last = timestamp
+			slow = delta > SLOW_MS ? slow + 1 : 0
+			if (slow >= SLOW_FRAMES) {
+				stop()
+				events.abort()
+			} else if (!water.flow(delta)) stop()
+			else if (!rippled(canvas, water)) canvas.remove()
+		}
+		const events = new AbortController()
+		const on = { passive: true, signal: events.signal }
+		const start = () => {
+			if (running) return
+			running = true
+			slow = 0
+			last = performance.now()
+			// After the cover is laid out, in the same frame
+			frames.postRender(step, true)
+		}
+		const stir = ({ clientX, clientY }: MouseEvent | Touch, at: number, down = false) => {
+			if (!layer.current) return
+			const box = layer.current.getBoundingClientRect()
+			const [x, y] = [clientX - box.left, clientY - box.top]
+			// Back after a while: it did not come from where it was
+			const back = at - seen > 100
+			seen = at
+			water.fit(layer.current.clientWidth, layer.current.clientHeight)
+			if (down || back) water.enter(x, y)
+			if (down) water.drop(x, y)
+			else if (back) return
+			else water.follow(x, y)
+			start()
+		}
+		window.addEventListener("pointermove", event => event.pointerType !== "touch" && stir(event, event.timeStamp), on)
+		window.addEventListener("pointerdown", event => event.pointerType !== "touch" && event.button === 0 && stir(event, event.timeStamp, true), on)
+		// Of a finger that scrolls the page there are no pointer events, but these. The first finger alone
+		window.addEventListener("touchstart", event => event.touches.length === 1 && stir(event.touches[0], event.timeStamp, true), on)
+		window.addEventListener("touchmove", event => event.touches.length === 1 && stir(event.touches[0], event.timeStamp), on)
+		return () => {
+			events.abort()
+			stop()
+		}
+	}, [ripples])
 
 	// Brighter and more vivid near the cursor, as all that is colourful here
 	useEffect(() => {
@@ -176,7 +316,10 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 								src={addressOf(path)}
 								over={!!shown && path !== shown}
 								onSize={() => setSized(count => count + 1)}
-								onMove={() => setShown(path)}
+								onMove={video => {
+									setShown(path)
+									setCoverFrame(path, video)
+								}}
 								onFail={() => {
 									setFailed(path)
 									if (shown === path) setShown(null)
@@ -213,16 +356,16 @@ const LEAVE = {
 }
 
 /** The video, one of those in lib/cover-videos.ts, put in here while it is needed */
-function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** Another is shown, and it fades in over that */ over: boolean; onSize: () => void; onMove: () => void; onFail: () => void }) {
+function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** Another is shown, and it fades in over that */ over: boolean; onSize: () => void; onMove: (video: HTMLVideoElement) => void; onFail: () => void }) {
 	const box = useRef<HTMLDivElement>(null)
 	const [moving, setMoving] = useState(false)
 	// Said when it is made: once it moves, it is the one that is shown
 	const [fades] = useState(over)
 	const fail = useEffectEvent(onFail)
 	const size = useEffectEvent(onSize)
-	const move = useEffectEvent(() => {
+	const move = useEffectEvent((video: HTMLVideoElement) => {
 		setMoving(true)
-		onMove()
+		onMove(video)
 	})
 
 	useEffect(() => {
@@ -248,7 +391,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 			})
 		}
 		on("loadedmetadata", () => size())
-		on("playing", () => video.src && move())
+		on("playing", () => video.src && move(video))
 		on("error", () => video.src && fail())
 		document.addEventListener("visibilitychange", play, { signal: events.signal })
 		mayPlay(video).then(async may => {

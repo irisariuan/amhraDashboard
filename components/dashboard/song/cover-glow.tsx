@@ -52,14 +52,15 @@ function canvas(size: number) {
  * nearest edge. Read off with the canvas alone, which also works for pictures
  * from another site.
  */
-function coloursOf(picture: HTMLImageElement, light: boolean) {
+function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean) {
 	const colours = canvas(COLOURS)
 	const ctx = colours.getContext("2d")
 	if (!ctx) return null
 	// The square of it that shows
-	const side = Math.min(picture.naturalWidth, picture.naturalHeight)
+	const [width, height] = picture instanceof HTMLImageElement ? [picture.naturalWidth, picture.naturalHeight] : [picture.width, picture.height]
+	const side = Math.min(width, height)
 	ctx.imageSmoothingQuality = "high"
-	ctx.drawImage(picture, (picture.naturalWidth - side) / 2, (picture.naturalHeight - side) / 2, side, side, 0, 0, COLOURS, COLOURS)
+	ctx.drawImage(picture, (width - side) / 2, (height - side) / 2, side, side, 0, 0, COLOURS, COLOURS)
 	// Averaged colours are dull. This makes them more vivid, and leaves grey grey
 	ctx.globalCompositeOperation = "saturation"
 	ctx.globalAlpha = 0.3
@@ -104,7 +105,7 @@ function paint(part: HTMLCanvasElement, spots: (typeof PARTS)[number], colours: 
  * box, behind all there is in the player's (isolated) one. Also behind the words
  * over a moving cover, `strong` there, and `className` gives it its size.
  */
-export function CoverGlow({ playerId, data, picture, strong = false, className }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement } | null; strong?: boolean; className?: string }) {
+export function CoverGlow({ playerId, data, picture, strong = false, className }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement | HTMLCanvasElement } | null; strong?: boolean; className?: string }) {
 	const { most, swell } = strong ? STRONG : { most: MOST, swell: SWELL }
 	const box = useRef<HTMLDivElement>(null)
 	const light = useTheme().resolvedTheme === "light"

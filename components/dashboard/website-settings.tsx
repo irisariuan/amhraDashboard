@@ -3,17 +3,20 @@ import { Settings2 } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { langTag, useLanguagePick } from "@/components/i18n/language-picker"
 import { THEMES, useThemeChoice } from "@/components/shared/theme-switch"
+import { Toggle } from "@/components/shared/toggle"
 import { Button } from "@/components/ui/button"
 import { Popup } from "@/components/ui/popup"
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
 import { Segmented } from "@/components/ui/segmented"
 import { chooseCover, COVERS, useCoverChoice } from "@/lib/cover-choice"
+import { chooseRipples, useRipples } from "@/lib/ripple-choice"
 import { LANG_NAMES, LANGS } from "@/lib/i18n/config"
 
-/** How the website itself looks, behind one button: which cover the player shows, theme and language. For phones, whose top bar has no room for them */
+/** How the website itself looks, behind one button: which cover the player shows, theme and language. On phones the top bar has no room for these; the ripples are only here */
 export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: boolean; className?: string }) {
 	const t = useT()
 	const cover = useCoverChoice()
+	const ripples = useRipples()
 	const { theme, setTheme } = useThemeChoice()
 	const { lang, pick } = useLanguagePick(saveToAccount)
 	return (
@@ -40,6 +43,9 @@ export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: b
 					/>
 					<p className="text-xs text-zinc-500">{t("player.coverHint")}</p>
 				</section>
+				<div className="-my-4">
+					<Toggle label={t("player.ripples")} description={t("player.ripplesHint")} checked={ripples} onChange={on => chooseRipples(on)} />
+				</div>
 				<section className="grid gap-2">
 					<h3 className="text-sm font-medium text-zinc-300">{t("theme.label")}</h3>
 					<Segmented

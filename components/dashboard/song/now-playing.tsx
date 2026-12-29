@@ -12,6 +12,8 @@ import { Picture } from "@/components/ui/picture";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
+import { useCoverFrame } from "@/lib/cover-frame";
+import { albumCoversOf, turnCover, useTurned } from "@/lib/cover-turn";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
 import { COVER_SPRING } from "./moving-cover";
@@ -67,6 +69,10 @@ export function NowPlaying({
 	const cover = coverShown(useCoverChoice(), covers);
 	// What the square shows: the moving cover grows out of the album's
 	const kind = cover !== "original" && info?.coverId ? "album" : "original";
+	const albumCovers = albumCoversOf(info);
+	const albumCover = useTurned(info, "album", albumCovers);
+	// Another edition's cover comes over the last one as another kind does
+	const shownCover = kind === "album" ? albumCover! : kind;
 	const videoTitle = data.song?.title ?? loading?.title ?? details?.title;
 	const title = info?.title ?? videoTitle;
 	const artist = info?.artist ?? details?.channel?.name;
@@ -77,10 +83,11 @@ export function NowPlaying({
 	const [pictures, setPictures] = useState<Partial<Record<Kind, { image: HTMLImageElement }>>>({});
 	const showPicture = (of: Kind) => (image: HTMLImageElement) => setPictures(now => ({ ...now, [of]: { image } }));
 	// The other one is fetched ahead, to be there when the switch is used
-	const other = !info?.coverId ? null : kind === "album" ? art : `/api/cover/${info.coverId}`;
+	const other = !info?.coverId ? null : kind === "album" ? art : albumCover;
 	useEffect(() => {
 		if (other) new Image().src = other;
 	}, [other]);
+	const frame = useCoverFrame();
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -96,7 +103,7 @@ export function NowPlaying({
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
 					<AnimatePresence initial={false}>
-						<motion.div key={kind} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+						<motion.div key={shownCover} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
 							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} />
 						</motion.div>
 					</AnimatePresence>
@@ -104,8 +111,8 @@ export function NowPlaying({
 				<div data-cover-frame className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
 				{/* The one comes over the other, which blurs away beneath it */}
 				<AnimatePresence initial={false}>
-					<motion.div key={kind} data-cover={kind} className="absolute inset-0" initial={still ? { opacity: 0 } : COMING} animate={SHOWN} exit={still ? { opacity: 0 } : GOING} transition={CHANGE}>
-						<Picture src={kind === "album" && info ? `/api/cover/${info.coverId}` : null} alt={coverAlt} onShow={showPicture("album")}>
+					<motion.div key={shownCover} data-cover={kind} className="absolute inset-0" initial={still ? { opacity: 0 } : COMING} animate={SHOWN} exit={still ? { opacity: 0 } : GOING} transition={CHANGE}>
+						<Picture src={kind === "album" ? albumCover : null} alt={coverAlt} onShow={showPicture("album")}>
 							<Picture src={art} alt={coverAlt} onShow={showPicture(kind)}>
 								<MeshCanvas />
 								<Music
@@ -116,6 +123,9 @@ export function NowPlaying({
 						</Picture>
 					</motion.div>
 				</AnimatePresence>
+				{kind === "album" && info && albumCovers.length > 1 && (
+					<button type="button" aria-label={t("player.anotherCover")} title={t("player.anotherCover")} onClick={() => turnCover(info, "album")} className="absolute inset-0 rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-300/60" />
+				)}
 				{waitingFor(data) && (
 					<span className="absolute inset-0 grid place-items-center bg-black/45">
 						<Spinner decorative white />
@@ -129,8 +139,8 @@ export function NowPlaying({
 				{/* And in it the cover's, with the beat, as around a small cover. It fades out before its box ends */}
 				<AnimatePresence initial={false}>
 					{moving && (
-						<motion.div key="beat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-20 lg:-bottom-5 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60% max-lg:mask-b-from-70%">
-							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} strong className="inset-0" />
+						<motion.div key={`beat ${frame?.src}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-20 lg:-bottom-5 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60% max-lg:mask-b-from-70%">
+							<CoverGlow playerId={playerId} data={data} picture={frame ?? pictures[kind] ?? null} strong className="inset-0" />
 						</motion.div>
 					)}
 				</AnimatePresence>

@@ -43,6 +43,7 @@ token.
 | `POST /api/auth/discord/unlink` | Unlink Discord |
 | `GET /api/register?code=…` | Discord OAuth exchange → set cookie → `/dashboard` |
 | `GET /api/cover/moving?src=…` | An album's moving cover from Apple Music as one silent mp4, with `Range`. `src` is a path from `songInfo.movingCover`; Apple never sees the viewer |
+| `GET /api/cover/edition?src=…` | The cover of another edition of an album, from Apple Music. `src` is a path from `songInfo.otherCovers` |
 | `GET/POST /api/[...path]` | Authenticated proxy for all other bot endpoints |
 
 ## Player features
@@ -86,6 +87,12 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   the last three (`lib/kept-videos.ts`), so coming back to the player shows it at once.
   `nextSongInfo` is the same as `songInfo` for the song that plays next (absent on older bots); its
   covers are fetched ahead, once the playing song's is there.
+- **Other covers:** `songInfo.otherMovingCovers` and `otherCovers` (absent on older bots) are those of the
+  album's other editions. A click on the full-screen cover, or on the album's in the square, goes to
+  the next one and after the last back to the first (`lib/cover-turn.ts`).
+- **Ripples:** the cursor or a finger stirs the full-screen cover like water, and a click or tap makes a
+  ring. The waves are worked out on a coarse grid and bend the picture with WebGL (`lib/ripple.ts`), only
+  while there are any. Website settings turn them off, remembered by the browser.
 - **From one moving cover to the next:** the next comes into focus over the last. The last one's stays for up to
   4 s while the next song loads, instead of shrinking back in between.
 - **Which cover:** a switch in the top bar (on phones, in the website settings) picks the video's own picture, the album's cover or the
