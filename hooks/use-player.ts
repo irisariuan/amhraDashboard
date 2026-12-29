@@ -27,8 +27,8 @@ export function usePlayer(playerId: string, refreshInterval = 2000) {
  */
 export function usePlaybackTime(data: SongReply | null): number {
 	const [now, setNow] = useState(() => Date.now())
-	// Kept ticking through a pause, so the clock is current the moment it resumes
-	const ticking = Boolean(data?.song) && !data?.stalled
+	// Kept ticking through a pause or a stall, so the clock is current the moment it resumes
+	const ticking = Boolean(data?.song)
 
 	useEffect(() => {
 		if (!ticking) return

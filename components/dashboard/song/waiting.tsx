@@ -19,19 +19,24 @@ export function waitingFor(data: SongReply): MessageKey | null {
 	return data.stalled ? "player.stalled" : null
 }
 
-/** That a song is loading, or stands still until its audio comes. `short` leaves only the loader on a phone */
+/**
+ * That a song is loading, or stands still until its audio comes. `short`, for
+ * the bar, leaves only the loader on a phone. The bar is always there, so it
+ * is also the one place screen readers are told from.
+ */
 export function Waiting({ data, short, className }: { data: SongReply; short?: boolean; className?: string }) {
 	const t = useT()
 	const text = waitingFor(data)
 	return (
-		// Always there, as screen readers only read out changes within it
-		<div role="status" className={cn("flex min-w-0 items-center gap-2 text-sm text-zinc-300 empty:hidden", className)}>
+		<>
+			{/* Never hidden, as only changes within it are read out */}
+			{short && <span role="status" className="sr-only">{text && t(text)}</span>}
 			{text && (
-				<>
+				<div aria-hidden={short} className={cn("flex min-w-0 items-center gap-2 text-sm text-zinc-300", className)}>
 					<Spinner decorative className="h-5 w-5 lg:h-5 lg:w-5" />
-					<span className={cn("min-w-0", short && "truncate max-sm:sr-only")}>{t(text)}</span>
-				</>
+					<span className={cn("min-w-0", short && "truncate max-sm:hidden")}>{t(text)}</span>
+				</div>
 			)}
-		</div>
+		</>
 	)
 }
