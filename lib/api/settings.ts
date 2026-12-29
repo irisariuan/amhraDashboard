@@ -75,7 +75,6 @@ export interface GlobalSettings {
 	WEBSITE?: string | null
 	HTTPS?: boolean
 	USE_YOUTUBE_DL?: boolean
-	SEEK?: boolean
 	VOLUME_MODIFIER?: number
 	AUTO_LEAVE?: number
 	AUTO_LEAVE_ALONE?: number
@@ -89,7 +88,6 @@ export interface GlobalSettings {
 	USE_RUST_VOICE?: boolean
 	NATIVE_VOICE_BIN?: string
 	USE_COOKIES?: boolean
-	BANNED_IDS?: string[]
 	MAX_CACHE_IN_GB?: number
 	DIRECT_STREAM_OVER_MB?: number
 	MAX_REPLAY_BUFFER_IN_SEC?: number
@@ -163,7 +161,7 @@ export interface AdminAction {
 	 * `applyUpdate` puts the staged release in now and `restart` restarts on
 	 * the same version. Both need the bot's supervisor.
 	 */
-	action: "exit" | "reload" | "reloadSetting" | "applyUpdate" | "restart"
+	action: "reload" | "reloadSetting" | "applyUpdate" | "restart"
 }
 
 export async function postAction(action: AdminAction["action"]): Promise<boolean> {

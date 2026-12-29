@@ -313,17 +313,15 @@ function SyncedLyrics({
 		manualUntil.current = Date.now() + MANUAL_SCROLL_HOLD_MS
 	}
 
-	const canSeek = data.canSeek
 	const seek = useCallback(
 		async (line: LyricLine) => {
-			if (!canSeek) return
 			if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
 				songFailed(t, "player.seekFailed")
 			}
 			manualUntil.current = 0
 			mutate(songKey(playerId))
 		},
-		[canSeek, playerId, t],
+		[playerId, t],
 	)
 
 	return (
@@ -339,8 +337,7 @@ function SyncedLyrics({
 					index={index}
 					line={line}
 					state={index === current ? "current" : index < current ? "past" : "future"}
-					seekable={data.canSeek}
-					processing={data.canSeek && !isFetched(data, Math.floor(line.time / 1000))}
+					processing={!isFetched(data, Math.floor(line.time / 1000))}
 					onSeek={seek}
 				/>
 			))}
@@ -353,14 +350,12 @@ const Line = memo(function Line({
 	index,
 	line,
 	state,
-	seekable,
 	processing,
 	onSeek,
 }: {
 	index: number
 	line: LyricLine
 	state: "past" | "current" | "future"
-	seekable: boolean
 	/** Not fetched yet, so it cannot be moved to */
 	processing: boolean
 	onSeek: (line: LyricLine) => void
@@ -383,7 +378,7 @@ const Line = memo(function Line({
 			type="button"
 			variant="ghost"
 			data-line={index}
-			disabled={!seekable || processing}
+			disabled={processing}
 			title={processing ? t("player.processing") : undefined}
 			onClick={() => onSeek(line)}
 			className={className}
