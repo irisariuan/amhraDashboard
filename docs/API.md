@@ -63,8 +63,11 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   roles with the `players` flag the others too. `POST /api/join` (`{ guildId, channelId }`) answers
   the player's `id` once the bot is in, or an `error` (`JoinError` in `lib/api/join.ts`). The main
   bot goes, or a helper when it is in another channel. On a bot without these the buttons stay away.
-- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…]`, which the bot answers
-  from [LRCLIB](https://lrclib.net) as `{ link, content }`. `link` is the track the lookup was
+- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
+  `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
+  ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the
+  one `content` is from; both are absent on older bots, which only know LRCLIB. The timing set
+  with `POST /api/lyrics/:playerId/delay` is kept per `source`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
   and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;
   `?q=` replaces a wrong automatic match with a search.

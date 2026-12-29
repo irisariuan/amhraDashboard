@@ -408,6 +408,22 @@ export interface Lyrics {
 	instrumental: boolean
 	plain: string | null
 	synced: LyricLine[] | null
+	/** Who YouTube Music has them from, such as Musixmatch; absent on older bots */
+	credit?: string | null
+}
+
+/** One place that has lyrics for a song */
+export interface LyricsSource {
+	id: string
+	kind: "lrclib" | "youtube-music" | "captions"
+	/** Whether its lines follow the song */
+	synced: boolean
+	/** The rest is for a video's subtitles. A language code, such as `pt-BR` */
+	language?: string
+	/** What the uploader called them */
+	label?: string | null
+	/** Made by YouTube's speech recognition */
+	auto?: boolean
 }
 
 export interface LyricsReply {
@@ -416,9 +432,13 @@ export interface LyricsReply {
 	content: Lyrics | null
 	/**
 	 * Milliseconds the synced times were already moved by: the playing song's
-	 * own lyrics delay, or the bot-wide default when it has none
+	 * own delay for this source, or the bot-wide default when it has none
 	 */
 	delayMs?: number
+	/** Everything that has lyrics for it; absent on older bots */
+	sources?: LyricsSource[]
+	/** The one `content` is from; null when there is none */
+	source?: string | null
 }
 
 export interface LyricsDelayReply {
