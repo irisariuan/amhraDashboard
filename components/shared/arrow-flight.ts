@@ -1,11 +1,13 @@
 import { animate, motionValue, type MotionValue } from "framer-motion"
+import { runArrow } from "@/components/shared/arrow-run"
 import { smear } from "@/components/shared/motion-blur"
 import { FINE } from "@/components/shared/slide-highlight"
 
 /*
   A clicked arrow or chevron flies off its button the way it points, and comes
   back in from the other side. Another click on the way adds a round to the one
-  it is on.
+  it is on. Those of back, undo and disconnect run along their own line instead
+  (arrow-run.ts).
 */
 
 /** Which way each arrow points: right and down count up */
@@ -96,6 +98,6 @@ export function flyArrows(button: Element) {
 	// By then it is known whether the button is busy: its icon makes way for the loader instead (icon-swap.tsx)
 	requestAnimationFrame(() => {
 		if (button.getAttribute("aria-busy") === "true") return
-		for (const { icon, x, y } of found) if (icon.isConnected && !icon.closest(TURNS)) fly(icon, button, x, y)
+		for (const { icon, x, y } of found) if (icon.isConnected && !icon.closest(TURNS) && !runArrow(icon, button)) fly(icon, button, x, y)
 	})
 }

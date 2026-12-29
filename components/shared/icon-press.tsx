@@ -3,6 +3,7 @@ import { useEffect } from "react"
 import { actIcons } from "@/components/shared/icon-acts"
 import { flyArrows } from "@/components/shared/arrow-flight"
 import { burstCross } from "@/components/shared/cross-burst"
+import { tickPlus } from "@/components/shared/plus-tick"
 
 const BUTTON = ".amhra-icon-button"
 // A tap is over sooner than its animation can be seen: it shows for at least this long (ms)
@@ -11,8 +12,9 @@ const LEAST = 260
 /**
  * Tells the icons of icon buttons that they are pressed, with `data-pressing`
  * (app/amhra-ui.css, "Icon buttons"), and sets off what each does on a click:
- * arrows fly (arrow-flight.ts), a cross comes apart (cross-burst.ts), all
- * others have an act of their own (icon-acts.ts).
+ * arrows fly (arrow-flight.ts), a cross comes apart (cross-burst.ts), a plus
+ * turns into a tick (plus-tick.ts), and the others have an act of their own
+ * (icon-acts.ts).
  */
 export function IconPress() {
 	useEffect(() => {
@@ -60,6 +62,7 @@ export function IconPress() {
 			const button = buttonOf(event)
 			if (!button) return
 			burstCross(button)
+			tickPlus(button)
 			// From the keyboard, there was no pointer
 			if (event.detail > 0) return
 			press(button)

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import * as Radix from "@radix-ui/react-icons"
 import { loopArrows } from "@/components/shared/icon-acts"
+import { TICKED } from "@/components/shared/plus-tick"
 import { SPRING } from "@/components/shared/slide-highlight"
 
 /*
@@ -89,9 +90,6 @@ export function PlusCircledIcon({ done, ...props }: Added) {
 		</Drawn>
 	)
 }
-
-// How long (ms) the tick stays
-const TICKED = 1600
 
 /** Whether something was added just now, for the `done` of a plus, and what says so */
 export function useAdded(): [done: boolean, added: () => void] {
