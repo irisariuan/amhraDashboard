@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { motion } from "framer-motion";
+import { type RefObject, useState } from "react";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongReply } from "@/lib/api/types";
 import { Music } from "lucide-react";
@@ -10,6 +11,7 @@ import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
+import { COVER_SPRING } from "./moving-cover";
 import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
 import { useT } from "@/components/i18n/i18n-provider"
@@ -19,11 +21,14 @@ export function NowPlaying({
 	data,
 	playerId,
 	moving,
+	coverRef,
 }: {
 	data: SongReply;
 	playerId: string;
 	/** The moving cover fills the page: no small one is needed, and small words have to stand out from it */
 	moving: boolean;
+	/** Where the moving cover grows out of */
+	coverRef: RefObject<HTMLDivElement | null>;
 }) {
 	const t = useT();
 	// What is on its way is shown in the place it will play in
@@ -37,8 +42,9 @@ export function NowPlaying({
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
-	// What the glow takes its colours from
-	const [picture, setPicture] = useState<HTMLImageElement | null>(null);
+	// What the glow takes its colours from. New each time, as the next song's cover comes in the same element
+	const [picture, setPicture] = useState<{ image: HTMLImageElement } | null>(null);
+	const showPicture = (image: HTMLImageElement) => setPicture({ image });
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -50,11 +56,14 @@ export function NowPlaying({
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
 		<div className="flex w-full max-w-full items-center gap-4 text-left lg:w-auto lg:flex-col lg:gap-5 lg:text-center">
-			<div className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64", moving && !waitingFor(data) && "hidden")}>
-				<CoverGlow playerId={playerId} data={data} picture={picture} />
-				<div className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
-				<Picture src={info?.coverId && `/api/cover/${info.coverId}`} alt={coverAlt} onShow={setPicture}>
-					<Picture src={art} alt={coverAlt} onShow={setPicture}>
+			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64", moving && "hidden")}>
+				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
+				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
+					<CoverGlow playerId={playerId} data={data} picture={picture} />
+				</div>
+				<div data-cover-frame className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
+				<Picture src={info?.coverId && `/api/cover/${info.coverId}`} alt={coverAlt} onShow={showPicture}>
+					<Picture src={art} alt={coverAlt} onShow={showPicture}>
 						<MeshCanvas />
 						<Music
 							aria-hidden
@@ -69,7 +78,7 @@ export function NowPlaying({
 				)}
 				</div>
 			</div>
-			<div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
+			<motion.div layout="position" layoutDependency={moving} transition={COVER_SPRING} className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
 				<div className="w-full min-w-0">
 					<h2 title={info ? videoTitle : undefined} className="line-clamp-2 text-lg font-bold leading-tight sm:text-2xl lg:line-clamp-1">
 						<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
@@ -95,7 +104,7 @@ export function NowPlaying({
 					)}
 				</div>
 				<Waiting data={data} />
-			</div>
+			</motion.div>
 		</div>
 	);
 }

@@ -50,7 +50,7 @@ import { SettingsView } from "./settings-view";
 import { WebAdminsView } from "./web-admins-view";
 import { LoadingBar, PlaybackBar } from "./song/playback-bar";
 import { JoinDialog } from "./song/join-dialog";
-import { MovingCover } from "./song/moving-cover";
+import { type CoverState, MovingCover } from "./song/moving-cover";
 import { NoPlayer } from "./song/no-player";
 import { SongDashboard } from "./song/song-dashboard";
 import { PlayerSkeleton } from "./song/skeletons";
@@ -131,7 +131,8 @@ export function DashboardShell({
 	const onPlayer = view === "player" || view === "tracks";
 
 	// The playing song's moving cover is behind the page
-	const [moving, setMoving] = useState(false);
+	const [cover, setCover] = useState<CoverState>(null);
+	const smallCover = useRef<HTMLDivElement>(null);
 	const header = useRef<HTMLElement>(null);
 	useBarHeight(header, "--page-top");
 
@@ -237,8 +238,8 @@ export function DashboardShell({
 		// On a phone the page scrolls as a whole, below the header and the playback
 		// bar (lib/page-bars.ts). The track editor fits the screen and scrolls by itself. Clipped,
 		// as the glow of a slider at the very bottom would make the page longer
-		<div className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
-			{view === "player" && playerId && <MovingCover key={playerId} playerId={playerId} onShow={setMoving} />}
+		<div data-over-cover={cover ? "" : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
+			{view === "player" && playerId && <MovingCover key={playerId} playerId={playerId} small={smallCover} onState={setCover} />}
 			{/*
 			 * Sidebar. The outer box keeps a fixed icon-wide slot in the layout;
 			 * the inner panel widens over the content on hover or keyboard focus
@@ -249,7 +250,7 @@ export function DashboardShell({
 					aria-label={t("nav.label")}
 					className={cn(
 						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
-						moving && "bg-zinc-950/70 backdrop-blur-xl",
+						cover && "bg-zinc-950/60 backdrop-blur-xl",
 					)}
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
@@ -384,7 +385,7 @@ export function DashboardShell({
 				>
 					{view === "player" &&
 						(playerId ? (
-							<SongDashboard key={playerId} playerId={playerId} moving={moving} openable={openable} onOpen={openPlayer} />
+							<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} />
 						) : playersLoading ? (
 							<PlayerSkeleton />
 						) : noPlayer)}

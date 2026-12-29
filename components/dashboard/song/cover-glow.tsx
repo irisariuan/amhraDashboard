@@ -4,13 +4,14 @@ import { useEffect, useEffectEvent, useRef } from "react"
 import { useGroove } from "@/hooks/use-groove"
 import { playbackSeconds } from "@/hooks/use-player"
 import type { SongReply } from "@/lib/api/types"
+import { followLight, NEAR_CURSOR } from "@/lib/cursor-light"
 import { BANDS, follow, strengthAt } from "@/lib/groove"
 import { cn } from "@/lib/utils"
 import { waitingFor } from "./waiting"
 
 /** Pixels across each part of the glow; it is all soft, so the browser stretches it */
 const SIZE = 72
-/** How few colours are left of the cover: this many across */
+/** How few colours are left of the cover: this many across. Even, for half of it beside the cover */
 const COLOURS = 6
 
 /**
@@ -27,6 +28,10 @@ const PARTS: [x: number, y: number, radius: number][][] = [
 /** Seconds each part takes to drift there and back */
 const DRIFT = [17, 23, 13]
 
+/** How strong a part looks at least, and what the music adds: a glow, not a lamp */
+const LEAST = 0.08
+const MOST = 0.4
+
 /** With nothing to follow, it breathes slowly around this */
 const CALM = 0.42
 
@@ -36,7 +41,12 @@ function canvas(size: number) {
 	return el
 }
 
-/** The cover's colours, in place but blurred to a few. Read off with the canvas alone, which also works for pictures from another site */
+/**
+ * The cover's colours, blurred to a few, on a square twice as wide as the
+ * cover: in the middle where they are on it, and around that those of its
+ * nearest edge. Read off with the canvas alone, which also works for pictures
+ * from another site.
+ */
 function coloursOf(picture: HTMLImageElement, light: boolean) {
 	const colours = canvas(COLOURS)
 	const ctx = colours.getContext("2d")
@@ -47,16 +57,22 @@ function coloursOf(picture: HTMLImageElement, light: boolean) {
 	ctx.drawImage(picture, (picture.naturalWidth - side) / 2, (picture.naturalHeight - side) / 2, side, side, 0, 0, COLOURS, COLOURS)
 	// Averaged colours are dull. This makes them more vivid, and leaves grey grey
 	ctx.globalCompositeOperation = "saturation"
-	ctx.globalAlpha = 0.45
+	ctx.globalAlpha = 0.3
 	ctx.fillStyle = "#f00"
 	ctx.fillRect(0, 0, COLOURS, COLOURS)
 	if (!light) {
 		// Light shines on a dark page; a dark cover would not
 		ctx.globalCompositeOperation = "lighter"
-		ctx.globalAlpha = 0.7
+		ctx.globalAlpha = 0.3
 		ctx.drawImage(colours, 0, 0)
 	}
-	return colours
+	const around = canvas(COLOURS * 2)
+	const wide = around.getContext("2d")
+	if (!wide) return null
+	wide.imageSmoothingEnabled = false
+	const thirds = [[0, 1, 0, COLOURS / 2], [0, COLOURS, COLOURS / 2, COLOURS], [COLOURS - 1, 1, COLOURS * 1.5, COLOURS / 2]]
+	for (const [x, w, toX, toW] of thirds) for (const [y, h, toY, toH] of thirds) wide.drawImage(colours, x, y, w, h, toX, toY, toW, toH)
+	return around
 }
 
 function paint(part: HTMLCanvasElement, spots: (typeof PARTS)[number], colours: HTMLCanvasElement) {
@@ -82,15 +98,15 @@ function paint(part: HTMLCanvasElement, spots: (typeof PARTS)[number], colours: 
  * It stands still where motion is reduced. Goes in the cover's (positioned)
  * box, behind all there is in the player's (isolated) one.
  */
-export function CoverGlow({ playerId, data, picture }: { playerId: string; data: SongReply; picture: HTMLImageElement | null }) {
+export function CoverGlow({ playerId, data, picture }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement } | null }) {
 	const box = useRef<HTMLDivElement>(null)
 	const light = useTheme().resolvedTheme === "light"
 	const grooveAt = useGroove(playerId, data)
 
 	useEffect(() => {
-		const colours = picture && coloursOf(picture, light)
+		const colours = picture && coloursOf(picture.image, light)
 		if (!colours || !box.current) return
-		box.current.querySelectorAll("canvas").forEach((part, band) => paint(part, PARTS[band], colours))
+		box.current.querySelectorAll("canvas").forEach((part, band) => paint(part, PARTS[band] ?? PARTS.flat(), colours))
 	}, [picture, light])
 
 	const wantedAt = useEffectEvent((seconds: number): (number | null)[] => {
@@ -105,7 +121,7 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 	useEffect(() => {
 		const el = box.current
 		if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-		const parts = [...el.querySelectorAll("canvas")]
+		const parts = [...el.querySelectorAll("canvas")].slice(0, BANDS)
 		const shown = new Array<number>(BANDS).fill(CALM)
 		let frame = 0
 		let last = performance.now()
@@ -117,7 +133,7 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 				// Paused or waiting: it dies down, but not out
 				shown[band] = follow(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
 				const turn = (seconds / DRIFT[band]) * Math.PI * 2
-				part.style.opacity = String(0.16 + 0.84 * shown[band])
+				part.style.opacity = String(LEAST + MOST * shown[band])
 				part.style.transform = `translate(${(Math.sin(turn) * 2.5).toFixed(2)}%, ${(Math.cos(turn * 0.8) * 2).toFixed(2)}%) scale(${(0.95 + 0.13 * shown[band]).toFixed(4)})`
 			})
 			last = now
@@ -135,16 +151,20 @@ export function CoverGlow({ playerId, data, picture }: { playerId: string; data:
 		}
 	}, [])
 
+	// Near the cursor it is brighter, as all that is colourful here
+	useEffect(() => (box.current ? followLight(box.current) : undefined), [])
+
 	return (
 		<div
 			ref={box}
 			aria-hidden
 			data-cover-glow
-			className={cn("pointer-events-none absolute -inset-1/2 -z-10 transition-opacity duration-700 motion-reduce:transition-none", !picture && "opacity-0")}
+			className={cn("pointer-events-none absolute -inset-1/2 transition-opacity duration-700 motion-reduce:transition-none", !picture && "opacity-0")}
 		>
 			{PARTS.map((_, band) => (
-				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: 0.16 + 0.84 * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />
+				<canvas key={band} width={SIZE} height={SIZE} style={{ opacity: LEAST + MOST * CALM }} className="absolute inset-0 h-full w-full will-change-[opacity,transform]" />
 			))}
+			<canvas width={SIZE} height={SIZE} style={NEAR_CURSOR} className="absolute inset-0 h-full w-full opacity-70" />
 		</div>
 	)
 }

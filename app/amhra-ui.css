@@ -941,3 +941,28 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   --amhra-wrong: #dc2626;
   --amhra-right: #059669;
 }
+
+/* Quiet words are a shade stronger over a moving cover */
+[data-over-cover] {
+  --color-zinc-600: var(--color-zinc-500);
+  --color-zinc-500: var(--color-zinc-400);
+}
+
+/*
+  Over a moving cover (song/moving-cover.tsx), what can be seen through is
+  frosted glass, so that the picture does not run into the words. What lies on
+  such glass needs none of its own.
+*/
+[data-over-cover] [data-page-bar] {
+  background-color: color-mix(in srgb, var(--color-page) 45%, transparent);
+}
+[data-over-cover] [data-page-bar],
+[data-over-cover] main :is(.bg-panel, .bg-ink\/5):not(:is(.bg-panel, .bg-ink\/5) *) {
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+/* Cards let nearly everything through in the dark theme. This leaves their colour under the cursor alone */
+.dark [data-over-cover] main .bg-panel:not(.bg-panel *) {
+  --glass: color-mix(in srgb, var(--color-page) 38%, transparent);
+  background-image: linear-gradient(var(--glass), var(--glass));
+}
