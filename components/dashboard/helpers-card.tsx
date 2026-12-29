@@ -221,7 +221,7 @@ export function HelpersCard() {
 	const problem = !data
 		? null
 		: !data.rustVoice
-			? t("helpers.needRust")
+			? t("helpers.needVoice")
 			: !data.fleetBuilt
 				? t("helpers.needFleet")
 				: !data.keySet

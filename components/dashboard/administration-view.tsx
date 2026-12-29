@@ -70,16 +70,13 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 			"SKIP_FADE_IN_MS",
 			"MAX_CACHE_IN_GB",
 			"DIRECT_STREAM_OVER_MB",
-			"MAX_REPLAY_BUFFER_IN_SEC",
-			"MAX_STREAM_BUFFER_IN_MB",
-			"USE_YOUTUBE_DL",
 			"USE_COOKIES",
 		],
 	},
 	{
 		title: "admin.group.native",
 		description: "admin.groupDesc.native",
-		keys: ["USE_NATIVE_FETCH", "NATIVE_FETCH_BIN", "USE_BROWSER_FETCH", "BROWSER_BIN", "USE_RUST_VOICE", "NATIVE_VOICE_BIN"],
+		keys: ["NATIVE_FETCH_BIN", "USE_BROWSER_FETCH", "BROWSER_BIN", "NATIVE_VOICE_BIN"],
 	},
 	{
 		title: "admin.group.updates",
@@ -118,17 +115,12 @@ const LABELED = new Set([
 	"AUTO_LEAVE_ALONE",
 	"CROSSFADE_IN_MS",
 	"SKIP_FADE_IN_MS",
-	"USE_NATIVE_FETCH",
 	"NATIVE_FETCH_BIN",
 	"USE_BROWSER_FETCH",
 	"BROWSER_BIN",
-	"USE_RUST_VOICE",
 	"NATIVE_VOICE_BIN",
 	"MAX_CACHE_IN_GB",
 	"DIRECT_STREAM_OVER_MB",
-	"MAX_REPLAY_BUFFER_IN_SEC",
-	"MAX_STREAM_BUFFER_IN_MB",
-	"USE_YOUTUBE_DL",
 	"USE_COOKIES",
 	"AUTO_UPGRADE",
 	"VOICE_UPGRADE_PER_SERVER",
@@ -151,7 +143,7 @@ const ACRONYMS = new Set([
 	"MS", "KB", "MB", "GB", "TB", "HTTP", "HTTPS",
 ])
 
-/** MAX_STREAM_BUFFER_IN_MB -> "Max stream buffer in MB", for unlabelled settings */
+/** DIRECT_STREAM_OVER_MB -> "Direct stream over MB", for unlabelled settings */
 function humanize(key: string) {
 	const words = key
 		.toLowerCase()

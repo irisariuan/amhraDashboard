@@ -68,7 +68,12 @@ export interface BotStatus {
 		supervised: boolean
 		autoUpgrade: boolean
 	}
-	voice: { rust: boolean; sidecarRunning: boolean; voiceSessions: number }
+	voice: {
+		/** Why the bot can't play: its voice programs are not there, or don't stay up. Absent on older bots */
+		problem?: "missing" | "failing" | null
+		sidecarRunning: boolean
+		voiceSessions: number
+	}
 	cache: { bytes: number | null; maxBytes: number | null }
 	servers: ServerStatus[]
 	activity: {
