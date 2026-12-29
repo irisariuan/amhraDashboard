@@ -1,5 +1,5 @@
 "use client"
-import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useMotionValue, useReducedMotion } from "framer-motion"
+import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useIsPresent, useMotionValue, useReducedMotion } from "framer-motion"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
@@ -121,7 +121,8 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const turn = useEffectEvent(() => info && turnCover(info, "full"))
 	const turns = open && movingCovers.length > 1
 	useEffect(() => {
-		const main = turns && document.querySelector("main")
+		// The view alone: the page's own <main> has the sidebar and the playback bar in it too
+		const main = turns && document.querySelector<HTMLElement>("main[data-view]")
 		if (!main) return
 		const events = new AbortController()
 		let down = { x: 0, y: 0 }
@@ -363,10 +364,20 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 	const [fades] = useState(over)
 	const fail = useEffectEvent(onFail)
 	const size = useEffectEvent(onSize)
+	// While it goes, it still plays, and may start over: that does not make it the one that is shown
+	const present = useIsPresent()
 	const move = useEffectEvent((video: HTMLVideoElement) => {
 		setMoving(true)
-		onMove(video)
+		if (present) onMove(video)
 	})
+	// Wanted again before it was gone
+	const back = useEffectEvent(() => {
+		const video = box.current?.querySelector("video")
+		if (video && moving) onMove(video)
+	})
+	useEffect(() => {
+		if (present) back()
+	}, [present])
 
 	useEffect(() => {
 		if (!box.current) return
