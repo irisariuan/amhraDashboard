@@ -76,7 +76,8 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
 - **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
   `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
   ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the
-  one `content` is from; both are absent on older bots, which only know LRCLIB. The timing set
+  one `content` is from; both are absent on older bots, which only know LRCLIB.
+  `more` says that some sources have yet to answer, and the tab asks again. The timing set
   with `POST /api/lyrics/:playerId/delay` is kept per `source`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
   and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;

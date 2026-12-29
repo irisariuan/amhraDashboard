@@ -459,6 +459,8 @@ export interface LyricsReply {
 	sources?: LyricsSource[]
 	/** The one `content` is from; null when there is none */
 	source?: string | null
+	/** Some sources have yet to answer; asking again brings them */
+	more?: boolean
 }
 
 export interface LyricsDelayReply {
