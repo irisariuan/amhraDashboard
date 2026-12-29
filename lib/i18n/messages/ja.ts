@@ -298,6 +298,7 @@ export const ja: Messages = {
 	"lyrics.searchPlaceholder": "歌詞が違う？曲名で検索…",
 	"lyrics.search": "歌詞を検索",
 	"lyrics.backToAuto": "自動の候補に戻す",
+	"lyrics.backToLine": "今の行に戻る",
 	"lyrics.playSomething": "何か再生すると歌詞が表示されます。",
 	"lyrics.unavailable": "歌詞サービスは現在利用できません。",
 	"lyrics.notFoundFor": "「{query}」の歌詞は見つかりませんでした。",

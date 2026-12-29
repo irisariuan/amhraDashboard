@@ -298,6 +298,7 @@ export const zhTw: Messages = {
 	"lyrics.searchPlaceholder": "歌詞不對？用歌名搜尋…",
 	"lyrics.search": "搜尋歌詞",
 	"lyrics.backToAuto": "回到自動配對",
+	"lyrics.backToLine": "回到目前這一行",
 	"lyrics.playSomething": "播放歌曲後就能看到歌詞。",
 	"lyrics.unavailable": "歌詞服務目前無法使用。",
 	"lyrics.notFoundFor": "找不到「{query}」的歌詞。",

@@ -306,6 +306,7 @@ export const en = {
 	"lyrics.searchPlaceholder": "Wrong lyrics? Search by song name…",
 	"lyrics.search": "Search lyrics",
 	"lyrics.backToAuto": "Back to the automatic match",
+	"lyrics.backToLine": "Back to the current line",
 	"lyrics.playSomething": "Play something to see its lyrics.",
 	"lyrics.unavailable": "The lyrics service is unavailable right now.",
 	"lyrics.notFoundFor": "No lyrics found for “{query}”.",

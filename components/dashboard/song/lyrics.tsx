@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LyricsSkeleton } from "./skeletons"
 import { lyricsKey, useLyrics } from "@/hooks/use-lyrics"
+import { type Away, useFollowLine } from "@/hooks/use-follow-line"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, songKey, isFetched } from "@/lib/api/songs"
 import { type LyricLine, type LyricsSource, SongEditType, type SongReply } from "@/lib/api/types"
@@ -17,11 +18,10 @@ import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Empty } from "@/components/ui/empty"
-import { MicVocal } from "lucide-react"
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion"
+import { ArrowDown, ArrowUp, MicVocal } from "lucide-react"
 import { LyricsTiming } from "./lyrics-timing"
 
-/** After a manual scroll, leave the user in charge for this long */
-const MANUAL_SCROLL_HOLD_MS = 4000
 /** The bot refuses delays beyond this either way */
 const MAX_DELAY_MS = 10_000
 /** Changes this close together are sent as one change */
@@ -144,7 +144,10 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	function submit(event: React.FormEvent) {
 		event.preventDefault()
 		const value = draft.trim()
-		if (value) setSearch({ query: value, link })
+		if (!value) return
+		setSearch({ query: value, link })
+		// The lyrics it finds follow the song, but not while the box is typed in
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 	}
 
 	const searchForm = (
@@ -292,26 +295,9 @@ function SyncedLyrics({
 	const time = usePlaybackTime(data)
 	const current = lineIndexAt(lines, time * 1000)
 	const containerRef = useRef<HTMLDivElement>(null)
-	const manualUntil = useRef(0)
-
-	// Scroll the panel's own viewport, not the page: scrollIntoView would move
-	// every scrollable ancestor, including the window on a phone
-	useEffect(() => {
-		if (still || Date.now() < manualUntil.current) return
-		const container = containerRef.current
-		const viewport = container?.closest<HTMLElement>("[data-radix-scroll-area-viewport]")
-		const line = container?.querySelector<HTMLElement>(`[data-line="${Math.max(current, 0)}"]`)
-		if (!viewport || !line) return
-		const lineTop = line.getBoundingClientRect().top - viewport.getBoundingClientRect().top
-		viewport.scrollTo({
-			top: viewport.scrollTop + lineTop - viewport.clientHeight / 3,
-			behavior: "smooth",
-		})
-	}, [current, still])
-
-	function holdScroll() {
-		manualUntil.current = Date.now() + MANUAL_SCROLL_HOLD_MS
-	}
+	// Not while the view it is in goes away, which would scroll the next one
+	const here = useIsPresent()
+	const { away, back } = useFollowLine(containerRef, Math.max(current, 0), still || !here)
 
 	const canSeek = data.canSeek
 	const seek = useCallback(
@@ -320,19 +306,13 @@ function SyncedLyrics({
 			if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
 				songFailed(t, "player.seekFailed")
 			}
-			manualUntil.current = 0
 			mutate(songKey(playerId))
 		},
 		[canSeek, playerId, t],
 	)
 
 	return (
-		<div
-			ref={containerRef}
-			onWheel={holdScroll}
-			onTouchMove={holdScroll}
-			className="flex flex-col px-1"
-		>
+		<div ref={containerRef} className="flex flex-col px-1">
 			{lines.map((line, index) => (
 				<Line
 					key={`${index}-${line.time}`}
@@ -344,6 +324,37 @@ function SyncedLyrics({
 					onSeek={seek}
 				/>
 			))}
+			<BackToLine away={away} onBack={back} />
+		</div>
+	)
+}
+
+/** Floats over the lyrics, just above the playback bar, while the current line is out of sight */
+function BackToLine({ away, onBack }: { away: Away; onBack: () => void }) {
+	const t = useT()
+	const reduce = useReducedMotion()
+	const Arrow = away === "up" ? ArrowUp : ArrowDown
+	const hidden = { opacity: 0, y: reduce ? 0 : 12, scale: reduce ? 1 : 0.9 }
+	return (
+		// Not sticky: on a phone that would stick to the panel, which does not scroll there
+		<div className="flex justify-center">
+			<AnimatePresence>
+				{away && (
+					<motion.div
+						// A finger that starts here scrolls the lyrics
+						data-no-rubber
+						initial={hidden}
+						animate={{ opacity: 1, y: 0, scale: 1 }}
+						exit={{ ...hidden, pointerEvents: "none" }}
+						transition={{ type: "spring", stiffness: 500, damping: 34 }}
+						className="fixed bottom-[calc(var(--playback-bar,0px)+1rem)] z-10"
+					>
+						<Button type="button" variant="outline" size="sm" onClick={onBack} icon={<Arrow aria-hidden className="h-3.5 w-3.5" />} className="h-8 gap-1.5 rounded-full bg-page/85 text-xs shadow-lg backdrop-blur-md hover:bg-page">
+							{t("lyrics.backToLine")}
+						</Button>
+					</motion.div>
+				)}
+			</AnimatePresence>
 		</div>
 	)
 }

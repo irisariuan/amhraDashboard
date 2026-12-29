@@ -298,6 +298,7 @@ export const ko: Messages = {
 	"lyrics.searchPlaceholder": "가사가 다른가요? 곡 이름으로 검색…",
 	"lyrics.search": "가사 검색",
 	"lyrics.backToAuto": "자동 찾기로 돌아가기",
+	"lyrics.backToLine": "현재 줄로 돌아가기",
 	"lyrics.playSomething": "무언가를 재생하면 가사가 나타납니다.",
 	"lyrics.unavailable": "지금은 가사 서비스를 이용할 수 없습니다.",
 	"lyrics.notFoundFor": "“{query}”의 가사를 찾지 못했습니다.",
