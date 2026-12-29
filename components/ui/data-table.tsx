@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion } from "framer-motion"
-import { ChevronLeft, ChevronRight, Copy, FilterX, Play, Rows3, ScanText, Search } from "lucide-react"
+import { ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Copy, FilterX, Play, Rows3, ScanText, Search } from "lucide-react"
 import { flushSync } from "react-dom"
 
 import { useCopyOut } from "@/hooks/use-copy-out"
@@ -10,8 +10,10 @@ import { useContextActions } from "@/hooks/use-context-actions"
 import { textOf } from "@/lib/held-text"
 import { bySection, type Section } from "@/lib/sections"
 import { wordsIn, wordsOf } from "@/lib/row-words"
+import { firstWay, sortRows, type SortBy, type Sorted, type SortValue } from "@/lib/sort-rows"
 import { cn } from "@/lib/utils"
 import { useT } from "@/components/i18n/i18n-provider"
+import { LANG_TAGS } from "@/lib/i18n/config"
 import type { T } from "@/lib/i18n/translate"
 import { Moving } from "@/components/shared/motion-blur"
 import { SlideHighlight, SOFT_SPRING } from "@/components/shared/slide-highlight"
@@ -47,6 +49,11 @@ export interface DataColumn<Row> {
     value: (row: Row) => string
     options: { value: string; label: string }[]
   }
+  /**
+   * What the rows are sorted by for this column, if not the words in its cell:
+   * the time or number itself where the cell shows one. `false`: not sorted by it
+   */
+  sort?: ((row: Row) => SortValue) | false
   className?: string
 }
 
@@ -59,6 +66,16 @@ export function actionsColumn<Row>(t: T, buttons: (row: Row) => React.ReactNode)
     header: <span className="sr-only">{t("table.colActions")}</span>,
     cell: (row) => <div className="ml-auto flex w-max gap-1">{buttons(row)}</div>,
   }
+}
+
+/** What a column is sorted by: a number, or its words */
+function sortOf<Row>({ id, header, cell, text, sort }: DataColumn<Row>): SortBy<Row>[] {
+  if (sort === false || id === ACTIONS) return []
+  const words = (row: Row) => {
+    const shown = cell(row)
+    return typeof shown === "number" ? shown : (text?.(row) ?? wordsOf(shown))
+  }
+  return [{ id, label: wordsOf(header), value: sort ?? words }]
 }
 
 /** Text of any length in a column: it wraps, but never down to a few letters a line */
@@ -107,6 +124,11 @@ export interface DataTableProps<Row> {
    * for a heading finds its rows.
    */
   section?: (row: Row) => Section | undefined
+  /**
+   * What a list without columns can be sorted by. A table is sorted by its
+   * columns, from their headings or, where it is a list, from a menu.
+   */
+  sorts?: SortBy<Row>[]
   /** What the search box looks through in a row, for a list without columns */
   searchText?: (row: Row) => string
   searchPlaceholder?: string
@@ -146,6 +168,8 @@ const PARTS = "a, button, input, select, textarea, label, [role=button], [role=m
 
 // Up to this many rows are found faster by looking
 const FEW = 5
+// While sorted, up to this many are fetched to sort. Later ones come in as the reader nears the end
+const SORTED = 2000
 
 // Where the reader is: following the newest rows, or pinned to the rows of a
 // page: to its first one, or if that is gone to the next that is still there
@@ -195,6 +219,8 @@ function lift(body: HTMLElement) {
 // The parts of a table that is a list while it is narrow
 const WIDE = "hidden @[54rem]:table-cell"
 const NARROW = "@[54rem]:hidden"
+// Columns that a phone has no room for, and so no headings to press
+const TUCKED = /(^| )hidden( |$)/
 
 /** Whether some of a row's words are cut off, or lie outside of the table */
 function cutOff(row: HTMLElement, scroller: HTMLElement | null) {
@@ -206,13 +232,24 @@ function cutOff(row: HTMLElement, scroller: HTMLElement | null) {
   })
 }
 
-/** Amhra's table and list: search, drop-down filters, pages and live rows. */
+/** Points up or down, and swings around in between */
+function SortArrow({ way, small }: { way: Sorted["way"]; small?: boolean }) {
+  return (
+    <ArrowUp
+      aria-hidden
+      className={cn("transition-[rotate] duration-300 ease-out motion-reduce:transition-none", small ? "h-3 w-3" : "h-4 w-4", way === -1 && "rotate-180")}
+    />
+  )
+}
+
+/** Amhra's table and list: search, drop-down filters, sorting, pages and live rows. */
 export function DataTable<Row>({
   rows: own,
   columns = NO_COLUMNS,
   item,
   rowKey,
   section,
+  sorts,
   searchLabel,
   searchPlaceholder,
   searchText,
@@ -229,6 +266,7 @@ export function DataTable<Row>({
   const reduce = useReducedMotion()
   const [query, setQuery] = React.useState("")
   const [picked, setPicked] = React.useState<Record<string, string>>({})
+  const [sorted, setSorted] = React.useState<Sorted | null>(null)
   const [pageSize, setPageSize] = React.useState(pageSizes[0])
   const [view, setView] = React.useState<View<Row>>(TOP)
   const [frozen, setFrozen] = React.useState<Row[] | null>(null)
@@ -297,6 +335,10 @@ export function DataTable<Row>({
   )
   if (gone) setPicked({ ...picked, [gone]: ALL })
 
+  const sortable = React.useMemo(() => (columns.length > 0 ? columns.flatMap(sortOf) : (sorts ?? [])), [columns, sorts])
+  const sortedBy = sorted ? sortable.find((by) => by.id === sorted.id) : undefined
+  const way = sorted?.way ?? 1
+
   const filtered = React.useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     const textIn = (row: Row) =>
@@ -313,8 +355,10 @@ export function DataTable<Row>({
       const text = `${textIn(row)} ${section?.(row)?.title ?? ""}`.toLowerCase()
       return words.every((word) => text.includes(word))
     })
-    return section ? bySection(fits, section).flatMap((part) => part.items) : fits
-  }, [source, columns, item, searchText, section, query, picked])
+    // Sections stay where they are, each is sorted by itself
+    const parts = section ? bySection(fits, section).map((part) => part.items) : [fits]
+    return parts.flatMap((items) => (sortedBy ? sortRows(items, sortedBy, way, LANG_TAGS[t.lang]) : items))
+  }, [source, columns, item, searchText, section, query, picked, sortedBy, way, t.lang])
 
   const keys = React.useMemo(() => filtered.map(rowKey), [filtered, rowKey])
   const total = filtered.length
@@ -429,7 +473,7 @@ export function DataTable<Row>({
 
   // The next page is there before it is turned to
   const rest = more?.state(filter) ?? "all"
-  const wants = rest === "more" && start + pageSize * 2 > total
+  const wants = rest === "more" && (start + pageSize * 2 > total || (!!sortedBy && source.length < SORTED))
   const load = React.useEffectEvent(() => more?.load(filter))
   React.useEffect(() => {
     if (wants) load()
@@ -501,6 +545,21 @@ export function DataTable<Row>({
   // All rows fit on the smallest page: nothing to turn or to choose
   // The newer rows above, while the page waits for the row in use
   const waiting = paused ? missed : !view.top && view.back ? start : 0
+  const canSort = rows.length > 1
+  // Where there are no headings to press. A few rows need no menu
+  const sortMenu = sortable.length > 0 && (rows.length > 2 || !!sortedBy) && (list || !!item || columns.some((column) => TUCKED.test(column.className ?? "")))
+  // Not where the headings are
+  const menuOnly = list ? "" : item ? NARROW : "md:hidden"
+  const sortAs = (next: Sorted | null) => {
+    setSorted(next)
+    setFresh(new Set())
+    setView(TOP)
+  }
+  /** A heading: its first way, then the other way round, then as the rows came */
+  const turnSort = (by: SortBy<Row>) => {
+    const first = firstWay(rows, by)
+    sortAs(sortedBy?.id !== by.id ? { id: by.id, way: first } : way === first ? { id: by.id, way: first === 1 ? -1 : 1 } : null)
+  }
   const paged = rows.length > Math.min(...pageSizes) || start > 0
 
   const copyOut = useCopyOut()
@@ -544,8 +603,8 @@ export function DataTable<Row>({
   return (
     <div ref={root} className={cn("space-y-4", item && "@container", className)}>
       <div className="relative rounded-xl border border-ink/10 bg-panel">
-        {(searched || choiceColumns.length > 0 || live) && (
-          <div className="group/bar relative flex flex-wrap items-center gap-1 border-b border-ink/10 p-1.5">
+        {(searched || choiceColumns.length > 0 || live || sortMenu) && (
+          <div className={cn("group/bar relative flex flex-wrap items-center gap-1 border-b border-ink/10 p-1.5", !searched && choiceColumns.length === 0 && !live && menuOnly)}>
             {/* The line under it lights up while something is searched for */}
             <span
               aria-hidden
@@ -596,6 +655,41 @@ export function DataTable<Row>({
                 </SelectContent>
               </Select>
             ))}
+            {sortMenu && (
+              <div className={cn("flex items-center", menuOnly)}>
+                <Select
+                  value={sortedBy?.id ?? ALL}
+                  onValueChange={(id) => {
+                    const by = sortable.find((one) => one.id === id)
+                    sortAs(by ? { id, way: firstWay(rows, by) } : null)
+                  }}
+                >
+                  <SelectTrigger aria-label={t("table.sort")} className={cn(PLAIN, "w-auto hover:bg-ink/[0.05]")}>
+                    <ArrowUpDown aria-hidden className="h-4 w-4 shrink-0 text-zinc-500" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t("table.sortNone")}</SelectItem>
+                    {sortable.map((by) => (
+                      <SelectItem key={by.id} value={by.id}>
+                        {by.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {sortedBy && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t(way === 1 ? "table.sortUp" : "table.sortDown")}
+                    title={t(way === 1 ? "table.sortUp" : "table.sortDown")}
+                    onClick={() => sortAs({ id: sortedBy.id, way: way === 1 ? -1 : 1 })}
+                  >
+                    <SortArrow way={way} />
+                  </Button>
+                )}
+              </div>
+            )}
             {live && (
               <div className="ml-auto flex items-center gap-1">
                 {waiting > 0 && (
@@ -638,11 +732,42 @@ export function DataTable<Row>({
                 {!list && (
                   <TableHeader className={cn(item && "hidden @[54rem]:table-header-group")}>
                     <TableRow>
-                      {columns.map((column) => (
-                        <TableHead key={column.id} className={cn("whitespace-nowrap", column.className)}>
-                          {column.header}
-                        </TableHead>
-                      ))}
+                      {columns.map((column) => {
+                        const by = canSort ? sortable.find((one) => one.id === column.id) : undefined
+                        const on = !!by && by.id === sortedBy?.id
+                        return (
+                          <TableHead
+                            key={column.id}
+                            aria-sort={on ? (way === 1 ? "ascending" : "descending") : undefined}
+                            className={cn("whitespace-nowrap", column.className)}
+                          >
+                            {by ? (
+                              <button
+                                type="button"
+                                onClick={() => turnSort(by)}
+                                className={cn(
+                                  "group/sort relative -mx-1.5 rounded-md px-1.5 py-1 uppercase transition-colors hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60",
+                                  on && "text-ink",
+                                )}
+                              >
+                                {column.header}
+                                {/* Beside the words, in the space between the columns: these stay as wide as they were */}
+                                <span
+                                  aria-hidden
+                                  className={cn(
+                                    "absolute top-1/2 left-full -ml-1 -translate-y-1/2 transition-[opacity,scale] duration-200 motion-reduce:transition-none",
+                                    on ? "opacity-100" : "scale-50 opacity-0 group-hover/sort:scale-100 group-hover/sort:opacity-50 group-focus-visible/sort:scale-100 group-focus-visible/sort:opacity-50",
+                                  )}
+                                >
+                                  <SortArrow small way={on ? way : 1} />
+                                </span>
+                              </button>
+                            ) : (
+                              column.header
+                            )}
+                          </TableHead>
+                        )
+                      })}
                     </TableRow>
                   </TableHeader>
                 )}

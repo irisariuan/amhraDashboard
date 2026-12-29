@@ -4,7 +4,7 @@ import { notify } from "@/components/ui/toast";
 import { mutate } from "swr";
 import { Button } from "@/components/ui/button";
 import { useVideoDetails } from "@/hooks/use-video-details";
-import { editSong, songKey } from "@/lib/api/songs";
+import { editSong, isFetched, songKey } from "@/lib/api/songs";
 import { SongEditType, type SongReply } from "@/lib/api/types";
 import { FastForward, Music } from "lucide-react";
 import { MeshCanvas } from "@/components/shared/mesh-canvas";
@@ -38,6 +38,9 @@ export function NowPlaying({
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
 
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
+	// Skipping to the song's end only starts the next one
+	const skipTo = data.skipToTimestamp;
+	const processing = !!skipTo && !!data.song && data.song.duration - skipTo > 1 && !isFetched(data, skipTo);
 
 	async function skipSegment() {
 		if (await editSong(playerId, SongEditType.SkipSegment)) {
@@ -102,7 +105,13 @@ export function NowPlaying({
 				</div>
 				<Waiting data={data} />
 				{data.skipToTimestamp && (
-					<Button variant="secondary" size="sm" onClick={skipSegment}>
+					<Button
+						variant="secondary"
+						size="sm"
+						onClick={skipSegment}
+						disabled={processing}
+						title={processing ? t("player.processing") : undefined}
+					>
 						{t("player.skipNonMusic")}
 						<DoubleArrowRightIcon className="ml-1" />
 					</Button>

@@ -398,8 +398,9 @@ function runColumns(t: T, runs: RunRow[]): DataColumn<RunRow>[] {
 					{runBranch(t, run)}
 				</span>
 			),
+			sort: ({ run }) => runBranch(t, run),
 		},
-		{ id: "started", header: t("table.colStarted"), cell: ({ run }) => <Ago at={run.startedAt} /> },
+		{ id: "started", header: t("table.colStarted"), cell: ({ run }) => <Ago at={run.startedAt} />, sort: ({ run }) => Date.parse(run.startedAt) },
 	]
 }
 
@@ -476,6 +477,7 @@ function ReleasesCard({ repo, runningSha }: { repo: RepoPipeline; runningSha: st
 			id: "published",
 			header: t("table.colPublished"),
 			cell: (release) => (release.publishedAt ? <Ago at={release.publishedAt} /> : "—"),
+			sort: (release) => release.publishedAt && Date.parse(release.publishedAt),
 		},
 	]
 	return (
@@ -558,7 +560,7 @@ function eventDetails(event: DeployEvent) {
 
 function eventColumns(t: T, rows: EventRow[], builds: Builds): DataColumn<EventRow>[] {
 	return [
-		{ id: "time", header: t("logs.colTime"), cell: (row) => <Ago at={row.event.at} /> },
+		{ id: "time", header: t("logs.colTime"), cell: (row) => <Ago at={row.event.at} />, sort: (row) => Date.parse(row.event.at) },
 		{
 			id: "part",
 			header: t("table.colPart"),

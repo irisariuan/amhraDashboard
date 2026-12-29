@@ -29,8 +29,14 @@ const CLING = 6
 // A finger has gone this far (px) before it counts as going along the bar or across it
 const DECIDE = 6
 
+// How long (ms) a press where it cannot go yet says why
+const TELL = 2000
+
 const BUBBLE =
 	"absolute bottom-full -translate-x-1/2 select-none whitespace-nowrap rounded-md border border-ink/10 bg-zinc-950/95 px-1.5 py-0.5 text-xs tabular-nums shadow-lg transition-opacity duration-150 motion-reduce:transition-none"
+
+/** Keeps a long bubble within the bar's ends: the nearer to one, the further it hangs to the other side */
+const inside = (place: number) => ({ translate: `${-place * 100}% 0` })
 
 /**
  * The player's slider, for seeking, volume, speed and fades. Click or tap
@@ -41,6 +47,8 @@ const BUBBLE =
  * `steps`, it only stops at every so many, shown as white dots, which
  * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
  * Scrolling sideways moves it too, and up and down once it has the focus.
+ * With `reach`, it goes no further than that for now: the rest is grayed out,
+ * and says why (`beyond`) when it is pointed at or pressed.
  */
 export function ScrubBar({
 	label,
@@ -53,6 +61,8 @@ export function ScrubBar({
 	seeks,
 	scrolls,
 	gray,
+	reach,
+	beyond,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -71,6 +81,10 @@ export function ScrubBar({
 	scrolls?: boolean
 	/** It shows a default, which nobody chose. A press on the thumb, or Enter, keeps that value as a choice */
 	gray?: boolean
+	/** The value it can go to for now, which may grow at any time. All the way when left out */
+	reach?: number
+	/** Why it cannot go further than `reach` */
+	beyond?: string
 	formatter: (value: number) => string
 }) {
 	const t = useT()
@@ -78,6 +92,17 @@ export function ScrubBar({
 	const stops = stepShares(steps, 0, totalValue)
 	// All positions below are fractions of the track, 0 to 1
 	const live = totalValue > 0 ? clamp(now / totalValue) : 0
+	// How far it can go. Never short of where it is, which the clock may run a little ahead to
+	const limit = reach === undefined || totalValue <= 0 ? 1 : Math.max(clamp(reach / totalValue), live)
+	// Where a press was turned down, for a moment
+	const [denied, setDenied] = useState<number | null>(null)
+	// The drag wants to go further than it can
+	const [over, setOver] = useState(false)
+	useEffect(() => {
+		if (denied === null) return
+		const id = setTimeout(() => setDenied(null), TELL)
+		return () => clearTimeout(id)
+	}, [denied])
 	const [held, setHeld] = useState<number | null>(null)
 	// Back on the mark; it then follows the mark, as a song keeps playing
 	const [snapped, setSnapped] = useState(false)
@@ -140,6 +165,14 @@ export function ScrubBar({
 		else animate(position, shown, { ...(steps && dragging ? DAMPED_SPRING : SPRING), ...FINE })
 	}, [shown, position, reduce, steps, dragging, gliding])
 
+	// What it can go to glides out as it grows, and is there at once for another song
+	const fetched = useMotionValue(limit)
+	useEffect(() => {
+		if (reduce || limit < fetched.get()) fetched.jump(limit)
+		else animate(fetched, limit, { ...SPRING, ...FINE })
+	}, [limit, fetched, reduce])
+	const restClip = useTransform(() => `inset(0 0 0 ${clamp(toView(fetched.get(), zoom.view.get())) * 100}% round 9999px)`)
+
 	function fractionAt(track: HTMLElement, clientX: number) {
 		const { left, width } = track.getBoundingClientRect()
 		return width > 0 ? clamp((clientX - left) / width) : 0
@@ -169,6 +202,8 @@ export function ScrubBar({
 		const offset = grabbed ? fromThumb : 0
 		const place = fractionAt(track, event.clientX - offset)
 		const at = grabbed ? shown : stopAt(zoom.toShare(place))
+		setDenied(at > limit ? place : null)
+		if (at > limit) return
 		const landed = scrolls && event.pointerType === "touch" ? { x: event.clientX, y: event.clientY } : null
 		press.current = { pointer: event.pointerId, landed, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
 		// Keeps the drag going when the pointer leaves the bar
@@ -206,7 +241,9 @@ export function ScrubBar({
 		const current = press.current
 		if (!current) return
 		const pointer = zoom.toShare(current.place)
-		const at = stopAt(pointer, current.at)
+		const wanted = stopAt(pointer, current.at)
+		const at = Math.min(wanted, limit)
+		setOver(wanted > limit)
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
 		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP + (current.snapped ? CLING : 0)
@@ -232,6 +269,7 @@ export function ScrubBar({
 	function cancel() {
 		if (press.current) zoom.release(press.current.snapped ? mark : press.current.at)
 		press.current = null
+		setOver(false)
 		setSnapped(false)
 		setHeld(null)
 	}
@@ -244,7 +282,7 @@ export function ScrubBar({
 		disabled: !enabled,
 		onTurn(to, side) {
 			if (scrolled.current === null) began.current = shown
-			const at = side ? stopAt(to, shown) : nearestStep(to, stops)
+			const at = Math.min(side ? stopAt(to, shown) : nearestStep(to, stops), limit)
 			scrolled.current = at
 			setHover(null)
 			setHeld(at)
@@ -302,8 +340,15 @@ export function ScrubBar({
 		}
 		if (!(event.key in moves)) return
 		event.preventDefault()
-		send(nearestStep(clamp(moves[event.key]), stops))
+		const to = nearestStep(clamp(moves[event.key]), stops)
+		if (to > limit) setDenied(limit)
+		// At the end of what it can go to, another press would only start that spot over
+		if (to > limit && shown >= limit) return
+		send(Math.min(to, limit))
 	}
+
+	const told = denied ?? hover
+	const barred = !!beyond && told !== null && (denied !== null || told > limit)
 
 	return (
 		<div
@@ -313,7 +358,7 @@ export function ScrubBar({
 			className={cn(
 				"group relative flex h-7.5 w-full select-none items-center focus-visible:outline-none",
 				scrolls ? "touch-pan-y" : "touch-none",
-				enabled ? "cursor-pointer" : "opacity-60",
+				enabled ? (barred ? "cursor-not-allowed" : "cursor-pointer") : "opacity-60",
 				"transition-[filter] duration-200",
 				gray && !dragging && sent === null && "grayscale",
 			)}
@@ -341,6 +386,14 @@ export function ScrubBar({
 				aria-hidden
 				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
+				{/* What it cannot go to yet */}
+				{seeks && (
+					<motion.div
+						data-beyond
+						className="absolute inset-0 rounded-full bg-zinc-950/60 bg-[repeating-linear-gradient(135deg,transparent_0_4px,--alpha(var(--color-ink)/18%)_4px_6px)]"
+						style={{ clipPath: restClip }}
+					/>
+				)}
 				<motion.div
 					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
 					style={{ clipPath }}
@@ -355,12 +408,14 @@ export function ScrubBar({
 						aria-hidden
 						className={cn(
 							"pointer-events-none absolute inset-y-0 z-10 transition-opacity duration-150",
-							hover === null || dragging ? "opacity-0" : "opacity-100",
+							told === null || dragging ? "opacity-0" : "opacity-100",
 						)}
-						style={{ left: `${(hover ?? shown) * 100}%` }}
+						style={{ left: `${(told ?? shown) * 100}%` }}
 					>
 						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" />
-						<span className={cn(BUBBLE, "text-zinc-400")}><NumberDisplay value={valueAt(hover ?? shown)} format={formatter} /></span>
+						<span className={cn(BUBBLE, "text-zinc-400")} style={barred ? inside(told ?? 0) : undefined}>
+							{barred ? beyond : <NumberDisplay value={valueAt(told ?? shown)} format={formatter} />}
+						</span>
 					</div>
 					{/* The mark at the current value, a dot inside the track. Snapped on, the thumb covers it and swells */}
 					<motion.div
@@ -400,10 +455,11 @@ export function ScrubBar({
 								BUBBLE,
 								"text-zinc-100",
 								dragging ? "opacity-100" : "opacity-0",
-								hover === null && "group-focus-visible:opacity-100",
+								told === null && "group-focus-visible:opacity-100",
 							)}
+							style={over && beyond ? inside(clamp(toView(shown, zoom.view.get()))) : undefined}
 						>
-							<NumberDisplay value={valueAt(shown)} format={formatter} />
+							{over && beyond ? beyond : <NumberDisplay value={valueAt(shown)} format={formatter} />}
 						</span>
 					</motion.div>
 				</>

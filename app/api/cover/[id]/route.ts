@@ -19,7 +19,10 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
 		cache: "no-store",
 	}).catch(() => null)
 	const type = res?.headers.get("content-type") ?? ""
-	const image = res?.ok && /^image\/(jpeg|png|gif|webp)$/.test(type) ? await res.arrayBuffer().catch(() => null) : null
+	const fits = Number(res?.headers.get("content-length") ?? 0) <= MAX_BYTES
+	const usable = res?.ok && fits && /^image\/(jpeg|png|gif|webp)$/.test(type)
+	if (!usable) await res?.body?.cancel()
+	const image = usable ? await res.arrayBuffer().catch(() => null) : null
 	if (!image || image.byteLength > MAX_BYTES) return new Response(null, { status: res?.status === 404 ? 404 : 502 })
 	return new Response(image, {
 		headers: {

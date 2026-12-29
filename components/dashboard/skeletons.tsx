@@ -132,6 +132,7 @@ function TableSkeleton({
 						{times(filters).map(i => (
 							<Bone key={i} className="h-9 w-32" />
 						))}
+						{search && item && <Bone className="h-9 w-32 @[54rem]:hidden" />}
 						{live && <Bone className="ml-auto h-9 w-20" />}
 					</div>
 				)}

@@ -69,8 +69,16 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   While the playing song has run out of audio, `stalled` is `{ since }` and the song stands at
   `song.startFrom`; the bot starts it again by itself, or moves on. Both are null otherwise and
   absent on older bots. Adding a song is answered after 8 seconds at most, loaded or not.
-- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…]`, which the bot answers
-  from [LRCLIB](https://lrclib.net) as `{ link, content }`. `link` is the track the lookup was
+- **Parts not fetched yet:** `fetchedMs` is how far the playing song is fetched, in its own
+  milliseconds, and grows live while it downloads; null once all of it is there, absent on older
+  bots. The seek bar and the lyrics are grayed out from there on. The bot refuses `setTime` and
+  `skipSegment` to such a part with `409` and `error: "processing"`.
+- **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
+  `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
+  ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the
+  one `content` is from; both are absent on older bots, which only know LRCLIB.
+  `more` says that some sources have yet to answer, and the tab asks again. The timing set
+  with `POST /api/lyrics/:playerId/delay` is kept per `source`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
   and/or `synced` lines (`{ time: ms, text }`). Synced lyrics follow playback and seek on click;
   `?q=` replaces a wrong automatic match with a search.
