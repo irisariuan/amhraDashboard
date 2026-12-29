@@ -49,14 +49,25 @@ export type Marker = {
 	| { closed: true }
 )
 
-/** An open part, as a frame around it. The gap in between keeps it apart from the fill, whatever colour that has there */
-function Frame({ from, to, view }: { from: number; to: number; view: MotionValue<SliderView> }) {
-	const left = useTransform(view, view => `calc(${toView(from, view) * 100}% - 3px)`)
-	const width = useTransform(view, view => `calc(${(to - from) * view.zoom * 100}% + 6px)`)
+/**
+ * An open part: solid on the track, where the fill goes over it, and with
+ * `framed` a frame around it that shows once the fill has reached it. The gap
+ * keeps the frame apart from the fill, whatever colour that has there
+ */
+function Part({ from, to, view, framed }: { from: number; to: number; view: MotionValue<SliderView>; framed?: boolean }) {
+	const out = framed === undefined ? 0 : 3
+	const left = useTransform(view, view => `calc(${toView(from, view) * 100}% - ${out}px)`)
+	const width = useTransform(view, view => `calc(${(to - from) * view.zoom * 100}% + ${2 * out}px)`)
 	return (
 		<motion.div
 			data-marker
-			className="absolute -inset-y-[3px] rounded-full border-[1.5px] border-[#ffc21a]"
+			className={cn(
+				"absolute rounded-full",
+				framed === undefined
+					? "inset-y-0 min-w-1.5 bg-[#ffc21a]/50"
+					: "-inset-y-[3px] border-[1.5px] border-[#ffc21a] transition-opacity duration-200 motion-reduce:transition-none",
+				framed === false && "opacity-0",
+			)}
 			style={{ left, width }}
 		/>
 	)
@@ -413,6 +424,13 @@ export function ScrubBar({
 				aria-hidden
 				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
+				{open.length > 0 && (
+					<div className="absolute inset-0 overflow-hidden rounded-full">
+						{open.map(({ from, to }) => (
+							<Part key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} />
+						))}
+					</div>
+				)}
 				<motion.div
 					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
 					style={{ clipPath }}
@@ -436,7 +454,7 @@ export function ScrubBar({
 				<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 -inset-x-[3px] flex items-center overflow-x-clip px-[3px]" style={{ maskImage }}>
 					<div className="relative h-1.5 w-full transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none">
 						{open.map(({ from, to }) => (
-							<Frame key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} />
+							<Part key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} framed={shown * totalValue > from} />
 						))}
 					</div>
 				</motion.div>
