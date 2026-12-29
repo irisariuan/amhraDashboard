@@ -10,6 +10,8 @@ import { FastForward, Music } from "lucide-react";
 import { MeshCanvas } from "@/components/shared/mesh-canvas";
 import { Empty } from "@/components/ui/empty";
 import { Picture } from "@/components/ui/picture";
+import { Spinner } from "@/components/shared/spinner";
+import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -22,7 +24,11 @@ export function NowPlaying({
 	playerId: string;
 }) {
 	const t = useT();
-	const { data: details } = useVideoDetails(data.song?.link ?? "");
+	// What is on its way is shown in the place it will play in
+	const { loading } = data;
+	const link = data.song?.link ?? loading?.url;
+	const { data: details } = useVideoDetails(link ?? "");
+	const title = data.song?.title ?? loading?.title ?? details?.title;
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
 
@@ -37,7 +43,7 @@ export function NowPlaying({
 		mutate(songKey(playerId));
 	}
 
-	if (!data.song) {
+	if (!link) {
 		return (
 			<Empty icon={<Music />} title={t("player.nothingPlaying")} className="max-w-full py-6 lg:py-16" />
 		);
@@ -49,7 +55,7 @@ export function NowPlaying({
 			<div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 sm:h-32 sm:w-32 lg:h-64 lg:w-64 lg:rounded-2xl">
 				<Picture
 					src={art}
-					alt={t("player.coverOf", { title: data.song.title ?? t("player.currentSong") })}
+					alt={t("player.coverOf", { title: title ?? t("player.currentSong") })}
 				>
 					<MeshCanvas />
 					<Music
@@ -57,14 +63,19 @@ export function NowPlaying({
 						className="absolute inset-0 m-auto size-1/3 text-white drop-shadow-[0_1px_4px_rgb(0_0_0/0.5)]"
 					/>
 				</Picture>
+				{waitingFor(data) && (
+					<span className="absolute inset-0 grid place-items-center bg-black/45">
+						<Spinner decorative white />
+					</span>
+				)}
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:max-w-md lg:flex-none lg:items-center">
 				<div className="w-full min-w-0">
 					<h2 className="line-clamp-2 text-lg font-bold leading-tight sm:text-2xl lg:line-clamp-1">
-						<SongLink url={data.song.link}>{data.song.title ?? t("player.unknownTitle")}</SongLink>
+						<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
 					</h2>
 					<a
-						href={data.song.channel}
+						href={data.song?.channel ?? details?.channel?.url}
 						target="_blank"
 						rel="noreferrer"
 						className="text-sm text-zinc-400 hover:text-zinc-200"
@@ -72,6 +83,7 @@ export function NowPlaying({
 						{details?.channel?.name ?? "\u00a0"}
 					</a>
 				</div>
+				<Waiting data={data} />
 				{data.skipToTimestamp && (
 					<Button variant="secondary" size="sm" onClick={skipSegment}>
 						{t("player.skipNonMusic")}

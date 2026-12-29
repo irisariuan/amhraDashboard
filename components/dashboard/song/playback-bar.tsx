@@ -20,6 +20,7 @@ import { PlayerSettings } from "./player-settings"
 import type { MessageKey } from "@/lib/i18n/translate"
 import { songFailed } from "./song-toasts"
 import { thumbnailFor } from "./video-card"
+import { Waiting } from "./waiting"
 import { ScrubBar } from "./scrub-bar"
 import { PlaybackBarSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -89,8 +90,8 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 	if (!data) return null
 
 	// The song it is about, as it was when the button was pressed
-	const title = data.song?.title
-	const cover = data.song && (data.song.thumbnails?.at(-1) ?? thumbnailFor(data.song.link))
+	const title = data.song?.title ?? data.loading?.title ?? undefined
+	const cover = data.song ? (data.song.thumbnails?.at(-1) ?? thumbnailFor(data.song.link)) : data.loading && thumbnailFor(data.loading.url)
 
 	async function run(action: keyof typeof DONE) {
 		const { button, text, icon, hint, back } = DONE[action]
@@ -169,7 +170,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 									<PauseIcon />
 								</Button>
 							))}
-						{data.song && (
+						{(data.song || data.loading) && (
 							<Button
 								variant="ghost"
 								size="icon"
@@ -190,6 +191,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							<StopIcon />
 						</Button>
 						<PlayerSettings data={data} playerId={playerId} />
+						<Waiting data={data} short className="sm:ml-2" />
 					</div>
 					<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-40 sm:flex-none">
 						<Button
