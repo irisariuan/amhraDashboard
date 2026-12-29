@@ -360,8 +360,8 @@ export function DashboardShell({
 						</div>
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
-					{/* One button on a phone, which leaves the room to the server's name */}
-					<WebsiteSettings saveToAccount={!isVisitor} className={cn("shrink-0 sm:hidden", !onPlayer && "ml-auto")} />
+					{/* All there is on a phone, which leaves the room to the server's name */}
+					<WebsiteSettings saveToAccount={!isVisitor} className={cn("shrink-0 sm:order-last sm:size-9", !onPlayer && "max-sm:ml-auto")} />
 					<ThemeSwitch className={cn("max-sm:hidden", !onPlayer && "ml-auto")} />
 					<LanguagePicker saveToAccount={!isVisitor} className="max-sm:hidden" />
 					<PhoneTabBar

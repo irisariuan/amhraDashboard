@@ -49,6 +49,11 @@ export interface LoadingSong {
 	stage: string | null
 }
 
+export interface MovingCover {
+	square?: string
+	tall?: string
+}
+
 /** What MusicBrainz has on the playing song (amhra lib/songInfo.ts) */
 export interface SongInfo {
 	title: string
@@ -59,7 +64,11 @@ export interface SongInfo {
 	/** For /api/cover/<id>; null when its album has no cover there */
 	coverId: string | null
 	/** Its album's moving cover on Apple Music, for /api/cover/moving?src=. Absent on older bots */
-	movingCover?: { square?: string; tall?: string } | null
+	movingCover?: MovingCover | null
+	/** Those of its other editions that look different. Absent on older bots */
+	otherMovingCovers?: MovingCover[]
+	/** Its other editions' normal covers, for /api/cover/edition?src=. Absent on older bots */
+	otherCovers?: string[]
 	/** Its page on MusicBrainz */
 	url: string
 }
