@@ -64,6 +64,7 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 		description: "admin.groupDesc.playback",
 		keys: [
 			"VOLUME_MODIFIER",
+			"NORMALIZE_VOLUME",
 			"AUTO_LEAVE",
 			"AUTO_LEAVE_ALONE",
 			"CROSSFADE_IN_MS",
@@ -115,6 +116,7 @@ const LABELED = new Set([
 	"QUEUE_SIZE",
 	"HTTPS",
 	"VOLUME_MODIFIER",
+	"NORMALIZE_VOLUME",
 	"AUTO_LEAVE",
 	"AUTO_LEAVE_ALONE",
 	"CROSSFADE_IN_MS",
