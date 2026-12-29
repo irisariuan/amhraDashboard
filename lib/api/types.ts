@@ -63,6 +63,11 @@ export interface SongReply {
 	loading?: LoadingSong | null
 	/** The song stands still at `song.startFrom` until its audio comes. Absent on older bots */
 	stalled?: { since: number } | null
+	/**
+	 * How far the song is fetched, in its own milliseconds: it cannot be moved
+	 * to there or beyond yet. Null once all of it is there; absent on older bots
+	 */
+	fetchedMs?: number | null
 	queue: QueueItem[]
 	/**
 	 * What the radio plays once the queue is empty, next first; empty while it

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { LyricsSkeleton } from "./skeletons"
 import { lyricsKey, useLyrics } from "@/hooks/use-lyrics"
 import { usePlaybackTime } from "@/hooks/use-player"
-import { editSong, songKey } from "@/lib/api/songs"
+import { editSong, songKey, isFetched } from "@/lib/api/songs"
 import { type LyricLine, type LyricsSource, SongEditType, type SongReply } from "@/lib/api/types"
 import { setLyricsDelay } from "@/lib/api/videos"
 import { cn } from "@/lib/utils"
@@ -308,6 +308,7 @@ function SyncedLyrics({
 					line={line}
 					state={index === current ? "current" : index < current ? "past" : "future"}
 					seekable={data.canSeek}
+					processing={data.canSeek && !isFetched(data, Math.floor(line.time / 1000))}
 					onSeek={seek}
 				/>
 			))}
@@ -321,14 +322,18 @@ const Line = memo(function Line({
 	line,
 	state,
 	seekable,
+	processing,
 	onSeek,
 }: {
 	index: number
 	line: LyricLine
 	state: "past" | "current" | "future"
 	seekable: boolean
+	/** Not fetched yet, so it cannot be moved to */
+	processing: boolean
 	onSeek: (line: LyricLine) => void
 }) {
+	const t = useT()
 	const className = useMemo(
 		() =>
 			cn(
@@ -337,15 +342,17 @@ const Line = memo(function Line({
 				state === "past" && "text-zinc-500",
 				state === "future" && "text-zinc-300",
 				state === "current" && "hover:text-sky-200",
+				processing && "text-zinc-600",
 			),
-		[state],
+		[state, processing],
 	)
 	return (
 		<Button
 			type="button"
 			variant="ghost"
 			data-line={index}
-			disabled={!seekable}
+			disabled={!seekable || processing}
+			title={processing ? t("player.processing") : undefined}
 			onClick={() => onSeek(line)}
 			className={className}
 			aria-current={state === "current" ? "true" : undefined}
