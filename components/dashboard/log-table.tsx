@@ -86,12 +86,15 @@ const columnsFor = (t: T, rows: LogRow[], all: boolean, servers: Map<string, str
 			cell: row => <span className="whitespace-nowrap font-mono text-xs text-zinc-400">{row.time}</span>,
 			// The bot does not look through these, so neither does the search here
 			text: () => "",
+			// They come newest first. The other way round takes all of them
+			sort: all && (row => row.log.time),
 			className: `hidden md:table-cell ${TOP}`,
 		},
 		{
 			id: "level",
 			header: t("logs.colLevel"),
 			cell: row => <Level level={row.log.level} t={t} />,
+			sort: row => -WORST_FIRST.indexOf(row.log.level),
 			choices: {
 				label: t("logs.colLevel"),
 				value: row => row.log.level,
@@ -117,6 +120,7 @@ const columnsFor = (t: T, rows: LogRow[], all: boolean, servers: Map<string, str
 					<span className="text-zinc-600">—</span>
 				),
 			text: row => `${row.server} ${row.log.guildId ?? ""}`,
+			sort: row => row.server,
 			choices: servers.size
 				? { label: t("logs.colServer"), value: row => row.log.guildId ?? "", options: options(servers) }
 				: undefined,
@@ -127,6 +131,7 @@ const columnsFor = (t: T, rows: LogRow[], all: boolean, servers: Map<string, str
 			header: t("logs.colMessage"),
 			cell: row => <Message row={row} t={t} />,
 			text: row => `${row.log.message} ${row.log.detail ?? ""}`,
+			sort: row => row.log.message,
 			className: `w-full ${TOP}`,
 		},
 	]

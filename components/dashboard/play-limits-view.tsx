@@ -241,7 +241,7 @@ function LimitTable({
 		/>
 	)
 	const columns: DataColumn<PlayLimit>[] = [
-		{ id: "what", header: t("table.colSong"), className: "w-1/3", cell: limit => <LongText className="min-w-40">{what(limit)}</LongText> },
+		{ id: "what", header: t("table.colSong"), className: "w-1/3", cell: limit => <LongText className="min-w-40">{what(limit)}</LongText>, sort: nameOf },
 		{ id: "type", header: t("table.colType"), cell: kindOf },
 		{
 			id: "limit",

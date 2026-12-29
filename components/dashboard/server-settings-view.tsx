@@ -567,6 +567,7 @@ function RolesSection({
 					rows={rows}
 					rowKey={roleId => roleId}
 					reveal={shownRole}
+					sorts={[{ id: "name", label: t("table.colName"), value: roleId => names.get(roleId)?.name }]}
 					item={roleId => {
 						const role = names.get(roleId)
 						const label = role?.name ?? t("serverSet.roleN", { id: roleId })

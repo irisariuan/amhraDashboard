@@ -213,6 +213,7 @@ export function CommandsSection({ id, server }: { id: string; server: ServerSett
 				rowKey={target => target}
 				reveal={shown}
 				searchText={labelOf}
+				sorts={[{ id: "name", label: t("table.colName"), value: labelOf }]}
 				item={target => {
 					const role = names.get(target)
 					const label = labelOf(target)
