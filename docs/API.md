@@ -154,6 +154,11 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   area, message }`, with `guildId` and `guildName` when it is about a server, `detail` for an error's
   stack, and `count` and `lastTime` when it repeated. Older bots send only a `type`, which
   `lib/api/logs.ts` turns into a level and an area.
+- **Song cache (admin, Updates & restart flag):** `GET /api/admin/cache` lists the cached songs
+  (`{ bytes, maxBytes, songs: [{ id, title, bytes, usedAt, state }] }`, `state` is `idle`, `in-use` or
+  `downloading`). `DELETE /api/admin/cache` clears it and `DELETE /api/admin/cache/:id` deletes one song;
+  `POST /api/admin/cache/:id/refetch` downloads one again and waits for it, up to a minute (202 when it
+  takes longer). A song that is in use or downloading is never touched: clearing skips it, the others answer 409.
 - **Administration:** the settings form is generated from `/api/admin/settings/schema`, so new
   bot settings appear without a dashboard release.
 

@@ -47,14 +47,62 @@ const ERROR: Record<CacheError, MessageKey> = {
 const WATCH = 4000
 
 /** Its title. One the bot does not know is looked up, and only for the rows in view: each is a request to YouTube */
-function SongName({ song }: { song: CachedSong }) {
+function useSongName(song: CachedSong) {
 	const url = videoUrl(song.id)
 	const { data } = useSWR(song.title ? null : ["video", url], () => getVideoDetails(url), {
 		shouldRetryOnError: false,
 		revalidateOnFocus: false,
 		revalidateIfStale: false,
 	})
-	return <SongLink url={url}>{song.title ?? data?.title ?? song.id}</SongLink>
+	return song.title ?? data?.title ?? song.id
+}
+
+function SongName({ song }: { song: CachedSong }) {
+	return <SongLink url={videoUrl(song.id)}>{useSongName(song)}</SongLink>
+}
+
+function SongButtons({
+	song,
+	fetching,
+	onAgain,
+	onDelete,
+}: {
+	song: CachedSong
+	/** It is being downloaded again */
+	fetching: boolean
+	onAgain: (name: string) => void
+	onDelete: (name: string) => void
+}) {
+	const t = useT()
+	const name = useSongName(song)
+	const busy = fetching || song.state !== "idle"
+	return (
+		<>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				className="shrink-0 text-zinc-400"
+				loading={fetching}
+				disabled={busy}
+				title={t("cache.refetch")}
+				aria-label={t("cache.refetchN", { name })}
+				onClick={() => onAgain(name)}
+			>
+				<RefreshCw aria-hidden />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				className="shrink-0 text-zinc-400"
+				disabled={busy}
+				title={t("cache.delete")}
+				aria-label={t("cache.deleteN", { name })}
+				onClick={() => onDelete(name)}
+			>
+				<Trash2 aria-hidden />
+			</Button>
+		</>
+	)
 }
 
 export function CacheCard() {
@@ -79,7 +127,6 @@ export function CacheCard() {
 	}
 
 	const songs = data?.songs ?? []
-	const nameOf = (song: CachedSong) => song.title ?? song.id
 
 	async function clear() {
 		setClearing(true)
@@ -97,20 +144,20 @@ export function CacheCard() {
 		})
 	}
 
-	async function remove(song: CachedSong) {
+	async function remove(song: CachedSong, name: string) {
 		const failed = await deleteCached(song.id)
 		refresh()
 		if (failed) return notify.error(t("cache.deleteFailed"), { description: t(ERROR[failed]) })
-		notify.success(t("cache.deleted"), { description: nameOf(song), icon: <Trash2 /> })
+		notify.success(t("cache.deleted"), { description: name, icon: <Trash2 /> })
 	}
 
-	async function again(song: CachedSong) {
+	async function again(song: CachedSong, name: string) {
 		setFetching(all => new Set(all).add(song.id))
 		const result = await refetchCached(song.id)
 		setFetching(all => new Set([...all].filter(id => id !== song.id)))
 		refresh()
-		if (result === "done") notify.success(t("cache.refetched"), { description: nameOf(song), icon: <RefreshCw /> })
-		else if (result === "running") notify.info(t("cache.refetching"), { description: nameOf(song) })
+		if (result === "done") notify.success(t("cache.refetched"), { description: name, icon: <RefreshCw /> })
+		else if (result === "running") notify.info(t("cache.refetching"), { description: name })
 		else notify.error(t("cache.refetchFailed"), { description: t(ERROR[result]) })
 	}
 
@@ -118,44 +165,22 @@ export function CacheCard() {
 		if (song.state === "downloading" || fetching.has(song.id)) return <Pill tone="neutral">{t("cache.stateDownloading")}</Pill>
 		return song.state === "in-use" ? <Pill tone="good">{t("cache.stateInUse")}</Pill> : null
 	}
-	const buttons = (song: CachedSong) => {
-		const busy = song.state !== "idle"
-		return (
-			<>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					className="shrink-0 text-zinc-400"
-					loading={fetching.has(song.id)}
-					disabled={busy || fetching.has(song.id)}
-					title={t("cache.refetch")}
-					aria-label={t("cache.refetchN", { name: nameOf(song) })}
-					onClick={() => void again(song)}
-				>
-					<RefreshCw aria-hidden />
-				</Button>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					className="shrink-0 text-zinc-400"
-					disabled={busy || fetching.has(song.id)}
-					title={t("cache.delete")}
-					aria-label={t("cache.deleteN", { name: nameOf(song) })}
-					onClick={() =>
-						ask({
-							title: t("cache.deleteTitle", { name: nameOf(song) }),
-							body: t("cache.deleteBody"),
-							label: t("cache.delete"),
-							danger: true,
-							yes: () => void remove(song),
-						})
-					}
-				>
-					<Trash2 aria-hidden />
-				</Button>
-			</>
-		)
-	}
+	const buttons = (song: CachedSong) => (
+		<SongButtons
+			song={song}
+			fetching={fetching.has(song.id)}
+			onAgain={name => void again(song, name)}
+			onDelete={name =>
+				ask({
+					title: t("cache.deleteTitle", { name }),
+					body: t("cache.deleteBody"),
+					label: t("cache.delete"),
+					danger: true,
+					yes: () => void remove(song, name),
+				})
+			}
+		/>
+	)
 	const columns: DataColumn<CachedSong>[] = [
 		{
 			id: "song",
