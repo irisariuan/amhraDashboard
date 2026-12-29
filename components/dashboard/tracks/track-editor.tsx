@@ -289,7 +289,9 @@ function Editor({
 		},
 	]
 
+	const stalled = new Set(lanes.flatMap(lane => (lane.stalled ? [lane.id] : [])))
 	const clips = songs.map(({ id, lane, song, start, end, state }): TimelineClip => {
+		const waits = state === "playing" && stalled.has(lane)
 		const length = song.durationMs ? formatClock(song.durationMs / 1000) : null
 		return {
 			id,
@@ -300,12 +302,14 @@ function Editor({
 			detail:
 				state === "loading"
 					? t("tracks.clipLoading")
+					: waits
+						? t("player.stalled")
 					: state === "playing" && length
 						? `${formatClock(positionAt(lanes, lane, receivedAt, at) / 1000)} / ${length}`
 						: (length ?? t("tracks.lengthUnknown")),
 			fixed: state !== "queued",
 			playing: state === "playing",
-			loading: state === "loading",
+			loading: state === "loading" || waits,
 			unsure: !song.durationMs,
 		}
 	})
@@ -400,7 +404,7 @@ function useMoves(playerId: string, refresh: () => Promise<unknown>) {
 function positionAt(lanes: readonly MixTrack[], id: string, receivedAt: number, now: number) {
 	const lane = lanes.find(one => one.id === id)
 	if (!lane?.playing) return 0
-	const position = lane.playing.positionMs + (lane.paused ? 0 : (now - receivedAt) * (lane.speed ?? 1))
+	const position = lane.playing.positionMs + (lane.paused || lane.stalled ? 0 : (now - receivedAt) * (lane.speed ?? 1))
 	return Math.min(position, lane.playing.durationMs ?? Infinity)
 }
 

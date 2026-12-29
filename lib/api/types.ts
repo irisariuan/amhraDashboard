@@ -40,6 +40,15 @@ export interface ScheduledPlay {
 	queue?: number
 }
 
+export interface LoadingSong {
+	url: string
+	title: string | null
+	/** Epoch milliseconds, by the bot's clock */
+	since: number
+	/** What the download is busy with (lib/voice/stallPlan.ts in the bot); null when that is not known */
+	stage: string | null
+}
+
 export interface SongReply {
 	song: {
 		link: string
@@ -50,6 +59,10 @@ export interface SongReply {
 		startFrom: number
 		startTime: number
 	} | null
+	/** The song being fetched to play, while nothing plays yet. Absent on older bots */
+	loading?: LoadingSong | null
+	/** The song stands still at `song.startFrom` until its audio comes. Absent on older bots */
+	stalled?: { since: number } | null
 	queue: QueueItem[]
 	/**
 	 * What the radio plays once the queue is empty, next first; empty while it
@@ -124,6 +137,8 @@ export interface MixTrack {
 	speed?: number
 	/** Paused on its own. Absent on older bots */
 	paused?: boolean
+	/** Standing still until its audio comes. Absent on older bots */
+	stalled?: boolean
 	/** Silence between one song ending and the next starting */
 	gapMs: number
 	/** Songs that end go to the back of the track's queue */

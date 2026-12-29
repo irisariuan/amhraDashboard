@@ -63,6 +63,12 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   roles with the `players` flag the others too. `POST /api/join` (`{ guildId, channelId }`) answers
   the player's `id` once the bot is in, or an `error` (`JoinError` in `lib/api/join.ts`). The main
   bot goes, or a helper when it is in another channel. On a bot without these the buttons stay away.
+- **Loading and stalled songs:** while a song is fetched and nothing plays yet, the player reports
+  `loading` (`{ url, title, since, stage }`) and `song` is null. `stage` is what the download is
+  busy with: `asking`, `held` (YouTube makes it wait), `otherWay`, `browser`, `downloading`, or null.
+  While the playing song has run out of audio, `stalled` is `{ since }` and the song stands at
+  `song.startFrom`; the bot starts it again by itself, or moves on. Both are null otherwise and
+  absent on older bots. Adding a song is answered after 8 seconds at most, loaded or not.
 - **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…]`, which the bot answers
   from [LRCLIB](https://lrclib.net) as `{ link, content }`. `link` is the track the lookup was
   for, so an answer that arrives after a song change is dropped; `content` holds `plain` text
@@ -101,7 +107,7 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   at once, each a full player: one song at a time with its own volume, its own songs, a gap of
   silence between songs, loop and pause. `/api/song/get/:playerId` reports `canMix` (false when
   the bot is not on its Rust voice path, which is the only one that plays more than queue 1) and
-  `queues: [{ id, volume, gapMs, loop, paused, playing, loading, queue, dueInMs }]`, queue 1
+  `queues: [{ id, volume, gapMs, loop, paused, stalled, playing, loading, queue, dueInMs }]`, queue 1
   first. `id` is the queue's number as a string. `volume` is the queue's own level, linear, under
   the bot's `volume`; for queue 1 it is the same as `mix.mainVolume`. Songs are
   `{ title, url, durationMs, gapBeforeMs }`: `title` is null for a song queued by URL alone, as

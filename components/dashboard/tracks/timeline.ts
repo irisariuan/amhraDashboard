@@ -28,7 +28,7 @@ function gapBefore(track: MixTrack, index: number) {
 
 /**
  * Every song of the queues from when to when, as of a reply that came at
- * `receivedAt`. What plays stays where it is on the clock; what is paused, or
+ * `receivedAt`. What plays stays where it is on the clock; what is paused, stalled, or
  * waits for something, moves along with `now`.
  */
 export function layOut(lanes: readonly MixTrack[], receivedAt: number, now: number): LaneSong[] {
@@ -45,7 +45,7 @@ export function layOut(lanes: readonly MixTrack[], receivedAt: number, now: numb
 			seen.set(song.url, nth + 1)
 			return `${song.url}@${lane.id}#${nth}`
 		}
-		const from = lane.paused ? now : receivedAt
+		const from = lane.paused || lane.stalled ? now : receivedAt
 		const speed = lane.speed || 1
 		const lasts = (song: MixSong) => (song.durationMs || UNKNOWN_MS) / speed
 		const songs: LaneSong[] = []

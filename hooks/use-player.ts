@@ -28,7 +28,7 @@ export function usePlayer(playerId: string, refreshInterval = 2000) {
 export function usePlaybackTime(data: SongReply | null): number {
 	const [now, setNow] = useState(() => Date.now())
 	// Kept ticking through a pause, so the clock is current the moment it resumes
-	const ticking = Boolean(data?.song)
+	const ticking = Boolean(data?.song) && !data?.stalled
 
 	useEffect(() => {
 		if (!ticking) return
@@ -38,6 +38,7 @@ export function usePlaybackTime(data: SongReply | null): number {
 
 	if (!data?.song) return 0
 	const { startTime, startFrom } = data.song
+	if (data.stalled) return startFrom / 1000
 	const reference = data.paused ? data.pausedTimestamp : now
 	// The clock can be up to a tick behind a song that only just started
 	// The bot re-anchors startTime and startFrom whenever the speed changes,
