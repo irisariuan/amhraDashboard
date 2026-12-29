@@ -73,6 +73,10 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   milliseconds, and grows live while it downloads; null once all of it is there, absent on older
   bots. The seek bar and the lyrics are grayed out from there on. The bot refuses `setTime` and
   `skipSegment` to such a part with `409` and `error: "processing"`.
+- **Non-music parts:** `nonMusic` holds the playing song's non-music parts as `[from, to]` pairs in
+  seconds, empty when it has none and absent on older bots. The seek bar marks them, and says so
+  when one is pointed at. While one plays, `skipToTimestamp` is where it ends, and the control bar
+  shows a button that sends `skipSegment`.
 - **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
   `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
   ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the

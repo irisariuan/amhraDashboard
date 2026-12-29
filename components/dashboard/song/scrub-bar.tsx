@@ -1,6 +1,6 @@
 "use client"
 import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react"
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+import { animate, motion, type MotionValue, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Moving } from "@/components/shared/motion-blur"
@@ -12,7 +12,7 @@ import { useFadedEnds } from "@/components/ui/slider"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
-import { AWAY, toView, useSliderZoom } from "@/hooks/use-slider-zoom"
+import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
 import { nearestStep, restStep, stepShares, stopsEvery } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
@@ -38,6 +38,41 @@ const BUBBLE =
 /** Keeps a long bubble within the bar's ends: the nearer to one, the further it hangs to the other side */
 const inside = (place: number) => ({ translate: `${-place * 100}% 0` })
 
+/** A part of the slider that stands out, in the slider's own values */
+export type Marker = {
+	/** What the part is; for a closed one, why it cannot go there */
+	label: string
+	from: number
+} & (
+	| { closed?: false; to: number }
+	/** It cannot go to `from` or beyond for now, which may move at any time. Striped, up to the end */
+	| { closed: true }
+)
+
+/**
+ * An open part: solid on the track, where the fill goes over it, and with
+ * `framed` a frame around it that shows once the fill has reached it. The gap
+ * keeps the frame apart from the fill, whatever colour that has there
+ */
+function Part({ from, to, view, framed }: { from: number; to: number; view: MotionValue<SliderView>; framed?: boolean }) {
+	const out = framed === undefined ? 0 : 3
+	const left = useTransform(view, view => `calc(${toView(from, view) * 100}% - ${out}px)`)
+	const width = useTransform(view, view => `calc(${(to - from) * view.zoom * 100}% + ${2 * out}px)`)
+	return (
+		<motion.div
+			data-marker
+			className={cn(
+				"absolute rounded-full",
+				framed === undefined
+					? "inset-y-0 min-w-1.5 bg-[#ffc21a]/50"
+					: "-inset-y-[3px] border-[1.5px] border-[#ffc21a] transition-opacity duration-200 motion-reduce:transition-none",
+				framed === false && "opacity-0",
+			)}
+			style={{ left, width }}
+		/>
+	)
+}
+
 /**
  * The player's slider, for seeking, volume, speed and fades. Click or tap
  * anywhere to jump there, drag to fine-tune, or use the keyboard; Escape
@@ -47,8 +82,7 @@ const inside = (place: number) => ({ translate: `${-place * 100}% 0` })
  * `steps`, it only stops at every so many, shown as white dots, which
  * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
  * Scrolling sideways moves it too, and up and down once it has the focus.
- * With `reach`, it goes no further than that for now: the rest is grayed out,
- * and says why (`beyond`) when it is pointed at or pressed.
+ * `markers` show parts of it, each named when it is pointed at or dragged over.
  */
 export function ScrubBar({
 	label,
@@ -61,8 +95,7 @@ export function ScrubBar({
 	seeks,
 	scrolls,
 	gray,
-	reach,
-	beyond,
+	markers,
 	formatter,
 }: {
 	/** What the bar sets, read out by screen readers */
@@ -81,10 +114,8 @@ export function ScrubBar({
 	scrolls?: boolean
 	/** It shows a default, which nobody chose. A press on the thumb, or Enter, keeps that value as a choice */
 	gray?: boolean
-	/** The value it can go to for now, which may grow at any time. All the way when left out */
-	reach?: number
-	/** Why it cannot go further than `reach` */
-	beyond?: string
+	/** Parts that stand out. An empty list when they may come later, so that they glide in */
+	markers?: Marker[]
 	formatter: (value: number) => string
 }) {
 	const t = useT()
@@ -93,7 +124,11 @@ export function ScrubBar({
 	// All positions below are fractions of the track, 0 to 1
 	const live = totalValue > 0 ? clamp(now / totalValue) : 0
 	// How far it can go. Never short of where it is, which the clock may run a little ahead to
-	const limit = reach === undefined || totalValue <= 0 ? 1 : Math.max(clamp(reach / totalValue), live)
+	const closed = markers?.filter(marker => marker.closed).sort((a, b) => a.from - b.from)[0]
+	const limit = !closed || totalValue <= 0 ? 1 : Math.max(clamp(closed.from / totalValue), live)
+	const open = totalValue > 0 ? (markers ?? []).filter(marker => !marker.closed) : []
+	// The open part a place is in
+	const partAt = (share: number) => open.find(({ from, to }) => share * totalValue >= from && share * totalValue < to)?.label
 	// Where a press was turned down, for a moment
 	const [denied, setDenied] = useState<number | null>(null)
 	// The drag wants to go further than it can
@@ -348,7 +383,10 @@ export function ScrubBar({
 	}
 
 	const told = denied ?? hover
-	const barred = !!beyond && told !== null && (denied !== null || told > limit)
+	const barred = !!closed && told !== null && (denied !== null || told > limit)
+	// The names of the parts that are pointed at and that the thumb is in
+	const toldPart = told === null || barred ? undefined : partAt(told)
+	const shownPart = partAt(shown)
 
 	return (
 		<div
@@ -369,7 +407,7 @@ export function ScrubBar({
 			aria-valuemin={0}
 			aria-valuemax={totalValue}
 			aria-valuenow={valueAt(shown)}
-			aria-valuetext={formatter(shown * totalValue)}
+			aria-valuetext={[formatter(shown * totalValue), shownPart].filter(Boolean).join(", ")}
 			aria-disabled={!enabled || undefined}
 			tabIndex={enabled ? 0 : -1}
 			onKeyDown={key}
@@ -386,13 +424,12 @@ export function ScrubBar({
 				aria-hidden
 				className="pointer-events-none relative h-1.5 w-full rounded-full bg-ink/10 transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-focus-visible:ring-2 group-focus-visible:ring-sky-300/60 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-zinc-950 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none"
 			>
-				{/* What it cannot go to yet */}
-				{seeks && (
-					<motion.div
-						data-beyond
-						className="absolute inset-0 rounded-full bg-zinc-950/60 bg-[repeating-linear-gradient(135deg,transparent_0_4px,--alpha(var(--color-ink)/18%)_4px_6px)]"
-						style={{ clipPath: restClip }}
-					/>
+				{open.length > 0 && (
+					<div className="absolute inset-0 overflow-hidden rounded-full">
+						{open.map(({ from, to }) => (
+							<Part key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} />
+						))}
+					</div>
 				)}
 				<motion.div
 					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
@@ -400,8 +437,28 @@ export function ScrubBar({
 				>
 					<MeshCanvas className="rounded-full" />
 				</motion.div>
+				{markers && (
+					<div className="absolute inset-0 overflow-hidden rounded-full">
+						{/* What it cannot go to yet */}
+						<motion.div
+							data-beyond
+							className="absolute inset-0 bg-zinc-950/60 bg-[repeating-linear-gradient(135deg,transparent_0_4px,--alpha(var(--color-ink)/18%)_4px_6px)]"
+							style={{ clipPath: restClip }}
+						/>
+					</div>
+				)}
 				{totalValue > 0 && <StepDots unit={steps ? steps / totalValue : 0.01} view={zoom.view} zoomedOnly={!steps} />}
 			</motion.div>
+			{open.length > 0 && (
+				// As wide as the track and what the frames stick out, and as high as the track within
+				<motion.div aria-hidden className="pointer-events-none absolute inset-y-0 -inset-x-[3px] flex items-center overflow-x-clip px-[3px]" style={{ maskImage }}>
+					<div className="relative h-1.5 w-full transition-[height] duration-200 ease-out group-hover:h-2.5 group-focus-visible:h-2.5 group-data-[dragging]:h-2.5 group-aria-disabled:h-1.5 motion-reduce:transition-none">
+						{open.map(({ from, to }) => (
+							<Part key={`${from}-${to}`} from={from / totalValue} to={to / totalValue} view={zoom.view} framed={shown * totalValue > from} />
+						))}
+					</div>
+				</motion.div>
+			)}
 			{enabled && (
 				<>
 					<div
@@ -413,8 +470,9 @@ export function ScrubBar({
 						style={{ left: `${(told ?? shown) * 100}%` }}
 					>
 						<div className="absolute top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" />
-						<span className={cn(BUBBLE, "text-zinc-400")} style={barred ? inside(told ?? 0) : undefined}>
-							{barred ? beyond : <NumberDisplay value={valueAt(told ?? shown)} format={formatter} />}
+						<span className={cn(BUBBLE, "text-zinc-400")} style={barred || toldPart ? inside(told ?? 0) : undefined}>
+							{barred ? closed.label : <NumberDisplay value={valueAt(told ?? shown)} format={formatter} />}
+							{toldPart && ` · ${toldPart}`}
 						</span>
 					</div>
 					{/* The mark at the current value, a dot inside the track. Snapped on, the thumb covers it and swells */}
@@ -457,9 +515,10 @@ export function ScrubBar({
 								dragging ? "opacity-100" : "opacity-0",
 								told === null && "group-focus-visible:opacity-100",
 							)}
-							style={over && beyond ? inside(clamp(toView(shown, zoom.view.get()))) : undefined}
+							style={(over && closed) || shownPart ? inside(clamp(toView(shown, zoom.view.get()))) : undefined}
 						>
-							{over && beyond ? beyond : <NumberDisplay value={valueAt(shown)} format={formatter} />}
+							{over && closed ? closed.label : <NumberDisplay value={valueAt(shown)} format={formatter} />}
+							{!(over && closed) && shownPart && ` · ${shownPart}`}
 						</span>
 					</motion.div>
 				</>

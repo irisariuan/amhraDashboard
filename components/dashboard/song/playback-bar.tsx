@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useRef } from "react"
+import { FastForward } from "lucide-react"
 import {
 	ExitIcon,
 	PauseIcon,
@@ -21,7 +22,7 @@ import type { MessageKey } from "@/lib/i18n/translate"
 import { songFailed } from "./song-toasts"
 import { thumbnailFor } from "./video-card"
 import { Waiting } from "./waiting"
-import { ScrubBar } from "./scrub-bar"
+import { type Marker, ScrubBar } from "./scrub-bar"
 import { PlaybackBarSkeleton } from "./skeletons"
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -37,10 +38,11 @@ interface Done {
 }
 
 /** What each button's toast says, and what takes it back */
-const DONE: Record<Undoable | SongEditType.Skip | SongEditType.Stop | SongEditType.Quit, Done> = {
+const DONE: Record<Undoable | SongEditType.Skip | SongEditType.SkipSegment | SongEditType.Stop | SongEditType.Quit, Done> = {
 	[SongEditType.Pause]: { button: "player.pause", text: "songEdit.pause", icon: <PauseIcon />, back: SongEditType.Resume },
 	[SongEditType.Resume]: { button: "player.resume", text: "songEdit.resume", icon: <PlayIcon />, back: SongEditType.Pause },
 	[SongEditType.Skip]: { button: "player.skip", text: "songEdit.skip", icon: <TrackNextIcon /> },
+	[SongEditType.SkipSegment]: { button: "player.skipNonMusic", text: "songEdit.skipSegment", icon: <FastForward /> },
 	[SongEditType.Stop]: { button: "player.stop", text: "songEdit.stop", icon: <StopIcon /> },
 	[SongEditType.Mute]: { button: "player.mute", text: "songEdit.mute", icon: <SpeakerOffIcon />, hint: "player.muteHint", back: SongEditType.Unmute },
 	[SongEditType.Unmute]: { button: "player.unmute", text: "songEdit.unmute", icon: <SpeakerLoudIcon />, back: SongEditType.Mute },
@@ -125,6 +127,15 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 	}
 
 	const duration = data.song?.duration ?? 0
+	const markers: Marker[] = []
+	if (data.song) {
+		for (const [from, to] of data.nonMusic ?? []) markers.push({ from, to, label: t("player.nonMusic") })
+		// The bot takes only what is below it, and a jump is rounded down to a whole second
+		if (data.fetchedMs != null) markers.push({ from: Math.max(0, data.fetchedMs - 1) / 1000, closed: true, label: t("player.processing") })
+	}
+	// Skipping to the song's end only starts the next one
+	const skipTo = data.skipToTimestamp
+	const processing = !!skipTo && duration - skipTo > 1 && !isFetched(data, skipTo)
 	// The bot allows up to 500%; show 0–200% unless the guild is already louder
 	const volumeRange = Math.min(Math.max(2, data.volume), 5)
 
@@ -141,8 +152,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
 							enabled={data.canSeek && !!data.song}
-							reach={data.song && data.fetchedMs != null ? data.fetchedMs / 1000 : undefined}
-							beyond={t("player.processing")}
+							markers={markers}
 							onRelease={seek}
 							formatter={formatClock}
 						/>
@@ -151,7 +161,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 				</div>
 				{/* On a phone: transport on one row, volume and disconnect on the next */}
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
-					<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-1 sm:flex-wrap sm:justify-start">
+					<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-wrap sm:justify-start">
 						{data.song &&
 							(data.paused ? (
 								<Button
@@ -197,7 +207,22 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 						<PlayerSettings data={data} playerId={playerId} />
 						<Waiting data={data} short className="sm:ml-2" />
 					</div>
-					<div className="flex min-w-0 flex-1 items-center gap-2 sm:w-40 sm:flex-none">
+					{/* It comes and goes, so it sits where no other button moves: after the volume on a phone */}
+					{!!skipTo && (
+						<Button
+							variant="secondary"
+							size="sm"
+							className="order-1 shrink-0 sm:order-none"
+							onClick={() => run(SongEditType.SkipSegment)}
+							disabled={processing}
+							title={t(processing ? "player.processing" : "player.skipNonMusic")}
+						>
+							{/* On a phone only the icon, in the colour of the parts, or the volume would have no room */}
+							<span className="max-sm:sr-only">{t("player.skipNonMusic")}</span>
+							<FastForward className="size-4 text-[#ffc21a]" />
+						</Button>
+					)}
+					<div className="flex min-w-0 flex-1 items-center gap-2 sm:ml-auto sm:w-40 sm:flex-none">
 						<Button
 							variant="ghost"
 							size="icon"
@@ -225,7 +250,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="shrink-0 text-zinc-400 hover:text-red-400"
+						className="order-2 shrink-0 text-zinc-400 hover:text-red-400 sm:order-none"
 						onClick={() => run(SongEditType.Quit)}
 						aria-label={t("player.disconnect")}
 						title={t("player.disconnect")}

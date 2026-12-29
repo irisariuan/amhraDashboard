@@ -233,6 +233,7 @@ export const ja: Messages = {
 	"player.unknownTitle": "タイトル不明",
 	"player.infoFrom": "{source} の情報",
 	"player.skipNonMusic": "音楽以外をスキップ",
+	"player.nonMusic": "音楽以外",
 	"player.addedToQueue": "キューに追加しました",
 	"player.addToQueueFailed": "キューに追加できませんでした",
 	"player.addToQueue": "キューに追加",

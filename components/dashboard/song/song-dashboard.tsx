@@ -43,7 +43,7 @@ export function SongDashboard({
 			<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
 			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
 				<div className="flex min-w-0 items-center justify-center">
-					<NowPlaying data={data} playerId={playerId} />
+					<NowPlaying data={data} />
 				</div>
 				<div className="min-w-0 lg:min-h-0">
 					<Panels data={data} playerId={playerId} />
