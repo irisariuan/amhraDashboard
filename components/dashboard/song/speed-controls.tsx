@@ -142,8 +142,8 @@ export function SpeedFields({
 			</div>
 			<Segmented
 				small
-				wrap
-				className="justify-center tabular-nums sm:max-w-46"
+				// Two even rows, or one where there is room for it below the gauge
+				className="grid grid-cols-3 tabular-nums max-sm:min-[360px]:grid-cols-[repeat(6,auto)]"
 				aria-label={t("speed.title")}
 				value={PRESETS.includes(picked) ? picked : null}
 				options={PRESETS.map(preset => ({ value: preset, label: `${preset}×` }))}

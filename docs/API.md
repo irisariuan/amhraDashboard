@@ -63,6 +63,12 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   roles with the `players` flag the others too. `POST /api/join` (`{ guildId, channelId }`) answers
   the player's `id` once the bot is in, or an `error` (`JoinError` in `lib/api/join.ts`). The main
   bot goes, or a helper when it is in another channel. On a bot without these the buttons stay away.
+- **Loading and stalled songs:** while a song is fetched and nothing plays yet, the player reports
+  `loading` (`{ url, title, since, stage }`) and `song` is null. `stage` is what the download is
+  busy with: `asking`, `held` (YouTube makes it wait), `otherWay`, `browser`, `downloading`, or null.
+  While the playing song has run out of audio, `stalled` is `{ since }` and the song stands at
+  `song.startFrom`; the bot starts it again by itself, or moves on. Both are null otherwise and
+  absent on older bots. Adding a song is answered after 8 seconds at most, loaded or not.
 - **Lyrics:** a Lyrics tab backed by `GET /api/lyrics/:playerId[?q=…][&source=…]`, answered as
   `{ link, content, delayMs, sources, source }`. `sources` are all that have the song
   ([LRCLIB](https://lrclib.net), YouTube Music, each of the video's subtitles), and `source` the
@@ -104,7 +110,7 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   at once, each a full player: one song at a time with its own volume, its own songs, a gap of
   silence between songs, loop and pause. `/api/song/get/:playerId` reports `canMix` (false when
   the bot is not on its Rust voice path, which is the only one that plays more than queue 1) and
-  `queues: [{ id, volume, gapMs, loop, paused, playing, loading, queue, dueInMs }]`, queue 1
+  `queues: [{ id, volume, gapMs, loop, paused, stalled, playing, loading, queue, dueInMs }]`, queue 1
   first. `id` is the queue's number as a string. `volume` is the queue's own level, linear, under
   the bot's `volume`; for queue 1 it is the same as `mix.mainVolume`. Songs are
   `{ title, url, durationMs, gapBeforeMs }`: `title` is null for a song queued by URL alone, as
@@ -151,6 +157,11 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   area, message }`, with `guildId` and `guildName` when it is about a server, `detail` for an error's
   stack, and `count` and `lastTime` when it repeated. Older bots send only a `type`, which
   `lib/api/logs.ts` turns into a level and an area.
+- **Song cache (admin, Updates & restart flag):** `GET /api/admin/cache` lists the cached songs
+  (`{ bytes, maxBytes, songs: [{ id, title, bytes, usedAt, state }] }`, `state` is `idle`, `in-use` or
+  `downloading`). `DELETE /api/admin/cache` clears it and `DELETE /api/admin/cache/:id` deletes one song;
+  `POST /api/admin/cache/:id/refetch` downloads one again and waits for it, up to a minute (202 when it
+  takes longer). A song that is in use or downloading is never touched: clearing skips it, the others answer 409.
 - **Administration:** the settings form is generated from `/api/admin/settings/schema`, so new
   bot settings appear without a dashboard release.
 

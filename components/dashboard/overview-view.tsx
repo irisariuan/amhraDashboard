@@ -26,6 +26,7 @@ import {
 } from "@/lib/format"
 import { HelpersCard } from "./helpers-card"
 import { ProxiesCard } from "./proxies-card"
+import { CacheCard } from "./cache-card"
 import { OverviewSkeleton } from "./skeletons"
 import { Card, Stat } from "@/components/ui/card"
 import { Dial } from "@/components/ui/dial"
@@ -649,9 +650,10 @@ export function OverviewView({ showHelpers }: { showHelpers: boolean }) {
 
 			<ServersCard servers={status.servers} />
 
-			{/* The bot's helper and proxy routes need the Operate flag */}
+			{/* The bot's helper, proxy and cache routes need the Operate flag */}
 			{showHelpers && <HelpersCard />}
 			{showHelpers && <ProxiesCard />}
+			{showHelpers && <CacheCard />}
 		</div>
 	)
 }
