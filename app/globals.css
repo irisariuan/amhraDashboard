@@ -118,6 +118,12 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
+  /* What gets the focus is scrolled clear of the bars over the page (lib/page-bars.ts). No padding on the page: it would scroll for the buttons in the bars too */
+  @media (width < 40rem) {
+    [data-view]:not([data-view="tracks"]) :is(a, button, input, textarea, select, [tabindex]) {
+      scroll-margin-block: var(--page-top, 0px) var(--playback-bar, 0px);
+    }
+  }
 }
 
 /* Shows all of the words that a row of a table cuts off. In no layer, so it wins over the classes that cut */
