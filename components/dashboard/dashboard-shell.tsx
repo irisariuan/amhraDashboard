@@ -318,7 +318,7 @@ export function DashboardShell({
 				>
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && (
-						<div className="ml-auto flex min-w-0 max-w-72 flex-1 gap-2 sm:w-72 sm:flex-none">
+						<div className="ml-auto flex min-w-0 max-w-72 flex-1 gap-2 sm:w-72 sm:flex-initial">
 							<Select
 								value={playerId ?? ""}
 								onValueChange={openPlayer}

@@ -31,6 +31,8 @@ export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: b
 					{/* What they like, for every song, so none is grayed out for what this song lacks */}
 					<Segmented
 						wrap
+						// Full screen chosen again also tries a cover the browser refused to play
+						keeps
 						aria-label={t("player.cover")}
 						value={cover}
 						onChange={chooseCover}
