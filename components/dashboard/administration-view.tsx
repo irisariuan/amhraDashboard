@@ -17,7 +17,6 @@ import {
 	SelectValue,
 } from "@/components/ui/select"
 import { Card } from "@/components/ui/card"
-import { ConfirmButton } from "@/components/ui/confirm"
 import { Appear, Notice } from "@/components/ui/notice"
 import { TagsInput } from "@/components/ui/tags-input"
 import {
@@ -73,9 +72,7 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 			"DIRECT_STREAM_OVER_MB",
 			"MAX_REPLAY_BUFFER_IN_SEC",
 			"MAX_STREAM_BUFFER_IN_MB",
-			"BANNED_IDS",
 			"USE_YOUTUBE_DL",
-			"SEEK",
 			"USE_COOKIES",
 		],
 	},
@@ -131,9 +128,7 @@ const LABELED = new Set([
 	"DIRECT_STREAM_OVER_MB",
 	"MAX_REPLAY_BUFFER_IN_SEC",
 	"MAX_STREAM_BUFFER_IN_MB",
-	"BANNED_IDS",
 	"USE_YOUTUBE_DL",
-	"SEEK",
 	"USE_COOKIES",
 	"AUTO_UPGRADE",
 	"VOICE_UPGRADE_PER_SERVER",
@@ -525,8 +520,11 @@ function SettingField({
 	)
 }
 
-/** Global bot settings and operational controls, restricted to administrators. */
-export function AdministrationView() {
+/**
+ * Global bot settings, restricted to administrators, and operational controls
+ * for the ones who may use them (`mayOperate`).
+ */
+export function AdministrationView({ mayOperate }: { mayOperate: boolean }) {
 	const t = useT()
 	const { data, error, isLoading, mutate } = useSWR(
 		"/api/admin/settings",
@@ -594,8 +592,9 @@ export function AdministrationView() {
 			))
 
 	function update(key: string, value: unknown) {
-		// Typed in and erased again, an unset field is as it was: nothing to save
-		const next = value === "" && isUnset(data?.[key]) ? undefined : value
+		// An emptied field is an unset one: the bot uses its default. A required
+		// one stays empty, to be marked as missing
+		const next = value === "" && !required.has(key) ? undefined : value
 		setSettings(current =>
 			current ? Object.assign({}, current, { [key]: next }) : current,
 		)
@@ -750,34 +749,27 @@ export function AdministrationView() {
 				</SettingSection>
 			))}
 
-			<SettingSection
-				title={t("admin.operations")}
-				description={t("admin.operationsDesc")}
-			>
-				<div className="flex flex-wrap gap-3 md:col-span-2">
-					<Button
-						variant="outline"
-						onClick={() => void reload("reload")}
-					>
-						{t("admin.reloadCommands")}
-					</Button>
-					<Button
-						variant="outline"
-						onClick={() => void reload("reloadSetting")}
-					>
-						{t("admin.reloadSettings")}
-					</Button>
-					<ConfirmButton
-						size="default"
-						variant="destructive"
-						label={t("admin.terminateBot")}
-						title={t("admin.terminateTitle")}
-						body={t("admin.terminateBody")}
-						slide={{ label: t("admin.slideToTerminate"), done: t("admin.terminating") }}
-						onConfirm={() => void postAction("exit")}
-					/>
-				</div>
-			</SettingSection>
+			{mayOperate && (
+				<SettingSection
+					title={t("admin.operations")}
+					description={t("admin.operationsDesc")}
+				>
+					<div className="flex flex-wrap gap-3 md:col-span-2">
+						<Button
+							variant="outline"
+							onClick={() => void reload("reload")}
+						>
+							{t("admin.reloadCommands")}
+						</Button>
+						<Button
+							variant="outline"
+							onClick={() => void reload("reloadSetting")}
+						>
+							{t("admin.reloadSettings")}
+						</Button>
+					</div>
+				</SettingSection>
+			)}
 
 			{/* In reach wherever on this long page something was changed */}
 			<Appear show={changed} className="pt-1" outer="sticky bottom-0 z-20 -mx-3 px-3">

@@ -100,7 +100,6 @@ export interface SongReply {
 	paused: boolean
 	pausedInMs: number
 	pausedTimestamp: number
-	canSeek: boolean
 	isMuting: boolean
 	loop: boolean
 	autoSuggest: boolean

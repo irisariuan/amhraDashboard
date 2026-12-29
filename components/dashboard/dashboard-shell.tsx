@@ -421,7 +421,7 @@ export function DashboardShell({
 					{view === "profile" && can("botProfile") && <BotProfileView />}
 					{view === "administration" && onAdministration && (
 						<div className="space-y-6">
-							{can("globalSettings") && <AdministrationView />}
+							{can("globalSettings") && <AdministrationView mayOperate={can("operate")} />}
 							{can("manageAdmins") && <WebAdminsView />}
 						</div>
 					)}

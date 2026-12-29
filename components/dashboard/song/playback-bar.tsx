@@ -145,7 +145,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 							seeks
 							now={Math.max(time, 0)}
 							totalValue={duration || 1}
-							enabled={data.canSeek && !!data.song}
+							enabled={!!data.song}
 							markers={markers}
 							onRelease={seek}
 							formatter={formatClock}
