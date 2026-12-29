@@ -14,6 +14,7 @@ export const BOUNCE = { ...SPRING, damping: 25 }
 
 /** Follows the finger less and less the further it goes, like Apple's rubber band */
 const rubber = (over: number) => Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0.4) / LIMIT + 1)) * LIMIT
+const mix = (a: number, b: number, share: number) => a + (b - a) * share
 
 /**
  * Lets the highlight be dragged along the tabs, as in an iOS segmented
@@ -21,6 +22,7 @@ const rubber = (over: number) => Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0
  * ends, and picks the nearest tab when let go. A mouse can start on any tab;
  * a finger on the chosen one, so the others still scroll a long row. Held
  * near the end of such a row, it scrolls along to the tabs out of sight.
+ * Tabs that wrap onto more rows let it be dragged up and down as well.
  * `tabs` finds them in the list, `choose` picks one.
  */
 export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
@@ -31,7 +33,12 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
     /** Where the pointer was pressed, and is now, on screen */
     from: number
     x: number
+    fromY: number
+    y: number
     offset: number
+    offsetY: number
+    /** On more than one row, so it can go up and down too */
+    rows: boolean
     moved: boolean
     /** Stops all that goes on while it is held */
     stop: AbortController
@@ -50,10 +57,25 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
       x: el.offsetLeft,
       width: el.offsetWidth,
       middle: el.offsetLeft + el.offsetWidth / 2,
+      y: el.offsetTop,
+      height: el.offsetHeight,
     }))
+  type Tab = ReturnType<typeof tabsOf>[number]
+  /** The tabs row by row, more than one where they wrap */
+  const rowsOf = (list: HTMLElement) => {
+    const rows: { tabs: Tab[]; y: number; height: number; middle: number }[] = []
+    for (const tab of tabsOf(list)) {
+      const row = rows.at(-1)
+      if (row && tab.y < row.y + row.height / 2) row.tabs.push(tab)
+      else rows.push({ tabs: [tab], y: tab.y, height: tab.height, middle: tab.y + tab.height / 2 })
+    }
+    return rows
+  }
   // Where that is in the list, scrolled along with it
   const place = (list: HTMLElement, x: number) =>
     x - list.getBoundingClientRect().left - list.clientLeft + list.scrollLeft
+  const placeY = (list: HTMLElement, y: number) =>
+    y - list.getBoundingClientRect().top - list.clientTop + list.scrollTop
 
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     // The focus ring is for the keyboard; some browsers also show it after a press
@@ -63,12 +85,22 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
     if (event.pointerType !== "mouse" && pressed.dataset.state !== "active" && pressed.dataset.state !== "checked") return
     const list = event.currentTarget
     const stop = new AbortController()
+    const rows = rowsOf(list).length > 1
+    if (rows) {
+      // Dragged down in a sheet, it would pull the sheet down instead
+      pressed.setAttribute("data-no-pull", "")
+      stop.signal.addEventListener("abort", () => pressed.removeAttribute("data-no-pull"))
+    }
     drag.current = {
       id: event.pointerId,
       list,
       from: event.clientX,
       x: event.clientX,
+      fromY: event.clientY,
+      y: event.clientY,
       offset: place(list, event.clientX) - (pressed.offsetLeft + pressed.offsetWidth / 2),
+      offsetY: placeY(list, event.clientY) - (pressed.offsetTop + pressed.offsetHeight / 2),
+      rows,
       moved: false,
       stop,
     }
@@ -79,7 +111,7 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
       "touchmove",
       (move: TouchEvent) => {
         const touch = move.touches[0]
-        sideways ??= Math.abs(touch.clientX - clientX) >= Math.abs(touch.clientY - clientY)
+        sideways ??= rows || Math.abs(touch.clientX - clientX) >= Math.abs(touch.clientY - clientY)
         if (sideways && move.cancelable) move.preventDefault()
       },
       { passive: false, signal: stop.signal }
@@ -89,8 +121,9 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
     const now = drag.current
     if (!now || now.id !== event.pointerId) return
     now.x = event.clientX
+    now.y = event.clientY
     if (!now.moved) {
-      if (Math.abs(now.x - now.from) < DRAG_START) return
+      if (Math.hypot(now.x - now.from, now.rows ? now.y - now.fromY : 0) < DRAG_START) return
       now.moved = true
       now.list.setPointerCapture(event.pointerId)
       along()
@@ -115,29 +148,42 @@ export function useTabDrag(tabs: string, choose: (tab: HTMLElement) => void) {
     const frame = requestAnimationFrame(along)
     now.stop.signal.onabort = () => cancelAnimationFrame(frame)
   }
-  /** The highlight goes where the pointer is */
-  const follow = () => {
-    const now = drag.current
-    const all = now ? tabsOf(now.list) : []
-    if (!now || all.length === 0) return
-    const wanted = place(now.list, now.x) - now.offset
+  /** Where the highlight is in one row when it is wanted there */
+  const spotIn = (all: Tab[], wanted: number) => {
     const middle = Math.min(Math.max(wanted, all[0].middle), all[all.length - 1].middle)
     // Between two tabs its width is between theirs
     const next = Math.max(all.findIndex((tab) => tab.middle >= middle), 0)
     const a = all[Math.max(next - 1, 0)]
     const b = all[next]
     const share = b.middle > a.middle ? (middle - a.middle) / (b.middle - a.middle) : 1
+    return { middle, width: mix(a.width, b.width, share), el: (share < 0.5 ? a : b).el }
+  }
+  /** The highlight goes where the pointer is */
+  const follow = () => {
+    const now = drag.current
+    const rows = now ? rowsOf(now.list) : []
+    if (!now || rows.length === 0) return
+    const wanted = place(now.list, now.x) - now.offset
+    const first = rows[0].middle
+    const last = rows[rows.length - 1].middle
+    // On a single row it stays at its height
+    const wantedY = now.rows ? placeY(now.list, now.y) - now.offsetY : first
+    const middleY = Math.min(Math.max(wantedY, first), last)
+    const next = Math.max(rows.findIndex((row) => row.middle >= middleY), 0)
+    const a = rows[Math.max(next - 1, 0)]
+    const b = rows[next]
+    const share = b.middle > a.middle ? (middleY - a.middle) / (b.middle - a.middle) : 1
+    // Between two rows it is between where it would be in each
+    const above = spotIn(a.tabs, wanted)
+    const below = spotIn(b.tabs, wanted)
+    const middle = mix(above.middle, below.middle, share)
     const over = rubber(wanted - middle)
-    const width = a.width + (b.width - a.width) * share + Math.abs(over) * 0.5
+    const overY = rubber(wantedY - middleY)
     // Pulled past an end it gets longer and thinner, as rubber does
-    const thinner = Math.abs(over) * 0.22
-    setHeld({
-      x: middle + over - width / 2,
-      y: b.el.offsetTop + thinner / 2,
-      width,
-      height: b.el.offsetHeight - thinner,
-    })
-    cover((share < 0.5 ? a : b).el)
+    const width = mix(above.width, below.width, share) + Math.abs(over) * 0.5 - Math.abs(overY) * 0.22
+    const height = mix(a.height, b.height, share) + Math.abs(overY) * 0.5 - Math.abs(over) * 0.22
+    setHeld({ x: middle + over - width / 2, y: middleY + overY - height / 2, width, height })
+    cover((share < 0.5 ? above : below).el)
   }
   /** Scrolls the row until all of the tab is in sight */
   const show = (list: HTMLElement, tab: HTMLElement) => {
