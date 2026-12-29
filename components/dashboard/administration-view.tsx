@@ -81,7 +81,7 @@ const GROUPS: { title: MessageKey; description: MessageKey; keys: string[] }[] =
 	{
 		title: "admin.group.native",
 		description: "admin.groupDesc.native",
-		keys: ["USE_NATIVE_FETCH", "NATIVE_FETCH_BIN", "USE_RUST_VOICE", "NATIVE_VOICE_BIN"],
+		keys: ["USE_NATIVE_FETCH", "NATIVE_FETCH_BIN", "USE_BROWSER_FETCH", "BROWSER_BIN", "USE_RUST_VOICE", "NATIVE_VOICE_BIN"],
 	},
 	{
 		title: "admin.group.updates",
@@ -121,6 +121,8 @@ const LABELED = new Set([
 	"SKIP_FADE_IN_MS",
 	"USE_NATIVE_FETCH",
 	"NATIVE_FETCH_BIN",
+	"USE_BROWSER_FETCH",
+	"BROWSER_BIN",
 	"USE_RUST_VOICE",
 	"NATIVE_VOICE_BIN",
 	"MAX_CACHE_IN_GB",

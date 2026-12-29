@@ -842,6 +842,8 @@ export const en = {
 	"admin.label.SKIP_FADE_IN_MS": "Skip fade",
 	"admin.label.USE_NATIVE_FETCH": "Use Rust downloader",
 	"admin.label.NATIVE_FETCH_BIN": "Rust downloader binary",
+	"admin.label.USE_BROWSER_FETCH": "Try a signed-out browser when refused",
+	"admin.label.BROWSER_BIN": "Browser program (Chrome or Chromium)",
 	"admin.label.USE_RUST_VOICE": "Use Rust voice",
 	"admin.label.NATIVE_VOICE_BIN": "Rust voice binary",
 	"admin.label.MAX_CACHE_IN_GB": "Maximum cache (GB)",

@@ -821,6 +821,8 @@ export const ja: Messages = {
 	"admin.label.SKIP_FADE_IN_MS": "スキップ時のフェード",
 	"admin.label.USE_NATIVE_FETCH": "Rust のダウンローダーを使う",
 	"admin.label.NATIVE_FETCH_BIN": "Rust ダウンローダーのバイナリ",
+	"admin.label.USE_BROWSER_FETCH": "拒否されたらログインなしのブラウザーで試す",
+	"admin.label.BROWSER_BIN": "ブラウザーのプログラム（Chrome または Chromium）",
 	"admin.label.USE_RUST_VOICE": "Rust の音声を使う",
 	"admin.label.NATIVE_VOICE_BIN": "Rust 音声のバイナリ",
 	"admin.label.MAX_CACHE_IN_GB": "最大キャッシュ（GB）",

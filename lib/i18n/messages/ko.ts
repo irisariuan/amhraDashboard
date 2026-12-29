@@ -821,6 +821,8 @@ export const ko: Messages = {
 	"admin.label.SKIP_FADE_IN_MS": "건너뛰기 페이드",
 	"admin.label.USE_NATIVE_FETCH": "Rust 다운로더 사용",
 	"admin.label.NATIVE_FETCH_BIN": "Rust 다운로더 바이너리",
+	"admin.label.USE_BROWSER_FETCH": "거부되면 로그인하지 않은 브라우저로 시도",
+	"admin.label.BROWSER_BIN": "브라우저 프로그램(Chrome 또는 Chromium)",
 	"admin.label.USE_RUST_VOICE": "Rust 음성 사용",
 	"admin.label.NATIVE_VOICE_BIN": "Rust 음성 바이너리",
 	"admin.label.MAX_CACHE_IN_GB": "최대 캐시(GB)",

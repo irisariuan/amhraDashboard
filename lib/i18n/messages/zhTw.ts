@@ -821,6 +821,8 @@ export const zhTw: Messages = {
 	"admin.label.SKIP_FADE_IN_MS": "跳過時淡出",
 	"admin.label.USE_NATIVE_FETCH": "使用 Rust 下載器",
 	"admin.label.NATIVE_FETCH_BIN": "Rust 下載器執行檔",
+	"admin.label.USE_BROWSER_FETCH": "被拒絕時改用未登入的瀏覽器",
+	"admin.label.BROWSER_BIN": "瀏覽器程式（Chrome 或 Chromium）",
 	"admin.label.USE_RUST_VOICE": "使用 Rust 語音",
 	"admin.label.NATIVE_VOICE_BIN": "Rust 語音執行檔",
 	"admin.label.MAX_CACHE_IN_GB": "快取上限（GB）",
