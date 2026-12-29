@@ -129,7 +129,7 @@ export function NowPlaying({
 				{/* And in it the cover's, with the beat, as around a small cover. It fades out before its box ends */}
 				<AnimatePresence initial={false}>
 					{moving && (
-						<motion.div key="beat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-5 -top-20 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60%">
+						<motion.div key="beat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-20 lg:-bottom-5 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60% max-lg:mask-b-from-70%">
 							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} strong className="inset-0" />
 						</motion.div>
 					)}
