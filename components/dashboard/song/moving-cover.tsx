@@ -3,7 +3,8 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } fr
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
-import { isKept, keepVideo, setRefused, useRefused } from "@/lib/kept-videos"
+import { giveBack, mayPlay, setRefused, takeVideo, unlockVideos, useRefused } from "@/lib/cover-videos"
+import { isKept, keepVideo } from "@/lib/kept-videos"
 import { usePlayer } from "@/hooks/use-player"
 import { useSmallScreen } from "@/hooks/use-small-screen"
 import { waitingFor } from "./waiting"
@@ -60,6 +61,15 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const cover = wanted && data?.song && !waitingFor(data) ? data.songInfo?.movingCover : null
 	const fitting = (from: typeof cover) => (phone ? (from?.tall ?? from?.square) : (from?.square ?? from?.tall))
 	const path = fitting(cover)
+	// Another song's is tried again: by now it may be allowed
+	useEffect(() => setRefused(false), [path])
+	// Any tap lets the covers of the songs after this one play too
+	const plays = choice === "full" && !still
+	useEffect(() => {
+		if (!plays) return
+		document.addEventListener("click", unlockVideos, true)
+		return () => document.removeEventListener("click", unlockVideos, true)
+	}, [plays])
 	const own = path && !refused && failed !== path ? path : null
 	// The one to be seen; the next song's comes over it only once it moves. Back
 	// on the player, the one that was there before is there at once
@@ -196,77 +206,66 @@ const LEAVE = {
 		replaced ? { opacity: 0, scale: 1.06, filter: "blur(18px)", transition: { ...FOCUS, opacity: { duration: 0, delay: FADE * 0.8 } } } : { opacity: 0, transition: { duration: 0 } },
 }
 
-/**
- * The video. It must never get in the way of one the person is watching, in
- * picture-in-picture or another app: it has no sound, says so before it loads,
- * and cannot be put in picture-in-picture or sent to a TV itself.
- */
+/** The video, one of those in lib/cover-videos.ts, put in here while it is needed */
 function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** Another is shown, and it fades in over that */ over: boolean; onSize: () => void; onMove: () => void; onFail: () => void }) {
-	const ref = useRef<HTMLVideoElement>(null)
+	const box = useRef<HTMLDivElement>(null)
 	const [moving, setMoving] = useState(false)
 	// Said when it is made: once it moves, it is the one that is shown
 	const [fades] = useState(over)
 	const fail = useEffectEvent(onFail)
+	const size = useEffectEvent(onSize)
+	const move = useEffectEvent(() => {
+		setMoving(true)
+		onMove()
+	})
 
 	useEffect(() => {
-		const video = ref.current
-		if (!video) return
+		if (!box.current) return
 		// Safari's word for "mix with whatever else plays". The dashboard has no sound of its own
 		const session = (navigator as { audioSession?: { type: string } }).audioSession
 		if (session) session.type = "ambient"
-		// React sets only the property, but iPhones go by the attribute, and it has to be there first
-		video.defaultMuted = true
-		video.muted = true
-		const { address, release } = keepVideo(src)
-		let gone = false
+		const video = takeVideo()
+		video.className = "absolute left-0 top-0 max-w-none origin-top-left object-cover"
+		box.current.append(video)
+		const events = new AbortController()
+		const on = (name: string, listener: () => void) => video.addEventListener(name, listener, { signal: events.signal })
+		let release = () => {}
 		const play = () => {
-			if (!video.src) return
+			if (!video.src || events.signal.aborted) return
 			if (document.hidden) return video.pause()
 			// Refused, such as in Low Power Mode: the normal cover stays
 			video.play().catch((error: DOMException) => {
+				if (events.signal.aborted) return
 				if (error.name === "NotAllowedError") setRefused(true)
 				else if (error.name !== "AbortError") fail()
 			})
 		}
-		address.then(
-			address => {
-				if (gone) return
+		on("loadedmetadata", () => size())
+		on("playing", () => video.src && move())
+		on("error", () => video.src && fail())
+		document.addEventListener("visibilitychange", play, { signal: events.signal })
+		mayPlay(video).then(async may => {
+			if (events.signal.aborted) return
+			if (!may && !document.hidden) return setRefused(true)
+			const kept = keepVideo(src)
+			release = kept.release
+			try {
+				const address = await kept.address
+				if (events.signal.aborted) return
 				video.src = address
 				play()
-			},
-			() => !gone && fail(),
-		)
-		document.addEventListener("visibilitychange", play)
+			} catch {
+				if (!events.signal.aborted) fail()
+			}
+		})
 		return () => {
-			document.removeEventListener("visibilitychange", play)
-			gone = true
-			// Let go of the decoder at once, and of a download nobody waits for
-			video.pause()
-			video.removeAttribute("src")
-			video.load()
+			events.abort()
+			video.remove()
+			giveBack(video)
+			// Also of a download nobody waits for
 			release()
 		}
 	}, [src])
 
-	return (
-		<motion.div initial={fades ? FAR : { opacity: 0 }} animate={moving ? NEAR : fades ? FAR : { opacity: 0 }} variants={LEAVE} exit="gone" transition={fades ? FOCUS : { duration: 0 }} className="absolute inset-0">
-			<video
-				ref={ref}
-				muted
-				loop
-				playsInline
-				disablePictureInPicture
-				disableRemotePlayback
-				preload="auto"
-				tabIndex={-1}
-				onLoadedMetadata={onSize}
-				onPlaying={() => {
-					setMoving(true)
-					onMove()
-				}}
-				onError={onFail}
-				className="absolute left-0 top-0 max-w-none origin-top-left object-cover"
-			/>
-		</motion.div>
-	)
+	return <motion.div ref={box} initial={fades ? FAR : { opacity: 0 }} animate={moving ? NEAR : fades ? FAR : { opacity: 0 }} variants={LEAVE} exit="gone" transition={fades ? FOCUS : { duration: 0 }} className="absolute inset-0" />
 }
