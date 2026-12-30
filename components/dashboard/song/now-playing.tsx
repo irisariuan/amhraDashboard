@@ -14,7 +14,7 @@ import { Picture } from "@/components/ui/picture";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
-import { useSmallScreen, useWideScreen } from "@/hooks/use-small-screen";
+import { useLowScreen, useSmallScreen, useWideScreen } from "@/hooks/use-small-screen";
 import { logoWidth, useLogoLook } from "@/lib/artist-logo";
 import { type CoverFrame, useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-turn";
@@ -98,7 +98,8 @@ export function NowPlaying({
 	const logo = useLogoLook(info?.artistLogo ?? null, data.nextSongInfo?.artistLogo ?? null);
 	const small = useSmallScreen();
 	const wide = useWideScreen();
-	const place = moving ? (small ? "phone" : "full") : wide ? "name" : null;
+	const low = useLowScreen();
+	const place = moving ? (small ? "phone" : low ? "low" : "full") : wide ? "name" : null;
 	// One with lines too fine for its place is not shown
 	const logoShown = place && logo && logoWidth(logo, place) ? logo : null;
 	const ownFont = fontFor(info);
@@ -145,9 +146,9 @@ export function NowPlaying({
 
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
-		<div data-apart={apart || undefined} className={cn("peer flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end sm:max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
+		<div data-apart={apart || undefined} className={cn("peer flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end sm:max-lg:unlow:min-h-[46svh]" : "items-center gap-4 low:gap-3 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
 			<LogoBehind look={place ? null : (logo ?? null)} />
-			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64 transition-[width,height] duration-500 ease-out motion-reduce:transition-none lg:in-data-lists-away:size-[min(24rem,50vh)]", moving && "hidden")}>
+			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 low:size-28 lg:h-64 lg:w-64 transition-[width,height] duration-500 ease-out motion-reduce:transition-none beside:in-data-lists-away:size-[min(24rem,50vh)]", moving && "hidden")}>
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
 					<AnimatePresence initial={false}>
@@ -182,10 +183,10 @@ export function NowPlaying({
 				</div>
 			</div>
 			{/* Apart, the song and the artist each have their own glow. Else they are one list, in the order that `order-*` says */}
-			<Words {...{ playerId, data }} on={layout === "together"} picture={glowing} end shaded={moving} className="amhra-words" off={cn("amhra-words relative flex min-w-0 flex-col", apart ? "w-full flex-1 justify-between gap-6" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
+			<Words {...{ playerId, data }} on={layout === "together"} picture={glowing} end shaded={moving} className="amhra-words" off={cn("amhra-words relative flex min-w-0 flex-col", apart ? "w-full flex-1 justify-between gap-6 low:gap-3" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
 				<Words {...{ playerId, data }} on={apart} picture={glowing}>
 					{/* Its size is on the outside, as each font has its own to look as large */}
-					<div className={cn("min-w-0 max-w-full", moving ? "text-3xl leading-tight tracking-tight sm:text-4xl sm:leading-tight lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg leading-tight sm:text-2xl sm:leading-tight")}>
+					<div className={cn("min-w-0 max-w-full", moving ? "text-3xl leading-tight tracking-tight sm:text-4xl sm:leading-tight low:text-3xl low:leading-tight lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg leading-tight sm:text-2xl sm:leading-tight low:text-xl low:leading-tight")}>
 						<Morph of={titleRef} when={layout} words={`${title} ${font?.key}`} transition={COVER_SPRING}>
 							{/* With room at its edges for the tails of letters and for tall ones that lean, but not for the top of a line too many */}
 							<h2 ref={titleRef} data-words="" title={info ? videoTitle : undefined} style={font?.look} className="amhra-word font-bold transition-colors duration-500 motion-reduce:transition-none">

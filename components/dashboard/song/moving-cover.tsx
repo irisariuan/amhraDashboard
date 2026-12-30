@@ -489,7 +489,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 					<img ref={picture} alt="" onLoad={() => setSized(count => count + 1)} className="absolute left-0 top-0 max-w-none origin-top-left object-cover" />
 					{/* A little of the page's own colour over it, for the words on top to stay readable in both themes. On wide screens more and more towards the lists; else those bring their own (song-dashboard.tsx) */}
 					<div ref={scrim} style={BUT_NEAR_CURSOR} className="absolute inset-0 bg-page/20">
-						<div className="absolute inset-0 bg-linear-to-b from-page/20 via-transparent via-30% to-page/25 lg:bg-linear-to-r lg:from-transparent lg:from-30% lg:via-veil/55 lg:via-60% lg:to-veil/80 in-[.light]:lg:via-veil/15 in-[.light]:lg:to-veil/40 transition-opacity duration-500 in-data-lists-away:opacity-0" />
+						<div className="absolute inset-0 bg-linear-to-b from-page/20 via-transparent via-30% to-page/25 beside:bg-linear-to-r beside:from-transparent beside:from-30% beside:via-veil/55 beside:via-60% beside:to-veil/80 in-[.light]:beside:via-veil/15 in-[.light]:beside:to-veil/40 transition-opacity duration-500 in-data-lists-away:opacity-0" />
 					</div>
 				</>
 			)}

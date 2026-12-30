@@ -17,7 +17,7 @@ import {
 } from "@radix-ui/react-icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
-import { useWideScreen } from "@/hooks/use-small-screen";
+import { useLowScreen, useWideScreen } from "@/hooks/use-small-screen";
 import { useListsAway } from "@/hooks/use-lists-away";
 import { useRef, useState } from "react";
 import useSWR from "swr";
@@ -148,7 +148,8 @@ export function DashboardShell({
 	const smallCover = useRef<HTMLDivElement>(null);
 	const header = useRef<HTMLElement>(null);
 	const wide = useWideScreen();
-	const { view: mainRef, ...lists } = useListsAway(view === "player" && !!playerId && wide, cover === "open");
+	const low = useLowScreen();
+	const { view: mainRef, ...lists } = useListsAway(view === "player" && !!playerId && (wide || low), cover === "open");
 	useBarHeight(header, "--page-top");
 
 	const [choosing, setChoosing] = useState(false);
@@ -265,28 +266,30 @@ export function DashboardShell({
 			{/*
 			 * Sidebar. The outer box keeps a fixed icon-wide slot in the layout;
 			 * the inner panel widens over the content on hover or keyboard focus
-			 * to show labels, so nothing beside it moves.
+			 * to show labels, so nothing beside it moves. A phone held sideways has
+			 * no cursor to widen it, so there they are below the icons. Its
+			 * background, like that of the bars, goes on beside the notch.
 			 */}
-			<div className="relative hidden w-16 shrink-0 sm:block">
+			<div className="relative -ml-[env(safe-area-inset-left)] hidden w-[calc(4rem+env(safe-area-inset-left))] shrink-0 sm:block">
 				<nav
 					aria-label={t("nav.label")}
 					className={cn(
-						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-bar px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
+						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-full flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-bar py-4 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3 low:pb-[max(0.5rem,env(safe-area-inset-bottom))] low:pl-[calc(0.25rem+env(safe-area-inset-left))] low:pr-1 low:pt-2 low:[scrollbar-width:none] transition-[width,box-shadow] duration-200 ease-out unlow:hover:w-[calc(13rem+env(safe-area-inset-left))] unlow:hover:shadow-2xl unlow:hover:shadow-shade unlow:has-[:focus-visible]:w-[calc(13rem+env(safe-area-inset-left))] unlow:has-[:focus-visible]:shadow-2xl unlow:has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
 						cover && "bg-bar/60 backdrop-blur-xl in-[.light]:bg-veil/85",
 					)}
 				>
-					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
+					<div className="mb-4 flex h-9 shrink-0 items-center gap-3 whitespace-nowrap px-0.5 low:mb-1 low:h-8 low:justify-center low:px-0">
 						<Image
 							src="/amhra-icon-colored.svg"
 							unoptimized
 							alt={t("common.amhraIcon")}
 							width={36}
 							height={36}
-							className="shrink-0"
+							className="shrink-0 low:size-8"
 						/>
 						<span
 							aria-hidden
-							className="text-lg font-bold opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100"
+							className="text-lg font-bold opacity-0 low:hidden transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100"
 						>
 							Amhra
 						</span>
@@ -302,15 +305,18 @@ export function DashboardShell({
 								aria-current={view === n.id ? "page" : undefined}
 								onClick={() => setView(n.id)}
 								className={cn(
-									"relative z-10 w-full shrink-0 justify-start gap-3 rounded-xl px-0 font-normal text-zinc-400 hover:bg-ink/5",
+									"relative z-10 w-full shrink-0 justify-start gap-3 rounded-xl px-0 font-normal text-zinc-400 hover:bg-ink/5 low:h-11 low:flex-col low:justify-center low:gap-1 low:py-0",
 									view === n.id && "text-ink hover:bg-transparent",
 								)}
 							>
-								<span className="grid h-10 w-10 shrink-0 place-items-center">
+								<span className="grid h-10 w-10 shrink-0 place-items-center low:size-4">
 									{n.icon}
 								</span>
-								<span className="opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100">
+								<span className="opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-has-[:focus-visible]/sidebar:opacity-100 low:sr-only">
 									{n.label}
+								</span>
+								<span aria-hidden className="hidden max-w-full truncate text-[10px] leading-tight low:block">
+									{n.short ?? n.label}
 								</span>
 							</Button>
 						))}
@@ -322,11 +328,11 @@ export function DashboardShell({
 				<header
 					ref={header}
 					data-page-bar="top"
-					className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0"
+					className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:-mr-[env(safe-area-inset-right)] sm:h-16 sm:flex-nowrap sm:py-0 sm:pl-5 sm:pr-[calc(1.25rem+env(safe-area-inset-right))] low:h-12 low:pl-3 low:pr-[calc(0.75rem+env(safe-area-inset-right))]"
 				>
-					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
+					<h1 className={cn("ml-1 text-xl font-bold sm:text-2xl low:text-xl", onPlayer && "low:sr-only")}>Amhra</h1>
 					{onPlayer && (
-						<div className="ml-auto flex min-w-0 max-w-72 flex-1 gap-2 sm:w-72 sm:flex-initial">
+						<div className="ml-auto flex min-w-0 max-w-72 low:ml-0 low:mr-auto flex-1 gap-2 sm:w-72 sm:flex-initial">
 							<Select
 								value={playerId ?? ""}
 								onValueChange={openPlayer}
@@ -368,14 +374,14 @@ export function DashboardShell({
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
 					{view === "player" && playerId && (
-						<Button data-lists-button variant="outline" size="icon" aria-label={t(lists.away ? "player.showLists" : "player.hideLists")} title={t(lists.away ? "player.showLists" : "player.hideLists")} onClick={lists.toggle} className="size-9 shrink-0 max-lg:hidden">
+						<Button data-lists-button variant="outline" size="icon" aria-label={t(lists.away ? "player.showLists" : "player.hideLists")} title={t(lists.away ? "player.showLists" : "player.hideLists")} onClick={lists.toggle} className="hidden size-9 shrink-0 beside:inline-flex">
 							{lists.away ? <PanelRightOpen aria-hidden className="size-4 text-zinc-400" /> : <PanelRightClose aria-hidden className="size-4 text-zinc-400" />}
 						</Button>
 					)}
-					{/* All there is on a phone, which leaves the room to the server's name. On a computer the bar has the rest, so it is there for the player's own only */}
-					<WebsiteSettings saveToAccount={!isVisitor} player={view === "player"} className={cn("shrink-0 sm:order-last sm:size-9", view !== "player" && "sm:hidden", !onPlayer && "max-sm:ml-auto")} />
-					<ThemeSwitch className={cn("max-sm:hidden", !onPlayer && "ml-auto")} />
-					<LanguagePicker saveToAccount={!isVisitor} className="max-sm:hidden" />
+					{/* All there is on a phone, also held sideways, which leaves the room to the server's name. On a computer the bar has the rest, so it is there for the player's own only */}
+					<WebsiteSettings saveToAccount={!isVisitor} player={view === "player"} className={cn("shrink-0 sm:order-last sm:size-9", view !== "player" && "sm:unlow:hidden", !onPlayer && "max-sm:ml-auto low:ml-auto")} />
+					<ThemeSwitch className={cn("max-sm:hidden low:hidden", !onPlayer && "ml-auto")} />
+					<LanguagePicker saveToAccount={!isVisitor} className="max-sm:hidden low:hidden" />
 					<PhoneTabBar
 						label={t("nav.label")}
 						className="-mx-1 w-[calc(100%+0.5rem)] sm:hidden"
@@ -397,21 +403,21 @@ export function DashboardShell({
 					ref={mainRef}
 					data-view={view}
 					className={cn(
-						"relative flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5",
+						"relative flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5 low:p-3",
 						view === "tracks"
 							? "min-h-0 overflow-auto overscroll-contain"
 							: // A grid, so that what is as high as the view still is
 								"max-sm:isolate max-sm:grid max-sm:grid-cols-[minmax(0,1fr)] max-sm:overflow-x-clip max-sm:[--sticky-top:var(--page-top)]",
 						// The lists slide out at its side.
-						view === "player" && "lg:overflow-x-hidden",
-						!onPlayer && "max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+						view === "player" && "beside:overflow-x-hidden",
+						!onPlayer && "max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] low:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
 					)}
 				>
 					{view === "player" && !playerId && (playersLoading ? <PlayerSkeleton /> : noPlayer)}
 					{/* Laid over the next view as it goes, which has its place from the start */}
 					<AnimatePresence initial={false} mode="popLayout">
 						{view === "player" && playerId && (
-							<motion.div key="player" data-player-view initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cover ? { opacity: 0, pointerEvents: "none" } : AT_ONCE} transition={LEAVE} className="min-w-0 lg:h-full">
+							<motion.div key="player" data-player-view initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cover ? { opacity: 0, pointerEvents: "none" } : AT_ONCE} transition={LEAVE} className="min-w-0 beside:h-full">
 								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} away={lists.away} />
 							</motion.div>
 						)}

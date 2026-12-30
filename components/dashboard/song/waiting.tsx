@@ -34,7 +34,7 @@ export function Waiting({ data, short, className }: { data: SongReply; short?: b
 			{text && (
 				<div aria-hidden={short} className={cn("flex min-w-0 items-center gap-2 text-sm text-zinc-300", className)}>
 					<Spinner decorative className="h-5 w-5 lg:h-5 lg:w-5" />
-					<span className={cn("min-w-0", short && "truncate max-sm:hidden")}>{t(text)}</span>
+					<span className={cn("min-w-0", short && "truncate max-sm:hidden low:hidden")}>{t(text)}</span>
 				</div>
 			)}
 		</>

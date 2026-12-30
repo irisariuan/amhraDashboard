@@ -859,19 +859,19 @@ export function SettingsSkeleton() {
 export function ShellSkeleton() {
 	return (
 		<SkeletonView fill className="flex h-full w-full bg-page pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-			<div className="hidden w-16 shrink-0 flex-col gap-1 border-r border-ink/10 bg-bar px-3 py-4 sm:flex">
-				<Bone className="mx-0.5 mb-4 h-9 w-9" />
+			<div className="-ml-[env(safe-area-inset-left)] hidden w-[calc(4rem+env(safe-area-inset-left))] shrink-0 flex-col gap-1 overflow-hidden border-r border-ink/10 bg-bar py-4 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-3 sm:flex low:pt-2">
+				<Bone className="mx-0.5 mb-4 h-9 w-9 low:mx-1 low:mb-1 low:size-8" />
 				{times(8).map(i => (
-					<span key={i} className="grid h-10 w-10 place-items-center">
+					<span key={i} className="grid h-10 w-10 shrink-0 place-items-center low:h-11">
 						<Bone className="h-5 w-5 rounded-md" />
 					</span>
 				))}
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col">
-				<div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0">
-					<span className="ml-1 text-xl font-bold text-zinc-100 sm:text-2xl">Amhra</span>
-					<Bone className="ml-auto h-9 w-10 sm:w-24" />
-					<Bone className="h-9 w-10 sm:w-24" />
+				<div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:-mr-[env(safe-area-inset-right)] sm:h-16 sm:flex-nowrap sm:py-0 sm:pl-5 sm:pr-[calc(1.25rem+env(safe-area-inset-right))] low:h-12 low:pl-3 low:pr-[calc(0.75rem+env(safe-area-inset-right))]">
+					<span className="ml-1 text-xl font-bold text-zinc-100 sm:text-2xl low:text-xl">Amhra</span>
+					<Bone className="ml-auto h-9 w-10 sm:w-24 low:w-9" />
+					<Bone className="h-9 w-10 sm:w-24 low:hidden" />
 					<div className="flex h-12 w-full items-center gap-1 sm:hidden">
 						<Bone className="h-12 w-14" />
 						{times(7).map(i => (

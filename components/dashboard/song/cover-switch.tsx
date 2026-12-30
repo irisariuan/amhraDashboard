@@ -38,7 +38,7 @@ export function CoverSwitch({ playerId }: { playerId: string }) {
 				<SelectTrigger
 					aria-label={t("player.cover")}
 					title={t("player.cover")}
-					className="amhra-icon-button h-9 w-auto shrink-0 gap-1.5 border-ink/10 bg-transparent px-2.5 max-sm:hidden xl:hidden"
+					className="amhra-icon-button h-9 w-auto shrink-0 gap-1.5 border-ink/10 bg-transparent px-2.5 max-sm:hidden low:hidden xl:hidden"
 				>
 					<Icon aria-hidden className="size-4 text-zinc-400" />
 				</SelectTrigger>

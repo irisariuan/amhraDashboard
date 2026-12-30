@@ -812,9 +812,16 @@ input[type="password"]:not(:placeholder-shown),
   transition: translate 0.3s ease-out;
 }
 /* As wide as the screen there, so it would lie over the player's buttons */
-@media (max-width: 600px) {
+@media (max-width: 600px), (40rem <= width < 64rem) and (height < 31.25rem) {
   [data-sonner-toaster] {
     translate: 0 calc(-1 * max(var(--keyboard, 0px), var(--playback-bar, 0px)));
+  }
+}
+/* Beside the notch of a phone held sideways, not under it */
+@media (40rem <= width < 64rem) and (height < 31.25rem) {
+  [data-sonner-toaster][data-x-position="right"] {
+    right: max(0.75rem, env(safe-area-inset-right)) !important;
+    bottom: max(0.75rem, env(safe-area-inset-bottom) - var(--playback-bar, 0px)) !important;
   }
 }
 

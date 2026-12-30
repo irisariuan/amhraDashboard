@@ -85,8 +85,8 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 	useSamePlace(song, lists, moving)
 
 	return (
-		// On a phone the page scrolls as one; side by side, each column fits the screen
-		<div className="isolate flex flex-col lg:h-full">
+		// On a phone the page scrolls as one; side by side, also on one held sideways, each column fits the screen
+		<div className="isolate flex flex-col beside:h-full">
 			<div ref={above} className="flow-root shrink-0">
 				<ScheduleBanner
 					playerId={playerId}
@@ -95,7 +95,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 				/>
 				<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
 			</div>
-			<div data-player-stops={moving || undefined} className={cn("relative grid gap-4 lg:min-h-0 lg:flex-1 lg:transition-[grid-template-columns,gap] lg:duration-500 lg:ease-out motion-reduce:transition-none", away && !moving ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] lg:gap-0" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8")}>
+			<div data-player-stops={moving || undefined} className={cn("relative grid gap-4 beside:min-h-0 beside:flex-1 beside:transition-[grid-template-columns,gap] beside:duration-500 beside:ease-out low:min-h-44 motion-reduce:transition-none", away && !moving ? "beside:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] beside:gap-0" : "beside:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] beside:gap-8 low:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] low:gap-5")}>
 				{/* The top of the page, whatever stands there */}
 				<span aria-hidden data-stop className="pointer-events-none absolute -top-(--above-player) h-px w-px" />
 				<div ref={song} className={cn("relative flex min-w-0 justify-center", moving ? "items-stretch max-sm:min-h-[calc(100svh-var(--page-top,0px)-var(--playback-bar,0px)-var(--above-player,0px)-0.75rem)] max-sm:pb-4" : "items-center")}>
@@ -107,9 +107,9 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 						</Button>
 					)}
 				</div>
-				<div ref={lists} data-song-lists data-stop inert={away} className={cn("relative min-w-0 transition-[opacity,translate] duration-300 motion-reduce:transition-none lg:min-h-0", away && "opacity-0 duration-500 ease-out", away && (moving ? "translate-x-[calc(100%+2rem)]" : "overflow-clip"), moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
+				<div ref={lists} data-song-lists data-stop inert={away} className={cn("relative min-w-0 transition-[opacity,translate] duration-300 motion-reduce:transition-none beside:min-h-0", away && "opacity-0 duration-500 ease-out", away && (moving ? "translate-x-[calc(100%+2rem)]" : "overflow-clip"), moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
 					{/* More and more of the page's own colour over the cover, from above the lists on down: it scrolls along with them */}
-					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-veil/50 via-[8rem] to-veil/80 to-[22rem] in-[.light]:via-veil/15 in-[.light]:to-veil/40 transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 lg:hidden", !moving && "opacity-0")} />
+					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-veil/50 via-[8rem] to-veil/80 to-[22rem] in-[.light]:via-veil/15 in-[.light]:to-veil/40 transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 beside:hidden", !moving && "opacity-0")} />
 					<Panels data={data} playerId={playerId} />
 				</div>
 			</div>

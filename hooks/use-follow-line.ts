@@ -14,7 +14,7 @@ const SHOWN_PX = 48
 /** Where the current line is, when it is not on screen */
 export type Away = "up" | "down" | null
 
-const PANEL = "[data-radix-scroll-area-viewport]"
+const PANEL = "[data-radix-scroll-area-viewport], [data-scrolls-lists]"
 
 /** What scrolls the list: its panel on wide screens, else the view, and on a phone the page itself */
 function scrollerOf(list: HTMLElement): Element {

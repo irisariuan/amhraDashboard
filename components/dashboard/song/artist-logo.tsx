@@ -52,7 +52,7 @@ export function LogoBehind({ look }: { look: LogoLook | null }) {
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
-					className="amhra-logo-behind pointer-events-none absolute -inset-y-2 left-28 right-0 -z-20 sm:left-36"
+					className="amhra-logo-behind pointer-events-none absolute -inset-y-2 left-28 right-0 -z-20 sm:left-36 low:left-31"
 					style={{ maskImage: look.mask, WebkitMaskImage: look.mask }}
 				/>
 			)}
