@@ -10,7 +10,7 @@ import { fitIphone } from "@/lib/iphone"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
-// Toasts in Amhra's look: dark glass with the icon's rainbow as a soft glow.
+// Toasts in Amhra's look: frosted glass (see amhra-ui.css) with the icon's rainbow as a soft glow.
 // They can be swiped away, or closed with the button a mouse or the keyboard finds
 const Toaster = ({ ...props }: ToasterProps) => {
   const t = useT()
@@ -41,7 +41,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
       swipeDirections={[]}
       style={
         {
-          "--normal-bg": "color-mix(in srgb, var(--color-zinc-950) 95%, transparent)",
           "--normal-border": "color-mix(in srgb, var(--color-ink) 10%, transparent)",
           "--normal-text": "var(--color-zinc-100)",
           "--border-radius": "var(--radius-xl)",
@@ -51,10 +50,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
         closeButtonAriaLabel: t("common.close"),
         classNames: {
           toast:
-            "group toast select-none group-[.toaster]:rounded-xl group-[.toaster]:border-ink/10 group-[.toaster]:bg-zinc-950/95 group-[.toaster]:text-zinc-100 group-[.toaster]:shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_36px_-16px_rgba(92,225,255,0.45)] group-[.toaster]:backdrop-blur-md",
+            "group toast select-none group-[.toaster]:rounded-xl group-[.toaster]:border-ink/10 group-[.toaster]:text-zinc-100 group-[.toaster]:shadow-[0_12px_40px_-12px_var(--amhra-shade),0_0_36px_-16px_rgba(92,225,255,0.45)]",
           // Hidden for touch, which swipes, but still there for screen readers
           closeButton: "amhra-toast-close",
-          description: "group-[.toast]:text-zinc-400!",
+          description: "group-[.toast]:text-zinc-300!",
           // Room for the icon's tile or a cover, from ui/toast.tsx
           icon: "m-0! mr-1.5! size-auto! [&_svg]:m-0!",
         },
