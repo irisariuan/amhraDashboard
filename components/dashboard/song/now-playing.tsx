@@ -88,10 +88,10 @@ export function NowPlaying({
 	// Each comes over the last one, be it of another kind, edition or song
 	const shown = useOnceLoaded({ src: kind === "album" ? albumCover : art, kind, art });
 	const shownKey = shown.src ?? "none";
-	// What the glow takes its colours from
-	const [picture, setPicture] = useState<{ of: string; image: HTMLImageElement } | null>(null);
-	const ownPicture = picture?.of === shownKey ? picture : null;
-	const showPicture = (image: HTMLImageElement) => setPicture({ of: shownKey, image });
+	// What the glow takes its colours from. The last few, as one that comes back before it was gone is not told again
+	const [pictures, setPictures] = useState<{ of: string; image: HTMLImageElement }[]>([]);
+	const ownPicture = pictures.find(({ of }) => of === shownKey) ?? null;
+	const showPicture = (image: HTMLImageElement) => setPictures(last => [{ of: shownKey, image }, ...last.filter(({ of }) => of !== shownKey)].slice(0, 4));
 	// The other one is fetched ahead, to be there when the switch is used
 	const other = !info?.coverId ? null : kind === "album" ? art : albumCover;
 	useEffect(() => {

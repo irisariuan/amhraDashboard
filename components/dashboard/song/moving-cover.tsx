@@ -294,16 +294,24 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 			animate(leanX, x, how)
 			animate(leanY, y, how)
 		}
+		/** Where the finger would have come down if the cover had been in its middle, and how much of that is cut off on each side */
+		let pull: { x: number; y: number; mostX: number; mostY: number } | null = null
+		let finger = false
 		const unwatch = watchPointer(place => {
-			// Fingers pull it, see below
-			if (place?.finger) return
+			// Fingers pull it, see below. Here one is only let go of whose part of the page went away under it
+			if (place?.finger) return void (finger = true)
+			const lifted = finger && !place
+			finger = false
+			if (lifted) {
+				if (pull) leanTo(0, 0, LET_GO)
+				pull = null
+				return
+			}
 			const box = layer.current?.getBoundingClientRect()
 			const to = (at: number, size: number) => Math.min(Math.max((at / size) * 2 - 1, -1), 1) * LEAN
 			if (!place || !box) leanTo(0, 0, LEAN_SPRING)
 			else leanTo(to(place.x - box.left, box.width), to(place.y - box.top, box.height), LEAN_SPRING)
 		})
-		/** Where the finger would have come down if the cover had been in its middle, and how much of that is cut off on each side */
-		let pull: { x: number; y: number; mostX: number; mostY: number } | null = null
 		const touches = new AbortController()
 		const on = { passive: true, signal: touches.signal }
 		window.addEventListener(
