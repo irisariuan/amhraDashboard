@@ -48,7 +48,8 @@ type EditDetailMap = {
 	[SongEditType.SkipSegment]: { url?: string }
 	/** `url` is the song seen at `index`, for when the queue has moved */
 	[SongEditType.RemoveSong]: { index: number; url?: string }
-	[SongEditType.SetVolume]: { volume: number }
+	/** `dragging` while the slider is still held: the sound follows it closely. Older bots ignore it */
+	[SongEditType.SetVolume]: { volume: number; dragging?: boolean }
 	/** `before` is the links of the queue as it was seen, so that what others changed since is kept */
 	[SongEditType.SetQueue]: { queue: QueueItem[]; before: string[] }
 	[SongEditType.Loop]: { loop: boolean }
@@ -60,7 +61,7 @@ type EditDetailMap = {
 	[SongEditType.SetSpeed]: { speed: number; track?: string }
 	[SongEditType.AddMixTrack]: TrackSettings
 	[SongEditType.RemoveMixTrack]: { track: string }
-	[SongEditType.SetMixTrack]: TrackSettings & { track: string }
+	[SongEditType.SetMixTrack]: TrackSettings & { track: string; dragging?: boolean }
 	[SongEditType.SkipMixTrack]: { track: string; url?: string }
 	[SongEditType.RemoveMixSong]: { track: string; index: number; url?: string }
 }

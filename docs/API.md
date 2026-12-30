@@ -139,6 +139,10 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   player reports `speed`, and each queue its own `speed`. The song clock runs at `speed`: position is `startFrom + (now - startTime - pausedInMs) * speed`, since the bot
   moves `startTime` and `startFrom` to the moment the speed changed; a queue's `positionMs`
   likewise moves `speed` times as fast as the clock.
+- **Volume while dragging:** `setVolume` (`{ volume, dragging? }`) and `setMixTrack` take
+  `dragging: true` for the values a slider passes while it is held, sent at most every 80 ms. The
+  sound glides to each over 0.1 s, they are left out of the log, and others watching see them at
+  their next look. The value it is let go at follows without it. Older bots ignore it.
 - **Scheduled plays:** a Scheduled tab backed by `POST /api/schedule/add`
   (`{ guildId, helperId?, url, at?, queue? }`, `at` in epoch ms, `queue` the queue to cut in on, 1 when
   left out) and `POST /api/schedule/respond`
@@ -165,7 +169,7 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   `maxTracks` is how many of those there may be. Edits, named by queue `id`, `"1"` included:
   `addMixTrack` (`{ volume?, gapMs?, loop? }`, a new queue under the lowest free number),
   `removeMixTrack` (`{ track }`; `409` for queue 1, which stays), `setMixTrack`
-  (`{ track, volume?, gapMs?, loop?, paused? }`), `skipMixTrack` (`{ track }`, the next song now,
+  (`{ track, volume?, gapMs?, loop?, paused?, dragging? }`), `skipMixTrack` (`{ track }`, the next song now,
   cutting any gap short), `addMixSong` (`{ url, track?, index? }`, on a new queue with the given
   settings when `track` is left out), `removeMixSong` (`{ track, index, url? }`), `moveMixSong`
   and `setMainVolume` (`{ volume }`, queue 1's own level). A queue's `gapMs` is at most 600000
