@@ -1576,6 +1576,8 @@ export const ko: Messages = {
 	"commands.group.personal": "대시보드와 개인 설정",
 	"player.refused.command-off": "이 서버에서 이 기능이 꺼져 있어 사용할 수 없습니다.",
 	"player.refused.processing": "이 부분은 아직 처리 중입니다. 잠시 후 다시 시도해 주세요.",
+	"player.refused.song-changed": "다른 사람이 그 곡을 이미 건너뛰었거나 곡이 방금 끝났습니다.",
+	"player.refused.song-gone": "그 곡은 이제 대기열에 없습니다.",
 	"moderation.kind.commands_off": "명령어 끔",
 	"moderation.kind.commands_on": "명령어 다시 켬",
 	"moderation.errWholeBot": "봇 전체 차단이나 그 변경에는 “관리” 권한이 필요합니다.",

@@ -61,7 +61,7 @@ async function takeOut(t: T, playerId: string, url: string, title: string) {
 	const index = now?.queue.findLastIndex(item => item.url === url) ?? -1
 	if (now && index < 0) {
 		notify.info(t("player.alreadyOut"), { description: t("player.alreadyOutHint"), cover: thumbnailFor(url) })
-	} else if (now && (await editSong(playerId, SongEditType.RemoveSong, { index }))) {
+	} else if (now && (await editSong(playerId, SongEditType.RemoveSong, { index, url }))) {
 		notify.success(t("player.removedFromQueue"), { description: title, icon: <ListMinus />, cover: thumbnailFor(url) })
 	} else {
 		songFailed(t, "player.removeFromQueueFailed", () => void takeOut(t, playerId, url, title))
@@ -71,7 +71,7 @@ async function takeOut(t: T, playerId: string, url: string, title: string) {
 
 /** Takes a song out of the queue and says so, with a button to put it back where it was */
 export async function removeFromQueue(t: T, playerId: string, item: QueueItem, index: number, title: string) {
-	if (await editSong(playerId, SongEditType.RemoveSong, { index })) {
+	if (await editSong(playerId, SongEditType.RemoveSong, { index, url: item.url })) {
 		notify.success(t("player.removedFromQueue"), {
 			description: title,
 			icon: <ListMinus />,
@@ -100,7 +100,10 @@ async function putBack(t: T, playerId: string, item: QueueItem, index: number, t
 	const now = await getSong(playerId).catch(() => null)
 	let back = false
 	if (now) {
-		back = await editSong(playerId, SongEditType.SetQueue, { queue: now.queue.toSpliced(index, 0, item) })
+		back = await editSong(playerId, SongEditType.SetQueue, {
+			queue: now.queue.toSpliced(index, 0, item),
+			before: now.queue.map(({ url }) => url),
+		})
 		// The bot leaves it out for someone held to a limit
 		const after = back ? await getSong(playerId).catch(() => null) : null
 		if (after) back = copies(after.queue) > copies(now.queue)

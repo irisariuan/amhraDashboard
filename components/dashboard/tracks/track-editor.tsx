@@ -27,6 +27,7 @@ import {
 	songKey,
 	type MixError,
 	type TrackSettings,
+	failure as whyFailed,
 } from "@/lib/api/songs"
 import {
 	isYoutubeVideoUrl,
@@ -176,7 +177,10 @@ function Editor({
 		const job = (async () => {
 			setBusy(key)
 			try {
-				if (!(await run())) notify.error(t(failure), { description: t("toast.refused"), action: retry(t, () => void act(key, run, failure, wait)) })
+				if (!(await run())) {
+					const { why, final } = whyFailed(t)
+					notify.error(t(failure), { description: why, action: final ? undefined : retry(t, () => void act(key, run, failure, wait)) })
+				}
 				await refresh()
 			} finally {
 				running.current = null
@@ -239,7 +243,7 @@ function Editor({
 					onSkip={() =>
 						act(
 							`skip:${lane.id}`,
-							() => editSong(playerId, SongEditType.SkipMixTrack, { track: lane.id }),
+							() => editSong(playerId, SongEditType.SkipMixTrack, { track: lane.id, url: (lane.playing ?? lane.loading)?.url }),
 							"tracks.skipFailed",
 						)
 					}

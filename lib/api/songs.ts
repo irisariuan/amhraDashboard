@@ -4,7 +4,7 @@ import { type QueueItem, SongEditType, type SongReply } from "./types"
 import type { MessageKey, T } from "@/lib/i18n/translate"
 
 /** Why a player action was turned down, by the server's moderation or a web admin's lock, as newer bots say */
-export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel" | "locked" | "command-off" | "processing"
+export type Refusal = "blocked" | "dj-only" | "queue-limit" | "cooldown" | "unknown-member" | "other-channel" | "locked" | "command-off" | "processing" | "song-changed" | "song-gone"
 const REFUSALS: Record<Refusal, MessageKey> = {
 	blocked: "player.refused.blocked",
 	"dj-only": "player.refused.dj-only",
@@ -15,6 +15,8 @@ const REFUSALS: Record<Refusal, MessageKey> = {
 	locked: "player.refused.locked",
 	"command-off": "player.refused.command-off",
 	processing: "player.refused.processing",
+	"song-changed": "player.refused.song-changed",
+	"song-gone": "player.refused.song-gone",
 }
 let lastRefusal: Refusal | null = null
 
@@ -27,7 +29,7 @@ export async function noteRefusal(res: Response) {
 }
 
 /** Asking again changes nothing about these */
-const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "other-channel", "locked", "command-off"])
+const FINAL = new Set<Refusal>(["blocked", "dj-only", "unknown-member", "other-channel", "locked", "command-off", "song-changed", "song-gone"])
 
 /** Why the player action that just failed did: the server's reason if it gave one. `final` when it would fail again, `known` when it surely did not happen */
 export function failure(t: T): { why: string; final: boolean; known: boolean } {
@@ -40,10 +42,15 @@ type EditDetailMap = {
 	[SongEditType.AddSong]: { url: string; force?: boolean; seek?: number }
 	[SongEditType.AddPlaylist]: { url: string; next?: boolean; force?: boolean }
 	[SongEditType.SetCrossfade]: { crossfadeMs?: number; skipFadeMs?: number }
-	[SongEditType.SetTime]: { sec: number }
-	[SongEditType.RemoveSong]: { index: number }
+	/** `url` is the song it was done to: the bot turns it down once another plays. Older bots ignore it */
+	[SongEditType.SetTime]: { sec: number; url?: string }
+	[SongEditType.Skip]: { url?: string }
+	[SongEditType.SkipSegment]: { url?: string }
+	/** `url` is the song seen at `index`, for when the queue has moved */
+	[SongEditType.RemoveSong]: { index: number; url?: string }
 	[SongEditType.SetVolume]: { volume: number }
-	[SongEditType.SetQueue]: { queue: QueueItem[] }
+	/** `before` is the links of the queue as it was seen, so that what others changed since is kept */
+	[SongEditType.SetQueue]: { queue: QueueItem[]; before: string[] }
 	[SongEditType.Loop]: { loop: boolean }
 	[SongEditType.AutoSuggest]: { autoSuggest: boolean }
 	[SongEditType.RemoveRadioSong]: { url: string }
@@ -54,7 +61,7 @@ type EditDetailMap = {
 	[SongEditType.AddMixTrack]: TrackSettings
 	[SongEditType.RemoveMixTrack]: { track: string }
 	[SongEditType.SetMixTrack]: TrackSettings & { track: string }
-	[SongEditType.SkipMixTrack]: { track: string }
+	[SongEditType.SkipMixTrack]: { track: string; url?: string }
 	[SongEditType.RemoveMixSong]: { track: string; index: number; url?: string }
 }
 

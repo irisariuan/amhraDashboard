@@ -299,14 +299,15 @@ function SyncedLyrics({
 	const here = useIsPresent()
 	const { away, back } = useFollowLine(containerRef, Math.max(current, 0), still || !here)
 
+	const song = data.song?.link
 	const seek = useCallback(
 		async (line: LyricLine) => {
-			if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000) }))) {
+			if (!(await editSong(playerId, SongEditType.SetTime, { sec: Math.floor(line.time / 1000), url: song }))) {
 				songFailed(t, "player.seekFailed")
 			}
 			mutate(songKey(playerId))
 		},
-		[playerId, t],
+		[playerId, song, t],
 	)
 
 	return (

@@ -1600,6 +1600,8 @@ export const en = {
 	"commands.group.personal": "Dashboard and personal",
 	"player.refused.command-off": "This is turned off for you in this server.",
 	"player.refused.processing": "This part is still being processed. Try again in a moment.",
+	"player.refused.song-changed": "Someone else already skipped that song, or it just ended.",
+	"player.refused.song-gone": "That song is no longer in the queue.",
 	"moderation.kind.commands_off": "Commands turned off",
 	"moderation.kind.commands_on": "Commands turned back on",
 	"moderation.errWholeBot": "Blocking someone from the whole bot, or changing such a block, needs the Moderation right.",

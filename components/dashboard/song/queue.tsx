@@ -72,16 +72,18 @@ export function Queue({
 		}
 	}
 
-	const reorder = (next: QueueItem[]) =>
+	const reorder = (next: QueueItem[]) => {
+		const before = queue.map(({ url }) => url)
 		void change(
 			next,
 			async () => {
-				const ok = await editSong(playerId, SongEditType.SetQueue, { queue: next }).catch(() => false)
+				const ok = await editSong(playerId, SongEditType.SetQueue, { queue: next, before }).catch(() => false)
 				// Why, where the server's moderation turned it down
 				if (!ok) songFailed(t, "player.orderFailed")
 			},
 			true,
 		)
+	}
 
 	function split(item: QueueItem) {
 		const index = queue.indexOf(item)

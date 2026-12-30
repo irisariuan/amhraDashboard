@@ -75,6 +75,14 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   milliseconds, and grows live while it downloads; null once all of it is there, absent on older
   bots. The seek bar and the lyrics are grayed out from there on. The bot refuses `setTime` and
   `skipSegment` to such a part with `409` and `error: "processing"`.
+- Several people may use one player at once, so an edit says what its sender saw. `skip`,
+  `setTime` and `skipSegment` take `detail.url`, the playing song's link, and `skipMixTrack` too:
+  once another song plays, or that one is being skipped already, they answer `409` with
+  `error: "song-changed"` and do nothing. `removeSong` takes `{ index, url }`: the song is found by
+  its link if the queue has moved, and `409` with `error: "song-gone"` means it is not there any
+  more. `setQueue` takes `{ queue, before }`, where `before` is the links of the queue as it was
+  seen: only what was changed is changed, and songs added or started meanwhile stay so. All of them
+  may be left out, and older bots ignore them.
 - **Non-music parts:** `nonMusic` holds the playing song's non-music parts as `[from, to]` pairs in
   seconds, empty when it has none and absent on older bots. The seek bar marks them, and says so
   when one is pointed at. While one plays, `skipToTimestamp` is where it ends, and the control bar
