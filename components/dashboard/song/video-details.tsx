@@ -3,10 +3,11 @@ import { VideoDetailsSkeleton } from "./skeletons"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { useT } from "@/components/i18n/i18n-provider"
 import { thumbnailFor, VideoThumb } from "./video-card"
+import { Marquee } from "@/components/shared/marquee"
 import { Notice } from "@/components/ui/notice"
 
-/** Cover, title, channel and length for a YouTube URL, as a small card. */
-export function VideoDetails({ url }: { url: string }) {
+/** Cover, title, channel and length for a YouTube URL, as a small card. Nothing in it is cut off. `reason` says why it was picked */
+export function VideoDetails({ url, reason }: { url: string; reason?: string | null }) {
 	const t = useT()
 	const { data, isLoading, error } = useVideoDetails(url)
 
@@ -27,12 +28,12 @@ export function VideoDetails({ url }: { url: string }) {
 				duration={data.durationInSec}
 				className="w-full rounded-lg"
 			/>
-			<div className="min-w-0 space-y-1 px-0.5">
+			<div className="min-w-0 space-y-1 px-0.5 pb-1">
 				<a
 					href={url}
 					rel="noreferrer"
 					target="_blank"
-					className="line-clamp-2 font-medium leading-snug hover:underline"
+					className="block font-medium leading-snug [overflow-wrap:anywhere] hover:underline"
 				>
 					{data.title}
 				</a>
@@ -41,11 +42,12 @@ export function VideoDetails({ url }: { url: string }) {
 						href={data.channel.url}
 						rel="noreferrer"
 						target="_blank"
-						className="block truncate text-sm text-zinc-400 hover:text-zinc-200"
+						className="block text-sm text-zinc-400 hover:text-zinc-200"
 					>
-						{data.channel.name}
+						<Marquee text={data.channel.name} className="truncate motion-reduce:whitespace-normal" />
 					</a>
 				)}
+				{reason && <p className="text-sm text-sky-300/70 [overflow-wrap:anywhere]">{reason}</p>}
 			</div>
 		</div>
 	)

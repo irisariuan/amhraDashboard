@@ -38,7 +38,7 @@ export function Suggestions({ playerId }: { playerId: string }) {
 					thumbnail={thumbnailFor(s.url)}
 					duration={s.durationInSec}
 					subtitle={s.channel}
-					tags={s.reason ? <span className="block w-full truncate text-sky-300/70">{s.reason}</span> : undefined}
+					reason={s.reason}
 					trailing={
 						<AddButton onAdd={() => add(s.url, s.title)} label={t("player.addTitleToQueue", { title: s.title })} />
 					}

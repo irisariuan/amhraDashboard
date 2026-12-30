@@ -1,5 +1,5 @@
 "use client"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { formatClock } from "@/lib/format"
 import { useVideoDetails } from "@/hooks/use-video-details"
@@ -71,6 +71,7 @@ export function VideoCard({
 	duration,
 	leading,
 	tags,
+	reason,
 	trailing,
 	details,
 	loading,
@@ -84,6 +85,8 @@ export function VideoCard({
 	duration?: number
 	leading?: React.ReactNode
 	tags?: React.ReactNode
+	/** Why it was picked, under the tags and in the details */
+	reason?: string | null
 	trailing?: React.ReactNode
 	/** Full details on hover over the title */
 	details?: boolean
@@ -94,6 +97,8 @@ export function VideoCard({
 }) {
 	const t = useT()
 	const card = useRef<HTMLDivElement>(null)
+	// What the details are open at. Clicked open, they don't open at the title too
+	const [shown, setShown] = useState<"cover" | "title" | null>(null)
 	useContextActions(card, () => actions ?? [])
 	const titleLink = (
 		<a
@@ -117,7 +122,7 @@ export function VideoCard({
 		>
 			{leading}
 			{/* A click on the cover shows the details. The queue is also dragged by it */}
-			<HoverCard click>
+			<HoverCard click open={shown === "cover"} onOpenChange={open => setShown(open ? "cover" : null)}>
 				<HoverCardTrigger asChild>
 					<button
 						type="button"
@@ -131,7 +136,7 @@ export function VideoCard({
 					</button>
 				</HoverCardTrigger>
 				<HoverCardContent align="start" className="w-80 p-3">
-					<VideoDetails url={href} />
+					<VideoDetails url={href} reason={reason} />
 				</HoverCardContent>
 			</HoverCard>
 			<div className="min-w-0 flex-1">
@@ -143,19 +148,20 @@ export function VideoCard({
 				) : (
 					<>
 						{details ? (
-							<HoverCard openDelay={350}>
+							<HoverCard openDelay={350} open={shown === "title"} onOpenChange={open => setShown(now => (now === "cover" ? now : open ? "title" : null))}>
 								<HoverCardTrigger asChild>{titleLink}</HoverCardTrigger>
 								<HoverCardContent className="w-80 p-3">
-									<VideoDetails url={href} />
+									<VideoDetails url={href} reason={reason} />
 								</HoverCardContent>
 							</HoverCard>
 						) : (
 							titleLink
 						)}
-						{(subtitle || tags) && (
+						{(subtitle || tags || reason) && (
 							<span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-500">
 								{subtitle && <span className="truncate">{subtitle}</span>}
 								{tags}
+								{reason && <span className="block w-full truncate text-sky-300/70">{reason}</span>}
 							</span>
 						)}
 					</>

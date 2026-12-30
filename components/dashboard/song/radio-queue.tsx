@@ -63,12 +63,8 @@ function RadioEntry({ song, next, playerId }: { song: RadioSong; next: boolean; 
 			duration={song.durationMs ? song.durationMs / 1000 : undefined}
 			details
 			actions={actions}
-			tags={
-				<>
-					{next && <CardTag tone="info">{t("player.upNext")}</CardTag>}
-					{song.reason && <span className="block w-full truncate text-sky-300/70">{song.reason}</span>}
-				</>
-			}
+			tags={next && <CardTag tone="info">{t("player.upNext")}</CardTag>}
+			reason={song.reason}
 			trailing={
 				<>
 					<Button
