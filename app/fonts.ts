@@ -1,4 +1,4 @@
-import { Big_Shoulders, Chiron_GoRound_TC, Dancing_Script, Fraunces, Grenze_Gotisch, Oxanium, Unbounded, Zen_Maru_Gothic } from "next/font/google"
+import { Big_Shoulders, Chiron_GoRound_TC, Fraunces, Grenze_Gotisch, Kapakana, Oxanium, Unbounded, Zen_Maru_Gothic } from "next/font/google"
 import localFont from "next/font/local"
 
 // Allo has Latin and Cyrillic letters only. The others are its rounded match
@@ -45,7 +45,23 @@ const tall = Big_Shoulders({ subsets: ["latin"], preload: false, adjustFontFallb
 const wide = Unbounded({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-wide" })
 const angular = Oxanium({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-angular" })
 const gothic = Grenze_Gotisch({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-gothic" })
-const script = Dancing_Script({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-script" })
+const calligraphy = Kapakana({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-calligraphy" })
+// Briem Hand, which this Next.js does not know as one of Google's yet
+const handwriting = localFont({
+	src: "../node_modules/@fontsource-variable/briem-hand/files/briem-hand-latin-wght-normal.woff2",
+	weight: "100 900",
+	preload: false,
+	adjustFontFallback: false,
+	variable: "--font-handwriting",
+})
+const handwritingMore = localFont({
+	src: "../node_modules/@fontsource-variable/briem-hand/files/briem-hand-latin-ext-wght-normal.woff2",
+	weight: "100 900",
+	declarations: [{ prop: "unicode-range", value: "U+0100-024F, U+1E00-1EFF" }],
+	preload: false,
+	adjustFontFallback: false,
+	variable: "--font-handwriting-more",
+})
 
 /** Classes that make all of them known to the page */
-export const FONTS = [allo, japanese, chinese, korean, serif, tall, wide, angular, gothic, script].map((font) => font.variable).join(" ")
+export const FONTS = [allo, japanese, chinese, korean, serif, tall, wide, angular, gothic, calligraphy, handwriting, handwritingMore].map((font) => font.variable).join(" ")

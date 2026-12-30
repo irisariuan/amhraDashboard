@@ -174,9 +174,9 @@ export function NowPlaying({
 					{/* Its size is on the outside, as each font has its own to look as large */}
 					<div className={cn("min-w-0 max-w-full", moving ? "text-3xl leading-tight tracking-tight sm:text-4xl sm:leading-tight lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg leading-tight sm:text-2xl sm:leading-tight")}>
 						<Morph of={titleRef} when={moving} words={`${title} ${font?.key}`} transition={COVER_SPRING}>
-							{/* With room at its edges for the tails of letters, but not for the top of a line too many */}
+							{/* With room at its edges for the tails of letters and for tall ones that lean, but not for the top of a line too many */}
 							<h2 ref={titleRef} data-words="" title={info ? videoTitle : undefined} style={font?.look} className="amhra-word font-bold transition-colors duration-500 motion-reduce:transition-none">
-								<Marquee text={title ?? t("player.unknownTitle")} look={`${moving} ${font?.key}`} className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em]", !moving && "lg:line-clamp-1")}>
+								<Marquee text={title ?? t("player.unknownTitle")} look={`${moving} ${font?.key}`} className={cn("-mx-[0.3em] -mb-[0.1em] line-clamp-2 px-[0.3em] pb-[0.1em]", !moving && "lg:line-clamp-1")}>
 									<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
 								</Marquee>
 							</h2>
