@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import { runOf } from "@/components/shared/marquee"
 
 /** Around the box of words, room for what is soft (px): see AROUND_WORDS */
@@ -229,8 +230,8 @@ export function useWordMasks(box: RefObject<HTMLElement | null>, on: boolean) {
 		const root = on && box.current
 		if (!root) return
 		const update = () => setMasks(draw(root))
-		// Also once it is watched, and before it is painted
-		const resized = new ResizeObserver(update)
+		// Also once it is watched. Before it is painted, or the old shape would show in the new size
+		const resized = new ResizeObserver(() => flushSync(update))
 		const watch = () => {
 			resized.disconnect()
 			for (const el of [root, ...root.querySelectorAll("[data-words]")]) resized.observe(el)

@@ -73,6 +73,12 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 	}
 }
 
+/** A video as it looks just now, on its way in or out too, see FAR and LEAVE. What the browser moves by itself is not in its own style */
+function lookOf(video: HTMLVideoElement) {
+	const { opacity, transform } = video.parentElement ? getComputedStyle(video.parentElement) : { opacity: 1, transform: "none" }
+	return { source: video, opacity: Number(opacity), scale: new DOMMatrix(transform).a }
+}
+
 /** Two taps within this time (ms) and distance (px) are a double tap */
 const DOUBLE_MS = 280
 const DOUBLE_PX = 40
@@ -374,15 +380,15 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		const videos = [...layer.current.querySelectorAll("video")].filter(video => video.readyState >= 2)
 		const over = picture.current
 		const opacity = Number(over?.style.opacity || 0)
-		let above = over && opacity > 0 ? { source: over as HTMLImageElement | HTMLVideoElement, opacity } : null
+		let above = over && opacity > 0 ? { source: over as HTMLImageElement | HTMLVideoElement, opacity, scale: 1 } : null
 		if (above && !(over?.complete && over.naturalWidth)) return false
 		if (videos.length === 2) {
 			// The next cover comes in through the waves
 			if (above) return false
-			above = { source: videos[1], opacity: Number(videos[1].parentElement?.style.opacity || 0) }
+			above = lookOf(videos[1])
 		} else if (videos.length !== 1) return false
 		const { clientWidth, clientHeight } = layer.current
-		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get(), leanNow()), { source: videos[0], opacity: 1 }, above, water)) return false
+		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get(), leanNow()), { ...lookOf(videos[0]), opacity: 1 }, above, water)) return false
 		canvas.style.opacity = String(water.strength)
 		if (!canvas.isConnected) scrim.current?.before(canvas)
 		// Nothing of the videos under it is seen then, so blurring them as they change would be for nothing

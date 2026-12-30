@@ -17,6 +17,8 @@ export interface Spot {
 export interface Layer {
 	source: HTMLVideoElement | HTMLImageElement
 	opacity: number
+	/** How much larger it is than its place, from the middle of the canvas */
+	scale: number
 }
 
 /** Pixels across a cell */
@@ -170,22 +172,23 @@ export class Water {
 	}
 }
 
-const VERTEX = `attribute vec2 at; varying vec2 px; uniform vec2 size;
+const VERTEX = `attribute vec2 at; varying vec2 px; uniform highp vec2 size;
 void main() { px = vec2(at.x, 1. - at.y) * size; gl_Position = vec4(at * 2. - 1., 0., 1.); }`
 
 const FRAGMENT = `precision highp float;
 varying vec2 px;
 uniform vec4 spot;
-uniform vec2 ratios, cells, lean;
+uniform vec2 ratios, scales, cells, lean, size;
 uniform float over;
 uniform sampler2D below, above, water;
 // Fills the spot like object-fit: cover; past its edge it goes back, so that no edge shows
-vec2 fit(vec2 p, float ratio) {
+vec2 fit(vec2 p, float ratio, float scale) {
+	p = (p - size / 2.) / scale + size / 2.;
 	vec2 full = spot.z / spot.w > ratio ? vec2(spot.z, spot.z / ratio) : vec2(spot.w * ratio, spot.w);
 	return 1. - abs(1. - abs((p - spot.xy - spot.zw / 2. + lean * (full - spot.zw) / 2.) / full + .5));
 }
 vec2 slopeAt(vec2 p) { return texture2D(water, (p / ${CELL}. + ${BEYOND}.5) / cells).rg * 255. / 127. - 128. / 127.; }
-vec3 at(vec2 p) { return mix(texture2D(below, fit(p, ratios.x)), texture2D(above, fit(p, ratios.y)), over).rgb; }
+vec3 at(vec2 p) { return mix(texture2D(below, fit(p, ratios.x, scales.x)), texture2D(above, fit(p, ratios.y, scales.y)), over).rgb; }
 void main() {
 	// Four places around it, as the cells would show otherwise
 	vec2 near = vec2(${CELL / 2}., ${-CELL / 2}.);
@@ -230,7 +233,7 @@ function make() {
 			gl.texParameteri(gl.TEXTURE_2D, name, value)
 		gl.uniform1i(where(name), unit)
 	}
-	const [size, spot, ratios, cells, over, lean] = ["size", "spot", "ratios", "cells", "over", "lean"].map(where)
+	const [size, spot, ratios, scales, cells, over, lean] = ["size", "spot", "ratios", "scales", "cells", "over", "lean"].map(where)
 
 	const ratioOf = ({ source }: Layer) => (source instanceof HTMLVideoElement ? source.videoWidth / source.videoHeight : source.naturalWidth / source.naturalHeight)
 	const send = (unit: number, { source }: Layer) => {
@@ -307,6 +310,7 @@ function make() {
 			gl.uniform4f(spot, place.left, place.top, place.width, place.height)
 			gl.uniform2f(lean, place.lean.x, place.lean.y)
 			gl.uniform2f(ratios, ratioOf(below), above ? ratioOf(above) : 1)
+			gl.uniform2f(scales, below.scale, above?.scale ?? 1)
 			gl.uniform1f(over, above?.opacity ?? 0)
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 			return true
