@@ -8,6 +8,7 @@ import { albumCoversOf, movingCoversOf, turnCover, useTurned } from "@/lib/cover
 import { giveBack, mayPlay, setRefused, takeVideo, unlockVideos, useRefused } from "@/lib/cover-videos"
 import type { MovingCover as MovingCoverOf } from "@/lib/api/types"
 import { isKept, keepVideo } from "@/lib/kept-videos"
+import { isAboutOpen, openAbout } from "@/lib/song-about"
 import { useRipples } from "@/lib/ripple-choice"
 import { getRipple, type Spot, Water } from "@/lib/ripple"
 import { usePlayer } from "@/hooks/use-player"
@@ -57,6 +58,10 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 		el.style.transform = `translate(${left + (w - full * ratio * scale) / 2}px, ${top + (h - full * scale) / 2}px) scale(${scale})`
 	}
 }
+
+/** Two taps within this time (ms) and distance (px) are a double tap */
+const DOUBLE_MS = 280
+const DOUBLE_PX = 40
 
 /** What lies over the cover in the player and is clicked for itself */
 const THINGS = "a, button, input, select, textarea, label, h2, p, li, span, img, [role=slider], .bg-panel, .bg-ink\\/5"
@@ -117,31 +122,58 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const src = loading && loading !== late && choice === "full" && !refused && !still ? shown : own
 	const open = !!src && !!shown
 
-	// A click on it goes to the next one, if the album has more
-	const turn = useEffectEvent(() => info && turnCover(info, "full"))
+	// A click on it goes to the next one, if the album has more. A double tap opens what is known of the song
 	const turns = open && movingCovers.length > 1
+	const turn = useEffectEvent(() => info && turns && turnCover(info, "full"))
 	useEffect(() => {
 		// The view alone: the page's own <main> has the sidebar and the playback bar in it too
-		const main = turns && document.querySelector<HTMLElement>("main[data-view]")
+		const main = open && document.querySelector<HTMLElement>("main[data-view]")
 		if (!main) return
 		const events = new AbortController()
-		let down = { x: 0, y: 0 }
+		let down = { x: 0, y: 0, at: 0, touch: false, closes: false }
+		/** A tap that may still become a double one */
+		let first: { x: number; y: number; at: number; timer: ReturnType<typeof setTimeout> } | null = null
 		const { signal } = events
-		main.addEventListener("pointerdown", ({ clientX, clientY }) => void (down = { x: clientX, y: clientY }), { signal })
-		main.addEventListener("pointermove", ({ target }) => void (main.style.cursor = isBare(target, main) ? "pointer" : ""), { signal })
+		// Else phones zoom in on a double tap
+		main.style.touchAction = "manipulation"
+		main.addEventListener(
+			"pointerdown",
+			({ clientX, clientY, pointerType, timeStamp }) => {
+				down = { x: clientX, y: clientY, at: timeStamp, touch: pointerType === "touch", closes: isAboutOpen() }
+				// Already as the finger comes down, as a busy phone may be late with the click
+				if (first) clearTimeout(first.timer)
+			},
+			{ signal },
+		)
+		main.addEventListener("pointermove", ({ target }) => void (main.style.cursor = turns && isBare(target, main) ? "pointer" : ""), { signal })
 		main.addEventListener(
 			"click",
 			({ target, clientX, clientY }) => {
 				// Not a drag, such as to select words
-				if (Math.hypot(clientX - down.x, clientY - down.y) < 8 && isBare(target, main)) turn()
+				if (Math.hypot(clientX - down.x, clientY - down.y) >= 8 || !isBare(target, main)) return
+				if (!down.touch) return void turn()
+				// It only closes what a double tap opened
+				if (down.closes) return
+				const double = first && down.at - first.at < DOUBLE_MS && Math.hypot(clientX - first.x, clientY - first.y) < DOUBLE_PX
+				if (double) {
+					first = null
+					openAbout(true)
+					return
+				}
+				const timer = setTimeout(() => {
+					first = null
+					turn()
+				}, DOUBLE_MS)
+				first = { x: clientX, y: clientY, at: down.at, timer }
 			},
 			{ signal },
 		)
 		return () => {
 			events.abort()
-			main.style.cursor = ""
+			if (first) clearTimeout(first.timer)
+			main.style.cursor = main.style.touchAction = ""
 		}
-	}, [turns])
+	}, [open, turns])
 
 	// The one that a click goes to is fetched ahead too, or it would come only seconds later
 	const following = turns && turned ? fitting(movingCovers[(movingCovers.indexOf(turned) + 1) % movingCovers.length]) : null
