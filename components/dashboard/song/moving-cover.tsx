@@ -1,5 +1,5 @@
 "use client"
-import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useIsPresent, useMotionValue, useReducedMotion } from "framer-motion"
+import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useIsPresent, useMotionValue, useReducedMotion, useSpring } from "framer-motion"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
@@ -10,6 +10,7 @@ import type { MovingCover as MovingCoverOf } from "@/lib/api/types"
 import { isKept, keepVideo } from "@/lib/kept-videos"
 import { isAboutOpen, openAbout } from "@/lib/song-about"
 import { useRipples } from "@/lib/ripple-choice"
+import { watchPointer } from "@/lib/pointer-place"
 import { getRipple, type Spot, Water } from "@/lib/ripple"
 import { usePlayer } from "@/hooks/use-player"
 import { useSmallScreen } from "@/hooks/use-small-screen"
@@ -31,22 +32,27 @@ const SLOW_FRAMES = 24
 /** How long the last song's cover waits for the next song */
 const BETWEEN_MS = 4000
 
+/** A cover that is larger than the screen leans to the cursor or a finger, and back: this much of what is cut off there comes into view. A phone cuts off less, so there it is nearly all */
+const LEAN = { cursor: 0.5, finger: 0.9 }
+const LEAN_SPRING = { stiffness: 55, damping: 15, restDelta: 1e-3 }
+
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 
 /** The part of the layer that shows: the small cover's place at 0, everything at 1 */
-function spotAt(layer: HTMLElement, square: DOMRect | null, share: number): Spot {
+function spotAt(layer: HTMLElement, square: DOMRect | null, share: number, lean: Spot["lean"]): Spot {
 	const width = layer.clientWidth
 	const height = layer.clientHeight
 	// With no small cover to grow out of, from the middle
 	const from = square ?? new DOMRect(width / 4, height / 4, width / 2, height / 2)
-	return { left: mix(from.left, 0, share), top: mix(from.top, 0, share), width: Math.max(mix(from.width, width, share), 0), height: Math.max(mix(from.height, height, share), 0) }
+	const open = Math.min(Math.max(share, 0), 1)
+	return { lean: { x: lean.x * open, y: lean.y * open }, left: mix(from.left, 0, share), top: mix(from.top, 0, share), width: Math.max(mix(from.width, width, share), 0), height: Math.max(mix(from.height, height, share), 0) }
 }
 
 /** Lays the layer's videos and pictures over that part */
-function place(layer: HTMLElement, square: DOMRect | null, radius: number, share: number) {
+function place(layer: HTMLElement, square: DOMRect | null, radius: number, share: number, lean: Spot["lean"]) {
 	const width = layer.clientWidth
 	const height = layer.clientHeight
-	const { left, top, width: w, height: h } = spotAt(layer, square, share)
+	const { left, top, width: w, height: h, lean: to } = spotAt(layer, square, share, lean)
 	layer.style.clipPath = share === 1 ? "" : `inset(${top}px ${width - left - w}px ${height - top - h}px ${left}px round ${Math.max(mix(radius, 0, share), 0)}px)`
 	for (const el of layer.querySelectorAll<HTMLVideoElement | HTMLImageElement>("video, img")) {
 		const ratio = (el instanceof HTMLVideoElement ? el.videoWidth / el.videoHeight : el.naturalWidth / el.naturalHeight) || 1
@@ -55,7 +61,9 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 		el.style.width = `${full * ratio}px`
 		el.style.height = `${full}px`
 		const scale = Math.max(h, w / ratio) / full
-		el.style.transform = `translate(${left + (w - full * ratio * scale) / 2}px, ${top + (h - full * scale) / 2}px) scale(${scale})`
+		// What is cut off on each side is half of what is too much
+		const [x, y] = [((w - full * ratio * scale) / 2) * (1 + to.x), ((h - full * scale) / 2) * (1 + to.y)]
+		el.style.transform = `translate(${left + x}px, ${top + y}px) scale(${scale})`
 	}
 }
 
@@ -211,6 +219,9 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const scrim = useRef<HTMLDivElement>(null)
 	/** 0 is the small cover, 1 the whole screen */
 	const share = useMotionValue(shown ? 1 : 0)
+	const leanX = useSpring(0, LEAN_SPRING)
+	const leanY = useSpring(0, LEAN_SPRING)
+	const leanNow = () => ({ x: leanX.get(), y: leanY.get() })
 	const square = useRef<{ rect: DOMRect; radius: number } | null>(null)
 
 	const draw = useEffectEvent(() => {
@@ -234,7 +245,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 			picture.current.style.opacity = String(Math.min(Math.max(1 - at / 0.45, 0), 1))
 		}
 		if (scrim.current) scrim.current.style.opacity = String(Math.min(Math.max(at, 0), 1))
-		place(layer.current, square.current?.rect ?? null, square.current?.radius ?? 0, at)
+		place(layer.current, square.current?.rect ?? null, square.current?.radius ?? 0, at, leanNow())
 	})
 
 	const tell = useEffectEvent(onState)
@@ -266,6 +277,28 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		return () => resized.disconnect()
 	}, [])
 
+	const there = !!shown
+	useEffect(() => {
+		if (!there) return
+		// Once a frame, for both
+		const redraw = () => draw()
+		const lean = () => frames.render(redraw)
+		const stops = [leanX.on("change", lean), leanY.on("change", lean)]
+		const unwatch = watchPointer(place => {
+			const box = layer.current?.getBoundingClientRect()
+			const to = (at: number, size: number) => Math.min(Math.max((at / size) * 2 - 1, -1), 1) * LEAN[place?.finger ? "finger" : "cursor"]
+			leanX.set(place && box ? to(place.x - box.left, box.width) : 0)
+			leanY.set(place && box ? to(place.y - box.top, box.height) : 0)
+		})
+		return () => {
+			unwatch()
+			for (const stop of stops) stop()
+			cancelFrame(redraw)
+			leanX.jump(0)
+			leanY.jump(0)
+		}
+	}, [there, leanX, leanY])
+
 	const ripples = useRipples() && !!shown
 	// The cursor or a finger stirs it like water: as much as it is fast, and then it settles.
 	// A canvas over the video, only while there is something to see
@@ -286,7 +319,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 			above = { source: videos[1], opacity: Number(videos[1].parentElement?.style.opacity || 0) }
 		} else if (videos.length !== 1) return false
 		const { clientWidth, clientHeight } = layer.current
-		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get()), { source: videos[0], opacity: 1 }, above, water)) return false
+		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get(), leanNow()), { source: videos[0], opacity: 1 }, above, water)) return false
 		canvas.style.opacity = String(water.strength)
 		if (!canvas.isConnected) scrim.current?.before(canvas)
 		// Nothing of the videos under it is seen then, so blurring them as they change would be for nothing

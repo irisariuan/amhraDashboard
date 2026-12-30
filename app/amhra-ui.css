@@ -711,6 +711,37 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
   }
 }
 
+/*
+  Words over a moving cover (now-playing.tsx) have a shadow of the page's own
+  colour, close by, so that they are readable on any cover, and around that a glow
+  in the cover's colour (--amhra-word-glow), stronger with the music (--beat, 0 to 1).
+  A filter and no text-shadow, which the words' boxes would cut off at their edges.
+*/
+@property --amhra-word-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --amhra-word-shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+.amhra-words {
+  --glow-now: color-mix(in srgb, var(--amhra-word-glow) calc(35% + 65% * var(--beat, 0.42)), transparent);
+  transition: --amhra-word-glow 0.5s, --amhra-word-shade 0.5s;
+}
+.amhra-words[data-shaded] {
+  --amhra-word-shade: var(--color-page);
+}
+.amhra-word {
+  filter: drop-shadow(0 1px 3px var(--amhra-word-shade)) drop-shadow(0 0 8px var(--glow-now)) drop-shadow(0 0 20px var(--glow-now));
+}
+.amhra-word-chip {
+  background-color: color-mix(in srgb, var(--color-page) 55%, transparent);
+  box-shadow: 0 0 10px var(--glow-now), 0 0 26px var(--glow-now);
+}
+
 /* Lies over colours that show around it, and through it as a tint (MeshEdge in components/shared/mesh-seed.tsx) */
 @property --amhra-cover {
   syntax: "<percentage>";
