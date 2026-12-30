@@ -17,14 +17,12 @@ import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-tur
 import { openAbout, useAboutOpen } from "@/lib/song-about";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
-import { OUTLINED, useOutline } from "@/hooks/use-outline";
+import { useWordsGlow } from "@/hooks/use-words-glow";
 import { COVER_SPRING } from "./moving-cover";
 import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
 import { useT } from "@/components/i18n/i18n-provider"
 
-// Behind words over a moving cover. A filter and no text-shadow, which their boxes cut off at the edges
-const SHADOW = "transition-[filter,color] duration-500 motion-reduce:transition-none";
 /**
  * Blurs a moving cover behind the words: each a little more, and nearer to them,
  * than the one before, so that it gets sharp bit by bit and no edge shows.
@@ -36,7 +34,6 @@ const BLURS = [
 	{ blur: 12, near: "pointer-coarse:hidden mask-x-from-65% mask-x-to-95% mask-t-from-40% mask-t-to-85% max-lg:mask-b-from-75% max-lg:mask-b-to-95%" },
 	{ blur: 26, near: "mask-x-from-60% mask-x-to-88% mask-t-from-35% mask-t-to-70% max-lg:mask-b-from-70% max-lg:mask-b-to-90%" },
 ];
-const SHADED = "drop-shadow-[0_1px_7px_var(--color-page)]";
 
 /** What is only in one of the two layouts comes in once the words are nearly there */
 const AFTER = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3, delay: 0.3 } } as const;
@@ -107,7 +104,7 @@ export function NowPlaying({
 	}, [following]);
 	const frame = useCoverFrame();
 	const wordsRef = useRef<HTMLDivElement>(null);
-	const outline = useOutline(wordsRef, moving);
+	useWordsGlow(wordsRef, playerId, data, frame ?? pictures[kind] ?? null, moving);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -153,8 +150,8 @@ export function NowPlaying({
 				)}
 				</div>
 			</div>
-			<div ref={wordsRef} className={cn("relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
-				{/* It gets stronger with the beat, as the glow over it does */}
+			<div ref={wordsRef} data-shaded={moving || undefined} className={cn("amhra-words relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
+				{/* It gets stronger with the beat, as the glow of the words does */}
 				<AnimatePresence initial={false}>
 					{moving && BLURS.map(({ blur, near }) => (
 						<motion.span key={blur} aria-hidden data-cover-blur initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ "--blur": `calc(${blur}px * (0.4 + 1.2 * var(--beat, 0.42)))` } as CSSProperties} className={cn("pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-28 lg:-bottom-5 -z-10 backdrop-blur-(--blur) mask-intersect", near)} />
@@ -162,21 +159,12 @@ export function NowPlaying({
 				</AnimatePresence>
 				{/* The page's own colour, soft behind the words, for bright covers */}
 				<span aria-hidden className={cn("pointer-events-none absolute -inset-x-10 -bottom-5 -top-8 -z-10 rounded-[3rem] bg-page/60 opacity-0 blur-2xl transition-opacity duration-500 motion-reduce:transition-none", moving && "opacity-100")} />
-				{/* And in it the cover's, with the beat, as around a small cover. It wraps around the words */}
-				<AnimatePresence initial={false}>
-					{moving && outline && (
-						<motion.div key={`beat ${frame?.src}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ maskImage: outline ?? "none", WebkitMaskImage: outline ?? "none" }} className={cn("pointer-events-none absolute -z-10 overflow-clip", OUTLINED)}>
-							<CoverGlow playerId={playerId} data={data} picture={frame ?? pictures[kind] ?? null} strong className="inset-0" onBeat={strength => wordsRef.current?.style.setProperty("--beat", strength.toFixed(3))} />
-						</motion.div>
-					)}
-				</AnimatePresence>
 				<Morph of={titleRef} when={moving} words={title} transition={COVER_SPRING}>
 					{/* With room at its edges for the tails of letters, but not for the top of a line too many */}
 					<h2
 						ref={titleRef}
-						data-words=""
 						title={info ? videoTitle : undefined}
-						className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em] font-bold leading-tight", SHADOW, moving && SHADED, moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl lg:line-clamp-1")}
+						className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em] font-bold leading-tight", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl lg:line-clamp-1")}
 					>
 						<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
 					</h2>
@@ -184,26 +172,25 @@ export function NowPlaying({
 				<Morph of={artistRef} when={moving} words={artist} transition={COVER_SPRING}>
 					<a
 						ref={artistRef}
-						data-words=""
 						href={data.song?.channel ?? details?.channel?.url}
 						target="_blank"
 						rel="noreferrer"
-						className={cn("inline-block max-w-full", SHADOW, moving && SHADED, moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
+						className={cn("inline-block max-w-full", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
 					>
 						{artist ?? "\u00a0"}
 					</a>
 				</Morph>
 				{info && (
-					<div data-words="row" className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? "text-sm text-zinc-300" : "text-xs text-zinc-500 lg:justify-center")}>
+					<div className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? "text-sm text-zinc-200" : "text-xs text-zinc-500 lg:justify-center")}>
 						{release && (
 							<Morph of={releaseRef} when={moving} words={release} transition={COVER_SPRING}>
-								<span ref={releaseRef} className={cn("min-w-0 truncate", SHADOW, moving && SHADED)}>{release}</span>
+								<span ref={releaseRef} className={"amhra-word min-w-0 truncate"}>{release}</span>
 							</Morph>
 						)}
 						{/* Three lines are all there is over a moving cover; the rest is behind the (i) */}
 						{moving && (
 							<motion.span key={link} {...AFTER} className="flex shrink-0 items-center gap-2">
-								{info.genres[0] && <Pill plain className="py-0 font-normal">{info.genres[0]}</Pill>}
+								{info.genres[0] && <Pill plain className="amhra-word-chip py-0 font-normal text-zinc-100">{info.genres[0]}</Pill>}
 								<SongAbout info={info} videoTitle={videoTitle} />
 							</motion.span>
 						)}
@@ -241,7 +228,7 @@ function SongAbout({ info, videoTitle }: { info: SongInfo; videoTitle?: string }
 	return (
 		<HoverCard openDelay={150} open={open} onOpenChange={openAbout}>
 			<HoverCardTrigger asChild>
-				<button type="button" aria-label={t("player.about")} className="amhra-icon-button relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
+				<button type="button" aria-label={t("player.about")} className="amhra-icon-button amhra-word relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
 					<Info aria-hidden className="size-4" />
 				</button>
 			</HoverCardTrigger>
