@@ -7,6 +7,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Picture } from "@/components/ui/picture"
 import { Pill, type Tone } from "@/components/ui/pill"
 import type { Action } from "@/components/ui/action-menu"
+import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { VideoDetails } from "./video-details"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
@@ -91,6 +92,7 @@ export function VideoCard({
 	actions?: Action[]
 	className?: string
 }) {
+	const t = useT()
 	const card = useRef<HTMLDivElement>(null)
 	useContextActions(card, () => actions ?? [])
 	const titleLink = (
@@ -114,7 +116,24 @@ export function VideoCard({
 			)}
 		>
 			{leading}
-			<VideoThumb src={thumbnail} duration={duration} />
+			{/* A click on the cover shows the details. The queue is also dragged by it */}
+			<HoverCard click>
+				<HoverCardTrigger asChild>
+					<button
+						type="button"
+						data-drags=""
+						data-no-tooltip=""
+						data-no-rubber=""
+						aria-label={`${t("player.about")}: ${title}`}
+						className="shrink-0 cursor-pointer rounded-md transition-[filter] hover:brightness-110 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+					>
+						<VideoThumb src={thumbnail} duration={duration} />
+					</button>
+				</HoverCardTrigger>
+				<HoverCardContent align="start" className="w-80 p-3">
+					<VideoDetails url={href} />
+				</HoverCardContent>
+			</HoverCard>
 			<div className="min-w-0 flex-1">
 				{loading ? (
 					<span className="block space-y-1.5" aria-hidden>
