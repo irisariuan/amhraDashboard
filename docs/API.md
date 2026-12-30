@@ -212,9 +212,10 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   area, message }`, with `guildId` and `guildName` when it is about a server, `detail` for an error's
   stack, and `count` and `lastTime` when it repeated. Older bots send only a `type`, which
   `lib/api/logs.ts` turns into a level and an area.
-- **Font and colour of the player (admin, Bot settings flag):** `GET /api/admin/looks?url=<video>` gives what
-  the editor in the player shows: the added fonts and, for that song, the artist's title font (set by hand, chosen
-  by the model) and the album's colour. `POST /api/admin/looks/artist/:id` `{ font, of }` and
+- **Font and colour of the player (admin, Bot settings flag):** `GET /api/admin/looks` gives the added
+  fonts. `GET /api/admin/looks/artists?q=` finds artists of songs looked up so far, by name, album or song, and
+  `GET /api/admin/looks/artist/:id` gives one: their title font (set by hand, chosen by the model) and a song of each
+  known album, with its colour. `POST /api/admin/looks/artist/:id` `{ font, of }` and
   `POST /api/admin/looks/album/:id` `{ colour, of }` set them for everyone, with `null` the automatic one is back;
   `POST /api/admin/looks/again` `{ artistId? }` has the model choose again. `GET /api/admin/fonts/search?q=`
   searches Google Fonts and Fontsource, `GET /api/admin/fonts/:id/sample` is a font file with the letters of its own name,

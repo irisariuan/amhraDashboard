@@ -18,7 +18,6 @@ import { useSmallScreen, useWideScreen } from "@/hooks/use-small-screen";
 import { logoWidth, useLogoLook } from "@/lib/artist-logo";
 import { type CoverFrame, useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-turn";
-import { lookFor, useLookEditor } from "@/lib/look-draft";
 import { openAbout, useAboutOpen } from "@/lib/song-about";
 import { setTint } from "@/lib/tint";
 import { useTitleFont } from "@/lib/title-font";
@@ -102,11 +101,10 @@ export function NowPlaying({
 	const place = moving ? (small ? "phone" : "full") : wide ? "name" : null;
 	// One with lines too fine for its place is not shown
 	const logoShown = place && logo && logoWidth(logo, place) ? logo : null;
-	// What an admin tries out counts for the song it was opened on
-	const { draft } = useLookEditor();
-	const { font: ownFont, colour: ownColour } = lookFor(info, draft?.link === link ? draft : null);
+	const ownFont = fontFor(info);
+	const ownColour = info?.colour ?? null;
 	// The one chosen for a logo goes with it, one set by hand stands without
-	const font = useTitleFont(moving && (logoShown || ownFont?.byHand) ? titled(info, ownFont) : null, moving ? titled(data.nextSongInfo, lookFor(data.nextSongInfo, null).font) : null);
+	const font = useTitleFont(moving && (logoShown || ownFont?.byHand) ? titled(info, ownFont) : null, moving ? titled(data.nextSongInfo, fontFor(data.nextSongInfo)) : null);
 	// Which of the three places the words have, for them to move between. Until a logo is there, as if it could be shown: most can
 	const layout = !moving ? "beside" : logoShown || logo === undefined ? "apart" : "together";
 	const apart = layout === "apart";
@@ -287,6 +285,9 @@ function Words({ playerId, data, on, picture, end, shaded, className, off = "con
 		</div>
 	);
 }
+
+/** Older bots have it with the logo */
+const fontFor = (info: SongInfo | null | undefined) => info?.titleFont ?? (info?.artistLogo?.font ? { ...info.artistLogo.font, byHand: false } : null);
 
 const titled = (info: SongInfo | null | undefined, font: TitleFont | null) => (info && font ? { title: info.title, font } : null);
 

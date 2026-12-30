@@ -1,5 +1,5 @@
 import { apiFetch } from "./client"
-import type { TitleFont } from "./types"
+import type { SongInfo, TitleFont } from "./types"
 
 /**
  * How the player looks for everyone, as set by hand by web admins with the globalSettings flag: the
@@ -43,27 +43,42 @@ export interface Looks {
 	maxFonts: number
 	maxLook: number
 	fonts: AddedFont[]
-	/** Null for one that has no sure match, or is a cover or remix */
-	song: {
-		artistId: string
-		artist: string
-		albumId: string | null
-		album: string | null
-		fontByHand: TitleFont | null
-		fontChosen: TitleFont | null
-		colour: string | null
-	} | null
 }
 
-export const looksKey = (url: string | undefined) => `/api/admin/looks?url=${encodeURIComponent(url ?? "")}`
+/** One whose looks can be set */
+export interface KnownArtist {
+	id: string
+	name: string
+	/** Their font or the colour of an album is set by hand */
+	byHand: boolean
+}
+
+export interface ArtistLooks {
+	id: string
+	name: string
+	fontByHand: TitleFont | null
+	/** Null too while the model has not chosen */
+	fontChosen: TitleFont | null
+	/** Those known, newest first, each with a song of it. `id` is null for songs on none */
+	albums: { id: string | null; videoId: string; song: SongInfo }[]
+}
+
+async function get<T>(path: string): Promise<T> {
+	const res = await apiFetch(path)
+	if (!res.ok) throw new Error(`${path} ${res.status}`)
+	return res.json()
+}
 
 /** Null from a bot too old to have them */
-export async function getLooks(url: string | undefined): Promise<Looks | null> {
-	const res = await apiFetch(looksKey(url))
+export async function getLooks(): Promise<Looks | null> {
+	const res = await apiFetch("/api/admin/looks")
 	if (res.status === 404) return null
 	if (!res.ok) throw new Error(`looks ${res.status}`)
 	return res.json()
 }
+/** Those set by hand first, then those heard last */
+export const findArtists = (text: string) => get<KnownArtist[]>(`/api/admin/looks/artists?q=${encodeURIComponent(text)}`)
+export const getArtistLooks = (id: string) => get<ArtistLooks>(`/api/admin/looks/artist/${id}`)
 
 const post = async (path: string, body: unknown) => !!(await apiFetch(path, { method: "POST", body }).catch(() => null))?.ok
 

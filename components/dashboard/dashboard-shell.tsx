@@ -16,10 +16,9 @@ import {
 	RocketIcon,
 } from "@radix-ui/react-icons";
 import { AnimatePresence, motion } from "framer-motion";
-import { Palette, PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
 import { useWideScreen } from "@/hooks/use-small-screen";
 import { useListsAway } from "@/hooks/use-lists-away";
-import { openEditor, useLookEditor } from "@/lib/look-draft";
 import { useRef, useState } from "react";
 import useSWR from "swr";
 import {
@@ -136,6 +135,9 @@ export function DashboardShell({
 	// A web admin for servers surely may, so their tab is there from the start,
 	// and stays if that fails, for the page to say so
 	const managesServers = managed ? managed.webAdmin || managed.content.length > 0 : can("servers");
+	// They set the player's fonts and colours for every server there
+	const editsLooks = can("globalSettings");
+	const onServers = managesServers || editsLooks;
 	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one player, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
@@ -147,15 +149,6 @@ export function DashboardShell({
 	const header = useRef<HTMLElement>(null);
 	const wide = useWideScreen();
 	const { view: mainRef, ...lists } = useListsAway(view === "player" && !!playerId && wide, cover === "open");
-	const editor = useLookEditor();
-	// It is in the place of the lists, and counts for every server
-	const mayEditLook = view === "player" && !!playerId && can("globalSettings");
-	const editLook = mayEditLook
-		? () => {
-				openEditor(!editor.open);
-				if (lists.away) lists.toggle();
-			}
-		: undefined;
 	useBarHeight(header, "--page-top");
 
 	const [choosing, setChoosing] = useState(false);
@@ -220,7 +213,7 @@ export function DashboardShell({
 			label: t("nav.servers"),
 			short: t("nav.serversShort"),
 			icon: <GlobeIcon />,
-			show: managesServers,
+			show: onServers,
 		},
 		{
 			id: "privacy",
@@ -374,18 +367,13 @@ export function DashboardShell({
 						</div>
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
-					{editLook && (
-						<Button variant="outline" size="icon" aria-label={t("look.open")} aria-pressed={editor.open} title={t("look.open")} onClick={editLook} className={cn("size-9 shrink-0 max-sm:hidden", editor.open && "bg-ink/10")}>
-							<Palette aria-hidden className="size-4 text-zinc-400" />
-						</Button>
-					)}
 					{view === "player" && playerId && (
 						<Button data-lists-button variant="outline" size="icon" aria-label={t(lists.away ? "player.showLists" : "player.hideLists")} title={t(lists.away ? "player.showLists" : "player.hideLists")} onClick={lists.toggle} className="size-9 shrink-0 max-lg:hidden">
 							{lists.away ? <PanelRightOpen aria-hidden className="size-4 text-zinc-400" /> : <PanelRightClose aria-hidden className="size-4 text-zinc-400" />}
 						</Button>
 					)}
 					{/* All there is on a phone, which leaves the room to the server's name. On a computer the bar has the rest, so it is there for the player's own only */}
-					<WebsiteSettings saveToAccount={!isVisitor} player={view === "player"} onEditLook={editLook} className={cn("shrink-0 sm:order-last sm:size-9", view !== "player" && "sm:hidden", !onPlayer && "max-sm:ml-auto")} />
+					<WebsiteSettings saveToAccount={!isVisitor} player={view === "player"} className={cn("shrink-0 sm:order-last sm:size-9", view !== "player" && "sm:hidden", !onPlayer && "max-sm:ml-auto")} />
 					<ThemeSwitch className={cn("max-sm:hidden", !onPlayer && "ml-auto")} />
 					<LanguagePicker saveToAccount={!isVisitor} className="max-sm:hidden" />
 					<PhoneTabBar
@@ -439,7 +427,7 @@ export function DashboardShell({
 					)}
 					{view === "pipeline" && can("operate") && <PipelineView />}
 					{view === "logs" && can("logs") && <LogView />}
-					{view === "servers" && managesServers && <ServerSettingsView />}
+					{view === "servers" && onServers && <ServerSettingsView editsLooks={editsLooks} />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "privacy" && !isVisitor && <PrivacyView />}
 					{view === "help" && !isVisitor && <HelpView accountId={account.id} onTeam={can("tickets")} />}

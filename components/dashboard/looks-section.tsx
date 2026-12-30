@@ -1,29 +1,36 @@
 "use client"
-import { type ReactNode, useEffect, useId, useRef, useState } from "react"
-import { Check, Palette, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react"
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
+import { ArrowLeft, Check, ChevronRight, MicVocal, Palette, Play, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react"
 import useSWR from "swr"
 import { useT } from "@/components/i18n/i18n-provider"
+import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { Button } from "@/components/ui/button"
 import { ColorInput } from "@/components/ui/color-input"
+import { Combobox } from "@/components/ui/combobox"
 import { ConfirmButton, useConfirm } from "@/components/ui/confirm"
+import { DataTable } from "@/components/ui/data-table"
 import { Empty } from "@/components/ui/empty"
 import { Fold } from "@/components/ui/fold"
 import { Input } from "@/components/ui/input"
 import { Notice } from "@/components/ui/notice"
+import { Picture } from "@/components/ui/picture"
 import { Pill } from "@/components/ui/pill"
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group"
 import { Segmented } from "@/components/ui/segmented"
 import { Slider } from "@/components/ui/slider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { notify, retry } from "@/components/ui/toast"
-import { type AddedFont, addFont, chooseAgain, describeFont, findFonts, type FontError, type FoundFont, getLooks, type Looks, looksKey, removeFont, sampleUrl, saveColour, saveFont } from "@/lib/api/looks"
-import type { SongInfo, SongReply, TitleFont } from "@/lib/api/types"
+import { type AddedFont, addFont, chooseAgain, describeFont, findArtists, findFonts, type FontError, type FoundFont, getArtistLooks, getLooks, type Looks, removeFont, sampleUrl, saveColour, saveFont } from "@/lib/api/looks"
+import type { SongInfo, TitleFont } from "@/lib/api/types"
+import { useCoverColour } from "@/hooks/use-cover-colour"
+import { logoWidth, useLogoLook } from "@/lib/artist-logo"
+import { albumCoversOf } from "@/lib/cover-turn"
 import { formatBytes } from "@/lib/format"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import type { MessageKey, T } from "@/lib/i18n/translate"
-import { doneWith, openEditor, tryLook, useLookEditor } from "@/lib/look-draft"
-import { FAMILIES, familyOf, LEANS, loadFont, lookOf } from "@/lib/title-font"
+import { FAMILIES, familyOf, LEANS, loadFont, lookOf, useTitleFont } from "@/lib/title-font"
 import { cn } from "@/lib/utils"
+import { ArtistLogo } from "./song/artist-logo"
 
 /** The bot's automatic choice, among the fonts to pick from */
 const AUTOMATIC = "auto"
@@ -33,6 +40,8 @@ const USUAL = { weight: 700, slant: 0, spacing: 0 }
 const LEANING = 12
 /** Before a typed name is searched for (ms) */
 const TYPING = 350
+/** For songs that are on none */
+const NO_ALBUM = "none"
 /** What the colour is at first, when none was picked before */
 const FIRST = "#5ce1ff"
 
@@ -101,50 +110,18 @@ function fontOf({ id, version, weights, variable, italic, category }: AddedFont)
 	return { family: `added:${id}`, added: { id, version, weights, variable, italic, hand: category === "handwriting" } }
 }
 
-/** The song the editor is open on. It stays there while something is not saved, also when the next one plays */
-interface Subject {
-	link: string | undefined
-	title: string
-	info: SongInfo | null
-}
+const LOOKS = "/api/admin/looks"
 
 /**
- * How the player looks with an artist's songs, for everyone: the font of the title over a full-screen cover and
- * the page's colour. In place of the lists, so that the player beside it shows each step at once. For admins.
+ * How the player looks with an artist's songs, on every server: the font of the title over a full-screen cover and
+ * the page's colour for an album. For admins, who pick any artist the bot knows and see each step in a preview.
  */
-export function LookEditor({ data }: { data: SongReply }) {
+export function LooksSection() {
 	const t = useT()
-	const { draft } = useLookEditor()
-	const playing: Subject = { link: data.song?.link, title: data.songInfo?.title ?? data.song?.title ?? "", info: data.songInfo ?? null }
-	const [subject, setSubject] = useState(playing)
-	const changed = draft?.font !== undefined || draft?.colour !== undefined
-	const moved = subject.link !== playing.link
-	// Also what is found out of the same song later, such as its name
-	if (moved ? !changed : subject.info !== playing.info || subject.title !== playing.title) setSubject(playing)
-	const key = looksKey(subject.link)
-	const { data: looks, error, mutate } = useSWR<Looks | null>(key, () => getLooks(subject.link), { shouldRetryOnError: false })
-	// What was found out of the song meanwhile
-	const song = looks?.song
-	useEffect(() => {
-		if (looks && !looks.song && data.songInfo) void mutate()
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [data.songInfo?.url])
-
-	// On a phone it is below the song, where whoever opened it cannot see it
-	const box = useRef<HTMLElement>(null)
-	useEffect(() => {
-		if (window.matchMedia("(max-width: 1023px)").matches) box.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
-	}, [])
-
+	const { data: looks, error, mutate } = useSWR<Looks | null>(LOOKS, getLooks, { shouldRetryOnError: false })
+	const [artist, setArtist] = useState<string | null>(null)
 	return (
-		<section ref={box} data-look-editor aria-label={t("look.title")} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-ink/10 bg-page/80 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full lg:overflow-y-auto lg:overscroll-contain">
-			<header className="flex items-start justify-between gap-3">
-				<div className="min-w-0">
-					<h2 className="text-lg font-semibold">{t("look.title")}</h2>
-					<p className="text-sm text-zinc-400">{t("look.hint")}</p>
-				</div>
-				<Button variant="ghost" size="icon" aria-label={t("common.close")} title={t("common.close")} onClick={() => openEditor(false)} className="-mr-2 -mt-1.5 shrink-0"><X aria-hidden className="size-4" /></Button>
-			</header>
+		<Fold title={t("look.title")} hint={<span className="whitespace-normal">{t("look.hint")}</span>} icon={<Palette />}>
 			{looks === null ? (
 				<Notice tone="info">{t("look.oldBot")}</Notice>
 			) : error && !looks ? (
@@ -152,32 +129,106 @@ export function LookEditor({ data }: { data: SongReply }) {
 			) : !looks ? (
 				<Skeleton className="h-64" />
 			) : (
-				<>
-					{moved && <Notice tone="info">{t("look.stillOn", { title: subject.title })}</Notice>}
-					{song ? <Song key={subject.link} subject={subject} looks={looks} song={song} onSaved={() => void mutate()} /> : <Empty small icon={<Palette />} title={t("look.noSong")}>{t("look.noSongHint")}</Empty>}
+				<div className="grid grid-cols-1 gap-4">
+					{artist ? <Artist key={artist} id={artist} looks={looks} onSaved={() => void mutate()} onBack={() => setArtist(null)} /> : <Artists onPick={setArtist} />}
 					<Library looks={looks} onChanged={() => void mutate()} />
-				</>
+				</div>
 			)}
-		</section>
+		</Fold>
 	)
 }
 
-function Song({ subject, looks, song, onSaved }: { subject: Subject; looks: Looks; song: NonNullable<Looks["song"]>; onSaved: () => void }) {
+/** What is typed, once the typing stops */
+function useTyped(text: string) {
+	const [typed, setTyped] = useState("")
+	useEffect(() => {
+		const timer = setTimeout(() => setTyped(text.trim()), TYPING)
+		return () => clearTimeout(timer)
+	}, [text])
+	return typed
+}
+
+function Artists({ onPick }: { onPick: (id: string) => void }) {
 	const t = useT()
-	const { draft } = useLookEditor()
+	const [text, setText] = useState("")
+	const asked = useTyped(text)
+	const { data: artists, error } = useSWR([LOOKS, "artists", asked], () => findArtists(asked), { keepPreviousData: true, shouldRetryOnError: false })
+	return (
+		<div className="grid grid-cols-1 gap-3">
+			<Input type="search" value={text} onChange={event => setText(event.target.value)} placeholder={t("look.findArtist")} aria-label={t("look.findArtist")} />
+			{error && !artists ? (
+				<Notice tone="critical">{t("look.loadFailed")}</Notice>
+			) : !artists ? (
+				<Skeleton className="h-48" />
+			) : artists.length === 0 ? (
+				<Empty small icon={<MicVocal />} title={t("look.noArtists")}>{t("look.noArtistsHint")}</Empty>
+			) : (
+				<DataTable
+					rows={artists}
+					rowKey={({ id }) => id}
+					searchLabel={false}
+					onOpen={({ id }) => onPick(id)}
+					item={({ id, name, byHand }) => (
+						<div className="flex min-h-8 items-center gap-2">
+							<button type="button" onClick={() => onPick(id)} className="min-w-0 flex-1 truncate rounded-sm text-left text-sm font-medium text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60">{name}</button>
+							{byHand && <Pill plain className="shrink-0 py-0 text-xs font-normal">{t("look.byHand")}</Pill>}
+							<ChevronRight aria-hidden className="size-4 shrink-0 text-zinc-500" />
+						</div>
+					)}
+				/>
+			)}
+		</div>
+	)
+}
+
+/** What is tried out, seen in the preview alone. `undefined` is as saved, null the automatic one */
+interface Draft {
+	font?: TitleFont | null
+	/** By album */
+	colours: Record<string, string | null>
+}
+
+const NOTHING: Draft = { colours: {} }
+
+/** What is left of a draft once these parts are saved: what was changed since stays */
+function without(draft: Draft, saved: Draft): Draft {
+	return {
+		font: draft.font === saved.font ? undefined : draft.font,
+		colours: Object.fromEntries(Object.entries(draft.colours).filter(([id, colour]) => saved.colours[id] !== colour)),
+	}
+}
+
+function Artist({ id, looks, onSaved, onBack }: { id: string; looks: Looks; onSaved: () => void; onBack: () => void }) {
+	const t = useT()
+	const { ask, box } = useConfirm()
+	const { data: artist, error, mutate } = useSWR([LOOKS, "artist", id], () => getArtistLooks(id), { shouldRetryOnError: false })
+	const [draft, setDraft] = useState(NOTHING)
 	const [saving, setSaving] = useState(false)
 	const [choosing, setChoosing] = useState(false)
-	const link = subject.link ?? ""
+	const [picked, setPicked] = useState<string | null>(null)
+	const changed = draft.font !== undefined || Object.keys(draft.colours).length > 0
+	const back = (
+		<Button variant="ghost" size="sm" icon={<ArrowLeft aria-hidden className="size-4" />} onClick={() => (changed ? ask({ title: t("look.leave"), body: t("admin.unsaved"), label: t("admin.discard"), yes: onBack }) : onBack())} className="-ml-2 self-start justify-self-start">{t("look.allArtists")}</Button>
+	)
+	if (!artist)
+		return (
+			<div className="grid grid-cols-1 gap-3">
+				{back}
+				{error ? <Notice tone="critical">{t("look.loadFailed")}</Notice> : <Skeleton className="h-64" />}
+			</div>
+		)
+
+	const { name, albums } = artist
 	const added = (font: TitleFont | null) => {
 		const own = font && looks.fonts.find(({ id }) => font.family === `added:${id}`)
 		return font && (own ? { ...font, ...fontOf(own) } : font)
 	}
-	const saved = added(song.fontByHand)
-	const font = draft?.font !== undefined ? draft.font : saved
-	const colour = draft?.colour !== undefined ? draft.colour : song.colour
-	const change = (part: { font?: TitleFont | null; colour?: string | null }) => tryLook({ link, font: draft?.font, colour: draft?.colour, ...part })
-	const changed = draft?.font !== undefined || draft?.colour !== undefined
-	const chosen = added(song.fontChosen)
+	const font = draft.font !== undefined ? draft.font : added(artist.fontByHand)
+	const chosen = added(artist.fontChosen)
+	const album = albums.find(one => (one.id ?? NO_ALBUM) === picked) ?? albums[0]
+	const song = album?.song
+	const savedColour = song?.colour ?? null
+	const colour = album?.id && draft.colours[album.id] !== undefined ? draft.colours[album.id] : savedColour
 	const from = font ?? chosen ?? USUAL
 	const settings = { weight: from.weight, slant: from.slant, spacing: from.spacing }
 	const fonts = [
@@ -185,69 +236,137 @@ function Song({ subject, looks, song, onSaved }: { subject: Subject; looks: Look
 		...looks.fonts.map(one => ({ name: one.name, font: { ...settings, ...fontOf(one) } as TitleFont })),
 	]
 	const nameOf = (one: TitleFont) => fonts.find(({ font }) => font.family === one.family)?.name ?? FAMILIES.plain.name
-	// Not kept for the next time it is opened, nor for another song
-	useEffect(() => () => tryLook(null), [])
+	const title = song?.title ?? name
+	const hasLogo = albums.some(({ song }) => song.artistLogo)
+	const setFont = (font: TitleFont | null) => setDraft(last => ({ ...last, font }))
+	const setColour = (colour: string | null) => album?.id && setDraft(last => ({ ...last, colours: { ...last.colours, [album.id!]: colour } }))
+	const refresh = async () => {
+		onSaved()
+		await mutate().catch(() => {})
+	}
 
 	async function save() {
 		setSaving(true)
+		const now = draft
 		const done = await Promise.all([
-			draft?.font === undefined || saveFont(song.artistId, song.artist, draft.font),
-			draft?.colour === undefined || !song.albumId || saveColour(song.albumId, song.album ?? "", draft.colour),
+			now.font === undefined || saveFont(id, name, now.font),
+			...Object.entries(now.colours).map(([albumId, colour]) => saveColour(albumId, albums.find(({ id }) => id === albumId)?.song.album ?? "", colour)),
 		])
+		if (!done.includes(false)) await refresh()
 		setSaving(false)
 		if (done.includes(false)) return notify.error(t("common.saveFailed"), { action: retry(t, () => void save()) })
 		notify.success(t("look.saved"), { description: t("look.savedHint") })
-		onSaved()
-		// The player shows it as saved in a moment, or 2 s where it has to ask for it: until then as tried out
-		if (draft) setTimeout(() => doneWith(draft), 2500)
+		setDraft(last => without(last, now))
 	}
 
-	async function again() {
+	async function chooseAnew() {
 		setChoosing(true)
-		const done = await chooseAgain(song.artistId)
+		const { font } = draft
+		const done = await chooseAgain(id)
+		if (done) await refresh()
 		setChoosing(false)
-		if (!done) return notify.error(t("common.saveFailed"), { action: retry(t, () => void again()) })
+		if (!done) return notify.error(t("common.saveFailed"), { action: retry(t, () => void chooseAnew()) })
 		notify.success(t("look.choosing"), { description: t("look.choosingHint") })
-		doneWith({ link, font: draft?.font })
-		onSaved()
+		setDraft(last => without(last, { font, colours: {} }))
 	}
 
 	return (
-		<>
-			<Part title={t("look.font")} hint={t("look.fontHint", { artist: song.artist })}>
-				<RadioGroup
-					aria-label={t("look.font")}
-					value={font?.family ?? AUTOMATIC}
-					onValueChange={family => change({ font: fonts.find(one => one.font.family === family)?.font ?? null })}
-					className="max-h-80 grid-cols-1 overflow-y-auto overscroll-contain p-1 -m-1 sm:grid-cols-2"
-				>
-					<RadioItem value={AUTOMATIC} description={chosen ? t("look.chose", { font: nameOf(chosen) }) : t(looks.canChoose && subject.info?.artistLogo ? "look.notYet" : "look.usual")} className="sm:col-span-2">
-						{t("look.automatic")}
-					</RadioItem>
-					{fonts.map(({ name, font }) => (
-						<RadioItem key={font.family} value={font.family} description={name}>
-							<Sample font={font} title={subject.title} />
-						</RadioItem>
-					))}
-				</RadioGroup>
-				{font && <Settings font={font} onChange={font => change({ font })} />}
-				{looks.canChoose && subject.info?.artistLogo && (song.fontByHand || song.fontChosen) && (
-					<Button variant="outline" size="sm" icon={<Sparkles />} loading={choosing} onClick={() => void again()} className="self-start">{t("look.again")}</Button>
-				)}
-			</Part>
-			{song.albumId && (
-				<Part title={t("look.colour")} hint={t("look.colourHint", { album: song.album ?? subject.title })}>
-					<Segmented aria-label={t("look.colour")} value={colour !== null} onChange={own => change({ colour: own ? (song.colour ?? FIRST) : null })} options={[{ value: false, label: t("look.fromCover") }, { value: true, label: t("look.ownColour") }]} className="self-start" />
-					{colour !== null && <ColorInput aria-label={t("look.ownColour")} value={colour} onChange={colour => change({ colour })} />}
-					{colour !== null && <p className="text-xs text-zinc-500">{t("look.readable")}</p>}
-				</Part>
-			)}
-			{/* Stays in view, however far the fonts are scrolled */}
-			<div className={cn("sticky bottom-0 z-20 max-sm:bottom-(--playback-bar,0px) -mx-4 flex items-center gap-2 border-t max-sm:[&>button]:px-3 border-ink/10 bg-page/90 px-4 py-3 sm:-mx-5 sm:px-5", !changed && "hidden")}>
-				<Button icon={<Check />} loading={saving} onClick={() => void save()}>{t("look.save")}</Button>
-				<Button variant="ghost" icon={<RotateCcw />} disabled={saving} onClick={() => tryLook(null)}>{t("look.drop")}</Button>
+		<div className="flex min-w-0 flex-col gap-4">
+			{box}
+			{back}
+			<div className="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2 lg:items-start">
+				{/* Stays in view, however far the fonts are scrolled */}
+				<div className="sticky top-[calc(var(--sticky-top,0px)+0.5rem)] z-20 min-w-0 lg:top-4">
+					<Preview song={song} artist={name} title={title} videoId={album?.videoId} font={font ?? (song?.artistLogo ? chosen : null)} colour={colour} />
+				</div>
+				<div className="flex min-w-0 flex-col gap-4">
+					<Part title={t("look.font")} hint={t("look.fontHint", { artist: name })}>
+						<RadioGroup
+							aria-label={t("look.font")}
+							value={font?.family ?? AUTOMATIC}
+							onValueChange={family => setFont(fonts.find(one => one.font.family === family)?.font ?? null)}
+							className="max-h-80 grid-cols-1 overflow-y-auto overscroll-contain p-1 -m-1 sm:grid-cols-2"
+						>
+							<RadioItem value={AUTOMATIC} description={chosen ? t("look.chose", { font: nameOf(chosen) }) : t(looks.canChoose && hasLogo ? "look.notYet" : "look.usual")} className="sm:col-span-2">
+								{t("look.automatic")}
+							</RadioItem>
+							{fonts.map(({ name, font }) => (
+								<RadioItem key={font.family} value={font.family} description={name}>
+									<Sample font={font} title={title} />
+								</RadioItem>
+							))}
+						</RadioGroup>
+						{font && <Settings font={font} onChange={setFont} />}
+						{looks.canChoose && hasLogo && (artist.fontByHand || artist.fontChosen) && (
+							<Button variant="outline" size="sm" icon={<Sparkles aria-hidden className="size-4" />} loading={choosing} onClick={() => void chooseAnew()} className="self-start">{t("look.again")}</Button>
+						)}
+					</Part>
+					{albums.length > 0 && (
+						<Part title={t("look.colour")} hint={album?.id ? t("look.colourHint", { album: song?.album ?? title }) : t("look.noAlbum", { title })}>
+							{albums.length > 1 && (
+								<Combobox
+									aria-label={t("look.album")}
+									value={album?.id ?? NO_ALBUM}
+									onValueChange={setPicked}
+									options={albums.map(({ id, song }) => ({ value: id ?? NO_ALBUM, label: song.album ?? song.title, hint: (id && draft.colours[id] !== undefined ? draft.colours[id] : song.colour) ? t("look.ownColour") : undefined }))}
+								/>
+							)}
+							{album?.id && (
+								<>
+									<Segmented aria-label={t("look.colour")} value={colour !== null} onChange={own => setColour(own ? (savedColour ?? FIRST) : null)} options={[{ value: false, label: t("look.fromCover") }, { value: true, label: t("look.ownColour") }]} className="self-start" />
+									{colour !== null && <ColorInput aria-label={t("look.ownColour")} value={colour} onChange={setColour} />}
+									{colour !== null && <p className="text-xs text-zinc-500">{t("look.readable")}</p>}
+								</>
+							)}
+						</Part>
+					)}
+				</div>
 			</div>
-		</>
+			<div className={cn("sticky bottom-0 z-20 -mx-4 flex items-center gap-2 border-t border-ink/10 bg-page/90 px-4 py-3 backdrop-blur-xl max-sm:[&>button]:px-3", !changed && "hidden")}>
+				<Button icon={<Check aria-hidden className="size-4" />} loading={saving} onClick={() => void save()}>{t("look.save")}</Button>
+				<Button variant="ghost" icon={<RotateCcw aria-hidden className="size-4" />} disabled={saving} onClick={() => setDraft(NOTHING)}>{t("look.drop")}</Button>
+			</div>
+		</div>
+	)
+}
+
+/** The player in small, as over a full-screen cover: the song's name, the artist's logo, and the page's colour in its bar */
+function Preview({ song, artist, title, videoId, font, colour }: { song: SongInfo | undefined; artist: string; title: string; videoId: string | undefined; font: TitleFont | null; colour: string | null }) {
+	const t = useT()
+	const logoRef = useRef<HTMLButtonElement>(null)
+	const [picture, setPicture] = useState<{ image: HTMLImageElement } | null>(null)
+	const tint = useCoverColour(picture, false, colour)
+	const logo = useLogoLook(song?.artistLogo ?? null, null)
+	const look = useTitleFont(font ? { title, font } : null, null)
+	const src = albumCoversOf(song)[0] ?? (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null)
+	const release = [song?.album, song?.year].filter(Boolean).join(" · ")
+	return (
+		<figure
+			aria-label={t("look.preview")}
+			data-look-preview
+			data-tint-here={tint ? "" : undefined}
+			style={tint ? ({ "--amhra-tint": `rgb(${tint.join(" ")})`, "--amhra-tinted": "100%" } as CSSProperties) : undefined}
+			className="flex aspect-[16/10] flex-col overflow-hidden rounded-2xl bg-page text-zinc-100 shadow-xl shadow-shade ring-1 ring-ink/10"
+		>
+			<div className="relative isolate flex min-h-0 flex-1 flex-col justify-between gap-3 p-4">
+				<div className="absolute inset-0 -z-10 overflow-hidden">
+					<Picture key={src} src={src} onShow={image => setPicture({ image })}><MeshCanvas /></Picture>
+					<div className="absolute inset-0 bg-linear-to-b from-page/75 via-page/10 to-page/75" />
+				</div>
+				<div className="min-w-0">
+					<div className="text-2xl leading-tight tracking-tight sm:text-3xl sm:leading-tight">
+						<p data-look-title style={look?.look} className="-mx-[0.3em] line-clamp-2 px-[0.3em] pb-[0.1em] font-bold">{title}</p>
+					</div>
+					{release && <p className="mt-1 truncate text-xs text-zinc-200">{release}</p>}
+				</div>
+				{logo && logoWidth(logo, "phone") ? <ArtistLogo ref={logoRef} look={logo} name={artist} place="phone" /> : logo !== undefined && <p className="truncate text-sm text-zinc-200">{song?.artist ?? artist}</p>}
+			</div>
+			<div aria-hidden className="flex shrink-0 items-center gap-3 border-t border-ink/10 bg-bar px-4 py-2.5">
+				<span className="grid size-7 place-items-center rounded-full bg-chosen"><Play className="size-3.5 fill-current" /></span>
+				<span className="h-1.5 flex-1 overflow-hidden rounded-full bg-(--amhra-track)"><span className="block h-full w-2/5 rounded-full bg-zinc-300" /></span>
+				<span className="text-xs tabular-nums text-zinc-400">1:24</span>
+			</div>
+		</figure>
 	)
 }
 
@@ -324,7 +443,7 @@ function Library({ looks, onChanged }: { looks: Looks; onChanged: () => void }) 
 					</ul>
 				)}
 				{looks.canChoose && (
-					<Button variant="outline" size="sm" icon={<Sparkles />} onClick={() => ask({ title: t("look.againAllTitle"), body: t("look.againAllBody"), label: t("look.againAll"), yes: () => void again() })} className="justify-self-start">{t("look.againAll")}</Button>
+					<Button variant="outline" size="sm" icon={<Sparkles aria-hidden className="size-4" />} onClick={() => ask({ title: t("look.againAllTitle"), body: t("look.againAllBody"), label: t("look.againAll"), yes: () => void again() })} className="justify-self-start">{t("look.againAll")}</Button>
 				)}
 				{box}
 			</div>
@@ -335,11 +454,7 @@ function Library({ looks, onChanged }: { looks: Looks; onChanged: () => void }) 
 function Search({ full, onChanged }: { full: boolean; onChanged: () => void }) {
 	const t = useT()
 	const [text, setText] = useState("")
-	const [asked, setAsked] = useState("")
-	useEffect(() => {
-		const timer = setTimeout(() => setAsked(text.trim()), TYPING)
-		return () => clearTimeout(timer)
-	}, [text])
+	const asked = useTyped(text)
 	const { data: found, isLoading, mutate } = useSWR(asked ? ["fonts", asked] : null, () => findFonts(asked).catch((): FontError => "failed"), { keepPreviousData: true, revalidateOnFocus: false })
 	const [adding, setAdding] = useState<string | null>(null)
 
@@ -417,7 +532,6 @@ function FoundName({ font: { id, name, google } }: { font: FoundFont }) {
 /** One that was added: how the model is told of it, and removing it */
 function Added({ font, max, onChanged }: { font: AddedFont; max: number; onChanged: () => void }) {
 	const t = useT()
-	const { draft } = useLookEditor()
 	const [look, setLook] = useState(font.look)
 	const { name } = font
 	async function describe() {
@@ -429,8 +543,6 @@ function Added({ font, max, onChanged }: { font: AddedFont; max: number; onChang
 	async function remove() {
 		if (!(await removeFont(font.id))) return notify.error(t("look.removeFailed", { name }), { action: retry(t, () => void remove()) })
 		notify.success(t("look.removed", { name }))
-		// It may be the one tried out just now
-		if (draft?.font?.family === `added:${font.id}`) doneWith({ link: draft.link, font: draft.font })
 		onChanged()
 	}
 	return (
@@ -440,7 +552,7 @@ function Added({ font, max, onChanged }: { font: AddedFont; max: number; onChang
 					<Sample font={{ ...USUAL, ...fontOf(font) }} title={name} />
 					<Facts name={name} languages={font.languages}><span>· {formatBytes(font.bytes)}</span></Facts>
 				</div>
-				<ConfirmButton variant="destructive" icon={<Trash2 />} label={t("common.remove")} title={t("look.removeTitle", { name })} body={font.uses ? t.plural("look.removeUsed", font.uses) : t("look.removeBody")} onConfirm={() => void remove()} />
+				<ConfirmButton variant="destructive" icon={<Trash2 aria-hidden className="size-4" />} label={t("common.remove")} title={t("look.removeTitle", { name })} body={font.uses ? t.plural("look.removeUsed", font.uses) : t("look.removeBody")} onConfirm={() => void remove()} />
 			</div>
 			<label className="grid gap-1 text-xs text-zinc-500">
 				{t("look.describe")}
