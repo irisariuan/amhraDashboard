@@ -56,6 +56,7 @@
   /* White cards on a page with a breath of violet, and indigo ink */
   --color-ink: #2a1a6e;
   --color-page: #f3f1fa;
+  --color-veil: #eeeafb;
   --color-panel: #fff;
   --color-field: #fff;
   --color-bar: #fff;
@@ -143,6 +144,7 @@
     --color-zinc-700: color-mix(in oklab, oklch(37% 0.013 285.805), oklch(from var(--amhra-tint) 0.43 min(c, 0.07) h) var(--amhra-tinted));
     --color-zinc-800: color-mix(in oklab, oklch(27.4% 0.006 286.033), oklch(from var(--amhra-tint) 0.37 min(c, 0.08) h) var(--amhra-tinted));
     --color-page: color-mix(in oklab, #09090b, oklch(from var(--amhra-tint) 0.165 min(c, 0.04) h) var(--amhra-tinted));
+    --color-veil: var(--color-page);
     --color-bar: color-mix(in oklab, #09090b, oklch(from var(--amhra-tint) 0.19 min(c, 0.045) h) var(--amhra-tinted));
     --color-panel: color-mix(in oklab, rgb(255 255 255 / 0.03), oklch(from var(--amhra-tint) 0.75 min(c, 0.1) h / 0.07) var(--amhra-tinted));
     --color-field: color-mix(in oklab, #111115, oklch(from var(--amhra-tint) 0.23 min(c, 0.05) h) var(--amhra-tinted));
@@ -165,6 +167,8 @@
     --color-zinc-700: color-mix(in oklab, #bbb6cf, oklch(from var(--amhra-tint) 0.79 min(c, 0.06) h) var(--amhra-tinted));
     --color-zinc-800: color-mix(in oklab, #e2deee, oklch(from var(--amhra-tint) 0.86 min(c, 0.07) h) var(--amhra-tinted));
     --color-page: color-mix(in oklab, #f3f1fa, oklch(from var(--amhra-tint) 0.95 min(c, 0.028) h) var(--amhra-tinted));
+    /* With more colour than the page, as half of it over a dark cover would only be grey */
+    --color-veil: color-mix(in oklab, #eeeafb, oklch(from var(--amhra-tint) 0.95 min(c, 0.042) h) var(--amhra-tinted));
     --color-bar: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.975 min(c, 0.015) h) var(--amhra-tinted));
     --color-panel: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.98 min(c, 0.012) h) var(--amhra-tinted));
     --color-field: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.97 min(c, 0.02) h) var(--amhra-tinted));
@@ -1016,11 +1020,14 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 
 /* Quiet words are a shade stronger over a moving cover */
 [data-over-cover] {
+  --amhra-glass: 62%;
   --color-zinc-500: var(--color-zinc-400);
   /* The theme's own zinc-500, whose name is taken by the line above */
   --color-zinc-600: oklch(55.2% 0.016 285.938);
 }
 .light [data-over-cover] {
+  /* Dark covers would make thin glass grey */
+  --amhra-glass: 86%;
   --color-zinc-600: #6b6684;
 }
 
@@ -1030,7 +1037,7 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   such glass needs none of its own.
 */
 [data-over-cover] [data-page-bar] {
-  background-color: color-mix(in srgb, var(--color-page) 62%, transparent);
+  background-color: color-mix(in srgb, var(--color-veil) var(--amhra-glass), transparent);
 }
 [data-over-cover] [data-page-bar],
 [data-over-cover] main :is(.bg-panel, .bg-ink\/5):not(:is(.bg-panel, .bg-ink\/5) *) {
@@ -1041,6 +1048,22 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 .dark [data-over-cover] :is(main, [data-page-bar]) .bg-panel:not(.bg-panel *) {
   --glass: color-mix(in srgb, var(--color-page) 50%, transparent);
   background-image: linear-gradient(var(--glass), var(--glass));
+}
+
+/* In the light theme little of the page's colour lies over the cover, or it looks foggy. So words that are on no glass have a piece of glass of their own */
+.light [data-over-cover] .amhra-bare {
+  position: relative;
+  isolation: isolate;
+}
+.light [data-over-cover] .amhra-bare::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+  z-index: -1;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-veil) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
 /* A view opened from a full-screen cover comes in as the cover and the player fade (dashboard-shell.tsx) */

@@ -20,7 +20,7 @@ export function RadioQueue({ songs, next, playerId }: { songs: RadioSong[]; next
 	const t = useT()
 	return (
 		<section aria-labelledby="radio-queue" className="mt-5 flex w-full min-w-0 flex-col gap-2">
-			<div className="px-1">
+			<div className="amhra-bare mx-1 w-fit pr-1">
 				<h3 id="radio-queue" className="flex items-center gap-2 text-sm font-medium text-zinc-200">
 					<RadioTower aria-hidden className="h-4 w-4 text-sky-300" />
 					{t("player.radioPicks")}

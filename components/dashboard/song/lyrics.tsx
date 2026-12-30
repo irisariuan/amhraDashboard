@@ -198,7 +198,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 		const canFollow = Boolean(lyrics.synced && data.song)
 		body = (
 			<>
-				<div className="flex items-baseline justify-between gap-2 px-2">
+				<div className="amhra-bare mx-2 flex items-baseline justify-between gap-2">
 					<div className="min-w-0">
 						<p className="truncate text-sm font-medium">{lyrics.trackName}</p>
 						<p className="truncate text-xs text-zinc-500">
@@ -217,7 +217,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 				{canFollow && synced ? (
 					<SyncedLyrics lines={synced} data={data} playerId={playerId} still={timing} />
 				) : (
-					<p className="whitespace-pre-line px-2 text-sm leading-7 text-zinc-300">
+					<p className="amhra-bare mx-2 whitespace-pre-line text-sm leading-7 text-zinc-300">
 						{lyrics.plain ?? lyrics.synced?.map(line => line.text).join("\n")}
 					</p>
 				)}
@@ -311,7 +311,7 @@ function SyncedLyrics({
 	)
 
 	return (
-		<div ref={containerRef} className="flex flex-col px-1">
+		<div ref={containerRef} className="amhra-bare mx-1 flex flex-col">
 			{lines.map((line, index) => (
 				<Line
 					key={`${index}-${line.time}`}

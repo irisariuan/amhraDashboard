@@ -15,6 +15,8 @@
   --color-ink: #fff;
   /* The page, and the cards on it */
   --color-page: #09090b;
+  /* The page's colour as it lies over a moving cover */
+  --color-veil: #09090b;
   --color-panel: rgb(255 255 255 / 0.03);
   --color-field: #111115;
   /* The sidebar and the playback bar, and the open tab among those in the sidebar or on top of a phone */

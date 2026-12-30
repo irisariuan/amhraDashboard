@@ -265,7 +265,7 @@ export function DashboardShell({
 					aria-label={t("nav.label")}
 					className={cn(
 						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-bar px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
-						cover && "bg-bar/60 backdrop-blur-xl",
+						cover && "bg-bar/60 backdrop-blur-xl in-[.light]:bg-veil/85",
 					)}
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
