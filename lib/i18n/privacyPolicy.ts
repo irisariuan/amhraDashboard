@@ -112,6 +112,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"When this policy changes, we update the date at the top. For important changes, such as keeping a new kind of data, we tell people on the dashboard or in Discord before the change takes effect.",
 			]],
 		],
+		closing: "Using Amhra is also covered by our [Terms of Service](/terms).",
 		countryNote: " ({name})",
 		fallback: {
 			operator: "the owner of this Amhra bot",
@@ -218,6 +219,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"このポリシーを変更したときは、上部の日付を更新します。新しい種類のデータを保存するなどの重要な変更は、効力発生前にダッシュボードまたは Discord でお知らせします。",
 			]],
 		],
+		closing: "Amhra のご利用には[利用規約](/terms)も適用されます。",
 		countryNote: "（{name}）",
 		fallback: {
 			operator: "この Amhra ボットの運営者",
@@ -324,6 +326,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"이 방침이 바뀌면 상단의 날짜를 갱신합니다. 새로운 종류의 데이터를 보관하는 등 중요한 변경은 효력 발생 전에 대시보드나 Discord에서 알립니다.",
 			]],
 		],
+		closing: "Amhra 이용에는 [이용약관](/terms)도 적용됩니다.",
 		countryNote: "({name})",
 		fallback: {
 			operator: "이 Amhra 봇의 운영자",
@@ -430,6 +433,7 @@ export const PRIVACY_POLICY: Record<Lang, LegalDoc> = {
 				"本政策變更時，我們會更新頂部的日期。如屬重要變更（例如開始保存新類型的資料），我們會在生效前於控制台或 Discord 通知。",
 			]],
 		],
+		closing: "使用 Amhra 亦須遵守我們的[服務條款](/terms)。",
 		countryNote: "（{name}）",
 		fallback: {
 			operator: "此 Amhra 機器人的營運者",
