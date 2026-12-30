@@ -239,6 +239,8 @@ export const en = {
 	"player.processing": "This part is being processed",
 	"player.coverOf": "Cover of {title}",
 	"player.toLists": "Show the queue and lists",
+	"player.wholeScreen": "Show only the song on the whole screen",
+	"player.leaveWholeScreen": "Back to the whole player",
 	"player.anotherCover": "Show another cover",
 	"player.about": "About this song",
 	"player.cover": "Cover",

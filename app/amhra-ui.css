@@ -1066,6 +1066,12 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   backdrop-filter: blur(20px);
 }
 
+/* Nobody moves in front of the player alone on the whole screen (hooks/use-whole-screen.ts) */
+[data-whole-screen="idle"],
+[data-whole-screen="idle"] * {
+  cursor: none !important;
+}
+
 /* A view opened from a full-screen cover comes in as the cover and the player fade (dashboard-shell.tsx) */
 @keyframes amhra-view-in {
   from {
@@ -1213,7 +1219,7 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   }
 
   /* Parts that move apart */
-  .amhra-icon-button :is(.lucide-trash-2, .lucide-maximize-2, .lucide-ellipsis, .lucide-copy, .lucide-info, .lucide-power, .lucide-user-plus, .lucide-settings-2, .lucide-grip-vertical) > * {
+  .amhra-icon-button :is(.lucide-trash-2, .lucide-maximize-2, .lucide-minimize-2, .lucide-ellipsis, .lucide-copy, .lucide-info, .lucide-power, .lucide-user-plus, .lucide-settings-2, .lucide-grip-vertical) > * {
     scale: 1;
   }
   .amhra-icon-button .lucide-trash-2 > :nth-child(n + 4),
@@ -1232,6 +1238,12 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   }
   .amhra-icon-button .lucide-maximize-2 > :nth-child(n + 3) {
     translate: calc((var(--lean) + var(--press)) * var(--u) * -1) calc((var(--lean) + var(--press)) * var(--u));
+  }
+  .amhra-icon-button .lucide-minimize-2 > :nth-child(-n + 2) {
+    translate: calc((var(--lean) + var(--press)) * var(--u) * -1) calc((var(--lean) + var(--press)) * var(--u));
+  }
+  .amhra-icon-button .lucide-minimize-2 > :nth-child(n + 3) {
+    translate: calc((var(--lean) + var(--press)) * var(--u)) calc((var(--lean) + var(--press)) * var(--u) * -1);
   }
   .amhra-icon-button .lucide-ellipsis > :nth-child(2) {
     translate: calc((var(--lean) + var(--press)) * var(--u) * 1.2) 0;
@@ -1364,6 +1376,12 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   }
   .amhra-icon-button .lucide-maximize-2 > :nth-child(n + 3) {
     transform: translate(calc(var(--wave) * var(--u) * -3), calc(var(--wave) * var(--u) * 3));
+  }
+  .amhra-icon-button .lucide-minimize-2 > :nth-child(-n + 2) {
+    transform: translate(calc(var(--wave) * var(--u) * -2), calc(var(--wave) * var(--u) * 2));
+  }
+  .amhra-icon-button .lucide-minimize-2 > :nth-child(n + 3) {
+    transform: translate(calc(var(--wave) * var(--u) * 2), calc(var(--wave) * var(--u) * -2));
   }
   /* Writes a line */
   .amhra-icon-button .lucide-pencil > * {

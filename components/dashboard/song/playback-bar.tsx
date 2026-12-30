@@ -60,7 +60,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 		<div
 			ref={bar}
 			data-page-bar="bottom"
-			className="border-t border-ink/10 bg-bar/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur max-sm:sticky max-sm:bottom-0 max-sm:z-20 sm:px-4 sm:pt-3"
+			className="border-t border-ink/10 bg-bar/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur max-sm:sticky max-sm:bottom-0 max-sm:z-20 sm:px-4 sm:pt-3 transition-[opacity,translate] duration-500 not-focus-within:not-hover:in-data-[whole-screen=idle]:translate-y-4 not-focus-within:not-hover:in-data-[whole-screen=idle]:opacity-0"
 		>
 			{children}
 		</div>

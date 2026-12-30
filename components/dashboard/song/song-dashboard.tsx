@@ -49,6 +49,7 @@ export function SongDashboard({
 	coverRef,
 	openable,
 	onOpen,
+	alone,
 }: {
 	playerId: string
 	/** The song's moving cover fills the page behind this */
@@ -58,6 +59,8 @@ export function SongDashboard({
 	/** The ids of the players they may open */
 	openable: ReadonlySet<string>
 	onOpen: (playerId: string) => void
+	/** On the whole screen, without the lists (hooks/use-whole-screen.ts) */
+	alone: boolean
 }) {
 	const t = useT()
 	const { data, isLoading } = usePlayer(playerId)
@@ -67,10 +70,10 @@ export function SongDashboard({
 		return <Empty icon={<Music />} title={t("player.notInitialized")} className="h-full justify-center" />
 	}
 
-	return <Player data={data} playerId={playerId} moving={moving} coverRef={coverRef} openable={openable} onOpen={onOpen} />
+	return <Player data={data} playerId={playerId} moving={moving} coverRef={coverRef} openable={openable} onOpen={onOpen} alone={alone} />
 }
 
-function Player({ data, playerId, moving, coverRef, openable, onOpen }: ComponentProps<typeof SongDashboard> & { data: SongReply }) {
+function Player({ data, playerId, moving, coverRef, openable, onOpen, alone }: ComponentProps<typeof SongDashboard> & { data: SongReply }) {
 	const t = useT()
 	const above = useRef<HTMLDivElement>(null)
 	const song = useRef<HTMLDivElement>(null)
@@ -81,7 +84,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen }: Componen
 	return (
 		// On a phone the page scrolls as one; side by side, each column fits the screen
 		<div className="isolate flex flex-col lg:h-full">
-			<div ref={above} className="flow-root shrink-0">
+			<div ref={above} className={cn("flow-root shrink-0", alone && "hidden")}>
 				<ScheduleBanner
 					playerId={playerId}
 					schedules={data.schedules ?? []}
@@ -89,7 +92,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen }: Componen
 				/>
 				<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
 			</div>
-			<div data-player-stops={moving || undefined} className="relative grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
+			<div data-player-stops={moving || undefined} className={cn("relative grid gap-4 lg:min-h-0 lg:flex-1 lg:transition-[grid-template-columns,gap] lg:duration-500 lg:ease-out motion-reduce:transition-none", alone ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] lg:gap-0" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8")}>
 				{/* The top of the page, whatever stands there */}
 				<span aria-hidden data-stop className="pointer-events-none absolute -top-(--above-player) h-px w-px" />
 				<div ref={song} className={cn("relative flex min-w-0 justify-center", moving ? "items-end max-sm:min-h-[calc(100svh-var(--page-top,0px)-var(--playback-bar,0px)-var(--above-player,0px)-0.75rem)] max-sm:pb-4" : "items-center")}>
@@ -100,7 +103,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen }: Componen
 						</Button>
 					)}
 				</div>
-				<div ref={lists} data-stop className={cn("relative min-w-0 lg:min-h-0", moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
+				<div ref={lists} data-stop inert={alone} className={cn("relative min-w-0 transition-opacity duration-300 lg:min-h-0", alone && "overflow-clip opacity-0", moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
 					{/* More and more of the page's own colour over the cover, from above the lists on down: it scrolls along with them */}
 					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-veil/50 via-[8rem] to-veil/80 to-[22rem] in-[.light]:via-veil/15 in-[.light]:to-veil/40 transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 lg:hidden", !moving && "opacity-0")} />
 					<Panels data={data} playerId={playerId} />
