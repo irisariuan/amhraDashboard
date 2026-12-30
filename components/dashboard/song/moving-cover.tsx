@@ -143,6 +143,12 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		}
 	}, [turns])
 
+	// The one that a click goes to is fetched ahead too, or it would come only seconds later
+	const following = turns && turned ? fitting(movingCovers[(movingCovers.indexOf(turned) + 1) % movingCovers.length]) : null
+	useEffect(() => {
+		if (following) return keepVideo(addressOf(following)).release
+	}, [following])
+
 	// The next song's covers are fetched ahead, once this one's is there
 	const next = data?.nextSongInfo
 	const nextTurned = useTurned(next, "full", movingCoversOf(next))
@@ -222,6 +228,10 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const ripples = useRipples() && !!shown
 	// The cursor or a finger stirs it like water: as much as it is fast, and then it settles.
 	// A canvas over the video, only while there is something to see
+	const dry = useEffectEvent((canvas: HTMLCanvasElement) => {
+		canvas.remove()
+		layer.current?.removeAttribute("data-covered")
+	})
 	const rippled = useEffectEvent((canvas: HTMLCanvasElement, water: Water) => {
 		if (!layer.current) return false
 		const videos = [...layer.current.querySelectorAll("video")].filter(video => video.readyState >= 2)
@@ -238,6 +248,8 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get()), { source: videos[0], opacity: 1 }, above, water)) return false
 		canvas.style.opacity = String(water.strength)
 		if (!canvas.isConnected) scrim.current?.before(canvas)
+		// Nothing of the videos under it is seen then, so blurring them as they change would be for nothing
+		layer.current.toggleAttribute("data-covered", water.strength === 1)
 		return true
 	})
 	useEffect(() => {
@@ -253,7 +265,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		const stop = () => {
 			running = false
 			cancelFrame(step)
-			canvas.remove()
+			dry(canvas)
 		}
 		const step = ({ timestamp }: { timestamp: number }) => {
 			const delta = Math.max(timestamp - last, 1)
@@ -263,7 +275,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 				stop()
 				events.abort()
 			} else if (!water.flow(delta)) stop()
-			else if (!rippled(canvas, water)) canvas.remove()
+			else if (!rippled(canvas, water)) dry(canvas)
 		}
 		const events = new AbortController()
 		const on = { passive: true, signal: events.signal }
@@ -307,7 +319,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 
 	return (
 		// As high as the screen without the browser's bars, so it is behind them too
-		<div ref={layer} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-lvh overflow-hidden">
+		<div ref={layer} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-lvh overflow-hidden data-covered:*:filter-none!">
 			<AnimatePresence custom={!!shown}>
 				{[...new Set([shown, src])].map(
 					path =>

@@ -16,6 +16,7 @@ import { useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnCover, useTurned } from "@/lib/cover-turn";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
+import { OUTLINED, useOutline } from "@/hooks/use-outline";
 import { COVER_SPRING } from "./moving-cover";
 import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
@@ -27,11 +28,11 @@ const SHADOW = "transition-[filter,color] duration-500 motion-reduce:transition-
  * Blurs a moving cover behind the words: each a little more, and nearer to them,
  * than the one before, so that it gets sharp bit by bit and no edge shows.
  * They stand side by side, as a box around them that fades or is masked would
- * leave them nothing to blur.
+ * leave them nothing to blur. A phone goes without the middle one, for the power.
  */
 const BLURS = [
 	{ blur: 5, near: "mask-x-from-70% mask-x-to-100% mask-t-from-45% mask-t-to-100% max-lg:mask-b-from-80% max-lg:mask-b-to-100%" },
-	{ blur: 12, near: "mask-x-from-65% mask-x-to-95% mask-t-from-40% mask-t-to-85% max-lg:mask-b-from-75% max-lg:mask-b-to-95%" },
+	{ blur: 12, near: "pointer-coarse:hidden mask-x-from-65% mask-x-to-95% mask-t-from-40% mask-t-to-85% max-lg:mask-b-from-75% max-lg:mask-b-to-95%" },
 	{ blur: 26, near: "mask-x-from-60% mask-x-to-88% mask-t-from-35% mask-t-to-70% max-lg:mask-b-from-70% max-lg:mask-b-to-90%" },
 ];
 const SHADED = "drop-shadow-[0_1px_7px_var(--color-page)]";
@@ -98,8 +99,14 @@ export function NowPlaying({
 	useEffect(() => {
 		if (other) new Image().src = other;
 	}, [other]);
+	// And the one that a click goes to
+	const following = kind === "album" && albumCovers.length > 1 ? albumCovers[(albumCovers.indexOf(albumCover!) + 1) % albumCovers.length] : null;
+	useEffect(() => {
+		if (following) new Image().src = following;
+	}, [following]);
 	const frame = useCoverFrame();
 	const wordsRef = useRef<HTMLDivElement>(null);
+	const outline = useOutline(wordsRef, moving);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -154,10 +161,10 @@ export function NowPlaying({
 				</AnimatePresence>
 				{/* The page's own colour, soft behind the words, for bright covers */}
 				<span aria-hidden className={cn("pointer-events-none absolute -inset-x-10 -bottom-5 -top-8 -z-10 rounded-[3rem] bg-page/60 opacity-0 blur-2xl transition-opacity duration-500 motion-reduce:transition-none", moving && "opacity-100")} />
-				{/* And in it the cover's, with the beat, as around a small cover. It fades out before its box ends */}
+				{/* And in it the cover's, with the beat, as around a small cover. It wraps around the words */}
 				<AnimatePresence initial={false}>
-					{moving && (
-						<motion.div key={`beat ${frame?.src}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute -inset-x-1/3 -bottom-10 -top-20 lg:-bottom-5 -z-10 overflow-clip mask-intersect mask-t-from-60% mask-r-from-60% max-lg:mask-b-from-70%">
+					{moving && outline && (
+						<motion.div key={`beat ${frame?.src}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ maskImage: outline ?? "none", WebkitMaskImage: outline ?? "none" }} className={cn("pointer-events-none absolute -z-10 overflow-clip", OUTLINED)}>
 							<CoverGlow playerId={playerId} data={data} picture={frame ?? pictures[kind] ?? null} strong className="inset-0" onBeat={strength => wordsRef.current?.style.setProperty("--beat", strength.toFixed(3))} />
 						</motion.div>
 					)}
@@ -166,6 +173,7 @@ export function NowPlaying({
 					{/* With room at its edges for the tails of letters, but not for the top of a line too many */}
 					<h2
 						ref={titleRef}
+						data-words=""
 						title={info ? videoTitle : undefined}
 						className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em] font-bold leading-tight", SHADOW, moving && SHADED, moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl lg:line-clamp-1")}
 					>
@@ -175,6 +183,7 @@ export function NowPlaying({
 				<Morph of={artistRef} when={moving} words={artist} transition={COVER_SPRING}>
 					<a
 						ref={artistRef}
+						data-words=""
 						href={data.song?.channel ?? details?.channel?.url}
 						target="_blank"
 						rel="noreferrer"
@@ -184,7 +193,7 @@ export function NowPlaying({
 					</a>
 				</Morph>
 				{info && (
-					<div className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? "text-sm text-zinc-300" : "text-xs text-zinc-500 lg:justify-center")}>
+					<div data-words="row" className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? "text-sm text-zinc-300" : "text-xs text-zinc-500 lg:justify-center")}>
 						{release && (
 							<Morph of={releaseRef} when={moving} words={release} transition={COVER_SPRING}>
 								<span ref={releaseRef} className={cn("min-w-0 truncate", SHADOW, moving && SHADED)}>{release}</span>

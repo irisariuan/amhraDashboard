@@ -27,6 +27,13 @@ const PARTS: [x: number, y: number, radius: number][][] = [
 	[[0.5, 0.29, 0.28], [0.35, 0.33, 0.24], [0.65, 0.33, 0.24]],
 ]
 
+/** The same around words, all over their box: there the outline of the words is what ends it */
+const FULL: typeof PARTS = [
+	[[0.15, 0.8, 0.6], [0.5, 0.85, 0.6], [0.85, 0.8, 0.6]],
+	[[0.1, 0.5, 0.65], [0.9, 0.5, 0.65]],
+	[[0.15, 0.2, 0.6], [0.5, 0.15, 0.6], [0.85, 0.2, 0.6]],
+]
+
 /** Seconds each part takes to drift there and back */
 const DRIFT = [17, 23, 13]
 
@@ -63,11 +70,6 @@ function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean
 	const side = Math.min(width, height)
 	ctx.imageSmoothingQuality = "high"
 	ctx.drawImage(picture, (width - side) / 2, (height - side) / 2, side, side, 0, 0, COLOURS, COLOURS)
-	// Averaged colours are dull. This makes them more vivid, and leaves grey grey
-	ctx.globalCompositeOperation = "saturation"
-	ctx.globalAlpha = 0.3
-	ctx.fillStyle = "#f00"
-	ctx.fillRect(0, 0, COLOURS, COLOURS)
 	if (!light) {
 		// Light shines on a dark page; a dark cover would not
 		ctx.globalCompositeOperation = "lighter"
@@ -81,6 +83,11 @@ function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean
 		ctx.putImageData(read, 0, 0)
 	} catch {
 		raw = true
+		// At least a little more vivid
+		ctx.globalCompositeOperation = "saturation"
+		ctx.globalAlpha = 0.3
+		ctx.fillStyle = "#f00"
+		ctx.fillRect(0, 0, COLOURS, COLOURS)
 	}
 	const around = canvas(COLOURS * 2)
 	const wide = around.getContext("2d")
@@ -126,7 +133,8 @@ export function CoverGlow({ playerId, data, picture, strong = false, className, 
 		if (!picture) return
 		const show = (image: HTMLImageElement | HTMLCanvasElement) => {
 			const colours = coloursOf(image, light)
-			if (colours) box.current?.querySelectorAll("canvas").forEach((part, band) => paint(part, PARTS[band] ?? PARTS.flat(), colours.around))
+			const spots = strong ? FULL : PARTS
+			if (colours) box.current?.querySelectorAll("canvas").forEach((part, band) => paint(part, spots[band] ?? spots.flat(), colours.around))
 			return colours?.raw
 		}
 		if (!show(picture.image) || !(picture.image instanceof HTMLImageElement)) return
@@ -139,7 +147,7 @@ export function CoverGlow({ playerId, data, picture, strong = false, className, 
 		return () => {
 			own.onload = null
 		}
-	}, [picture, light])
+	}, [picture, light, strong])
 
 	const wantedAt = useEffectEvent((seconds: number): (number | null)[] => {
 		if (data.paused || waitingFor(data)) return PARTS.map(() => null)

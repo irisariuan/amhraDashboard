@@ -197,6 +197,8 @@ void main() {
 
 /** Sharp enough for a moment, on large screens too */
 const MOST_PIXELS = 2_200_000
+/** A video that says nothing of a new frame for this long is sent anyway */
+const OLD_MS = 120
 
 function make() {
 	const canvas = document.createElement("canvas")
@@ -234,13 +236,45 @@ function make() {
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source)
 	}
 	let still: string | null = null
+	/** What each of them has, and since when */
+	const held: { source: Layer["source"]; at: number }[] = []
+	/** Videos with a frame that was not sent yet */
+	const fresh = new WeakSet<HTMLVideoElement>()
+	const waits = new WeakSet<HTMLVideoElement>()
+	/** Whether one was sent in this frame */
+	let sent = false
+	/** Sends a video only when it has a new frame: the screen is faster, and sending is most of the work */
+	const sendVideo = (unit: number, layer: Layer) => {
+		const video = layer.source as HTMLVideoElement
+		const now = performance.now()
+		// Not in browsers of before 2024
+		const tells = "requestVideoFrameCallback" in HTMLVideoElement.prototype
+		if (tells && !waits.has(video)) {
+			waits.add(video)
+			video.requestVideoFrameCallback(() => {
+				waits.delete(video)
+				fresh.add(video)
+			})
+		}
+		// Two in one frame would take too long for it: the other waits for the next
+		if (held[unit]?.source === video && now - held[unit].at < OLD_MS && (sent || (tells && !fresh.has(video)))) return
+		sent = true
+		send(unit, layer)
+		fresh.delete(video)
+		held[unit] = { source: video, at: now }
+	}
+	/** Pixels of its own that a layer has for each of the page's */
+	const denseOf = ({ source }: Layer, width: number, height: number) =>
+		source instanceof HTMLVideoElement ? Math.min(source.videoWidth / width, source.videoHeight / height) : 1
 
 	return {
 		canvas,
 		/** False if it cannot be drawn: a picture from another site, or the browser took the canvas back */
 		draw(width: number, height: number, place: Spot, below: Layer, above: Layer | null, water: Water) {
 			if (gl.isContextLost()) return false
-			const dense = Math.min(devicePixelRatio, Math.sqrt(MOST_PIXELS / (width * height)))
+			// No sharper than the video is: more would only cost
+			const own = Math.max(denseOf(below, width, height), above ? denseOf(above, width, height) : 0, 1)
+			const dense = Math.min(devicePixelRatio, own, Math.sqrt(MOST_PIXELS / (width * height)))
 			const [w, h] = [Math.round(width * dense), Math.round(height * dense)]
 			if (canvas.width !== w || canvas.height !== h) {
 				canvas.width = w
@@ -248,13 +282,19 @@ function make() {
 				gl.viewport(0, 0, w, h)
 			}
 			try {
-				send(0, below)
+				sent = false
+				// The one that has waited longer goes first
+				const first = (held[1]?.at ?? 0) < (held[0]?.at ?? 0) && above?.source instanceof HTMLVideoElement
+				if (first) sendVideo(1, above)
+				sendVideo(0, below)
 				// A picture stays as it is, a video does not
 				const src = above?.source instanceof HTMLImageElement ? above.source.currentSrc : null
-				if (above && (!src || src !== still)) {
+				if (above && !src && !first) sendVideo(1, above)
+				else if (above && src !== still) {
 					send(1, above)
-					still = src
+					delete held[1]
 				}
+				if (above) still = src
 			} catch {
 				return false
 			}
