@@ -705,7 +705,9 @@ input[type="password"]:not(:placeholder-shown),
     /* The glass has it */
     border-color: transparent !important;
     --amhra-there: 0;
-    box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.1 * var(--amhra-there)));
+  }
+  [data-sonner-toast]:not(:focus-visible) {
+    box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.1 * var(--amhra-there))) !important;
   }
   [data-sonner-toast][data-mounted="true"] {
     --amhra-there: 1;
@@ -777,6 +779,10 @@ input[type="password"]:not(:placeholder-shown),
 }
 [data-sonner-toast][data-visible="false"][data-expanded="false"] {
   visibility: hidden;
+}
+/* Scrolled out of sight, it lies over the page but is not in its way */
+[data-sonner-toast][data-visible][data-faded][data-expanded] {
+  pointer-events: none !important;
 }
 /* Sonner's bridge to the next one, a bit longer for when the toast shrinks */
 [data-sonner-toaster][data-rolling] [data-sonner-toast]::after {
