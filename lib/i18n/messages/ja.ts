@@ -1576,6 +1576,8 @@ export const ja: Messages = {
 	"commands.group.personal": "ダッシュボードと個人設定",
 	"player.refused.command-off": "このサーバーでは、あなたはこの操作を使えません。",
 	"player.refused.processing": "この部分はまだ処理中です。少し待ってからもう一度お試しください。",
+	"player.refused.song-changed": "その曲はほかの人がすでにスキップしたか、ちょうど終わったところです。",
+	"player.refused.song-gone": "その曲はもうキューにありません。",
 	"moderation.kind.commands_off": "コマンドをオフ",
 	"moderation.kind.commands_on": "コマンドを再びオン",
 	"moderation.errWholeBot": "ボット全体のブロックやその変更には「モデレーション」の権限が必要です。",

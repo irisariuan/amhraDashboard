@@ -91,9 +91,13 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 	const title = data.song?.title ?? data.loading?.title ?? undefined
 	const cover = data.song ? (data.song.thumbnails?.at(-1) ?? thumbnailFor(data.song.link)) : data.loading && thumbnailFor(data.loading.url)
 
+	const url = data.song?.link ?? data.loading?.url
+
 	async function run(action: keyof typeof DONE) {
 		const { button, text, icon, hint, back } = DONE[action]
-		if (await editSong(playerId, action)) {
+		// Only this song, if someone else skips it first or it ends meanwhile
+		const ok = action === SongEditType.Skip || action === SongEditType.SkipSegment ? editSong(playerId, action, { url }) : editSong(playerId, action)
+		if (await ok) {
 			notify.success(t(text), {
 				description: hint ? t(hint) : title,
 				icon,
@@ -106,7 +110,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 	async function seek(seconds: number) {
 		// Rounded up, it could be just past what is fetched
 		const sec = data && isFetched(data, Math.round(seconds)) ? Math.round(seconds) : Math.floor(seconds)
-		if (!(await editSong(playerId, SongEditType.SetTime, { sec }))) {
+		if (!(await editSong(playerId, SongEditType.SetTime, { sec, url }))) {
 			songFailed(t, "player.seekFailed", () => void seek(seconds))
 		}
 		await mutate(songKey(playerId))

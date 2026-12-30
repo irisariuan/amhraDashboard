@@ -1576,6 +1576,8 @@ export const zhTw: Messages = {
 	"commands.group.personal": "儀表板與個人設定",
 	"player.refused.command-off": "此功能在此伺服器已對你關閉。",
 	"player.refused.processing": "這個部分還在處理中，請稍後再試。",
+	"player.refused.song-changed": "其他人已經跳過那首歌，或歌曲剛好播放完畢。",
+	"player.refused.song-gone": "那首歌已不在播放清單中。",
 	"moderation.kind.commands_off": "已關閉指令",
 	"moderation.kind.commands_on": "已重新開啟指令",
 	"moderation.errWholeBot": "禁止成員使用整個機器人，或更改這類封鎖，需要「管理」權限。",
