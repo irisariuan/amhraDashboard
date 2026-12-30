@@ -3,7 +3,7 @@ import { waitingFor } from "@/components/dashboard/song/waiting"
 import { useGroove } from "@/hooks/use-groove"
 import { playbackSeconds } from "@/hooks/use-player"
 import type { SongReply } from "@/lib/api/types"
-import { BANDS, follow, strengthAt } from "@/lib/groove"
+import { BANDS, type Feel, follow, strengthAt } from "@/lib/groove"
 
 /** Seconds each band takes to drift there and back */
 export const DRIFT = [17, 23, 13]
@@ -12,17 +12,18 @@ export const CALM = 0.42
 
 /**
  * Tells at each frame how strong the bass, the middle and the high sounds of
- * the song are, 0 to 1, while `box` can be seen and it is `on`. Never where motion is reduced.
+ * the song are, 0 to 1, while `box` can be seen and it is `on`; `feel` is how readily they move. Never where motion is reduced.
  */
-export function useStrengths(box: RefObject<HTMLElement | null>, playerId: string, data: SongReply, on: boolean, onFrame: (strengths: number[], seconds: number) => void) {
+export function useStrengths(box: RefObject<HTMLElement | null>, playerId: string, data: SongReply, on: boolean, onFrame: (strengths: number[], seconds: number) => void, feel: Feel = "calm") {
 	const grooveAt = useGroove(playerId, data)
 	const wantedAt = useEffectEvent((seconds: number): (number | null)[] => {
 		if (data.paused || waitingFor(data)) return DRIFT.map(() => null)
 		const ms = playbackSeconds(data, Date.now()) * 1000
 		const part = grooveAt(ms)
-		return DRIFT.map((drift, band) => (part && strengthAt(part.groove, band, ms - part.from)) ?? CALM + 0.14 * Math.sin((seconds / drift) * 9 + band * 2))
+		return DRIFT.map((drift, band) => (part && strengthAt(part.groove, band, ms - part.from, feel)) ?? CALM + 0.14 * Math.sin((seconds / drift) * 9 + band * 2))
 	})
 	const tell = useEffectEvent(onFrame)
+	const next = useEffectEvent((shown: number, wanted: number, passedMs: number) => follow(shown, wanted, passedMs, feel))
 	useEffect(() => {
 		const el = box.current
 		if (!on || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -33,7 +34,7 @@ export function useStrengths(box: RefObject<HTMLElement | null>, playerId: strin
 			frame = requestAnimationFrame(step)
 			const wanted = wantedAt(now / 1000)
 			// Paused or waiting: it dies down, but not out
-			for (let band = 0; band < BANDS; band++) shown[band] = follow(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
+			for (let band = 0; band < BANDS; band++) shown[band] = next(shown[band], wanted[band] ?? 0.12, Math.min(now - last, 100))
 			tell(shown, now / 1000)
 			last = now
 		}
