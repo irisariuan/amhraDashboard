@@ -1,17 +1,18 @@
 "use client"
+import { AnimatePresence, motion } from "framer-motion"
 import { useTheme } from "next-themes"
 import { type RefObject, useLayoutEffect } from "react"
-import { useSmallScreen } from "@/hooks/use-small-screen"
 import { showsAs } from "@/hooks/use-word-masks"
-import { type LogoLook, logoWidth } from "@/lib/artist-logo"
+import { type LogoLook, type LogoPlace, logoWidth } from "@/lib/artist-logo"
+import { cn } from "@/lib/utils"
 
 /**
  * An artist's name in their own lettering, as Apple Music has it. In the words' own
  * colour, unless it has colours itself. As not everyone can read it, a click says the name.
  */
-export function ArtistLogo({ ref, look, name }: { ref: RefObject<HTMLButtonElement | null>; look: LogoLook; name: string }) {
+export function ArtistLogo({ ref, look, name, place, className }: { ref: RefObject<HTMLButtonElement | null>; look: LogoLook; name: string; place: LogoPlace; className?: string }) {
 	const light = useTheme().resolvedTheme === "light"
-	const width = logoWidth(look, useSmallScreen())
+	const width = logoWidth(look, place) ?? 0
 	const own = look.colours === "all" || (look.colours === "partly" && !light)
 	const mask = `${look.mask} center / 100% 100% no-repeat`
 	// Its glow has its shape
@@ -24,8 +25,9 @@ export function ArtistLogo({ ref, look, name }: { ref: RefObject<HTMLButtonEleme
 			data-tells=""
 			title={name}
 			aria-label={name}
-			className="amhra-word block max-w-full rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
-			style={{ width: width ?? undefined, aspectRatio: look.ratio }}
+			className={cn("amhra-word block max-w-full rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent", className)}
+			// Morph (components/shared/morph.tsx) goes by the size of letters
+			style={{ width, fontSize: width / 10, aspectRatio: look.ratio }}
 		>
 			{own ? (
 				// eslint-disable-next-line @next/next/no-img-element
@@ -34,5 +36,26 @@ export function ArtistLogo({ ref, look, name }: { ref: RefObject<HTMLButtonEleme
 				<span className="block h-full w-full bg-zinc-100 transition-colors duration-500 motion-reduce:transition-none" style={{ mask, WebkitMask: mask }} />
 			)}
 		</button>
+	)
+}
+
+/** The same as a faint print in the page's own colour behind the words beside a square cover, where there is no room for it by itself. The name is there in words */
+export function LogoBehind({ look }: { look: LogoLook | null }) {
+	return (
+		<AnimatePresence initial={false}>
+			{look && (
+				<motion.div
+					key={look.src}
+					aria-hidden
+					data-logo-behind
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					exit={{ opacity: 0 }}
+					transition={{ duration: 0.5 }}
+					className="amhra-logo-behind pointer-events-none absolute -inset-y-2 right-0 -z-20 w-full max-w-md"
+					style={{ maskImage: look.mask, WebkitMaskImage: look.mask }}
+				/>
+			)}
+		</AnimatePresence>
 	)
 }

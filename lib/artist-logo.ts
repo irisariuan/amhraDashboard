@@ -67,12 +67,23 @@ export function readLogo(pixels: Uint8ClampedArray, width: number, height: numbe
 	return { line: edge ? (2 * seen) / (edge * 0.8) / width : 0, filled: seen / count, colours }
 }
 
-/** From the widest line to the narrowest: the size (px) at which a logo is well seen. Null if it would be too fine even then */
-export function logoWidth({ ratio, line, filled }: Pick<LogoLook, "ratio" | "line" | "filled">, small: boolean) {
+/** Where a logo stands: over a moving cover on a computer or a phone, or as the artist's name under a square cover */
+export type LogoPlace = "full" | "phone" | "name"
+
+/** What it needs in each place (px): `area` by how strong it looks, how thick its lines are if there is room and at least, and its room */
+const PLACES: Record<LogoPlace, { area: number; line: number; least: number; width: number; height: number }> = {
+	full: { area: 11800, line: 6.3, least: 1.5, width: 420, height: 140 },
+	phone: { area: 4700, line: 4, least: 1, width: 236, height: 84 },
+	name: { area: 2950, line: 3.2, least: 1, width: 230, height: 64 },
+}
+
+/** The width (px) at which a logo is well seen there. Null if its lines would be too fine even then */
+export function logoWidth({ ratio, line, filled }: Pick<LogoLook, "ratio" | "line" | "filled">, place: LogoPlace) {
+	const room = PLACES[place]
 	// Those that are filled less get larger, so that all look equally strong
-	const least = Math.sqrt((small ? 4700 : 11800) * ratio * Math.sqrt(0.3 / Math.max(filled, 0.05)))
-	const width = Math.min(Math.max(least, (small ? 4 : 6.3) / line), small ? 236 : 420, (small ? 84 : 140) * ratio)
-	return width * line < (small ? 1 : 1.5) ? null : Math.round(width)
+	const strong = Math.sqrt(room.area * ratio * Math.sqrt(0.3 / Math.max(filled, 0.05)))
+	const width = Math.min(Math.max(strong, room.line / line), room.width, room.height * ratio)
+	return width * line < room.least ? null : Math.round(width)
 }
 
 async function read(logo: ArtistLogo): Promise<LogoLook | null> {

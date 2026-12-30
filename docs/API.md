@@ -100,8 +100,8 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   album's other editions. A click on the full-screen cover, or on the album's in the square, goes to
   the next one and after the last back to the first (`lib/cover-turn.ts`).
 - **Artist logos:** `songInfo.artistLogo` (`{ path, width, height, font }`, absent on older bots) is the
-  artist's name as they draw it. Over a moving cover it stands at the bottom (at the right on phones), and a click
-  says the name. The page reads its pixels (`lib/artist-logo.ts`): the finer its lines, the larger it gets, and if
+  artist's name as they draw it. Over a moving cover it stands at the bottom (at the right on phones), beside a square one in the
+  name's place, or on phones as a faint print behind the words. A click says the name. The page reads its pixels (`lib/artist-logo.ts`): the finer its lines, the larger it gets, and if
   they are too fine even then, the plain name is shown, as for artists without one. White, grey and black ones take
   the words' colour. `font` (`{ family, weight, slant, spacing }`, or null) is what the bot's Gemma chose for the
   song's name beside it; `lib/title-font.ts` says which font each family is.

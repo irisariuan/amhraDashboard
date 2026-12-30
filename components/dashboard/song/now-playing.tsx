@@ -14,7 +14,7 @@ import { Picture } from "@/components/ui/picture";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
-import { useSmallScreen } from "@/hooks/use-small-screen";
+import { useSmallScreen, useWideScreen } from "@/hooks/use-small-screen";
 import { logoWidth, useLogoLook } from "@/lib/artist-logo";
 import { type CoverFrame, useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-turn";
@@ -22,7 +22,7 @@ import { openAbout, useAboutOpen } from "@/lib/song-about";
 import { setTint } from "@/lib/tint";
 import { useTitleFont } from "@/lib/title-font";
 import { cn } from "@/lib/utils";
-import { ArtistLogo } from "./artist-logo";
+import { ArtistLogo, LogoBehind } from "./artist-logo";
 import { CoverGlow } from "./cover-glow";
 import { useCoverColour } from "@/hooks/use-cover-colour";
 import { AROUND_WORDS, useWordMasks } from "@/hooks/use-word-masks";
@@ -90,9 +90,11 @@ export function NowPlaying({
 	const channel = data.song?.channel ?? details?.channel?.url;
 	const logo = useLogoLook(info?.artistLogo ?? null, data.nextSongInfo?.artistLogo ?? null);
 	const small = useSmallScreen();
-	// One with lines too fine for this screen is not shown
-	const logoShown = moving && logo && logoWidth(logo, small) ? logo : null;
-	const font = useTitleFont(logoShown ? titled(info) : null, moving ? titled(data.nextSongInfo) : null);
+	const wide = useWideScreen();
+	const place = moving ? (small ? "phone" : "full") : wide ? "name" : null;
+	// One with lines too fine for its place is not shown
+	const logoShown = place && logo && logoWidth(logo, place) ? logo : null;
+	const font = useTitleFont(moving && logoShown ? titled(info) : null, moving ? titled(data.nextSongInfo) : null);
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
@@ -131,6 +133,7 @@ export function NowPlaying({
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
 		<div className={cn("flex w-full min-w-0 max-w-full text-left", moving ? "flex-col sm:max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
+			<LogoBehind look={place ? null : (logo ?? null)} />
 			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64 transition-[width,height] duration-500 ease-out motion-reduce:transition-none lg:in-data-lists-away:size-[min(24rem,50vh)]", moving && "hidden")}>
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
@@ -199,6 +202,7 @@ export function NowPlaying({
 						<motion.div {...AFTER} className="order-2 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center">
 							<Genres info={info} />
 							<Credit info={info} />
+							{logoShown && <Channel url={channel} />}
 						</motion.div>
 					)}
 					<Waiting data={data} className={cn("order-2 mt-2", !moving && "lg:justify-center")} />
@@ -208,8 +212,8 @@ export function NowPlaying({
 					{/* Until it is known whether there is a logo, nothing: the name would only flash up */}
 					{!(moving && logo === undefined) && (
 						<Morph of={artistRef} when={moving} words={`${artist} ${logoShown?.src ?? ""}`} transition={COVER_SPRING}>
-							{logoShown ? (
-								<ArtistLogo ref={artistRef} look={logoShown} name={artist ?? ""} />
+							{logoShown && place ? (
+								<ArtistLogo ref={artistRef} look={logoShown} name={artist ?? ""} place={place} className={moving ? undefined : "order-1 my-2 self-center"} />
 							) : moving ? (
 								<button ref={artistRef} type="button" data-words="" data-tells="" title={artist} className="amhra-word block max-w-full rounded-lg text-left text-xl font-medium text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 lg:text-3xl">
 									<Marquee text={artist ?? "\u00a0"} look={moving} className="truncate motion-reduce:whitespace-normal" />
@@ -262,6 +266,16 @@ function Credit({ info }: { info: SongInfo }) {
 	);
 }
 
+/** The way to the artist's channel, where their name is no link to it */
+function Channel({ url }: { url?: string }) {
+	const t = useT();
+	return url && (
+		<a href={url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-zinc-100 hover:underline">
+			{t("player.artistChannel")}
+		</a>
+	);
+}
+
 /** An (i) with what else is known of the song. A double tap on the cover opens it too (moving-cover.tsx) */
 function SongAbout({ info, videoTitle, channel }: { info: SongInfo; videoTitle?: string; channel?: string }) {
 	const t = useT();
@@ -279,7 +293,7 @@ function SongAbout({ info, videoTitle, channel }: { info: SongInfo; videoTitle?:
 				{videoTitle && <p className="mb-2 text-zinc-300">{videoTitle}</p>}
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-400">
 					<Genres info={info} />
-					{channel && <a href={channel} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-zinc-100 hover:underline">{t("player.artistChannel")}</a>}
+					<Channel url={channel} />
 					<Credit info={info} />
 				</div>
 			</HoverCardContent>
