@@ -28,7 +28,7 @@ const TabsList = React.forwardRef<
       {/* The chosen tab's background glides to the next one, rainbow edge and all */}
       <SlideHighlight
         selector='[role="tab"][data-state="active"]'
-        className="amhra-ring rounded-(--radius-inside) bg-zinc-950 shadow-[0_0_18px_-8px_rgb(from_var(--amhra-shine)_r_g_b/0.6)] [--amhra-ring-opacity:0.9]"
+        className="amhra-ring rounded-(--radius-inside) bg-zinc-950 shadow-[0_0_18px_-8px_rgba(92,225,255,0.6)] [--amhra-ring-opacity:0.9]"
         held={held}
         spring={BOUNCE}
       />

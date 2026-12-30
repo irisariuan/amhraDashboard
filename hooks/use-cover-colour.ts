@@ -1,7 +1,5 @@
 import { useTheme } from "next-themes"
-import { type RefObject, useEffect, useState } from "react"
-import { useStrengths } from "@/hooks/use-strengths"
-import type { SongReply } from "@/lib/api/types"
+import { useEffect, useState } from "react"
 import { glowColour } from "@/lib/glow-colour"
 import { showReadable } from "@/lib/readable-picture"
 
@@ -40,17 +38,4 @@ export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasEl
 		show(picture.image)
 	}, [picture, light])
 	return colour
-}
-
-/**
- * Gives the box of words over a moving cover what their shadows are made of
- * (.amhra-words in app/amhra-ui.css): the cover's colour as --amhra-word-glow, and
- * how strong the music is, 0 to 1, as --beat.
- */
-export function useWordsGlow(box: RefObject<HTMLElement | null>, playerId: string, data: SongReply, colour: Colour | null, on: boolean) {
-	useEffect(() => {
-		box.current?.style.setProperty("--amhra-word-glow", on && colour ? `rgb(${colour.join(" ")})` : null)
-	}, [box, colour, on])
-	// Mostly the bass, as that is the beat
-	useStrengths(box, playerId, data, on, ([bass, middle, high]) => box.current?.style.setProperty("--beat", (bass * 0.6 + middle * 0.25 + high * 0.15).toFixed(2)))
 }
