@@ -234,6 +234,7 @@ export const ko: Messages = {
 	"player.hideLists": "검색과 목록 숨기기",
 	"player.showLists": "검색과 목록 표시",
 	"player.anotherCover": "다른 커버 보기",
+	"player.artistChannel": "아티스트 채널",
 	"player.about": "이 곡 정보",
 	"player.cover": "커버 표시",
 	"player.cover.original": "원본",

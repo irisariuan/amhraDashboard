@@ -54,6 +54,16 @@ export interface MovingCover {
 	tall?: string
 }
 
+/** An artist's name in their own lettering, from Apple Music */
+export interface ArtistLogo {
+	/** For /api/cover/logo?src= */
+	path: string
+	width: number
+	height: number
+	/** How the bot's model would set the song's name beside it: the kind of font (lib/title-font.ts), its weight, degrees it leans, and em between letters. Null when no model that sees pictures was asked */
+	font: { family: string; weight: number; slant: number; spacing: number } | null
+}
+
 /** What MusicBrainz has on the playing song (amhra lib/songInfo.ts) */
 export interface SongInfo {
 	title: string
@@ -69,6 +79,8 @@ export interface SongInfo {
 	otherMovingCovers?: MovingCover[]
 	/** Its other editions' normal covers, for /api/cover/edition?src=. Absent on older bots */
 	otherCovers?: string[]
+	/** Absent on older bots */
+	artistLogo?: ArtistLogo | null
 	/** Its page on MusicBrainz */
 	url: string
 }

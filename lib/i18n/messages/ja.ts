@@ -234,6 +234,7 @@ export const ja: Messages = {
 	"player.hideLists": "検索とリストを隠す",
 	"player.showLists": "検索とリストを表示",
 	"player.anotherCover": "別のジャケットを表示",
+	"player.artistChannel": "アーティストのチャンネル",
 	"player.about": "この曲について",
 	"player.cover": "ジャケットの表示",
 	"player.cover.original": "元の画像",

@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useOnceLoaded } from "@/hooks/use-once-loaded";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongInfo, SongReply } from "@/lib/api/types";
@@ -14,11 +14,15 @@ import { Picture } from "@/components/ui/picture";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
-import { useCoverFrame } from "@/lib/cover-frame";
+import { useSmallScreen, useWideScreen } from "@/hooks/use-small-screen";
+import { logoWidth, useLogoLook } from "@/lib/artist-logo";
+import { type CoverFrame, useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-turn";
 import { openAbout, useAboutOpen } from "@/lib/song-about";
 import { setTint } from "@/lib/tint";
+import { useTitleFont } from "@/lib/title-font";
 import { cn } from "@/lib/utils";
+import { ArtistLogo, LogoBehind } from "./artist-logo";
 import { CoverGlow } from "./cover-glow";
 import { useCoverColour } from "@/hooks/use-cover-colour";
 import { AROUND_WORDS, useWordMasks } from "@/hooks/use-word-masks";
@@ -36,9 +40,6 @@ import { useT } from "@/components/i18n/i18n-provider"
  */
 const BLURS = [5, 12, 26];
 
-/** On a phone the way down to the lists (song-dashboard.tsx) is at the end of these lines */
-const BESIDE_ARROW = "max-sm:mr-12";
-
 /** What is only in one of the two layouts comes in once the words are nearly there */
 const AFTER = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3, delay: 0.3 } } as const;
 
@@ -51,7 +52,7 @@ const GOING = { opacity: 0, scale: 0.94, filter: "blur(14px)", transition: { ...
 
 /**
  * The playing song: a large cover and its names or, over a moving cover,
- * large names at the lower left, which leaves the picture clear.
+ * its name at the top and the artist at the bottom, which leaves the picture clear.
  */
 export function NowPlaying({
 	data,
@@ -68,7 +69,7 @@ export function NowPlaying({
 }) {
 	const t = useT();
 	const titleRef = useRef<HTMLHeadingElement>(null);
-	const artistRef = useRef<HTMLAnchorElement>(null);
+	const artistRef = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
 	const releaseRef = useRef<HTMLSpanElement>(null);
 	// What is on its way is shown in the place it will play in
 	const { loading } = data;
@@ -86,6 +87,14 @@ export function NowPlaying({
 	const videoTitle = data.song?.title ?? loading?.title ?? details?.title;
 	const title = info?.title ?? videoTitle;
 	const artist = info?.artist ?? details?.channel?.name;
+	const channel = data.song?.channel ?? details?.channel?.url;
+	const logo = useLogoLook(info?.artistLogo ?? null, data.nextSongInfo?.artistLogo ?? null);
+	const small = useSmallScreen();
+	const wide = useWideScreen();
+	const place = moving ? (small ? "phone" : "full") : wide ? "name" : null;
+	// One with lines too fine for its place is not shown
+	const logoShown = place && logo && logoWidth(logo, place) ? logo : null;
+	const font = useTitleFont(moving && logoShown ? titled(info) : null, moving ? titled(data.nextSongInfo) : null);
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
@@ -107,8 +116,6 @@ export function NowPlaying({
 		if (following) new Image().src = following;
 	}, [following]);
 	const frame = useCoverFrame();
-	const wordsRef = useRef<HTMLDivElement>(null);
-	const masks = useWordMasks(wordsRef, moving);
 	const glowing = (moving && frame) || ownPicture;
 	const colour = useCoverColour(glowing, moving);
 	// The page's black or white takes it on too, as long as the player is there and has a song
@@ -125,7 +132,8 @@ export function NowPlaying({
 
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
-		<div className={cn("flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end sm:max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
+		<div className={cn("flex w-full min-w-0 max-w-full text-left", moving ? "flex-col sm:max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
+			<LogoBehind look={place ? null : (logo ?? null)} />
 			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64 transition-[width,height] duration-500 ease-out motion-reduce:transition-none lg:in-data-lists-away:size-[min(24rem,50vh)]", moving && "hidden")}>
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
@@ -160,70 +168,92 @@ export function NowPlaying({
 				)}
 				</div>
 			</div>
-			<div ref={wordsRef} data-shaded={moving || undefined} className={cn("amhra-words relative isolate min-w-0", moving ? "w-fit max-w-full" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
-				{/* It gets stronger with the beat, as the glow of the words does. Under it all the page's own colour, for bright covers */}
-				<AnimatePresence initial={false}>
-					{moving && masks && [
-						...BLURS.map((blur, step) => (
-							<motion.span key={blur} aria-hidden data-cover-blur initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ "--blur": `calc(${blur}px * (0.4 + 1.2 * var(--beat, 0.42)))`, maskImage: masks.blurs[step], WebkitMaskImage: masks.blurs[step] } as CSSProperties} className={cn("pointer-events-none absolute -z-10 backdrop-blur-(--blur)", AROUND_WORDS, step === 0 && "bg-page/25 in-[.light]:bg-haze/25", step === 1 && "pointer-coarse:hidden", step === 2 && "bg-page/35 in-[.light]:bg-haze/80")} />
-						)),
-						<motion.div key="glow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute inset-0 -z-10">
-							<WordsGlow playerId={playerId} data={data} picture={glowing} words={masks.glow} box={wordsRef} />
-						</motion.div>,
-					]}
-				</AnimatePresence>
-				<Morph of={titleRef} when={moving} words={title} transition={COVER_SPRING}>
-					{/* With room at its edges for the tails of letters, but not for the top of a line too many */}
-					<h2
-						ref={titleRef}
-						data-words=""
-						title={info ? videoTitle : undefined}
-						className={cn("font-bold leading-tight", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl")}
-					>
-						<Marquee text={title ?? t("player.unknownTitle")} look={moving} className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em]", !moving && "lg:line-clamp-1")}>
-							<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
-						</Marquee>
-					</h2>
-				</Morph>
-				<Morph of={artistRef} when={moving} words={artist} transition={COVER_SPRING}>
-					<a
-						ref={artistRef}
-						data-words=""
-						href={data.song?.channel ?? details?.channel?.url}
-						target="_blank"
-						rel="noreferrer"
-						className={cn("inline-block max-w-full", moving && "max-sm:max-w-[calc(100%-3rem)]", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
-					>
-						<Marquee text={artist ?? "\u00a0"} look={moving} className="truncate motion-reduce:whitespace-normal" />
-					</a>
-				</Morph>
-				{info && (
-					<div className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? `text-sm text-zinc-200 ${BESIDE_ARROW}` : "text-xs text-zinc-500 lg:justify-center")}>
-						{release && (
-							<Morph of={releaseRef} when={moving} words={release} transition={COVER_SPRING}>
-								<span ref={releaseRef} data-words="" className="amhra-word min-w-0"><Marquee text={release} look={moving} /></span>
-							</Morph>
-						)}
-						{/* Three lines are all there is over a moving cover; the rest is behind the (i) */}
-						{moving && (
-							<motion.span key={link} {...AFTER} className="flex shrink-0 items-center gap-2">
-								{info.genres[0] && <Pill plain data-words="thing" className="bg-page/70 py-0 font-normal text-zinc-100">{info.genres[0]}</Pill>}
-								<SongAbout info={info} videoTitle={videoTitle} />
-							</motion.span>
-						)}
+			{/* Over a moving cover the song is at the top and the artist at the bottom, each with its own glow. Else they are one list, in the order that `order-*` says */}
+			<div data-shaded={moving || undefined} className={cn("amhra-words relative flex min-w-0 flex-col", moving ? "w-full flex-1 justify-between gap-6" : "flex-1 lg:w-full lg:max-w-md lg:flex-none")}>
+				<Words {...{ playerId, data, moving }} picture={glowing}>
+					{/* Its size is on the outside, as each font has its own to look as large */}
+					<div className={cn("min-w-0 max-w-full", moving ? "text-3xl leading-tight tracking-tight sm:text-4xl sm:leading-tight lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg leading-tight sm:text-2xl sm:leading-tight")}>
+						<Morph of={titleRef} when={moving} words={`${title} ${font?.key}`} transition={COVER_SPRING}>
+							{/* With room at its edges for the tails of letters and for tall ones that lean, but not for the top of a line too many */}
+							<h2 ref={titleRef} data-words="" title={info ? videoTitle : undefined} style={font?.look} className="amhra-word font-bold transition-colors duration-500 motion-reduce:transition-none">
+								<Marquee text={title ?? t("player.unknownTitle")} look={`${moving} ${font?.key}`} className={cn("-mx-[0.3em] -mb-[0.1em] line-clamp-2 px-[0.3em] pb-[0.1em]", !moving && "lg:line-clamp-1")}>
+									<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
+								</Marquee>
+							</h2>
+						</Morph>
 					</div>
-				)}
-				{!moving && info && (
-					<motion.div {...AFTER} className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center">
-						<Genres info={info} />
-						<Credit info={info} />
-					</motion.div>
-				)}
-				<Waiting data={data} className={cn("mt-2", moving ? BESIDE_ARROW : "lg:justify-center")} />
+					{info && (
+						<div className={cn("order-2 flex min-w-0 max-w-full items-center gap-2 transition-colors duration-300", moving ? "mt-2 text-sm text-zinc-200" : "mt-1 text-xs text-zinc-500 lg:justify-center")}>
+							{release && (
+								<Morph of={releaseRef} when={moving} words={release} transition={COVER_SPRING}>
+									<span ref={releaseRef} data-words="" className="amhra-word min-w-0"><Marquee text={release} look={moving} /></span>
+								</Morph>
+							)}
+							{/* These lines are all there is over a moving cover; the rest is behind the (i) */}
+							{moving && (
+								<motion.span key={link} {...AFTER} className="flex shrink-0 items-center gap-2">
+									{info.genres[0] && <Pill plain data-words="thing" className="bg-page/70 py-0 font-normal text-zinc-100">{info.genres[0]}</Pill>}
+									<SongAbout info={info} videoTitle={videoTitle} channel={channel} />
+								</motion.span>
+							)}
+						</div>
+					)}
+					{!moving && info && (
+						<motion.div {...AFTER} className="order-2 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center">
+							<Genres info={info} />
+							<Credit info={info} />
+							{logoShown && <Channel url={channel} />}
+						</motion.div>
+					)}
+					<Waiting data={data} className={cn("order-2 mt-2", !moving && "lg:justify-center")} />
+				</Words>
+				{/* On a phone at the right, as the way down to the lists (song-dashboard.tsx) is at the left */}
+				<Words {...{ playerId, data, moving }} picture={glowing} end className="max-sm:max-w-[calc(100%-3.5rem)] max-sm:self-end">
+					{/* Until it is known whether there is a logo, nothing: the name would only flash up */}
+					{!(moving && logo === undefined) && (
+						<Morph of={artistRef} when={moving} words={`${artist} ${logoShown?.src ?? ""}`} transition={COVER_SPRING}>
+							{logoShown && place ? (
+								<ArtistLogo ref={artistRef} look={logoShown} name={artist ?? ""} place={place} className={moving ? undefined : "order-1 my-2 self-center"} />
+							) : moving ? (
+								<button ref={artistRef} type="button" data-words="" data-tells="" title={artist} className="amhra-word block max-w-full rounded-lg text-left text-xl font-medium text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 lg:text-3xl">
+									<Marquee text={artist ?? "\u00a0"} look={moving} className="truncate motion-reduce:whitespace-normal" />
+								</button>
+							) : (
+								<a ref={artistRef} data-words="" href={channel} target="_blank" rel="noreferrer" className="amhra-word order-1 block max-w-full self-start text-sm text-zinc-400 transition-colors duration-500 hover:text-zinc-200 motion-reduce:transition-none lg:self-center">
+									<Marquee text={artist ?? "\u00a0"} look={moving} className="truncate motion-reduce:whitespace-normal" />
+								</a>
+							)}
+						</Morph>
+					)}
+				</Words>
 			</div>
 		</div>
 	);
 }
+
+/** Words that have a glow and a blur in their own shape behind them while they lie over a moving cover. Else only its children, as if it was not there */
+function Words({ playerId, data, moving, picture, end, className, children }: { playerId: string; data: SongReply; moving: boolean; picture: CoverFrame | { image: HTMLImageElement } | null; /** Nothing is below them */ end?: boolean; className?: string; children: ReactNode }) {
+	const box = useRef<HTMLDivElement>(null);
+	const masks = useWordMasks(box, moving);
+	return (
+		<div ref={box} data-end={end || undefined} className={moving ? cn("relative isolate flex w-fit min-w-0 max-w-full flex-col items-start", className) : "contents"}>
+			{/* It gets stronger with the beat, as the glow of the words does. Under it all the page's own colour, for bright covers */}
+			<AnimatePresence initial={false}>
+				{moving && masks && [
+					...BLURS.map((blur, step) => (
+						<motion.span key={blur} aria-hidden data-cover-blur initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ "--blur": `calc(${blur}px * (0.4 + 1.2 * var(--beat, 0.42)))`, maskImage: masks.blurs[step], WebkitMaskImage: masks.blurs[step] } as CSSProperties} className={cn("pointer-events-none absolute -z-10 backdrop-blur-(--blur)", AROUND_WORDS, step === 0 && "bg-page/25 in-[.light]:bg-haze/25", step === 1 && "pointer-coarse:hidden", step === 2 && "bg-page/35 in-[.light]:bg-haze/80")} />
+					)),
+					<motion.div key="glow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute inset-0 -z-10">
+						<WordsGlow playerId={playerId} data={data} picture={picture} words={masks.glow} box={box} />
+					</motion.div>,
+				]}
+			</AnimatePresence>
+			{children}
+		</div>
+	);
+}
+
+const titled = (info: SongInfo | null | undefined) => (info?.artistLogo?.font ? { title: info.title, font: info.artistLogo.font } : null);
 
 const Genres = ({ info }: { info: SongInfo }) => info.genres.map(genre => <Pill key={genre} plain className="py-0 font-normal">{genre}</Pill>);
 
@@ -236,8 +266,18 @@ function Credit({ info }: { info: SongInfo }) {
 	);
 }
 
+/** The way to the artist's channel, where their name is no link to it */
+function Channel({ url }: { url?: string }) {
+	const t = useT();
+	return url && (
+		<a href={url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-zinc-100 hover:underline">
+			{t("player.artistChannel")}
+		</a>
+	);
+}
+
 /** An (i) with what else is known of the song. A double tap on the cover opens it too (moving-cover.tsx) */
-function SongAbout({ info, videoTitle }: { info: SongInfo; videoTitle?: string }) {
+function SongAbout({ info, videoTitle, channel }: { info: SongInfo; videoTitle?: string; channel?: string }) {
 	const t = useT();
 	const open = useAboutOpen();
 	// Another song's does not open with it
@@ -249,10 +289,11 @@ function SongAbout({ info, videoTitle }: { info: SongInfo; videoTitle?: string }
 					<Info aria-hidden className="size-4" />
 				</button>
 			</HoverCardTrigger>
-			<HoverCardContent align="start" side="top" className="text-left text-sm">
+			<HoverCardContent align="start" side="bottom" className="text-left text-sm">
 				{videoTitle && <p className="mb-2 text-zinc-300">{videoTitle}</p>}
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-400">
 					<Genres info={info} />
+					<Channel url={channel} />
 					<Credit info={info} />
 				</div>
 			</HoverCardContent>

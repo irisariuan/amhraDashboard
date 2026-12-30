@@ -98,10 +98,10 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 			<div data-player-stops={moving || undefined} className={cn("relative grid gap-4 lg:min-h-0 lg:flex-1 lg:transition-[grid-template-columns,gap] lg:duration-500 lg:ease-out motion-reduce:transition-none", away && !moving ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0fr)] lg:gap-0" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8")}>
 				{/* The top of the page, whatever stands there */}
 				<span aria-hidden data-stop className="pointer-events-none absolute -top-(--above-player) h-px w-px" />
-				<div ref={song} className={cn("relative flex min-w-0 justify-center", moving ? "items-end max-sm:min-h-[calc(100svh-var(--page-top,0px)-var(--playback-bar,0px)-var(--above-player,0px)-0.75rem)] max-sm:pb-4" : "items-center")}>
+				<div ref={song} className={cn("relative flex min-w-0 justify-center", moving ? "items-stretch max-sm:min-h-[calc(100svh-var(--page-top,0px)-var(--playback-bar,0px)-var(--above-player,0px)-0.75rem)] max-sm:pb-4" : "items-center")}>
 					<NowPlaying data={data} playerId={playerId} moving={moving} coverRef={coverRef} />
 					{moving && (
-						<Button variant="ghost" size="icon" aria-label={t("player.toLists")} title={t("player.toLists")} onClick={() => lists.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} className="absolute bottom-2.5 right-0 bg-page/50 backdrop-blur-sm sm:hidden">
+						<Button variant="ghost" size="icon" aria-label={t("player.toLists")} title={t("player.toLists")} onClick={() => lists.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} className="absolute bottom-2.5 left-0 bg-page/50 backdrop-blur-sm sm:hidden">
 							<ChevronDown aria-hidden />
 						</Button>
 					)}
