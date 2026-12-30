@@ -14,6 +14,7 @@ import { Spinner } from "@/components/shared/spinner";
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
 import { useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnCover, useTurned } from "@/lib/cover-turn";
+import { openAbout, useAboutOpen } from "@/lib/song-about";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
 import { OUTLINED, useOutline } from "@/hooks/use-outline";
@@ -231,11 +232,14 @@ function Credit({ info }: { info: SongInfo }) {
 	);
 }
 
-/** An (i) with what else is known of the song */
+/** An (i) with what else is known of the song. A double tap on the cover opens it too (moving-cover.tsx) */
 function SongAbout({ info, videoTitle }: { info: SongInfo; videoTitle?: string }) {
 	const t = useT();
+	const open = useAboutOpen();
+	// Another song's does not open with it
+	useEffect(() => () => openAbout(false), []);
 	return (
-		<HoverCard openDelay={150}>
+		<HoverCard openDelay={150} open={open} onOpenChange={openAbout}>
 			<HoverCardTrigger asChild>
 				<button type="button" aria-label={t("player.about")} className="amhra-icon-button relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
 					<Info aria-hidden className="size-4" />
