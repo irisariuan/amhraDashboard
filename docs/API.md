@@ -212,6 +212,17 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   area, message }`, with `guildId` and `guildName` when it is about a server, `detail` for an error's
   stack, and `count` and `lastTime` when it repeated. Older bots send only a `type`, which
   `lib/api/logs.ts` turns into a level and an area.
+- **Font and colour of the player (admin, Bot settings flag):** `GET /api/admin/looks` gives the added
+  fonts. `GET /api/admin/looks/artists?q=` finds artists of songs looked up so far, by name, album or song, and
+  `GET /api/admin/looks/artist/:id` gives one: their title font (set by hand, chosen by the model) and a song of each
+  known album, with its colour. `POST /api/admin/looks/artist/:id` `{ font, of }` and
+  `POST /api/admin/looks/album/:id` `{ colour, of }` set them for everyone, with `null` the automatic one is back;
+  `POST /api/admin/looks/again` `{ artistId? }` has the model choose again. `GET /api/admin/fonts/search?q=`
+  searches Google Fonts and Fontsource, `GET /api/admin/fonts/:id/sample` is a font file with the letters of its own name,
+  `POST /api/admin/fonts` `{ id }` adds one, `POST /api/admin/fonts/:id` `{ look }` tells the model something else of
+  it, `DELETE /api/admin/fonts/:id` removes it. 404 for all from an older bot.
+- **Added fonts:** `GET /api/fonts/:id/:version/font.css` and the files it names come from the bot's own disk,
+  so a browser never asks Google or Fontsource. `songInfo.titleFont` says which one a title needs.
 - **Song cache (admin, Updates & restart flag):** `GET /api/admin/cache` lists the cached songs
   (`{ bytes, maxBytes, songs: [{ id, title, bytes, usedAt, state }] }`, `state` is `idle`, `in-use` or
   `downloading`). `DELETE /api/admin/cache` clears it and `DELETE /api/admin/cache/:id` deletes one song;

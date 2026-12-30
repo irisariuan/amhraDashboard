@@ -1,4 +1,4 @@
-import { type Lab, labToRgb, rgbToLab } from "@/lib/oklab"
+import { hexToLab, type Lab, labToRgb, rgbToLab } from "@/lib/oklab"
 
 /** How light it is around white words, and around dark ones: it has to shine, and leave the words readable */
 const LIGHTNESS = { dark: 0.62, light: 0.76 }
@@ -59,4 +59,11 @@ export function glowColours(pixels: Uint8ClampedArray, light: boolean) {
 		const much = Math.min(Math.max(chroma * COLOUR.more, main.colour * 0.9), COLOUR.most)
 		pixels.set(labToRgb([light ? LIGHTNESS.light : LIGHTNESS.dark, main.a + ((a / chroma) * much - main.a) * own, main.b + ((b / chroma) * much - main.b) * own]), i * 4)
 	})
+}
+
+/** A colour someone picked, as light and at most as strong as those of covers, so that words stay readable on it */
+export function glowOf(hex: string, light: boolean) {
+	const [, a, b] = hexToLab(hex)
+	const much = Math.min(1, COLOUR.most / (Math.hypot(a, b) || 1))
+	return labToRgb([light ? LIGHTNESS.light : LIGHTNESS.dark, a * much, b * much])
 }

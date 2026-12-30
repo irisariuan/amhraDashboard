@@ -128,12 +128,13 @@
 
 /*
   In the player all that is black, white or grey takes the hue of the cover
-  (--amhra-tint, set by lib/tint.ts): the page and its words a little, and buttons, fields and chosen
+  (--amhra-tint, set by lib/tint.ts, or for one box alone under [data-tint-here]): the page and its words a little, and buttons, fields and chosen
   tabs more. What is colourful stays Amhra's own. How light each is stays about the
   same, so the words are as readable. Each goes over from what it was (first) by --amhra-tinted, 0% to 100%.
 */
 @supports (color: oklch(from red l c h)) {
-  :root[data-tint] {
+  :root[data-tint],
+  [data-tint-here] {
     --color-ink: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.97 min(c, 0.02) h) var(--amhra-tinted));
     --color-zinc-50: color-mix(in oklab, oklch(98.5% 0 0), oklch(from var(--amhra-tint) 0.985 min(c, 0.008) h) var(--amhra-tinted));
     --color-zinc-100: color-mix(in oklab, oklch(96.7% 0.001 286.375), oklch(from var(--amhra-tint) 0.967 min(c, 0.012) h) var(--amhra-tinted));
@@ -156,7 +157,8 @@
     --amhra-track: color-mix(in oklab, rgb(39 39 44), oklch(from var(--amhra-tint) 0.36 min(c, 0.06) h) var(--amhra-tinted));
     --amhra-surface: var(--color-zinc-950);
   }
-  .light[data-tint] {
+  .light[data-tint],
+  .light [data-tint-here] {
     /* Words are a deep shade of the colour that is seen to be one, not nearly black */
     --color-ink: color-mix(in oklab, #2a1a6e, oklch(from var(--amhra-tint) 0.36 min(c, 0.13) h) var(--amhra-tinted));
     --color-zinc-50: color-mix(in oklab, #100c22, oklch(from var(--amhra-tint) 0.31 min(c, 0.13) h) var(--amhra-tinted));

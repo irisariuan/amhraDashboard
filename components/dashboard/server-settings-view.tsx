@@ -31,6 +31,7 @@ import { NUMBER_CONTROLS, Presets, SliderSetting, TimeSetting } from "./setting-
 import { ServerSettingsSkeleton, ServersSkeleton } from "./skeletons"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
+import { LooksSection } from "./looks-section"
 import { CommandsSection, RoleDot } from "./commands-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
 import { Combobox, MultiSelect } from "@/components/ui/combobox"
@@ -775,7 +776,8 @@ function ServerSettings({ id }: { id: string }) {
 	)
 }
 
-export function ServerSettingsView() {
+/** `editsLooks`: may set the player's fonts and colours, which are the same on every server */
+export function ServerSettingsView({ editsLooks }: { editsLooks: boolean }) {
 	const t = useT()
 	const { data, error, isLoading } = useSWR("/api/servers", getManagedServers, {
 		shouldRetryOnError: false,
@@ -805,10 +807,10 @@ export function ServerSettingsView() {
 		...data.content,
 		...extra.filter(server => !data.content.some(known => known.id === server.id)),
 	]
-	const id = chosen ?? (data.webAdmin ? GLOBAL : (servers[0]?.id ?? null))
+	const id = chosen ?? (data.webAdmin ? GLOBAL : (servers[0]?.id ?? (editsLooks ? GLOBAL : null)))
 
 	const options = [
-		...(data.webAdmin ? [{ value: GLOBAL, label: t("admins.flag.servers") }] : []),
+		...(data.webAdmin || editsLooks ? [{ value: GLOBAL, label: t("admins.flag.servers") }] : []),
 		...servers.map(server => ({ value: server.id, label: serverName(t, server), hint: server.name ? server.id : undefined })),
 	]
 
@@ -847,8 +849,10 @@ export function ServerSettingsView() {
 				/>
 			</div>
 
+			{id === GLOBAL && editsLooks && <LooksSection />}
 			{id ? (
-				<ServerSettings key={id} id={id} />
+				// Who may only set the looks has nothing else for all servers
+				(id !== GLOBAL || data.webAdmin) && <ServerSettings key={id} id={id} />
 			) : (
 				<Empty icon={<Server />} title={t("serverSet.noManaged")} />
 			)}

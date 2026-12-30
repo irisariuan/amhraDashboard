@@ -135,6 +135,9 @@ export function DashboardShell({
 	// A web admin for servers surely may, so their tab is there from the start,
 	// and stays if that fails, for the page to say so
 	const managesServers = managed ? managed.webAdmin || managed.content.length > 0 : can("servers");
+	// They set the player's fonts and colours for every server there
+	const editsLooks = can("globalSettings");
+	const onServers = managesServers || editsLooks;
 	const onAdministration = can("globalSettings") || can("manageAdmins");
 	// The views of one player, which share its picker and bar
 	const onPlayer = view === "player" || view === "tracks";
@@ -210,7 +213,7 @@ export function DashboardShell({
 			label: t("nav.servers"),
 			short: t("nav.serversShort"),
 			icon: <GlobeIcon />,
-			show: managesServers,
+			show: onServers,
 		},
 		{
 			id: "privacy",
@@ -424,7 +427,7 @@ export function DashboardShell({
 					)}
 					{view === "pipeline" && can("operate") && <PipelineView />}
 					{view === "logs" && can("logs") && <LogView />}
-					{view === "servers" && managesServers && <ServerSettingsView />}
+					{view === "servers" && onServers && <ServerSettingsView editsLooks={editsLooks} />}
 					{view === "settings" && !isVisitor && <SettingsView />}
 					{view === "privacy" && !isVisitor && <PrivacyView />}
 					{view === "help" && !isVisitor && <HelpView accountId={account.id} onTeam={can("tickets")} />}

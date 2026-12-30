@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Component, type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useOnceLoaded } from "@/hooks/use-once-loaded";
 import { useVideoDetails } from "@/hooks/use-video-details";
-import type { SongInfo, SongReply } from "@/lib/api/types";
+import type { SongInfo, SongReply, TitleFont } from "@/lib/api/types";
 import { Info, Music } from "lucide-react";
 import { Marquee } from "@/components/shared/marquee";
 import { Morph } from "@/components/shared/morph";
@@ -101,7 +101,10 @@ export function NowPlaying({
 	const place = moving ? (small ? "phone" : "full") : wide ? "name" : null;
 	// One with lines too fine for its place is not shown
 	const logoShown = place && logo && logoWidth(logo, place) ? logo : null;
-	const font = useTitleFont(moving && logoShown ? titled(info) : null, moving ? titled(data.nextSongInfo) : null);
+	const ownFont = fontFor(info);
+	const ownColour = info?.colour ?? null;
+	// The one chosen for a logo goes with it, one set by hand stands without
+	const font = useTitleFont(moving && (logoShown || ownFont?.byHand) ? titled(info, ownFont) : null, moving ? titled(data.nextSongInfo, fontFor(data.nextSongInfo)) : null);
 	// Which of the three places the words have, for them to move between. Until a logo is there, as if it could be shown: most can
 	const layout = !moving ? "beside" : logoShown || logo === undefined ? "apart" : "together";
 	const apart = layout === "apart";
@@ -127,9 +130,9 @@ export function NowPlaying({
 	}, [following]);
 	const frame = useCoverFrame();
 	const glowing = (moving && frame) || ownPicture;
-	const colour = useCoverColour(glowing, moving);
-	// The page's black or white takes it on too, as long as the player is there and has a song with a cover
-	const tint = link && (moving || shown.src) ? colour : null;
+	const colour = useCoverColour(glowing, moving, ownColour);
+	// The page's black or white takes it on too, as long as the player is there and has a song with a cover, or a colour of its own
+	const tint = link && (moving || shown.src || ownColour) ? colour : null;
 	useEffect(() => setTint(tint), [tint]);
 	useEffect(() => () => setTint(null), []);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
@@ -283,7 +286,10 @@ function Words({ playerId, data, on, picture, end, shaded, className, off = "con
 	);
 }
 
-const titled = (info: SongInfo | null | undefined) => (info?.artistLogo?.font ? { title: info.title, font: info.artistLogo.font } : null);
+/** Older bots have it with the logo */
+const fontFor = (info: SongInfo | null | undefined) => info?.titleFont ?? (info?.artistLogo?.font ? { ...info.artistLogo.font, byHand: false } : null);
+
+const titled = (info: SongInfo | null | undefined, font: TitleFont | null) => (info && font ? { title: info.title, font } : null);
 
 const Genres = ({ info }: { info: SongInfo }) => info.genres.map(genre => <Pill key={genre} plain className="py-0 font-normal">{genre}</Pill>);
 

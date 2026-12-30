@@ -29,10 +29,13 @@ async function proxy(req: NextRequest, path: string[]) {
 		return new NextResponse(null, { status: 304, headers: caching })
 	}
 	const contentType = res.headers.get("content-type") ?? "application/json"
-	const text = await res.text()
-	return new NextResponse(text || null, {
+	// Bytes, as fonts are not text
+	const body = await res.arrayBuffer()
+	// A font has its version in its address, so it is never asked for again
+	const kept = res.headers.get("cache-control")
+	return new NextResponse(body.byteLength ? body : null, {
 		status: res.status,
-		headers: { "content-type": contentType, ...caching },
+		headers: { "content-type": contentType, ...caching, ...(kept?.includes("max-age") && { "cache-control": kept }) },
 	})
 }
 

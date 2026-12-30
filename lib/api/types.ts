@@ -60,8 +60,21 @@ export interface ArtistLogo {
 	path: string
 	width: number
 	height: number
-	/** How the bot's model would set the song's name beside it: the kind of font (lib/title-font.ts), its weight, degrees it leans, and em between letters. Null when no model that sees pictures was asked */
-	font: { family: string; weight: number; slant: number; spacing: number } | null
+	/** How the bot's model would set the song's name beside it. Null when no model that sees pictures was asked. Newer bots have it in `SongInfo.titleFont` */
+	font: TitleFont | null
+}
+
+/** How a song's name is set over a moving cover */
+export interface TitleFont {
+	/** One of FAMILIES (lib/title-font.ts), or "added:<id>" */
+	family: string
+	weight: number
+	/** Degrees it leans */
+	slant: number
+	/** em between letters */
+	spacing: number
+	/** What there is to know of one that an admin added, to get it at /api/fonts/<id>/<version>/font.css */
+	added?: { id: string; version: string; weights: number[]; variable: boolean; italic: boolean; hand: boolean }
 }
 
 /** What MusicBrainz has on the playing song (amhra lib/songInfo.ts) */
@@ -81,6 +94,10 @@ export interface SongInfo {
 	otherCovers?: string[]
 	/** Absent on older bots */
 	artistLogo?: ArtistLogo | null
+	/** That of the logo or, `byHand`, the one an admin set for the artist, who may have no logo. Absent on older bots */
+	titleFont?: (TitleFont & { byHand: boolean }) | null
+	/** The player's colour, "#rrggbb", where an admin set one for the album. Absent on older bots */
+	colour?: string | null
 	/** Its page on MusicBrainz */
 	url: string
 }
