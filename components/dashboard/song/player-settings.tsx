@@ -23,7 +23,7 @@ const MAX_SKIP_FADE_MS = 5_000
  * speed, so elsewhere those are shown but disabled rather than accepting a
  * value that would be silently ignored.
  */
-export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: string }) {
+export function PlayerSettings({ data, playerId, className }: { data: SongReply; playerId: string; className?: string }) {
 	const t = useT()
 	// Out here, as a speed picked just before the popup closes is still to be sent
 	const { speed, openChange, ...speedFields } = useSpeed(data, playerId)
@@ -71,7 +71,7 @@ export function PlayerSettings({ data, playerId }: { data: SongReply; playerId: 
 			trigger={
 				<Button
 					variant="ghost"
-					className={cn("amhra-icon-button min-w-10 px-2 text-xs tabular-nums", on.length > 0 && "text-sky-300")}
+					className={cn("amhra-icon-button min-w-10 px-2 text-xs tabular-nums", on.length > 0 && "text-sky-300", className)}
 					title={name}
 					aria-label={name}
 				>

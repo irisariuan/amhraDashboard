@@ -10,16 +10,34 @@ const SIZE = 64
 let frame: CoverFrame | null = null
 const listeners = new Set<() => void>()
 
+/** Taken once more after this long: what a video begins with may be all black */
+const AGAIN_MS = 700
+let asked = 0
+
 /** Takes it from a video that plays, or takes it away */
 export function setCoverFrame(src: string | null, video?: HTMLVideoElement) {
-	const image = video && document.createElement("canvas")
-	if (image) {
-		image.width = image.height = SIZE
-		const side = Math.min(video.videoWidth, video.videoHeight)
-		image.getContext("2d")?.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, SIZE, SIZE)
-	}
-	frame = src && image ? { src, image } : null
+	const own = ++asked
+	if (!src || !video) return show(null)
+	// Each of its own turn, as another cover may be asked for before
+	const take = () => own === asked && show({ src, image: read(video) })
+	// The <video>s are used again for each song, and as one starts to play, Safari
+	// may still give the last song's picture. From a frame that is shown, it does not
+	if (!video.requestVideoFrameCallback) take()
+	else video.requestVideoFrameCallback(take)
+	setTimeout(() => own === asked && !video.paused && take(), AGAIN_MS)
+}
+
+function show(now: CoverFrame | null) {
+	frame = now
 	for (const listener of listeners) listener()
+}
+
+function read(video: HTMLVideoElement) {
+	const image = document.createElement("canvas")
+	image.width = image.height = SIZE
+	const side = Math.min(video.videoWidth, video.videoHeight)
+	image.getContext("2d")?.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, SIZE, SIZE)
+	return image
 }
 
 function subscribe(listener: () => void) {

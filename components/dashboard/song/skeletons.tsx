@@ -127,20 +127,20 @@ export function PlaybackBarSkeleton() {
 				</div>
 				<BoneText className="w-10" />
 			</div>
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
-				<div className="flex w-full min-w-0 items-center justify-between gap-1 sm:w-auto sm:flex-1 sm:justify-start">
-					<Bone className="h-11 w-11 rounded-full sm:h-10 sm:w-10 sm:rounded-md" />
-					{["skip", "stop", "settings"].map(name => (
-						<span key={name} className="grid h-10 w-10 place-items-center">
+			<div className="grid grid-cols-5 items-center gap-y-1 max-sm:justify-items-center sm:flex sm:gap-x-2">
+				<div className="contents min-w-0 flex-1 items-center gap-1 sm:flex">
+					<Bone className="h-11 w-11 rounded-full max-sm:col-start-3 max-sm:row-start-1 sm:h-10 sm:w-10 sm:rounded-md" />
+					{["max-sm:col-start-4", "max-sm:col-start-2", "max-sm:col-start-5"].map(place => (
+						<span key={place} className={cn("grid h-10 w-10 place-items-center max-sm:row-start-1", place)}>
 							<Bone className="h-5 w-5 rounded-md" />
 						</span>
 					))}
 				</div>
-				<div className="flex h-10 min-w-0 flex-1 items-center gap-4 pl-2 sm:w-40 sm:flex-none">
+				<div className="flex h-10 min-w-0 items-center gap-4 pl-2 max-sm:col-span-full max-sm:row-start-2 max-sm:w-full sm:w-40">
 					<Bone className="h-5 w-5 rounded-md" />
 					<Bone className="h-1.5 flex-1 rounded-full" />
 				</div>
-				<span className="grid h-10 w-10 place-items-center">
+				<span className="grid h-10 w-10 place-items-center max-sm:col-start-1 max-sm:row-start-1">
 					<Bone className="h-5 w-5 rounded-md" />
 				</span>
 			</div>
