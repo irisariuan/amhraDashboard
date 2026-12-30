@@ -48,6 +48,8 @@ function strengthOf(index: number, bands: number[]) {
 /** Light stands out more the darker it is around it: on a cover this dark (OKLab lightness, 0 to 1) it shows by this share, from this light on in full */
 const DARK = { at: 0.15, shows: 0.4 }
 const BRIGHT = 0.6
+/** And in the light theme, where it is lighter, by this share of that */
+const LIGHT = 0.7
 
 /** How much of the glow shows on this picture: goes by its lower left, which is where the words are */
 function showsOn(pixels: Uint8ClampedArray) {
@@ -74,7 +76,7 @@ function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean
 		const { data } = ctx.getImageData(0, 0, COLOURS, COLOURS)
 		const shows = showsOn(data)
 		glowColours(data, light)
-		return { data, shows }
+		return { data, shows: light ? shows * LIGHT : shows }
 	} catch {
 		return null
 	}

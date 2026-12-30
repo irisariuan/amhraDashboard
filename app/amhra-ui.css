@@ -57,6 +57,7 @@
   --color-ink: #2a1a6e;
   --color-page: #f3f1fa;
   --color-veil: #eeeafb;
+  --color-haze: #d8d0f6;
   --color-panel: #fff;
   --color-field: #fff;
   --color-bar: #fff;
@@ -145,6 +146,7 @@
     --color-zinc-800: color-mix(in oklab, oklch(27.4% 0.006 286.033), oklch(from var(--amhra-tint) 0.37 min(c, 0.08) h) var(--amhra-tinted));
     --color-page: color-mix(in oklab, #09090b, oklch(from var(--amhra-tint) 0.165 min(c, 0.04) h) var(--amhra-tinted));
     --color-veil: var(--color-page);
+    --color-haze: var(--color-page);
     --color-bar: color-mix(in oklab, #09090b, oklch(from var(--amhra-tint) 0.19 min(c, 0.045) h) var(--amhra-tinted));
     --color-panel: color-mix(in oklab, rgb(255 255 255 / 0.03), oklch(from var(--amhra-tint) 0.75 min(c, 0.1) h / 0.07) var(--amhra-tinted));
     --color-field: color-mix(in oklab, #111115, oklch(from var(--amhra-tint) 0.23 min(c, 0.05) h) var(--amhra-tinted));
@@ -169,6 +171,7 @@
     --color-page: color-mix(in oklab, #f3f1fa, oklch(from var(--amhra-tint) 0.95 min(c, 0.028) h) var(--amhra-tinted));
     /* With more colour than the page, as half of it over a dark cover would only be grey */
     --color-veil: color-mix(in oklab, #eeeafb, oklch(from var(--amhra-tint) 0.95 min(c, 0.042) h) var(--amhra-tinted));
+    --color-haze: color-mix(in oklab, #d8d0f6, oklch(from var(--amhra-tint) 0.87 min(c * 1.2, 0.075) h) var(--amhra-tinted));
     --color-bar: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.975 min(c, 0.015) h) var(--amhra-tinted));
     --color-panel: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.98 min(c, 0.012) h) var(--amhra-tinted));
     --color-field: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.97 min(c, 0.02) h) var(--amhra-tinted));
@@ -783,6 +786,9 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
 .amhra-words[data-shaded] {
   --amhra-word-shade: var(--color-page);
 }
+.light .amhra-words[data-shaded] {
+  --amhra-word-shade: var(--color-haze);
+}
 .amhra-word {
   filter: drop-shadow(0 1px 3px var(--amhra-word-shade));
 }
@@ -1058,28 +1064,32 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 
 /*
   Loose words over a cover, which are in no card or field, get no block of their
-  own (ariuan's rule). They have a shadow in their own shape, in the page's
-  colour, and the cover behind them is blurred, more so further in, with no edge
+  own (ariuan's rule). They have a shadow in their own shape, in a colour
+  of the page, and the cover behind them is blurred, more so further in, with no edge
   to be seen. The faint ones are a shade stronger.
 */
 [data-over-cover] .amhra-bare {
-  --shadow: 0 0 3px color-mix(in srgb, var(--color-veil) 60%, transparent), 0 0 10px color-mix(in srgb, var(--color-veil) 55%, transparent);
+  --shadow: 0 0 3px color-mix(in srgb, var(--color-haze) 60%, transparent), 0 0 10px color-mix(in srgb, var(--color-haze) 55%, transparent);
   --color-zinc-400: var(--color-zinc-300);
   --color-zinc-500: var(--color-zinc-300);
   position: relative;
   isolation: isolate;
 }
-/* Dark words on a dark cover need more light behind them */
+/* Dark words on a dark cover: darker still, and with more light in the blur, so that the shadow can stay soft */
 .light [data-over-cover] .amhra-bare {
-  --shadow: 0 0 3px var(--color-veil), 0 0 4px var(--color-veil), 0 0 7px var(--color-veil), 0 0 7px var(--color-veil), 0 0 14px var(--color-veil), 0 0 14px var(--color-veil);
-  --light: 38%;
+  --shadow: 0 0 4px color-mix(in srgb, var(--color-haze) 80%, transparent), 0 0 12px color-mix(in srgb, var(--color-haze) 80%, transparent);
+  --light: 66%;
+  --color-sky-200: oklch(from var(--color-sky-100) calc(l - 0.02) c h);
+  --color-zinc-300: var(--color-zinc-200);
+  --color-zinc-400: var(--color-zinc-200);
+  --color-zinc-500: var(--color-zinc-200);
 }
 [data-over-cover] .amhra-bare,
 [data-over-cover] .amhra-bare button:not(.bg-panel) {
   text-shadow: var(--shadow);
 }
 [data-over-cover] .amhra-bare svg {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-veil) 60%, transparent));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-haze) 60%, transparent));
 }
 /* On a button's own ground */
 [data-over-cover] .amhra-bare .bg-panel {
@@ -1110,7 +1120,7 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 }
 [data-over-cover] .amhra-bare::after {
   inset: -0.875rem;
-  background: color-mix(in srgb, var(--color-veil) var(--light, 18%), transparent);
+  background: color-mix(in srgb, var(--color-haze) var(--light, 18%), transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
