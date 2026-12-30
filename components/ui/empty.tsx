@@ -3,6 +3,9 @@ import * as React from "react"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
 import { cn } from "@/lib/utils"
 
+/** For one at the top of a scrolling box, whose edge would cut the glow off */
+export const GLOW_ROOM = "pt-14"
+
 /** What stands in place of a list with nothing in it, and what to do about it */
 export function Empty({
   icon,

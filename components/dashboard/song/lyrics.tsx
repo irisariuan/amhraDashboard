@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import { useI18n, useT } from "@/components/i18n/i18n-provider"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Empty } from "@/components/ui/empty"
+import { Empty, GLOW_ROOM } from "@/components/ui/empty"
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion"
 import { ArrowDown, ArrowUp, MicVocal } from "lucide-react"
 import { LyricsTiming } from "./lyrics-timing"
@@ -181,7 +181,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 	)
 
 	if (!link && !query) {
-		return <Empty small icon={<MicVocal />} title={t("lyrics.playSomething")} />
+		return <Empty small icon={<MicVocal />} title={t("lyrics.playSomething")} className={GLOW_ROOM} />
 	}
 	let body: React.ReactNode
 	if (isLoading || (!error && !reply)) {

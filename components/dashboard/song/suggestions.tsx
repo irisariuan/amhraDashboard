@@ -6,7 +6,7 @@ import { useSuggestions } from "@/hooks/use-suggestions"
 import { addToQueue } from "./song-toasts"
 import { thumbnailFor, VideoCard } from "./video-card"
 import { Sparkles } from "lucide-react"
-import { Empty } from "@/components/ui/empty"
+import { Empty, GLOW_ROOM } from "@/components/ui/empty"
 import { useT } from "@/components/i18n/i18n-provider"
 
 /**
@@ -24,7 +24,7 @@ export function Suggestions({ playerId }: { playerId: string }) {
 		return <SuggestionsSkeleton />
 	}
 	if (data.length === 0) {
-		return <Empty small icon={<Sparkles />} title={t("player.suggestionsEmpty")} />
+		return <Empty small icon={<Sparkles />} title={t("player.suggestionsEmpty")} className={GLOW_ROOM} />
 	}
 
 	return (
