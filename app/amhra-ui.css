@@ -668,19 +668,49 @@ input[type="password"]:not(:placeholder-shown),
   it is dimmed as well, so that a bright cover below does not drown the words.
 */
 [data-sonner-toast] {
-  --normal-bg: color-mix(in srgb, var(--color-zinc-950) 60%, transparent);
+  --amhra-toast: color-mix(in srgb, var(--color-zinc-950) 60%, transparent);
   --amhra-frost: blur(20px) saturate(1.8) brightness(0.65);
+  --normal-bg: var(--amhra-toast);
   -webkit-backdrop-filter: var(--amhra-frost);
   backdrop-filter: var(--amhra-frost);
 }
 .light [data-sonner-toast] {
-  --normal-bg: color-mix(in srgb, var(--color-zinc-950) 72%, transparent);
+  --amhra-toast: color-mix(in srgb, var(--color-zinc-950) 72%, transparent);
   --amhra-frost: blur(20px) saturate(1.8);
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-sonner-toast] {
-    --normal-bg: var(--color-zinc-950) !important;
+    --amhra-toast: var(--color-zinc-950) !important;
     --amhra-frost: none !important;
+  }
+}
+/*
+  On an iPhone the blur lay too far in and stuck out at a round corner. Safari
+  seems to place it wrong on a box that things reach out of, such as a toast's
+  shadow, its close button and what a swipe brings out. So the glass is a sheet
+  of its own there. (Other browsers would lose its blur while the toast moves.)
+*/
+@supports (font: -apple-system-body) {
+  [data-sonner-toast] {
+    --normal-bg: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Sonner has this for its own swipe, which is off */
+  [data-sonner-toast]::before {
+    content: "" !important;
+    position: absolute !important;
+    /* In place of the toast's border, which it would cover */
+    inset: -1px !important;
+    border: 1px solid var(--normal-border);
+    z-index: -1 !important;
+    height: auto !important;
+    transform: none !important;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background: var(--amhra-toast);
+    -webkit-backdrop-filter: var(--amhra-frost);
+    backdrop-filter: var(--amhra-frost);
   }
 }
 /* Its buttons work over an open dialog too, which turns off all that is outside it */

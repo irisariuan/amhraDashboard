@@ -95,8 +95,9 @@ function step(now: number) {
 export function motionBlur(el: HTMLElement | null) {
 	if (!el || moving.has(el)) return
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-	// Popups and dialogs only grow in place, which shows no blur worth its price there
-	if (webkit() && el.matches("[popover], [role=dialog]")) return
+	// Popups and dialogs only grow in place, which shows no blur worth its price
+	// there, and a filter on a toast would take its glass the page behind it
+	if (webkit() && el.matches("[popover], [role=dialog], [data-sonner-toast]")) return
 	moving.set(el, { x: Number.NaN, y: Number.NaN, still: 0, filter: "" })
 	if (!frame) {
 		last = performance.now()
