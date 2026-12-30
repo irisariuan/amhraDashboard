@@ -130,7 +130,7 @@ export function Schedules({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<form onSubmit={submit} className="amhra-bare flex flex-col gap-2 rounded-xl border border-ink/10 bg-panel p-3">
+			<form onSubmit={submit} className="flex flex-col gap-2 rounded-xl border border-ink/10 bg-panel p-3">
 				<Input
 					placeholder={t("schedule.linkPlaceholder")}
 					value={url}
