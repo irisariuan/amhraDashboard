@@ -859,7 +859,7 @@ export function SettingsSkeleton() {
 export function ShellSkeleton() {
 	return (
 		<SkeletonView fill className="flex h-full w-full bg-page pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-			<div className="hidden w-16 shrink-0 flex-col gap-1 border-r border-ink/10 bg-zinc-950 px-3 py-4 sm:flex">
+			<div className="hidden w-16 shrink-0 flex-col gap-1 border-r border-ink/10 bg-bar px-3 py-4 sm:flex">
 				<Bone className="mx-0.5 mb-4 h-9 w-9" />
 				{times(8).map(i => (
 					<span key={i} className="grid h-10 w-10 place-items-center">

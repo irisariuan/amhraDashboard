@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react"
 import { watchPointer } from "@/lib/pointer-place"
 import { hexToLab, type Lab, labToRgb } from "@/lib/oklab"
+import { tinted } from "@/lib/tint"
 import { cn } from "@/lib/utils"
 
 /*
@@ -20,7 +21,8 @@ import { cn } from "@/lib/utils"
   more vivid, the closer the more.
 
   The light theme has sixteen colours of its own, and a change of theme
-  blends from one set to the other.
+  blends from one set to the other. So does the playing song's colour, which
+  the player gives them.
 */
 
 // Sixteen key colours picked from the brand mesh, row by row from the top
@@ -41,15 +43,22 @@ const N = 4
 
 const DARK = GRID.map((row) => row.map(hexToLab))
 const LIGHT = LIGHT_GRID.map((row) => row.map(hexToLab))
-// The colours in use, and how far they are from the dark (0) to the light set (1)
+// The colours in use, those they are on their way to and what for, and how far it is from the dark (0) to the light set (1)
 let LAB = DARK
+let goal = { grid: DARK, of: "" }
 let tone = 0
 const wanted = () => (document.documentElement.classList.contains("light") ? 1 : 0)
 
-function setTone(to: number) {
-	if (to === tone) return
-	tone = to
-	LAB = to === 0 ? DARK : to === 1 ? LIGHT : DARK.map((row, r) => row.map((c, i) => mix(c, LIGHT[r][i], to)))
+/** Goes on to the theme's colours, or those of the playing song (lib/tint.ts): this share of the way */
+function recolour(share: number) {
+	const of = `${wanted()} ${document.documentElement.dataset.tint ?? ""}`
+	if (goal.of !== of) goal = { grid: (wanted() ? LIGHT : DARK).map(row => row.map(tinted)), of }
+	if (LAB === goal.grid) return
+	tone += (wanted() - tone) * share
+	const next = LAB.map((row, r) => row.map((c, i) => mix(c, goal.grid[r][i], share)))
+	const near = next.every((row, r) => row.every((c, i) => c.every((v, k) => Math.abs(v - goal.grid[r][i][k]) < 0.004)))
+	LAB = near ? goal.grid : next
+	if (near) tone = wanted()
 }
 
 // The rings of grid points, each listed going round clockwise
@@ -228,8 +237,7 @@ function loop(now: number) {
 	glow.x += (cursor.x - glow.x) * 0.4
 	glow.y += (cursor.y - glow.y) * 0.4
 	glow.power += ((cursor.on ? 1 : 0) - glow.power) * 0.2
-	const way = wanted() - tone
-	setTone(Math.abs(way) < 0.02 ? wanted() : tone + way * 0.18)
+	recolour(0.18)
 	// With more of them than there is time for, the ones that waited longest go
 	// first next time: they take turns rather than slow the page down
 	const start = performance.now()
@@ -269,7 +277,7 @@ export function MeshCanvas({ className, seed, row, share }: { className?: string
 			share,
 		}
 		// With other meshes about, the loop below may be half way through a change
-		if (meshes.size === 0) setTone(wanted())
+		if (meshes.size === 0) recolour(1)
 		fit(mesh, canvas.clientWidth, canvas.clientHeight)
 		draw(mesh, performance.now() / 1000)
 		const still = reduced()
@@ -280,10 +288,10 @@ export function MeshCanvas({ className, seed, row, share }: { className?: string
 		sized.observe(canvas)
 		if (still) {
 			const theme = new MutationObserver(() => {
-				setTone(wanted())
+				recolour(1)
 				draw(mesh, performance.now() / 1000)
 			})
-			theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+			theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-tint"] })
 			return () => {
 				sized.disconnect()
 				theme.disconnect()

@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
+import { useOnceLoaded } from "@/hooks/use-once-loaded";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongInfo, SongReply } from "@/lib/api/types";
 import { Info, Music } from "lucide-react";
@@ -15,9 +16,10 @@ import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
 import { useCoverFrame } from "@/lib/cover-frame";
 import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-turn";
 import { openAbout, useAboutOpen } from "@/lib/song-about";
+import { setTint } from "@/lib/tint";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
-import { useWordsGlow } from "@/hooks/use-words-glow";
+import { useCoverColour, useWordsGlow } from "@/hooks/use-words-glow";
 import { COVER_SPRING } from "./moving-cover";
 import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
@@ -38,14 +40,12 @@ const BLURS = [
 /** What is only in one of the two layouts comes in once the words are nearly there */
 const AFTER = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3, delay: 0.3 } } as const;
 
-type Kind = "original" | "album";
-
 /** From one square cover to the other. A spring, so that a change of mind halfway turns it round */
 const CHANGE = { type: "spring", visualDuration: 0.45, bounce: 0.1, opacity: { duration: 0.35 } } as const;
 const COMING = { opacity: 0, scale: 1.12, filter: "blur(14px)" };
 const SHOWN = { opacity: 1, scale: 1, filter: "blur(0px)" };
 /** Gone only once the other covers it, so that the page does not show through both */
-const GOING = { opacity: 0, scale: 0.94, filter: "blur(14px)", transition: { ...CHANGE, opacity: { duration: 0.3, delay: 0.2 } } };
+const GOING = { opacity: 0, scale: 0.94, filter: "blur(14px)", transition: { ...CHANGE, opacity: { duration: 0.25, delay: 0.3 } } };
 
 /**
  * The playing song: a large cover and its names or, over a moving cover,
@@ -81,17 +81,19 @@ export function NowPlaying({
 	const kind = useSquare(link, info, cover === "original");
 	const albumCovers = albumCoversOf(info);
 	const albumCover = useTurned(info, "album", albumCovers);
-	// Another edition's cover comes over the last one as another kind does
-	const shownCover = kind === "album" ? albumCover! : kind;
 	const videoTitle = data.song?.title ?? loading?.title ?? details?.title;
 	const title = info?.title ?? videoTitle;
 	const artist = info?.artist ?? details?.channel?.name;
 	const release = [info?.album, info?.year].filter(Boolean).join(" · ");
 	const art =
 		data.song?.thumbnails?.at(-1) ?? details?.thumbnails?.at(-1)?.url;
-	// What the glow takes its colours from. New each time, as the next song's cover comes in the same element
-	const [pictures, setPictures] = useState<Partial<Record<Kind, { image: HTMLImageElement }>>>({});
-	const showPicture = (of: Kind) => (image: HTMLImageElement) => setPictures(now => ({ ...now, [of]: { image } }));
+	// Each comes over the last one, be it of another kind, edition or song
+	const shown = useOnceLoaded({ src: kind === "album" ? albumCover : art, kind, art });
+	const shownKey = shown.src ?? "none";
+	// What the glow takes its colours from
+	const [picture, setPicture] = useState<{ of: string; image: HTMLImageElement } | null>(null);
+	const ownPicture = picture?.of === shownKey ? picture : null;
+	const showPicture = (image: HTMLImageElement) => setPicture({ of: shownKey, image });
 	// The other one is fetched ahead, to be there when the switch is used
 	const other = !info?.coverId ? null : kind === "album" ? art : albumCover;
 	useEffect(() => {
@@ -104,7 +106,12 @@ export function NowPlaying({
 	}, [following]);
 	const frame = useCoverFrame();
 	const wordsRef = useRef<HTMLDivElement>(null);
-	useWordsGlow(wordsRef, playerId, data, frame ?? pictures[kind] ?? null, moving);
+	const colour = useCoverColour((moving && frame) || ownPicture);
+	useWordsGlow(wordsRef, playerId, data, colour, moving);
+	// The controls take it on too, as long as the player is there and has a song
+	const tint = link ? colour : null;
+	useEffect(() => setTint(tint), [tint]);
+	useEffect(() => () => setTint(null), []);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -120,17 +127,17 @@ export function NowPlaying({
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
 					<AnimatePresence initial={false}>
-						<motion.div key={shownCover} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-							<CoverGlow playerId={playerId} data={data} picture={pictures[kind] ?? null} />
+						<motion.div key={shownKey} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+							<CoverGlow playerId={playerId} data={data} picture={ownPicture} />
 						</motion.div>
 					</AnimatePresence>
 				</div>
 				<div data-cover-frame className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
 				{/* The one comes over the other, which blurs away beneath it */}
 				<AnimatePresence initial={false}>
-					<motion.div key={shownCover} data-cover={kind} className="absolute inset-0" initial={still ? { opacity: 0 } : COMING} animate={SHOWN} exit={still ? { opacity: 0 } : GOING} transition={CHANGE}>
-						<Picture src={kind === "album" ? albumCover : null} alt={coverAlt} onShow={showPicture("album")}>
-							<Picture src={art} alt={coverAlt} onShow={showPicture(kind)}>
+					<motion.div key={shownKey} data-cover={shown.kind} className="absolute inset-0" initial={still ? { opacity: 0 } : COMING} animate={SHOWN} exit={still ? { opacity: 0 } : GOING} transition={CHANGE}>
+						<Picture src={shown.kind === "album" ? shown.src : null} alt={coverAlt} onShow={showPicture} className="opacity-100! transition-none">
+							<Picture src={shown.art} alt={coverAlt} onShow={showPicture} className="opacity-100! transition-none">
 								<MeshCanvas />
 								<Music
 									aria-hidden

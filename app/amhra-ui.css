@@ -25,6 +25,8 @@
     #ffe66d
   );
   --amhra-surface: #0c0c10;
+  /* The light that a chosen tab or a slider gives off */
+  --amhra-shine: #5ce1ff;
   /* What the cursor does to the colours of a border near it: brighter and more vivid */
   --amhra-edge-blend: color-dodge;
   --amhra-edge-plain: #000;
@@ -58,6 +60,7 @@
   --color-page: #f3f1fa;
   --color-panel: #fff;
   --color-field: #fff;
+  --color-bar: #fff;
   --color-scrim: rgb(38 28 82 / 0.32);
   --color-shade: rgb(38 28 82 / 0.16);
   --amhra-surface: #fff;
@@ -121,6 +124,52 @@
   --color-violet-200: oklch(43.2% 0.232 292.759);
   --color-violet-300: oklch(49.1% 0.27 292.581);
   --color-violet-400: oklch(54.1% 0.281 293.009);
+}
+
+/*
+  In the player the controls have the cover's colour (--amhra-tint, set by lib/tint.ts):
+  the black of buttons, fields and tabs, or their white in the light theme, their
+  rainbow edges and the blue of what is chosen. Only the hue is the cover's, and no more
+  colour than it has. How light each is stays about the same, so all words on them are
+  readable. The page and its bars stay as they are.
+*/
+@property --amhra-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #888;
+}
+@supports (color: oklch(from red l c h)) {
+  :root[data-tint] {
+    transition: --amhra-tint 0.5s;
+    --color-field: oklch(from var(--amhra-tint) 0.23 min(c, 0.05) h);
+    --color-zinc-950: oklch(from var(--amhra-tint) 0.27 min(c, 0.075) h);
+    --color-zinc-900: oklch(from var(--amhra-tint) 0.32 min(c, 0.085) h);
+    --amhra-surface: var(--color-zinc-950);
+    --color-chosen: oklch(from var(--amhra-tint) 0.6 min(c, 0.15) h / 0.35);
+    --amhra-track: oklch(from var(--amhra-tint) 0.36 min(c, 0.06) h);
+    --color-sky-200: oklch(from var(--amhra-tint) 0.9 min(c, 0.06) h);
+    --color-sky-300: oklch(from var(--amhra-tint) 0.83 min(c, 0.11) h);
+    --color-sky-400: oklch(from var(--amhra-tint) 0.75 min(c, 0.15) h);
+    --amhra-shine: var(--color-sky-300);
+    --amhra-one: oklch(from var(--amhra-tint) 0.88 min(c, 0.1) calc(h + 20));
+    --amhra-two: oklch(from var(--amhra-tint) 0.74 min(c, 0.15) h);
+    --amhra-three: oklch(from var(--amhra-tint) 0.6 min(c, 0.18) calc(h - 20));
+    --amhra-rainbow: linear-gradient(135deg, var(--amhra-one), var(--amhra-two) 35%, var(--amhra-three) 70%, var(--amhra-two));
+    --amhra-rainbow-loop: linear-gradient(90deg, var(--amhra-one), var(--amhra-two), var(--amhra-three), var(--amhra-two), var(--amhra-one));
+  }
+  .light[data-tint] {
+    --color-field: oklch(from var(--amhra-tint) 0.97 min(c, 0.02) h);
+    --color-zinc-950: oklch(from var(--amhra-tint) 0.93 min(c, 0.05) h);
+    --color-zinc-900: oklch(from var(--amhra-tint) 0.89 min(c, 0.07) h);
+    --amhra-track: oklch(from var(--amhra-tint) 0.86 min(c, 0.05) h);
+    --color-sky-200: oklch(from var(--amhra-tint) 0.43 min(c, 0.11) h);
+    --color-sky-300: oklch(from var(--amhra-tint) 0.48 min(c, 0.134) h);
+    --color-sky-400: oklch(from var(--amhra-tint) 0.57 min(c, 0.158) h);
+    --amhra-shine: var(--color-sky-400);
+    --amhra-one: oklch(from var(--amhra-tint) 0.76 min(c, 0.14) calc(h + 20));
+    --amhra-two: oklch(from var(--amhra-tint) 0.68 min(c, 0.17) h);
+    --amhra-three: oklch(from var(--amhra-tint) 0.6 min(c, 0.19) calc(h - 20));
+  }
 }
 
 /*
@@ -822,7 +871,7 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
   border-radius: 9999px;
   corner-shape: round;
   background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgb(from var(--amhra-shine) r g b / 0.7);
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
 }
 .amhra-range::-moz-range-thumb {
@@ -832,7 +881,7 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
   border-radius: 9999px;
   corner-shape: round;
   background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgba(92, 225, 255, 0.7);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5), 0 0 10px -2px rgb(from var(--amhra-shine) r g b / 0.7);
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
 }
 /* All the hues, for picking one (components/ui/color-input.tsx) */

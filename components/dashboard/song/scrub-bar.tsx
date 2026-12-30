@@ -432,7 +432,7 @@ export function ScrubBar({
 					</div>
 				)}
 				<motion.div
-					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgba(92,225,255,0.65)]"
+					className="absolute inset-0 overflow-hidden rounded-full shadow-[0_0_14px_-3px_rgb(from_var(--amhra-shine)_r_g_b/0.65)]"
 					style={{ clipPath }}
 				>
 					<MeshCanvas className="rounded-full" />
@@ -493,7 +493,7 @@ export function ScrubBar({
 					>
 						<div
 							className={cn(
-								"size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgba(92,225,255,0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none",
+								"size-3.5 rounded-full bg-white p-1 shadow-[0_1px_4px_rgba(0,0,0,0.5),0_0_10px_-2px_rgb(from_var(--amhra-shine)_r_g_b/0.7)] transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none",
 								snapped ? "group-data-[dragging]:scale-150" : "group-data-[dragging]:scale-125",
 							)}
 						>

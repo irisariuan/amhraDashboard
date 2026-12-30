@@ -37,5 +37,5 @@ export function glowColour(pixels: Uint8ClampedArray, light: boolean) {
 	const sure = Math.min(Math.max((chroma - GREY[0]) / (GREY[1] - GREY[0]), 0), 1)
 	const colour = Math.min(Math.max(chroma * COLOUR.more, COLOUR.least), COLOUR.most) * sure
 	const length = Math.hypot(main.a, main.b) || 1
-	return `rgb(${labToRgb([light ? LIGHTNESS.light : LIGHTNESS.dark, (main.a / length) * colour, (main.b / length) * colour]).join(" ")})`
+	return labToRgb([light ? LIGHTNESS.light : LIGHTNESS.dark, (main.a / length) * colour, (main.b / length) * colour])
 }
