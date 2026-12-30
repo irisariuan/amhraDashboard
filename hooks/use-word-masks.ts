@@ -50,13 +50,18 @@ interface Line extends Box {
 	font?: string
 }
 
-const WORDS = new Intl.Segmenter(undefined, { granularity: "word" })
-const LETTERS = new Intl.Segmenter(undefined, { granularity: "grapheme" })
+/** An older Firefox cannot tell words or joined characters apart: there each character counts */
+const segments = (granularity: "word" | "grapheme") => {
+	const by = "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity }) : null
+	return (text: string): { index: number; segment: string }[] => (by ? [...by.segment(text)] : [...text.matchAll(/[^]/gu)].map(({ index, 0: segment }) => ({ index, segment })))
+}
+const wordsOf = segments("word")
+const charactersOf = segments("grapheme")
 
 /** What a reader takes for one letter, be it several characters */
 function* lettersOf(text: string) {
-	for (const word of WORDS.segment(text))
-		for (const { index, segment } of JOINED.test(word.segment) ? [{ index: 0, segment: word.segment }] : LETTERS.segment(word.segment)) {
+	for (const word of wordsOf(text))
+		for (const { index, segment } of JOINED.test(word.segment) ? [{ index: 0, segment: word.segment }] : charactersOf(word.segment)) {
 			const from = word.index + index
 			yield { from, to: from + segment.length, text: segment }
 		}
