@@ -100,8 +100,9 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 				<span aria-hidden data-stop className="pointer-events-none absolute -top-(--above-player) h-px w-px" />
 				<div ref={song} className={cn("relative flex min-w-0 justify-center", moving ? "items-stretch max-sm:min-h-[calc(100svh-var(--page-top,0px)-var(--playback-bar,0px)-var(--above-player,0px)-0.75rem)] max-sm:pb-4" : "items-center")}>
 					<NowPlaying data={data} playerId={playerId} moving={moving} coverRef={coverRef} />
+					{/* At the side where the artist is not: an artist's logo is at the right (now-playing.tsx) */}
 					{moving && (
-						<Button variant="ghost" size="icon" aria-label={t("player.toLists")} title={t("player.toLists")} onClick={() => lists.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} className="absolute bottom-2.5 left-0 bg-page/50 backdrop-blur-sm sm:hidden">
+						<Button variant="ghost" size="icon" aria-label={t("player.toLists")} title={t("player.toLists")} onClick={() => lists.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} className="absolute bottom-2.5 left-[calc(100%-2.5rem)] bg-page/50 backdrop-blur-sm [transition:left_500ms_ease-out,background-color_150ms,color_150ms] peer-data-apart:left-0 motion-reduce:transition-none sm:hidden">
 							<ChevronDown aria-hidden />
 						</Button>
 					)}

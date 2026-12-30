@@ -8,8 +8,10 @@ interface Props {
 	of: RefObject<HTMLElement | null>
 	/** Words move only as this changes, along with their looks */
 	when: unknown
-	/** The words themselves: other ones come in as the old ones blur away */
+	/** The words themselves: other ones come in as the old ones blur away, also on the way */
 	words?: string | null
+	/** Other words do not move: they come in at their new place. For those that would cross others on their way */
+	stays?: boolean
 	transition: Transition
 	children: ReactNode
 }
@@ -26,11 +28,15 @@ interface Before {
 	look: Look | null
 	copy: HTMLElement | null
 	box: DOMRect
+	/** The others move */
+	later: boolean
 }
 
 /** How words come and go (ms) */
 const COME = 420
 const GO = 300
+/** Those that stay (`stays`) come once the others are nearly past them */
+const LATER = 280
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 function lookOf(el: HTMLElement): Look | null {
@@ -52,6 +58,8 @@ function copyOf(el: HTMLElement) {
 	if (line) line.style.translate = `${runOf(el)?.at ?? 0}px`
 	copy.inert = true
 	copy.ariaHidden = "true"
+	// For a box that changes its place to keep it where it is
+	copy.dataset.leaving = ""
 	copy.removeAttribute("title")
 	Object.assign(copy.style, { font, color, letterSpacing, textAlign, opacity, filter, position: "absolute", margin: "0", width: `${width}px`, maxWidth: "none", transform: "", transition: "none", pointerEvents: "none" })
 	return copy
@@ -73,18 +81,19 @@ export class Morph extends Component<Props> {
 	getSnapshotBeforeUpdate(before: Props): Before | null {
 		const el = this.props.of.current
 		if (!el) return null
-		const moves = before.when !== this.props.when
-		// Those that move are read on the way, so the new ones are there at once
-		const others = !moves && !!before.words && before.words !== this.props.words && !still()
+		const other = !!before.words && before.words !== this.props.words
+		const later = other && !!this.props.stays && before.when !== this.props.when
+		const moves = before.when !== this.props.when && !later
+		const others = other && !still()
 		if (!moves && !others) return null
-		return { look: moves ? lookOf(el) : null, copy: others ? copyOf(el) : null, box: el.getBoundingClientRect() }
+		return { look: moves ? lookOf(el) : null, copy: others ? copyOf(el) : null, box: el.getBoundingClientRect(), later }
 	}
 
 	componentDidUpdate(_before: Props, _state: unknown, was: Before | null) {
 		const el = this.props.of.current
 		if (!el || !was) return
 		if (was.look) this.go(el, was.look)
-		if (was.copy) this.swap(el, was.copy, was.box)
+		if (was.copy) this.swap(el, was.copy, was)
 	}
 
 	private go(el: HTMLElement, was: Look) {
@@ -102,7 +111,7 @@ export class Morph extends Component<Props> {
 		this.move = animate(1, 0, { ...this.props.transition, restDelta: 5e-4, restSpeed: 5e-3, onUpdate: draw, onComplete: () => draw(0) } as Transition)
 	}
 
-	private swap(el: HTMLElement, copy: HTMLElement, box: DOMRect) {
+	private swap(el: HTMLElement, copy: HTMLElement, { box, later }: Before) {
 		const place = el.offsetParent
 		if (!place) return
 		this.coming?.cancel()
@@ -113,7 +122,7 @@ export class Morph extends Component<Props> {
 		const going = copy.animate({ opacity: [Number(opacity), 0], filter: [blurred(filter, 0), blurred(filter, 10)], translate: ["0 0", "0 -0.4em"] }, { duration: GO, easing: "ease-in", fill: "forwards" })
 		going.onfinish = going.oncancel = () => copy.remove()
 		const own = getComputedStyle(el).filter
-		this.coming = el.animate({ opacity: [0, 1], filter: [blurred(own, 10), blurred(own, 0)], translate: ["0 0.4em", "0 0"] }, { duration: COME, delay: GO / 3, easing: "ease-out", fill: "backwards" })
+		this.coming = el.animate({ opacity: [0, 1], filter: [blurred(own, 10), blurred(own, 0)], translate: ["0 0.4em", "0 0"] }, { duration: COME, delay: later ? LATER : GO / 3, easing: "ease-out", fill: "backwards" })
 	}
 
 	componentWillUnmount() {
