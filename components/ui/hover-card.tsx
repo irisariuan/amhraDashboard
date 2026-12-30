@@ -14,7 +14,9 @@ import { SPRING } from "@/components/shared/slide-highlight"
 // Pointing back at it mid-way turns the same spring around.
 const OpenContext = React.createContext(false)
 // For a finger, which cannot hover: a tap opens the card, or closes it
-const TapContext = React.createContext<{ touched: () => void; set: (open: boolean) => void } | null>(null)
+const TapContext = React.createContext<{ touched: () => void; set: (open: boolean) => void; click: boolean } | null>(null)
+/** For a card that ignores hover and focus */
+const ignore = (event: React.SyntheticEvent) => event.preventDefault()
 // Phones report a tap as hover and focus too, for a moment (ms)
 const ECHO = 1000
 
@@ -22,8 +24,12 @@ function HoverCard({
   open: openProp,
   defaultOpen,
   onOpenChange,
+  click = false,
   ...props
-}: React.ComponentProps<typeof HoverCardPrimitive.Root>) {
+}: React.ComponentProps<typeof HoverCardPrimitive.Root> & {
+  /** Opened by a click, not by hover, and there until a press elsewhere or Escape */
+  click?: boolean
+}) {
   const [inner, setInner] = React.useState(defaultOpen ?? false)
   const open = openProp ?? inner
   const change = React.useCallback(
@@ -34,7 +40,7 @@ function HoverCard({
     [openProp, onOpenChange]
   )
   const touchedRef = React.useRef(-Infinity)
-  const tap = React.useMemo(() => ({ touched: () => void (touchedRef.current = performance.now()), set: change }), [change])
+  const tap = React.useMemo(() => ({ touched: () => void (touchedRef.current = performance.now()), set: change, click }), [change, click])
   return (
     <OpenContext.Provider value={open}>
       <TapContext.Provider value={tap}>
@@ -65,18 +71,20 @@ function HoverCardTrigger({
       onPointerDown={(event) => {
         onPointerDown?.(event)
         const touch = event.pointerType === "touch"
-        before.current = touch ? open : null
+        before.current = touch || tap?.click ? open : null
         if (touch) tap?.touched()
       }}
       onClick={(event) => {
         onClick?.(event)
-        const was = before.current
+        // A click without a press comes from the keyboard
+        const was = tap?.click && event.detail === 0 ? open : before.current
         before.current = null
         if (was === null || event.defaultPrevented) return
         event.preventDefault()
         tap?.touched()
         tap?.set(!was)
       }}
+      {...(tap?.click && { "aria-expanded": open, onPointerEnter: ignore, onPointerLeave: ignore, onFocus: ignore, onBlur: ignore })}
       {...props}
     />
   )
@@ -93,6 +101,7 @@ const HoverCardContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>
 >(({ className, align = "center", sideOffset = 6, collisionPadding, children, ...props }, ref) => {
   const open = React.useContext(OpenContext)
+  const click = React.useContext(TapContext)?.click
   const reduce = useReducedMotion()
   const room = React.useMemo(() => (open ? cardRoom() : undefined), [open])
   return (
@@ -106,6 +115,7 @@ const HoverCardContent = React.forwardRef<
             collisionPadding={collisionPadding ?? room}
             forceMount
             asChild
+            {...(click && { onPointerEnter: ignore, onPointerLeave: ignore })}
             {...props}
           >
             <Moving

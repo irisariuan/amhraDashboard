@@ -12,6 +12,8 @@ const ITEM = "[data-tag]:not([inert])"
 const GRIP = "[data-grip]"
 // These do something of their own when pressed
 const OTHER = "button, a, input, textarea, select, [role=slider], [role=switch], [contenteditable]"
+// Such a one that is dragged by all the same, and only clicked does its own
+const BOTH = "[data-drags]"
 // A press that moves this far (px) is a drag. Without a grip, a finger holds still for this long (ms) first
 const START = 5
 const WAIT = 220
@@ -328,7 +330,8 @@ export function useSort({
 				const on = event.target as HTMLElement
 				const item = on.closest<HTMLElement>(ITEM)
 				const grip = on.closest(GRIP)
-				if (press || event.button !== 0 || !item || !el.contains(item) || (!grip && on.closest(OTHER))) return
+				const other = !grip && on.closest(OTHER)
+				if (press || event.button !== 0 || !item || !el.contains(item) || (other && !other.matches(BOTH))) return
 				const ready = !!grip || event.pointerType === "mouse"
 				press = { id: event.pointerId, x: event.clientX, y: event.clientY, item, ready }
 				if (ready) return

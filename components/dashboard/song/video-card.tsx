@@ -1,5 +1,5 @@
 "use client"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { formatClock } from "@/lib/format"
 import { useVideoDetails } from "@/hooks/use-video-details"
@@ -7,6 +7,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Picture } from "@/components/ui/picture"
 import { Pill, type Tone } from "@/components/ui/pill"
 import type { Action } from "@/components/ui/action-menu"
+import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { VideoDetails } from "./video-details"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
@@ -70,6 +71,7 @@ export function VideoCard({
 	duration,
 	leading,
 	tags,
+	reason,
 	trailing,
 	details,
 	loading,
@@ -83,6 +85,8 @@ export function VideoCard({
 	duration?: number
 	leading?: React.ReactNode
 	tags?: React.ReactNode
+	/** Why it was picked, under the tags and in the details */
+	reason?: string | null
 	trailing?: React.ReactNode
 	/** Full details on hover over the title */
 	details?: boolean
@@ -91,7 +95,10 @@ export function VideoCard({
 	actions?: Action[]
 	className?: string
 }) {
+	const t = useT()
 	const card = useRef<HTMLDivElement>(null)
+	// What the details are open at. Clicked open, they don't open at the title too
+	const [shown, setShown] = useState<"cover" | "title" | null>(null)
 	useContextActions(card, () => actions ?? [])
 	const titleLink = (
 		<a
@@ -114,7 +121,24 @@ export function VideoCard({
 			)}
 		>
 			{leading}
-			<VideoThumb src={thumbnail} duration={duration} />
+			{/* A click on the cover shows the details. The queue is also dragged by it */}
+			<HoverCard click open={shown === "cover"} onOpenChange={open => setShown(open ? "cover" : null)}>
+				<HoverCardTrigger asChild>
+					<button
+						type="button"
+						data-drags=""
+						data-no-tooltip=""
+						data-no-rubber=""
+						aria-label={`${t("player.about")}: ${title}`}
+						className="shrink-0 cursor-pointer rounded-md transition-[filter] hover:brightness-110 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60"
+					>
+						<VideoThumb src={thumbnail} duration={duration} />
+					</button>
+				</HoverCardTrigger>
+				<HoverCardContent align="start" className="w-80 p-3">
+					<VideoDetails url={href} reason={reason} />
+				</HoverCardContent>
+			</HoverCard>
 			<div className="min-w-0 flex-1">
 				{loading ? (
 					<span className="block space-y-1.5" aria-hidden>
@@ -124,19 +148,20 @@ export function VideoCard({
 				) : (
 					<>
 						{details ? (
-							<HoverCard openDelay={350}>
+							<HoverCard openDelay={350} open={shown === "title"} onOpenChange={open => setShown(now => (now === "cover" ? now : open ? "title" : null))}>
 								<HoverCardTrigger asChild>{titleLink}</HoverCardTrigger>
 								<HoverCardContent className="w-80 p-3">
-									<VideoDetails url={href} />
+									<VideoDetails url={href} reason={reason} />
 								</HoverCardContent>
 							</HoverCard>
 						) : (
 							titleLink
 						)}
-						{(subtitle || tags) && (
+						{(subtitle || tags || reason) && (
 							<span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-zinc-500">
 								{subtitle && <span className="truncate">{subtitle}</span>}
 								{tags}
+								{reason && <span className="block w-full truncate text-sky-300/70">{reason}</span>}
 							</span>
 						)}
 					</>
