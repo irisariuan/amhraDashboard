@@ -50,7 +50,7 @@ function placeOf(toast: HTMLElement): Swiped {
 					each.toggleAttribute("data-ready", out > 0 && (each.matches(":focus") || out >= toast.offsetWidth * FAR))
 				}
 				// With an action coming out, it stays clear to see
-				toast.style.setProperty("opacity", !side && gone > 0.01 ? String(Math.max(1 - gone, 0.2)) : "")
+				fade(toast, !side && gone > 0.01 ? String(Math.max(1 - gone, 0.2)) : "")
 			}
 			motionBlur(toast)
 		}
@@ -60,6 +60,12 @@ function placeOf(toast: HTMLElement): Swiped {
 		at = made
 	}
 	return at
+}
+
+/** Safari fades its parts by the second one instead (see amhra-ui.css) */
+function fade(toast: HTMLElement, opacity: string) {
+	toast.style.setProperty("opacity", opacity)
+	toast.style.setProperty("--amhra-there", opacity)
 }
 
 const closeOf = (toast: HTMLElement) => toast.querySelector<HTMLButtonElement>("[data-close-button]:not([data-disabled=true])")
@@ -90,7 +96,7 @@ function letGo(toast: HTMLElement, axis: Axis, speed = 0) {
 	at.left = true
 	// Sonner then leaves the way out to this, and the others move up at once
 	toast.dataset.swipeOut = "true"
-	toast.style.setProperty("opacity", "0")
+	fade(toast, "0")
 	// The next swipe or click is for the toast that moves up here
 	toast.style.setProperty("pointer-events", "none")
 	animate(at[axis], Math.sign(by) * (size + 48), { duration: 0.2, ease: "easeOut" })

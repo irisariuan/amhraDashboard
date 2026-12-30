@@ -695,6 +695,29 @@ input[type="password"]:not(:placeholder-shown),
     --normal-bg: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    /*
+      A box that is partly see-through hides the page from the glass in it, so
+      the toast never is: its glass and its content fade by themselves. A swipe
+      fades the content by this (use-toast-swipe.ts), and leaves the glass
+    */
+    opacity: 1 !important;
+    --amhra-there: 0;
+  }
+  [data-sonner-toast][data-mounted="true"] {
+    --amhra-there: 1;
+  }
+  [data-sonner-toast]:is([data-visible="false"], [data-removed="true"]) {
+    --amhra-there: 0;
+  }
+  [data-sonner-toast]:is([data-mounted="false"], [data-visible="false"], [data-removed="true"]) {
+    box-shadow: none !important;
+  }
+  /* In a pile, only the first one shows its content */
+  [data-sonner-toast]:not([data-front="false"][data-expanded="false"]) > :not(.amhra-toast-close) {
+    opacity: var(--amhra-there);
+  }
+  [data-sonner-toast][data-removed="true"] > .amhra-toast-close {
+    opacity: 0 !important;
   }
   /* Sonner has this for its own swipe, which is off */
   [data-sonner-toast]::before {
@@ -711,6 +734,17 @@ input[type="password"]:not(:placeholder-shown),
     background: var(--amhra-toast);
     -webkit-backdrop-filter: var(--amhra-frost);
     backdrop-filter: var(--amhra-frost);
+    transition: opacity 0.12s;
+  }
+  /* There for nearly all of the way in and out. Sonner takes the toast away after 0.2s */
+  [data-sonner-toast]:is([data-mounted="false"], [data-visible="false"], [data-removed="true"])::before {
+    opacity: 0;
+    transition: opacity 0.2s cubic-bezier(0.7, 0, 1, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sonner-toast]::before {
+      transition: none !important;
+    }
   }
 }
 /* Its buttons work over an open dialog too, which turns off all that is outside it */
