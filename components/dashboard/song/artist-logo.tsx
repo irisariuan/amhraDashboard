@@ -39,7 +39,7 @@ export function ArtistLogo({ ref, look, name, place, className }: { ref: RefObje
 	)
 }
 
-/** The same as a faint print in the page's own colour behind the words beside a square cover, where there is no room for it by itself. The name is there in words */
+/** The same as a faint print in the page's own colour behind the words beside a square cover, where there is no room for it by itself: right of the cover (now-playing.tsx), which would hide a part of it. The name is there in words */
 export function LogoBehind({ look }: { look: LogoLook | null }) {
 	return (
 		<AnimatePresence initial={false}>
@@ -52,7 +52,7 @@ export function LogoBehind({ look }: { look: LogoLook | null }) {
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
-					className="amhra-logo-behind pointer-events-none absolute -inset-y-2 right-0 -z-20 w-full max-w-md"
+					className="amhra-logo-behind pointer-events-none absolute -inset-y-2 left-28 right-0 -z-20 sm:left-36"
 					style={{ maskImage: look.mask, WebkitMaskImage: look.mask }}
 				/>
 			)}
