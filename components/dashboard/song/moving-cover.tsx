@@ -1,5 +1,5 @@
 "use client"
-import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useIsPresent, useMotionValue, useReducedMotion, useSpring } from "framer-motion"
+import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useIsPresent, useMotionValue, useReducedMotion } from "framer-motion"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
@@ -32,9 +32,15 @@ const SLOW_FRAMES = 24
 /** How long the last song's cover waits for the next song */
 const BETWEEN_MS = 4000
 
-/** A cover that is larger than the screen leans to the cursor or a finger, and back: this much of what is cut off there comes into view. A phone cuts off less, so there it is nearly all */
-const LEAN = { cursor: 0.5, finger: 0.9 }
-const LEAN_SPRING = { stiffness: 55, damping: 15, restDelta: 1e-3 }
+/** A cover that is larger than the screen leans to the cursor: this much of what is cut off there comes into view */
+const LEAN = 0.5
+const LEAN_SPRING = { type: "spring", stiffness: 55, damping: 15, restDelta: 1e-3 } as const
+/** A finger pulls it along like a rubber band: at first by this much of its way, then less and less, and never past the cover's edge */
+const PULL = 0.55
+const LET_GO = { type: "spring", stiffness: 170, damping: 24, restDelta: 1e-3 } as const
+const stretch = (way: number, most: number) => (most < 1 ? 0 : Math.sign(way) * (1 - 1 / ((Math.abs(way) * PULL) / most + 1)))
+/** How far a finger has gone for that */
+const wayTo = (share: number, most: number) => ((Math.sign(share) * most) / PULL) * (1 / (1 - Math.min(Math.abs(share), 0.99)) - 1)
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 
@@ -219,8 +225,8 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	const scrim = useRef<HTMLDivElement>(null)
 	/** 0 is the small cover, 1 the whole screen */
 	const share = useMotionValue(shown ? 1 : 0)
-	const leanX = useSpring(0, LEAN_SPRING)
-	const leanY = useSpring(0, LEAN_SPRING)
+	const leanX = useMotionValue(0)
+	const leanY = useMotionValue(0)
 	const leanNow = () => ({ x: leanX.get(), y: leanY.get() })
 	const square = useRef<{ rect: DOMRect; radius: number } | null>(null)
 
@@ -284,14 +290,71 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		const redraw = () => draw()
 		const lean = () => frames.render(redraw)
 		const stops = [leanX.on("change", lean), leanY.on("change", lean)]
+		const leanTo = (x: number, y: number, how: typeof LEAN_SPRING | typeof LET_GO) => {
+			animate(leanX, x, how)
+			animate(leanY, y, how)
+		}
+		/** Where the finger would have come down if the cover had been in its middle, and how much of that is cut off on each side */
+		let pull: { x: number; y: number; mostX: number; mostY: number } | null = null
+		let finger = false
 		const unwatch = watchPointer(place => {
+			// Fingers pull it, see below. Here one is only let go of whose part of the page went away under it
+			if (place?.finger) return void (finger = true)
+			const lifted = finger && !place
+			finger = false
+			if (lifted) {
+				if (pull) leanTo(0, 0, LET_GO)
+				pull = null
+				return
+			}
 			const box = layer.current?.getBoundingClientRect()
-			const to = (at: number, size: number) => Math.min(Math.max((at / size) * 2 - 1, -1), 1) * LEAN[place?.finger ? "finger" : "cursor"]
-			leanX.set(place && box ? to(place.x - box.left, box.width) : 0)
-			leanY.set(place && box ? to(place.y - box.top, box.height) : 0)
+			const to = (at: number, size: number) => Math.min(Math.max((at / size) * 2 - 1, -1), 1) * LEAN
+			if (!place || !box) leanTo(0, 0, LEAN_SPRING)
+			else leanTo(to(place.x - box.left, box.width), to(place.y - box.top, box.height), LEAN_SPRING)
 		})
+		const touches = new AbortController()
+		const on = { passive: true, signal: touches.signal }
+		window.addEventListener(
+			"touchstart",
+			({ touches: [{ clientX, clientY }] }) => {
+				const video = layer.current?.querySelector("video")
+				if (!layer.current || !video?.videoWidth) return
+				const { clientWidth: width, clientHeight: height } = layer.current
+				const ratio = video.videoWidth / video.videoHeight
+				const full = Math.max(height, width / ratio)
+				const [mostX, mostY] = [(full * ratio - width) / 2, (full - height) / 2]
+				// Caught on its way back it goes on from there
+				leanX.stop()
+				leanY.stop()
+				pull = { x: clientX + wayTo(leanX.get(), mostX), y: clientY + wayTo(leanY.get(), mostY), mostX, mostY }
+			},
+			on,
+		)
+		window.addEventListener(
+			"touchmove",
+			({ touches: [{ clientX, clientY }] }) => {
+				if (!pull) return
+				// It goes along with the finger, so what comes into view is on the other side
+				leanX.set(stretch(pull.x - clientX, pull.mostX))
+				leanY.set(stretch(pull.y - clientY, pull.mostY))
+			},
+			on,
+		)
+		for (const end of ["touchend", "touchcancel"] as const)
+			window.addEventListener(
+				end,
+				event => {
+					if (event.touches.length) return
+					pull = null
+					leanTo(0, 0, LET_GO)
+				},
+				on,
+			)
 		return () => {
 			unwatch()
+			touches.abort()
+			leanX.stop()
+			leanY.stop()
 			for (const stop of stops) stop()
 			cancelFrame(redraw)
 			leanX.jump(0)

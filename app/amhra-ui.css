@@ -58,6 +58,7 @@
   --color-page: #f3f1fa;
   --color-panel: #fff;
   --color-field: #fff;
+  --color-bar: #fff;
   --color-scrim: rgb(38 28 82 / 0.32);
   --color-shade: rgb(38 28 82 / 0.16);
   --amhra-surface: #fff;
@@ -121,6 +122,56 @@
   --color-violet-200: oklch(43.2% 0.232 292.759);
   --color-violet-300: oklch(49.1% 0.27 292.581);
   --color-violet-400: oklch(54.1% 0.281 293.009);
+}
+
+/*
+  In the player all that is black, white or grey takes the hue of the cover
+  (--amhra-tint, set by lib/tint.ts): the page and its words a little, and buttons, fields and chosen
+  tabs more. What is colourful stays Amhra's own. How light each is stays about the
+  same, so the words are as readable. Each goes over from what it was (first) by --amhra-tinted, 0% to 100%.
+*/
+@supports (color: oklch(from red l c h)) {
+  :root[data-tint] {
+    --color-ink: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.97 min(c, 0.02) h) var(--amhra-tinted));
+    --color-zinc-50: color-mix(in oklab, oklch(98.5% 0 0), oklch(from var(--amhra-tint) 0.985 min(c, 0.008) h) var(--amhra-tinted));
+    --color-zinc-100: color-mix(in oklab, oklch(96.7% 0.001 286.375), oklch(from var(--amhra-tint) 0.967 min(c, 0.012) h) var(--amhra-tinted));
+    --color-zinc-200: color-mix(in oklab, oklch(92% 0.004 286.32), oklch(from var(--amhra-tint) 0.92 min(c, 0.02) h) var(--amhra-tinted));
+    --color-zinc-300: color-mix(in oklab, oklch(87.1% 0.006 286.286), oklch(from var(--amhra-tint) 0.871 min(c, 0.03) h) var(--amhra-tinted));
+    --color-zinc-400: color-mix(in oklab, oklch(70.5% 0.015 286.067), oklch(from var(--amhra-tint) 0.73 min(c, 0.045) h) var(--amhra-tinted));
+    --color-zinc-500: color-mix(in oklab, oklch(55.2% 0.016 285.938), oklch(from var(--amhra-tint) 0.62 min(c, 0.05) h) var(--amhra-tinted));
+    --color-zinc-600: color-mix(in oklab, oklch(44.2% 0.017 285.786), oklch(from var(--amhra-tint) 0.5 min(c, 0.06) h) var(--amhra-tinted));
+    --color-zinc-700: color-mix(in oklab, oklch(37% 0.013 285.805), oklch(from var(--amhra-tint) 0.43 min(c, 0.07) h) var(--amhra-tinted));
+    --color-zinc-800: color-mix(in oklab, oklch(27.4% 0.006 286.033), oklch(from var(--amhra-tint) 0.37 min(c, 0.08) h) var(--amhra-tinted));
+    --color-page: color-mix(in oklab, #09090b, oklch(from var(--amhra-tint) 0.165 min(c, 0.04) h) var(--amhra-tinted));
+    --color-bar: color-mix(in oklab, #09090b, oklch(from var(--amhra-tint) 0.19 min(c, 0.045) h) var(--amhra-tinted));
+    --color-panel: color-mix(in oklab, rgb(255 255 255 / 0.03), oklch(from var(--amhra-tint) 0.75 min(c, 0.1) h / 0.07) var(--amhra-tinted));
+    --color-field: color-mix(in oklab, #111115, oklch(from var(--amhra-tint) 0.23 min(c, 0.05) h) var(--amhra-tinted));
+    --color-zinc-950: color-mix(in oklab, oklch(14.1% 0.005 285.823), oklch(from var(--amhra-tint) 0.27 min(c, 0.075) h) var(--amhra-tinted));
+    --color-zinc-900: color-mix(in oklab, oklch(21% 0.006 285.885), oklch(from var(--amhra-tint) 0.32 min(c, 0.085) h) var(--amhra-tinted));
+    --color-chosen: color-mix(in oklab, rgb(255 255 255 / 0.1), oklch(from var(--amhra-tint) 0.6 min(c, 0.15) h / 0.35) var(--amhra-tinted));
+    --amhra-track: color-mix(in oklab, rgb(39 39 44), oklch(from var(--amhra-tint) 0.36 min(c, 0.06) h) var(--amhra-tinted));
+    --amhra-surface: var(--color-zinc-950);
+  }
+  .light[data-tint] {
+    --color-ink: color-mix(in oklab, #2a1a6e, oklch(from var(--amhra-tint) 0.27 min(c, 0.1) h) var(--amhra-tinted));
+    --color-zinc-50: color-mix(in oklab, #100c22, oklch(from var(--amhra-tint) 0.17 min(c, 0.04) h) var(--amhra-tinted));
+    --color-zinc-100: color-mix(in oklab, #1b1730, oklch(from var(--amhra-tint) 0.22 min(c, 0.05) h) var(--amhra-tinted));
+    --color-zinc-200: color-mix(in oklab, #2b2644, oklch(from var(--amhra-tint) 0.29 min(c, 0.06) h) var(--amhra-tinted));
+    --color-zinc-300: color-mix(in oklab, #423d5c, oklch(from var(--amhra-tint) 0.38 min(c, 0.065) h) var(--amhra-tinted));
+    --color-zinc-400: color-mix(in oklab, #57526f, oklch(from var(--amhra-tint) 0.46 min(c, 0.065) h) var(--amhra-tinted));
+    --color-zinc-500: color-mix(in oklab, #6b6684, oklch(from var(--amhra-tint) 0.52 min(c, 0.065) h) var(--amhra-tinted));
+    --color-zinc-600: color-mix(in oklab, #87829f, oklch(from var(--amhra-tint) 0.62 min(c, 0.06) h) var(--amhra-tinted));
+    --color-zinc-700: color-mix(in oklab, #bbb6cf, oklch(from var(--amhra-tint) 0.79 min(c, 0.06) h) var(--amhra-tinted));
+    --color-zinc-800: color-mix(in oklab, #e2deee, oklch(from var(--amhra-tint) 0.86 min(c, 0.07) h) var(--amhra-tinted));
+    --color-page: color-mix(in oklab, #f3f1fa, oklch(from var(--amhra-tint) 0.95 min(c, 0.028) h) var(--amhra-tinted));
+    --color-bar: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.975 min(c, 0.015) h) var(--amhra-tinted));
+    --color-panel: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.98 min(c, 0.012) h) var(--amhra-tinted));
+    --color-field: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.97 min(c, 0.02) h) var(--amhra-tinted));
+    --color-zinc-950: color-mix(in oklab, #fff, oklch(from var(--amhra-tint) 0.93 min(c, 0.05) h) var(--amhra-tinted));
+    --color-zinc-900: color-mix(in oklab, #f8f7fd, oklch(from var(--amhra-tint) 0.89 min(c, 0.07) h) var(--amhra-tinted));
+    --color-chosen: color-mix(in oklab, rgb(42 26 110 / 0.1), oklch(from var(--amhra-tint) 0.6 min(c, 0.15) h / 0.35) var(--amhra-tinted));
+    --amhra-track: color-mix(in oklab, #dfdbee, oklch(from var(--amhra-tint) 0.86 min(c, 0.05) h) var(--amhra-tinted));
+  }
 }
 
 /*
@@ -712,34 +763,23 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
 }
 
 /*
-  Words over a moving cover (now-playing.tsx) have a shadow of the page's own
-  colour, close by, so that they are readable on any cover, and around that a glow
-  in the cover's colour (--amhra-word-glow), stronger with the music (--beat, 0 to 1).
+  Words over a moving cover (now-playing.tsx) have a thin shadow of the page's own
+  colour, so that they are readable on any cover and in their glow (words-glow.tsx).
   A filter and no text-shadow, which the words' boxes would cut off at their edges.
 */
-@property --amhra-word-glow {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
 @property --amhra-word-shade {
   syntax: "<color>";
   inherits: true;
   initial-value: transparent;
 }
 .amhra-words {
-  --glow-now: color-mix(in srgb, var(--amhra-word-glow) calc(35% + 65% * var(--beat, 0.42)), transparent);
-  transition: --amhra-word-glow 0.5s, --amhra-word-shade 0.5s;
+  transition: --amhra-word-shade 0.5s;
 }
 .amhra-words[data-shaded] {
   --amhra-word-shade: var(--color-page);
 }
 .amhra-word {
-  filter: drop-shadow(0 1px 3px var(--amhra-word-shade)) drop-shadow(0 0 8px var(--glow-now)) drop-shadow(0 0 20px var(--glow-now));
-}
-.amhra-word-chip {
-  background-color: color-mix(in srgb, var(--color-page) 55%, transparent);
-  box-shadow: 0 0 10px var(--glow-now), 0 0 26px var(--glow-now);
+  filter: drop-shadow(0 1px 3px var(--amhra-word-shade));
 }
 
 /* Lies over colours that show around it, and through it as a tint (MeshEdge in components/shared/mesh-seed.tsx) */

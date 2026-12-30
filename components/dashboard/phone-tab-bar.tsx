@@ -331,7 +331,7 @@ export function PhoneTabBar<Id extends string>({
 										className="pointer-events-none absolute inset-0 -z-0 rounded-lg"
 									>
 										<motion.span
-											className="absolute inset-0 rounded-lg bg-ink/10"
+											className="absolute inset-0 rounded-lg bg-chosen"
 											style={{ scaleX: stretch }}
 										/>
 									</Moving>

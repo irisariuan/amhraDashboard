@@ -264,8 +264,8 @@ export function DashboardShell({
 				<nav
 					aria-label={t("nav.label")}
 					className={cn(
-						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-zinc-950 px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
-						cover && "bg-zinc-950/60 backdrop-blur-xl",
+						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-bar px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
+						cover && "bg-bar/60 backdrop-blur-xl",
 					)}
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
@@ -284,7 +284,7 @@ export function DashboardShell({
 							Amhra
 						</span>
 					</div>
-					<SlideHighlight selector='[aria-current="page"]' className="rounded-xl" />
+					<SlideHighlight selector='[aria-current="page"]' className="rounded-xl bg-chosen" />
 					{nav
 						.filter((n) => n.show)
 						.map((n) => (
