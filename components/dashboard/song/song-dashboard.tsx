@@ -1,15 +1,42 @@
 "use client"
-import { Music } from "lucide-react"
-import type { RefObject } from "react"
+import { ChevronDown, Music } from "lucide-react"
+import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react"
+import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { useT } from "@/components/i18n/i18n-provider"
+import type { SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { usePlayer } from "@/hooks/use-player"
+import { useBarHeight } from "@/lib/page-bars"
 import { NowPlaying } from "./now-playing"
 import { Panels } from "./panels"
 import { PlayerSkeleton } from "./skeletons"
 import { ScheduleBanner } from "./schedule"
 import { HelpersPlaying } from "./helpers-playing"
+
+/** Where the page of a phone was scrolled into the lists, it stays with them as the song's part above gets higher or lower */
+function useSamePlace(song: RefObject<HTMLDivElement | null>, lists: RefObject<HTMLDivElement | null>, moving: boolean) {
+	const height = useRef(0)
+	const scrolled = useRef(0)
+	useLayoutEffect(() => {
+		const sizes = new ResizeObserver(() => (height.current = song.current?.offsetHeight ?? 0))
+		sizes.observe(song.current!)
+		const scroll = () => (scrolled.current = window.scrollY)
+		scroll()
+		window.addEventListener("scroll", scroll, { passive: true })
+		return () => {
+			sizes.disconnect()
+			window.removeEventListener("scroll", scroll)
+		}
+	}, [song])
+	useLayoutEffect(() => {
+		// None yet as it opens
+		const at = scrolled.current
+		const by = height.current && (song.current?.offsetHeight ?? 0) - height.current
+		// From where it was before: asked now, it may have snapped to the top already
+		if (by && (at > 0 || lists.current?.contains(document.activeElement))) window.scrollTo({ top: at + by, behavior: "instant" })
+	}, [song, lists, moving])
+}
 
 /**
  * The view of one player: now-playing hero on the left, queue/history/
@@ -40,20 +67,42 @@ export function SongDashboard({
 		return <Empty icon={<Music />} title={t("player.notInitialized")} className="h-full justify-center" />
 	}
 
+	return <Player data={data} playerId={playerId} moving={moving} coverRef={coverRef} openable={openable} onOpen={onOpen} />
+}
+
+function Player({ data, playerId, moving, coverRef, openable, onOpen }: ComponentProps<typeof SongDashboard> & { data: SongReply }) {
+	const t = useT()
+	const above = useRef<HTMLDivElement>(null)
+	const song = useRef<HTMLDivElement>(null)
+	const lists = useRef<HTMLDivElement>(null)
+	useBarHeight(above, "--above-player")
+	useSamePlace(song, lists, moving)
+
 	return (
 		// On a phone the page scrolls as one; side by side, each column fits the screen
 		<div className="isolate flex flex-col lg:h-full">
-			<ScheduleBanner
-				playerId={playerId}
-				schedules={data.schedules ?? []}
-				isPlaying={data.isPlaying}
-			/>
-			<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
-			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
-				<div className={cn("flex min-w-0 justify-center", moving ? "items-end" : "items-center")}>
+			<div ref={above} className="flow-root shrink-0">
+				<ScheduleBanner
+					playerId={playerId}
+					schedules={data.schedules ?? []}
+					isPlaying={data.isPlaying}
+				/>
+				<HelpersPlaying helpers={data.helpers ?? []} openable={openable} onOpen={onOpen} />
+			</div>
+			<div data-player-stops={moving || undefined} className="relative grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
+				{/* The top of the page, whatever stands there */}
+				<span aria-hidden data-stop className="pointer-events-none absolute -top-(--above-player) h-px w-px" />
+				<div ref={song} className={cn("relative flex min-w-0 justify-center", moving ? "items-end max-sm:min-h-[calc(100svh-var(--page-top,0px)-var(--playback-bar,0px)-var(--above-player,0px)-0.75rem)] max-sm:pb-4" : "items-center")}>
 					<NowPlaying data={data} playerId={playerId} moving={moving} coverRef={coverRef} />
+					{moving && (
+						<Button variant="ghost" size="icon" aria-label={t("player.toLists")} title={t("player.toLists")} onClick={() => lists.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} className="absolute bottom-2.5 right-0 bg-page/50 backdrop-blur-sm sm:hidden">
+							<ChevronDown aria-hidden />
+						</Button>
+					)}
 				</div>
-				<div className="min-w-0 lg:min-h-0">
+				<div ref={lists} data-stop className={cn("relative min-w-0 lg:min-h-0", moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
+					{/* More and more of the page's own colour over the cover, from above the lists on down: it scrolls along with them */}
+					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-page/50 via-[8rem] to-page/80 to-[22rem] transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 lg:hidden", !moving && "opacity-0")} />
 					<Panels data={data} playerId={playerId} />
 				</div>
 			</div>

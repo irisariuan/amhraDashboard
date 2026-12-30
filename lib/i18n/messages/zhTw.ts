@@ -230,6 +230,7 @@ export const zhTw: Messages = {
 	"player.stalled": "正在等待下載…",
 	"player.processing": "這個部分正在處理中",
 	"player.coverOf": "{title} 的封面",
+	"player.toLists": "顯示播放清單",
 	"player.anotherCover": "顯示其他封面",
 	"player.about": "關於這首歌",
 	"player.cover": "封面顯示",

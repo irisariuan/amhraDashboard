@@ -6,8 +6,8 @@ import { useEffect, type RefObject } from "react"
   and playback bar stay on screen over it, so less of the page is free.
 */
 
-/** Tells the styles how high one of the bars is, as `name` on the root */
-export function useBarHeight(bar: RefObject<HTMLElement | null>, name: "--page-top" | "--playback-bar") {
+/** Tells the styles how high one of the bars, or what stands above the player, is: as `name` on the root */
+export function useBarHeight(bar: RefObject<HTMLElement | null>, name: "--page-top" | "--playback-bar" | "--above-player") {
 	useEffect(() => {
 		const root = document.documentElement
 		const sizes = new ResizeObserver(() => root.style.setProperty(name, `${bar.current?.offsetHeight ?? 0}px`))

@@ -238,6 +238,7 @@ export const en = {
 	"player.stalled": "Waiting for the download…",
 	"player.processing": "This part is being processed",
 	"player.coverOf": "Cover of {title}",
+	"player.toLists": "Show the queue and lists",
 	"player.anotherCover": "Show another cover",
 	"player.about": "About this song",
 	"player.cover": "Cover",

@@ -130,6 +130,19 @@
     [data-view]:not([data-view="tracks"]) :is(a, button, input, textarea, select, [tabindex]) {
       scroll-margin-block: var(--page-top, 0px) var(--playback-bar, 0px);
     }
+    /*
+      With a full-screen cover the page rests either at its top, where the song's
+      names have the screen for themselves, or anywhere in the lists below
+      (song-dashboard.tsx). They count as going on under the bar, as else the
+      end of the page would not be a place to rest.
+    */
+    html:has([data-player-stops]) {
+      scroll-snap-type: y mandatory;
+    }
+    [data-player-stops] > [data-stop] {
+      scroll-snap-align: start;
+      scroll-margin-block: calc(var(--page-top, 0px) + 0.75rem) calc(var(--playback-bar, 0px) + 0.75rem);
+    }
   }
 }
 
