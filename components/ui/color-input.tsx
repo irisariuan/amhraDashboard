@@ -160,6 +160,8 @@ export function ColorInput({
             id={panelId}
             popover="manual"
             role="dialog"
+            // So that a click on its background does not focus what lies around it, which would close it
+            tabIndex={-1}
             aria-label={ariaLabel ?? t("color.dialog")}
             onKeyDown={(event) => {
               if (event.key !== "Escape") return
@@ -171,7 +173,7 @@ export function ColorInput({
             animate={{ opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
-            className="fixed inset-auto z-50 m-0 w-64 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md"
+            className="fixed inset-auto z-50 m-0 w-64 space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] outline-hidden backdrop-blur-md"
           >
             {/* Stronger to the right, brighter to the top */}
             <div
