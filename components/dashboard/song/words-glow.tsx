@@ -6,6 +6,7 @@ import { AROUND_WORDS, type GlowLetters } from "@/hooks/use-word-masks"
 import type { SongReply } from "@/lib/api/types"
 import { readCoverNow } from "@/lib/cover-frame"
 import { glowColours } from "@/lib/glow-colour"
+import { rgbToLab } from "@/lib/oklab"
 import { showReadable } from "@/lib/readable-picture"
 import { cn } from "@/lib/utils"
 
@@ -44,7 +45,24 @@ function strengthOf(index: number, bands: number[]) {
 	return all * TOGETHER + own ** ease * (1 - TOGETHER)
 }
 
-/** The glowing colours of a picture, or null if the browser lets nobody read it */
+/** Light stands out more the darker it is around it: on a cover this dark (OKLab lightness, 0 to 1) it shows by this share, from this light on in full */
+const DARK = { at: 0.15, shows: 0.4 }
+const BRIGHT = 0.6
+
+/** How much of the glow shows on this picture: goes by its lower left, which is where the words are */
+function showsOn(pixels: Uint8ClampedArray) {
+	let [sum, count] = [0, 0]
+	for (let y = COLOURS / 2; y < COLOURS; y++)
+		for (let x = 0; x < COLOURS / 2; x++) {
+			const i = (y * COLOURS + x) * 4
+			sum += rgbToLab(pixels[i], pixels[i + 1], pixels[i + 2])[0]
+			count++
+		}
+	const bright = Math.min(Math.max((sum / count - DARK.at) / (BRIGHT - DARK.at), 0), 1)
+	return DARK.shows + (1 - DARK.shows) * bright
+}
+
+/** The glowing colours of a picture and how much they show on it, or null if the browser lets nobody read it */
 function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean) {
 	const small = document.createElement("canvas")
 	small.width = small.height = COLOURS
@@ -54,8 +72,9 @@ function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean
 	ctx.drawImage(picture, 0, 0, COLOURS, COLOURS)
 	try {
 		const { data } = ctx.getImageData(0, 0, COLOURS, COLOURS)
+		const shows = showsOn(data)
 		glowColours(data, light)
-		return data
+		return { data, shows }
 	} catch {
 		return null
 	}
@@ -70,7 +89,7 @@ function coloursOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean
 export function WordsGlow({ playerId, data, picture, words, box }: { playerId: string; data: SongReply; picture: { image: HTMLImageElement | HTMLCanvasElement } | null; words: GlowLetters; box: RefObject<HTMLElement | null> }) {
 	const canvas = useRef<HTMLCanvasElement>(null)
 	const light = useTheme().resolvedTheme === "light"
-	const colours = useRef<{ now: Float32Array; to: Uint8ClampedArray; cover: HTMLCanvasElement } | null>(null)
+	const colours = useRef<{ now: Float32Array; to: Uint8ClampedArray; cover: HTMLCanvasElement; shows: number; toShow: number } | null>(null)
 	const bands = useRef<number[]>(DRIFT.map(() => CALM))
 	const drawn = useRef({ colours: 0, letters: 0, taken: 0 })
 
@@ -81,6 +100,8 @@ export function WordsGlow({ playerId, data, picture, words, box }: { playerId: s
 		const image = new ImageData(COLOURS, COLOURS)
 		all.now.forEach((value, i) => (image.data[i] = all.now[i] = value + (all.to[i] - value) * OVER))
 		all.cover.getContext("2d")?.putImageData(image, 0, 0)
+		all.shows += (all.toShow - all.shows) * OVER
+		if (canvas.current) canvas.current.style.opacity = all.shows.toFixed(2)
 	}
 	const draw = (seconds: number) => {
 		const ctx = canvas.current?.getContext("2d")
@@ -105,13 +126,14 @@ export function WordsGlow({ playerId, data, picture, words, box }: { playerId: s
 		ctx.drawImage(cover, wander("x"), wander("y"), PART.x * (COLOURS - 1), PART.y * (COLOURS - 1), 0, 0, width, height)
 	}
 	const take = (image: HTMLImageElement | HTMLCanvasElement) => {
-		const to = coloursOf(image, light)
-		if (!to) return false
-		if (colours.current) colours.current.to = to
+		const taken = coloursOf(image, light)
+		if (!taken) return false
+		const { data: to, shows } = taken
+		if (colours.current) Object.assign(colours.current, { to, toShow: shows })
 		else {
 			const cover = document.createElement("canvas")
 			cover.width = cover.height = COLOURS
-			colours.current = { now: Float32Array.from(to), to, cover }
+			colours.current = { now: Float32Array.from(to), to, cover, shows, toShow: shows }
 			mix()
 			draw(performance.now() / 1000)
 		}
