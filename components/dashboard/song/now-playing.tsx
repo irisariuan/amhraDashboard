@@ -203,20 +203,17 @@ export function NowPlaying({
 									<span ref={releaseRef} data-words="" className="amhra-word min-w-0"><Marquee text={release} look={moving} /></span>
 								</Morph>
 							)}
-							{/* These lines are all there is over a moving cover; the rest is behind the (i) */}
-							{moving && (
-								<motion.span key={`${link} ${layout}`} {...AFTER} className="flex shrink-0 items-center gap-2">
-									{info.genres[0] && <Pill plain data-words="thing" className="bg-page/70 py-0 font-normal text-zinc-100">{info.genres[0]}</Pill>}
-									<SongAbout info={info} videoTitle={videoTitle} channel={apart ? channel : undefined} side={apart ? "bottom" : "top"} />
-								</motion.span>
-							)}
+							{/* The video's own names are behind the (i), and over a moving cover, where these lines are all there is, the rest too */}
+							<motion.span key={`${link} ${layout}`} {...AFTER} className="flex shrink-0 items-center gap-2">
+								{moving && info.genres[0] && <Pill plain data-words="thing" className="bg-page/70 py-0 font-normal text-zinc-100">{info.genres[0]}</Pill>}
+								<SongAbout info={info} video={{ url: link, title: videoTitle, channel: details?.channel?.name, channelUrl: channel }} rest={moving} side={layout === "together" ? "top" : "bottom"} />
+							</motion.span>
 						</div>
 					)}
 					{!moving && info && (
 						<motion.div {...AFTER} className="order-2 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center">
 							<Genres info={info} />
 							<Credit info={info} />
-							{logoShown && <Channel url={channel} />}
 						</motion.div>
 					)}
 					<Waiting data={data} className={cn("order-2 mt-2", layout === "beside" && "lg:justify-center", layout === "together" && BESIDE_ARROW)} />
@@ -303,18 +300,8 @@ function Credit({ info }: { info: SongInfo }) {
 	);
 }
 
-/** The way to the artist's channel, where their name is no link to it */
-function Channel({ url }: { url?: string }) {
-	const t = useT();
-	return url && (
-		<a href={url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-zinc-100 hover:underline">
-			{t("player.artistChannel")}
-		</a>
-	);
-}
-
-/** An (i) with what else is known of the song. A double tap on the cover opens it too (moving-cover.tsx) */
-function SongAbout({ info, videoTitle, channel, side }: { info: SongInfo; videoTitle?: string; channel?: string; side: "top" | "bottom" }) {
+/** An (i) with the names the video itself has, in place of which the real ones are shown, and with `rest` what else is known of the song. A double tap on the cover opens it too (moving-cover.tsx) */
+function SongAbout({ info, video, rest, side }: { info: SongInfo; video: { url: string; title?: string; channel?: string; channelUrl?: string }; rest: boolean; side: "top" | "bottom" }) {
 	const t = useT();
 	const open = useAboutOpen();
 	// Another song's does not open with it
@@ -327,12 +314,14 @@ function SongAbout({ info, videoTitle, channel, side }: { info: SongInfo; videoT
 				</button>
 			</HoverCardTrigger>
 			<HoverCardContent align="start" side={side} className="text-left text-sm">
-				{videoTitle && <p className="mb-2 text-zinc-300">{videoTitle}</p>}
-				<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-400">
-					<Genres info={info} />
-					<Channel url={channel} />
-					<Credit info={info} />
-				</div>
+				{video.title && <a href={video.url} target="_blank" rel="noreferrer" className="block leading-snug text-zinc-200 [overflow-wrap:anywhere] hover:underline">{video.title}</a>}
+				{video.channelUrl && <a href={video.channelUrl} target="_blank" rel="noreferrer" className="mt-1 block text-zinc-400 [overflow-wrap:anywhere] hover:text-zinc-200">{video.channel ?? t("player.artistChannel")}</a>}
+				{rest && (
+					<div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-400">
+						<Genres info={info} />
+						<Credit info={info} />
+					</div>
+				)}
 			</HoverCardContent>
 		</HoverCard>
 	);
