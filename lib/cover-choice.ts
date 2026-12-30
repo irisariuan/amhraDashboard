@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import type { SongInfo } from "@/lib/api/types"
+import { resetSquare } from "@/lib/cover-turn"
 import { setRefused, unlockVideos } from "@/lib/cover-videos"
 
 /** What the player shows of a song: the video's own picture, the album's cover, or its moving cover over the whole page */
@@ -24,6 +25,7 @@ function choice(): Cover {
 
 export function chooseCover(cover: Cover) {
 	picked = cover
+	resetSquare()
 	if (cover === "full") {
 		unlockVideos()
 		setRefused(false)

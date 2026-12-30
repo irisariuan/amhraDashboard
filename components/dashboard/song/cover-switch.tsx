@@ -6,6 +6,7 @@ import { Segmented } from "@/components/ui/segmented"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { usePlayer } from "@/hooks/use-player"
 import { chooseCover, COVERS, type Cover, coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
+import { useSquare } from "@/lib/cover-turn"
 
 const ICONS = { original: ImagePlay, album: Disc3, full: Maximize }
 
@@ -14,7 +15,10 @@ export function CoverSwitch({ playerId }: { playerId: string }) {
 	const t = useT()
 	const { data } = usePlayer(playerId)
 	const covers = coversOf(data?.song ? data.songInfo : null, useReducedMotion())
-	const cover = coverShown(useCoverChoice(), covers)
+	const best = coverShown(useCoverChoice(), covers)
+	// A click on the small cover may have gone to the other
+	const square = useSquare(data?.song?.link, data?.songInfo, best === "original")
+	const cover = best === "full" ? best : square
 	const Icon = ICONS[cover]
 	if (covers.length < 2) return null
 	const options = COVERS.map(value => ({ value, label: t(`player.cover.${value}`), disabled: !covers.includes(value) }))
