@@ -1063,20 +1063,23 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   to be seen. The faint ones are a shade stronger.
 */
 [data-over-cover] .amhra-bare {
-  --near: 0 0 3px var(--color-veil);
-  --mid: 0 0 8px var(--color-veil);
-  --far: 0 0 16px var(--color-veil);
+  --shadow: 0 0 3px color-mix(in srgb, var(--color-veil) 60%, transparent), 0 0 10px color-mix(in srgb, var(--color-veil) 55%, transparent);
   --color-zinc-400: var(--color-zinc-300);
   --color-zinc-500: var(--color-zinc-300);
   position: relative;
   isolation: isolate;
 }
+/* Dark words on a dark cover need more light behind them */
+.light [data-over-cover] .amhra-bare {
+  --shadow: 0 0 3px var(--color-veil), 0 0 4px var(--color-veil), 0 0 7px var(--color-veil), 0 0 7px var(--color-veil), 0 0 14px var(--color-veil), 0 0 14px var(--color-veil);
+  --light: 38%;
+}
 [data-over-cover] .amhra-bare,
 [data-over-cover] .amhra-bare button:not(.bg-panel) {
-  text-shadow: var(--near), var(--near), var(--near), var(--near), var(--near), var(--near), var(--mid), var(--mid), var(--mid), var(--mid), var(--far), var(--far);
+  text-shadow: var(--shadow);
 }
 [data-over-cover] .amhra-bare svg {
-  filter: drop-shadow(0 0 2px var(--color-veil)) drop-shadow(0 0 4px var(--color-veil));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-veil) 60%, transparent));
 }
 /* On a button's own ground */
 [data-over-cover] .amhra-bare .bg-panel {
@@ -1095,19 +1098,19 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 [data-over-cover] .amhra-bare::after {
   content: "";
   position: absolute;
-  inset: -0.75rem;
+  inset: -1.125rem;
   z-index: -1;
   pointer-events: none;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   mask:
-    linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent),
-    linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+    linear-gradient(90deg, transparent, #000 1.75rem, #000 calc(100% - 1.75rem), transparent),
+    linear-gradient(transparent, #000 1.75rem, #000 calc(100% - 1.75rem), transparent);
   mask-composite: intersect;
 }
 [data-over-cover] .amhra-bare::after {
-  inset: -0.375rem;
-  background: color-mix(in srgb, var(--color-veil) 18%, transparent);
+  inset: -0.875rem;
+  background: color-mix(in srgb, var(--color-veil) var(--light, 18%), transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }

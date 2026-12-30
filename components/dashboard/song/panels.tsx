@@ -55,7 +55,8 @@ export function Panels({
 					<TabsTrigger value="suggestions">{t("player.tabSuggestions")}</TabsTrigger>
 					<TabsTrigger value="history">{t("player.tabHistory")}</TabsTrigger>
 				</TabsList>
-				<ScrollArea className="mt-2 w-full min-w-0 lg:min-h-0 lg:flex-1 lg:pr-2">
+				{/* As wide as the page and its padding, so that the shadow of words at its sides is not cut off */}
+				<ScrollArea className="-mx-3 mt-2 min-w-0 sm:-mx-5 lg:mr-0 lg:min-h-0 lg:flex-1 [&>[data-radix-scroll-area-viewport]>div]:px-3 sm:[&>[data-radix-scroll-area-viewport]>div]:px-5 lg:[&>[data-radix-scroll-area-viewport]>div]:pr-2">
 					<TabsContent
 						value="queue"
 						className="mt-0 w-full min-w-0"
