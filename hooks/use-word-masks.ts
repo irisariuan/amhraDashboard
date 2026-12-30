@@ -5,7 +5,7 @@ const AROUND = { x: 96, top: 88, bottom: 64 }
 /** It is all soft, so a small picture will do */
 const SCALE = 0.25
 
-/** The place of what the masks are for. On a computer less is below, or the page would scroll */
+/** The place of what lies around the words. On a computer less is below, or the page would scroll */
 export const AROUND_WORDS = "-inset-x-24 -top-22 -bottom-16 lg:-bottom-5 mask-no-repeat mask-size-[100%_auto]"
 
 /** For the blur, how far each step of it goes out from the lines of words, and how soft it ends (px): the nearer, the more blurred */
@@ -16,6 +16,12 @@ const STEPS = [
 ]
 /** And for the glow around the letters themselves: close by, and wide */
 const GLOWS = [6, 6, 16, 16, 28]
+/** Room around a letter for its glow (px) */
+const REACH = 64
+/** The letters' glows lie in rows about this wide */
+const SHEET = 1024
+/** Letters that join into one shape glow as whole words */
+const JOINED = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Mongolian}\p{Script=Nko}]/u
 
 interface Box {
 	left: number
@@ -34,10 +40,26 @@ function placeOf(el: HTMLElement, root: HTMLElement) {
 	return { left, top }
 }
 
-/** A line of words where it is laid out, or a thing among them, which has no text */
+interface Letter extends Box {
+	text: string
+}
+
+/** A line of words where it is laid out, or a thing among them, which has no letters */
 interface Line extends Box {
-	text?: string
+	letters?: Letter[]
 	font?: string
+}
+
+const WORDS = new Intl.Segmenter(undefined, { granularity: "word" })
+const LETTERS = new Intl.Segmenter(undefined, { granularity: "grapheme" })
+
+/** What a reader takes for one letter, be it several characters */
+function* lettersOf(text: string) {
+	for (const word of WORDS.segment(text))
+		for (const { index, segment } of JOINED.test(word.segment) ? [{ index: 0, segment: word.segment }] : LETTERS.segment(word.segment)) {
+			const from = word.index + index
+			yield { from, to: from + segment.length, text: segment }
+		}
 }
 
 /** Each letter's place says which line it is in, as only the browser knows where the lines break */
@@ -51,81 +73,135 @@ function linesOf(el: HTMLElement, root: HTMLElement): Line[] {
 	const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(el)
 	const font = `${fontStyle} ${fontWeight} ${parseFloat(fontSize) * SCALE}px ${fontFamily}`
 	const lines: Line[] = []
-	const letters = document.createRange()
+	const range = document.createRange()
 	const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
 	for (let node = nodes.nextNode() as Text | null; node; node = nodes.nextNode() as Text | null)
-		for (let i = 0; i < node.length; i++) {
-			letters.setStart(node, i)
-			letters.setEnd(node, i + 1)
-			const box = boxOf(letters.getBoundingClientRect())
+		for (const { from, to, text } of lettersOf(node.data)) {
+			range.setStart(node, from)
+			range.setEnd(node, to)
+			const box = boxOf(range.getBoundingClientRect())
+			const letter = { ...box, text }
 			const last = lines.at(-1)
 			if (last && Math.abs(last.top - box.top) < box.height / 2) {
-				last.text += node.data[i]
-				last.width = Math.max(last.width, box.left + box.width - last.left)
-			} else if (box.width) lines.push({ ...box, text: node.data[i], font })
+				last.letters?.push(letter)
+				const right = Math.max(last.left + last.width, box.left + box.width)
+				last.left = Math.min(last.left, box.left)
+				last.width = right - last.left
+			} else if (box.width) lines.push({ ...box, letters: [letter], font })
 		}
 	// Not what is cut off
+	const end = place.left + el.offsetWidth
 	return lines
 		.filter(({ top, height }) => top + height / 2 < place.top + el.offsetHeight)
-		.map(line => ({ ...line, width: Math.min(line.width, place.left + el.offsetWidth - line.left) }))
+		.map(line => ({ ...line, width: Math.min(line.width, end - line.left), letters: line.letters?.filter(({ left, width, text }) => text.trim() && left + width / 2 < end) }))
+}
+
+/** The glow of one letter: where it is on the sheet, and where its middle goes on the picture around the words */
+export interface GlowLetter {
+	from: { x: number; y: number }
+	width: number
+	height: number
+	x: number
+	y: number
+	/** Which one it is in its line; -1 for a thing */
+	index: number
+}
+
+/** The glows of all letters, each by itself. Sizes are in the picture's own pixels */
+export interface GlowLetters {
+	sheet: HTMLCanvasElement
+	letters: GlowLetter[]
+	width: number
+	height: number
 }
 
 export interface WordMasks {
 	/** From the widest to the nearest */
 	blurs: string[]
-	glow: string
+	glow: GlowLetters
+}
+
+/** Only the shadow of what `paint` draws is seen, as Safari has no blur here: the thing itself has to be drawn `aside` */
+function shadows(width: number, height: number, paint: (ctx: CanvasRenderingContext2D, aside: number) => void) {
+	const canvas = document.createElement("canvas")
+	canvas.width = Math.ceil(width)
+	canvas.height = Math.ceil(height)
+	const ctx = canvas.getContext("2d")
+	if (ctx) {
+		ctx.shadowColor = "#000"
+		ctx.shadowOffsetX = canvas.width
+		paint(ctx, -canvas.width)
+	}
+	return canvas
+}
+
+function glowOf(lines: Line[], width: number, height: number): GlowLetters {
+	const reach = REACH * SCALE
+	const all = lines.flatMap<Letter & { index: number; font?: string }>(line => (line.letters ? line.letters.map((letter, index) => ({ ...letter, index, font: line.font })) : [{ ...line, index: -1, text: "", font: undefined }]))
+	// Row by row, a new one where the last is full
+	let [x, y, row, wide] = [0, 0, 0, 1]
+	const letters = all.map((letter): GlowLetter => {
+		const size = { width: Math.ceil(letter.width * SCALE + reach * 2), height: Math.ceil(letter.height * SCALE + reach * 2) }
+		if (x && x + size.width > SHEET) [x, y, row] = [0, y + row, 0]
+		const from = { x, y }
+		x += size.width
+		row = Math.max(row, size.height)
+		wide = Math.max(wide, x)
+		return { from, ...size, x: (letter.left + letter.width / 2 + AROUND.x) * SCALE, y: (letter.top + letter.height / 2 + AROUND.top) * SCALE, index: letter.index }
+	})
+	const plain = document.createElement("canvas")
+	plain.width = wide
+	plain.height = Math.max(y + row, 1)
+	const ctx = plain.getContext("2d")
+	if (ctx) {
+		ctx.textBaseline = "middle"
+		ctx.textAlign = "center"
+		letters.forEach(({ from, ...size }, i) => {
+			const { text, font, ...box } = all[i]
+			const [middleX, middleY] = [from.x + size.width / 2, from.y + size.height / 2]
+			const [width, height] = [box.width * SCALE, box.height * SCALE]
+			if (font) {
+				ctx.font = font
+				ctx.fillText(text, middleX, middleY)
+			} else {
+				ctx.beginPath()
+				ctx.roundRect(middleX - width / 2, middleY - height / 2, width, height, height / 2)
+				ctx.fill()
+			}
+		})
+	}
+	// All letters at once, as each shadow takes a while
+	const sheet = shadows(plain.width, plain.height, (ctx, aside) => {
+		for (const soft of GLOWS) {
+			ctx.shadowBlur = soft * SCALE * 2
+			ctx.drawImage(plain, aside, 0)
+		}
+	})
+	return { sheet, letters, width, height }
 }
 
 function draw(root: HTMLElement): WordMasks {
 	const lines = [...root.querySelectorAll<HTMLElement>("[data-words]")].flatMap(words => linesOf(words, root))
-	// Only the shadow of what is drawn is seen, as Safari has no blur here: the thing itself is beside the canvas
-	const mask = (paint: (ctx: CanvasRenderingContext2D, aside: number) => void) => {
-		const canvas = document.createElement("canvas")
-		canvas.width = Math.ceil((root.offsetWidth + AROUND.x * 2) * SCALE)
-		canvas.height = Math.ceil((root.offsetHeight + AROUND.top + AROUND.bottom) * SCALE)
-		const ctx = canvas.getContext("2d")
-		if (!ctx) return "none"
-		ctx.shadowColor = "#000"
-		ctx.shadowOffsetX = canvas.width
-		paint(ctx, -canvas.width)
-		return `url(${canvas.toDataURL()})`
-	}
-	const at = ({ left, top }: Box, away: number, aside: number) => [(left + AROUND.x - away) * SCALE + aside, (top + AROUND.top - away * 0.6) * SCALE] as const
+	const width = Math.ceil((root.offsetWidth + AROUND.x * 2) * SCALE)
+	const height = Math.ceil((root.offsetHeight + AROUND.top + AROUND.bottom) * SCALE)
 	return {
-		blurs: STEPS.map(({ away, soft }) =>
-			mask((ctx, aside) => {
+		blurs: STEPS.map(({ away, soft }) => {
+			const mask = shadows(width, height, (ctx, aside) => {
 				// All in one, so that they melt into one
 				const shape = new Path2D()
-				for (const line of lines) shape.roundRect(...at(line, away, aside), (line.width + away * 2) * SCALE, (line.height + away * 1.2) * SCALE, (away + 6) * SCALE)
+				for (const line of lines) shape.roundRect((line.left + AROUND.x - away) * SCALE + aside, (line.top + AROUND.top - away * 0.6) * SCALE, (line.width + away * 2) * SCALE, (line.height + away * 1.2) * SCALE, (away + 6) * SCALE)
 				ctx.shadowBlur = soft * 2 * SCALE
 				ctx.fill(shape)
-			}),
-		),
-		glow: mask((ctx, aside) => {
-			ctx.textBaseline = "middle"
-			for (const soft of GLOWS) {
-				ctx.shadowBlur = soft * SCALE * 2
-				for (const line of lines) {
-					const [x, y] = at(line, 0, aside)
-					const [width, height] = [line.width * SCALE, line.height * SCALE]
-					if (line.text && line.font) {
-						ctx.font = line.font
-						// As wide as on the page, whatever the letters' spacing
-						ctx.fillText(line.text, x, y + height / 2, width)
-					} else {
-						ctx.beginPath()
-						ctx.roundRect(x, y, width, height, height / 2)
-						ctx.fill()
-					}
-				}
-			}
+			})
+			return `url(${mask.toDataURL()})`
 		}),
+		glow: glowOf(lines, width, height),
 	}
 }
 
 /**
- * Masks in the shape of the words in a box: of those marked with `data-words`,
- * or as a "thing", such as a chip. For what lies there with AROUND_WORDS.
+ * The shape of the words in a box, as masks and letter by letter: of those marked with
+ * `data-words`, or as a "thing", such as a chip. For what lies there with AROUND_WORDS.
  */
 export function useWordMasks(box: RefObject<HTMLElement | null>, on: boolean) {
 	const [masks, setMasks] = useState<WordMasks | null>(null)
