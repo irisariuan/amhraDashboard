@@ -263,10 +263,11 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		draw()
 		tell(open ? "open" : shown ? "closing" : null)
 	}, [open, shown, sized])
-	// The next to open may be another song's, which would begin with this one's colours
+	// The next to open may be another song's, which would begin with this one's colours. Not
+	// before it is gone: asked for again on its way, it only turns round
 	useEffect(() => {
-		if (!open) setCoverFrame(null)
-	}, [open])
+		if (!shown) setCoverFrame(null)
+	}, [shown])
 	useEffect(
 		() => () => {
 			tell(null)
