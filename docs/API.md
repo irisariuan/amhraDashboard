@@ -221,6 +221,13 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   searches Google Fonts and Fontsource, `GET /api/admin/fonts/:id/sample` is a font file with the letters of its own name,
   `POST /api/admin/fonts` `{ id }` adds one, `POST /api/admin/fonts/:id` `{ look }` tells the model something else of
   it, `DELETE /api/admin/fonts/:id` removes it. 404 for all from an older bot.
+- **Song links:** which song of MusicBrainz a video is linked to. `GET /api/song-links/:videoId` gives the song, whose
+  choice it is, and what else there is to choose with how many people did (`SongLinks` in `lib/api/songLinks.ts`);
+  `GET /api/song-links/:videoId/search?title=&artist=` searches. `POST /api/song-links/:videoId` with `{ pick }`,
+  `{ wrong }` or `{ pick: null }` (undo) is for the person alone and needs a known Discord user;
+  `POST /api/song-links/:videoId/everyone` `{ pick }` is for all (Bot settings flag): `null` is no song, left out lets
+  people choose again. `GET /api/admin/song-links` lists the videos that have any. Each player answer has the songs as
+  the person asking linked them. 404 without a body from an older bot.
 - **Added fonts:** `GET /api/fonts/:id/:version/font.css` and the files it names come from the bot's own disk,
   so a browser never asks Google or Fontsource. `songInfo.titleFont` says which one a title needs.
 - **Song cache (admin, Updates & restart flag):** `GET /api/admin/cache` lists the cached songs

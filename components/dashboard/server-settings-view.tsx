@@ -32,6 +32,7 @@ import { ServerSettingsSkeleton, ServersSkeleton } from "./skeletons"
 import { AiReviewSection, SongBansSection } from "./song-rules-view"
 import { PlayLimitsSection } from "./play-limits-view"
 import { LooksSection } from "./looks-section"
+import { SongLinksSection } from "./song-links-section"
 import { CommandsSection, RoleDot } from "./commands-view"
 import { BlocksSection, ModLogSection } from "./moderation-view"
 import { Combobox, MultiSelect } from "@/components/ui/combobox"
@@ -850,6 +851,7 @@ export function ServerSettingsView({ editsLooks }: { editsLooks: boolean }) {
 			</div>
 
 			{id === GLOBAL && editsLooks && <LooksSection />}
+			{id === GLOBAL && editsLooks && <SongLinksSection />}
 			{id ? (
 				// Who may only set the looks has nothing else for all servers
 				(id !== GLOBAL || data.webAdmin) && <ServerSettings key={id} id={id} />
