@@ -365,7 +365,7 @@ export function DashboardShell({
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
 					{view === "player" && playerId && (
-						<Button variant="outline" size="icon" aria-label={t(lists.away ? "player.showLists" : "player.hideLists")} title={t(lists.away ? "player.showLists" : "player.hideLists")} onClick={lists.toggle} className="size-9 shrink-0 max-lg:hidden">
+						<Button data-lists-button variant="outline" size="icon" aria-label={t(lists.away ? "player.showLists" : "player.hideLists")} title={t(lists.away ? "player.showLists" : "player.hideLists")} onClick={lists.toggle} className="size-9 shrink-0 max-lg:hidden">
 							{lists.away ? <PanelRightOpen aria-hidden className="size-4 text-zinc-400" /> : <PanelRightClose aria-hidden className="size-4 text-zinc-400" />}
 						</Button>
 					)}

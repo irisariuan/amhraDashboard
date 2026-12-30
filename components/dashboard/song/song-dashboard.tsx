@@ -103,7 +103,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 						</Button>
 					)}
 				</div>
-				<div ref={lists} data-stop inert={away} className={cn("relative min-w-0 transition-[opacity,translate] duration-300 motion-reduce:transition-none lg:min-h-0", away && "opacity-0 duration-500 ease-out", away && (moving ? "translate-x-[calc(100%+2rem)]" : "overflow-clip"), moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
+				<div ref={lists} data-song-lists data-stop inert={away} className={cn("relative min-w-0 transition-[opacity,translate] duration-300 motion-reduce:transition-none lg:min-h-0", away && "opacity-0 duration-500 ease-out", away && (moving ? "translate-x-[calc(100%+2rem)]" : "overflow-clip"), moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
 					{/* More and more of the page's own colour over the cover, from above the lists on down: it scrolls along with them */}
 					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-veil/50 via-[8rem] to-veil/80 to-[22rem] in-[.light]:via-veil/15 in-[.light]:to-veil/40 transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 lg:hidden", !moving && "opacity-0")} />
 					<Panels data={data} playerId={playerId} />

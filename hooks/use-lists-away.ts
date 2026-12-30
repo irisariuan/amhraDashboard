@@ -21,6 +21,8 @@ export function useListsAway(can: boolean, overCover: boolean) {
 	const asked = wanted && can
 	const away = asked || (rested && can && overCover)
 	const view = useRef<HTMLElement>(null)
+	/** What had the focus in the lists as they went by themselves */
+	const place = useRef<HTMLElement>(null)
 	const toggle = useCallback(() => {
 		setWanted(!away)
 		setRested(false)
@@ -54,7 +56,11 @@ export function useListsAway(can: boolean, overCover: boolean) {
 		const rest = () => {
 			// Not under the hands of someone who types or has a menu open: later, if the mouse is still there
 			if (document.querySelector(OPEN) || document.activeElement?.matches(TYPING)) timer = setTimeout(rest, STAY_MS)
-			else setRested(true)
+			else {
+				const at = document.activeElement
+				place.current = at instanceof HTMLElement && at.closest("[data-song-lists]") ? at : null
+				setRested(true)
+			}
 		}
 		window.addEventListener(
 			"pointermove",
@@ -69,7 +75,11 @@ export function useListsAway(can: boolean, overCover: boolean) {
 			},
 			{ signal, passive: true },
 		)
-		window.addEventListener("keydown", back, { signal })
+		// Not the key that presses their button: that one shows them itself
+		const key = ({ key, target }: KeyboardEvent) => {
+			if (!((key === "Enter" || key === " ") && target instanceof Element && target.closest("[data-lists-button]"))) back()
+		}
+		window.addEventListener("keydown", key, { signal })
 		window.addEventListener("blur", wait, { signal })
 		document.documentElement.addEventListener("pointerleave", wait, { signal })
 		return () => {
@@ -77,6 +87,13 @@ export function useListsAway(can: boolean, overCover: boolean) {
 			back()
 		}
 	}, [can, overCover, asked])
+
+	// Out of view they lose the focus, so whoever goes on with the keyboard gets their place back
+	useEffect(() => {
+		if (rested) return
+		if (document.activeElement === document.body) place.current?.focus({ preventScroll: true })
+		place.current = null
+	}, [rested])
 
 	return { away, toggle, view }
 }
