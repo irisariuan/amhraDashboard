@@ -88,6 +88,8 @@ function Links({ videoId }: { videoId: string }) {
 			{!canLink && !canSet && <Notice>{t("songLink.error.noDiscord")}</Notice>}
 			{!everyone && canLink && set && <Notice>{t("songLink.error.admin")}</Notice>}
 
+			{!locked && !everyone && <p className="-mt-2 text-xs text-zinc-500">{t("songLink.counts")}</p>}
+
 			<Part title={t("songLink.now")}>
 				<div className="rounded-xl border border-ink/5 bg-panel p-3">
 					{song ? (

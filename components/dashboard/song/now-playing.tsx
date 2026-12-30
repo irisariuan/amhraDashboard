@@ -312,7 +312,7 @@ function Credit({ info }: { info: SongInfo }) {
 function WrongSong({ linked, onClick }: { linked: boolean; onClick?: () => void }) {
 	const t = useT();
 	return onClick && (
-		<button type="button" onClick={onClick} className="rounded-sm underline-offset-2 hover:text-zinc-100 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60">
+		<button type="button" onClick={onClick} className="relative rounded-sm underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-2 hover:text-zinc-100 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60">
 			{t(linked ? "songLink.open" : "songLink.openNone")}
 		</button>
 	);
@@ -327,7 +327,7 @@ function SongAbout({ info, video, rest, side, onLink }: { onLink?: () => void; i
 	return (
 		<HoverCard openDelay={150} open={open} onOpenChange={openAbout}>
 			<HoverCardTrigger asChild>
-				<button type="button" data-words="thing" aria-label={t("player.about")} className="amhra-icon-button amhra-word relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
+				<button type="button" data-words="thing" data-no-tooltip aria-label={t("player.about")} className="amhra-icon-button amhra-word relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
 					<Info aria-hidden className="size-4" />
 				</button>
 			</HoverCardTrigger>
