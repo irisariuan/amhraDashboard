@@ -145,7 +145,7 @@ export function DashboardShell({
 	const smallCover = useRef<HTMLDivElement>(null);
 	const header = useRef<HTMLElement>(null);
 	const wide = useWideScreen();
-	const { way, exit, ...alone } = useSongAlone(view === "player" && !!playerId && wide);
+	const { way, exit, view: mainRef, ...alone } = useSongAlone(view === "player" && !!playerId && wide, cover === "open");
 	useBarHeight(header, "--page-top");
 
 	const [choosing, setChoosing] = useState(false);
@@ -250,7 +250,7 @@ export function DashboardShell({
 		// On a phone the page scrolls as a whole, below the header and the playback
 		// bar (lib/page-bars.ts). The track editor fits the screen and scrolls by itself. Clipped,
 		// as the glow of a slider at the very bottom would make the page longer
-		<div data-over-cover={cover ? "" : undefined} data-song-alone={alone.on ? (alone.idle ? "idle" : "") : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
+		<div data-over-cover={cover ? "" : undefined} data-song-alone={alone.on ? (alone.idle ? "idle" : "") : undefined} data-song-resting={alone.resting || undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
 			<AnimatePresence initial={false}>
 				{view === "player" && playerId && (
 					// Its box is that of the cover, which lies fixed in it once it is scaled
@@ -264,7 +264,7 @@ export function DashboardShell({
 			 * the inner panel widens over the content on hover or keyboard focus
 			 * to show labels, so nothing beside it moves.
 			 */}
-			<div inert={alone.on} className={cn("relative hidden w-16 shrink-0 transition-[margin,opacity] duration-500 ease-out motion-reduce:transition-none sm:block", alone.on && "-ml-16 opacity-0")}>
+			<div inert={alone.on} className={cn("relative z-10 hidden w-16 shrink-0 transition-[margin,translate,opacity] duration-500 ease-out motion-reduce:transition-none sm:block", alone.on && "opacity-0", alone.asked && "-ml-16", alone.resting && "-translate-x-full")}>
 				<nav
 					aria-label={t("nav.label")}
 					className={cn(
@@ -320,7 +320,7 @@ export function DashboardShell({
 					ref={header}
 					data-page-bar="top"
 					inert={alone.on}
-					className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0", "sm:transition-[margin,opacity] sm:duration-500 sm:ease-out motion-reduce:transition-none", alone.on && "-mt-16 opacity-0")}
+					className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0", "sm:transition-[margin,translate,opacity] sm:duration-500 sm:ease-out motion-reduce:transition-none", alone.on && "opacity-0", alone.asked && "-mt-16", alone.resting && "-translate-y-full")}
 				>
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && (
@@ -391,12 +391,13 @@ export function DashboardShell({
 				</header>
 
 				{/* Main view */}
-				{alone.on && (
+				{alone.asked && (
 					<Button ref={exit} variant="outline" size="icon" aria-label={t("player.leaveSongAlone")} title={t("player.leaveSongAlone")} onClick={alone.leave} className="absolute right-5 top-5 z-30 size-9 bg-page/60 backdrop-blur-md transition-opacity duration-500 not-focus-visible:in-data-[song-alone=idle]:opacity-0">
 						<Minimize2 aria-hidden className="size-4 text-zinc-300" />
 					</Button>
 				)}
 				<main
+					ref={mainRef}
 					data-view={view}
 					className={cn(
 						"relative flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5",
@@ -404,6 +405,8 @@ export function DashboardShell({
 							? "min-h-0 overflow-auto overscroll-contain"
 							: // A grid, so that what is as high as the view still is
 								"max-sm:isolate max-sm:grid max-sm:grid-cols-[minmax(0,1fr)] max-sm:overflow-x-clip max-sm:[--sticky-top:var(--page-top)]",
+						// The lists slide out at its side. It goes on below the sidebar and a bit of the playback bar, or the glow around the words would end in a line when those are gone
+						view === "player" && "lg:-mb-8 lg:-ml-16 lg:overflow-x-hidden lg:pb-13 lg:pl-21",
 						!onPlayer && "max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
 					)}
 				>
@@ -412,7 +415,7 @@ export function DashboardShell({
 					<AnimatePresence initial={false} mode="popLayout">
 						{view === "player" && playerId && (
 							<motion.div key="player" data-player-view initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cover ? { opacity: 0, pointerEvents: "none" } : AT_ONCE} transition={LEAVE} className="min-w-0 lg:h-full">
-								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} alone={alone.on} />
+								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} alone={alone.asked} resting={alone.resting} />
 							</motion.div>
 						)}
 					</AnimatePresence>

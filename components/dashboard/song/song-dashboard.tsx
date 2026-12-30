@@ -50,6 +50,7 @@ export function SongDashboard({
 	openable,
 	onOpen,
 	alone,
+	resting,
 }: {
 	playerId: string
 	/** The song's moving cover fills the page behind this */
@@ -61,6 +62,8 @@ export function SongDashboard({
 	onOpen: (playerId: string) => void
 	/** Without the lists (hooks/use-song-alone.ts) */
 	alone: boolean
+	/** The lists are out of view, as everything around the song is, while the mouse stays beside them */
+	resting: boolean
 }) {
 	const t = useT()
 	const { data, isLoading } = usePlayer(playerId)
@@ -70,10 +73,10 @@ export function SongDashboard({
 		return <Empty icon={<Music />} title={t("player.notInitialized")} className="h-full justify-center" />
 	}
 
-	return <Player data={data} playerId={playerId} moving={moving} coverRef={coverRef} openable={openable} onOpen={onOpen} alone={alone} />
+	return <Player data={data} playerId={playerId} moving={moving} coverRef={coverRef} openable={openable} onOpen={onOpen} alone={alone} resting={resting} />
 }
 
-function Player({ data, playerId, moving, coverRef, openable, onOpen, alone }: ComponentProps<typeof SongDashboard> & { data: SongReply }) {
+function Player({ data, playerId, moving, coverRef, openable, onOpen, alone, resting }: ComponentProps<typeof SongDashboard> & { data: SongReply }) {
 	const t = useT()
 	const above = useRef<HTMLDivElement>(null)
 	const song = useRef<HTMLDivElement>(null)
@@ -103,7 +106,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, alone }: C
 						</Button>
 					)}
 				</div>
-				<div ref={lists} data-stop inert={alone} className={cn("relative min-w-0 transition-opacity duration-300 lg:min-h-0", alone && "overflow-clip opacity-0", moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
+				<div ref={lists} data-stop inert={alone || resting} className={cn("relative min-w-0 transition-[opacity,translate] duration-300 motion-reduce:transition-none lg:min-h-0", (alone || resting) && "opacity-0", alone && "overflow-clip", resting && "translate-x-[calc(100%+2rem)] duration-500 ease-out", moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
 					{/* More and more of the page's own colour over the cover, from above the lists on down: it scrolls along with them */}
 					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-veil/50 via-[8rem] to-veil/80 to-[22rem] in-[.light]:via-veil/15 in-[.light]:to-veil/40 transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 lg:hidden", !moving && "opacity-0")} />
 					<Panels data={data} playerId={playerId} />
