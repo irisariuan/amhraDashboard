@@ -21,7 +21,7 @@ import type { SongInfo, SongReply, TitleFont } from "@/lib/api/types"
 import { formatBytes } from "@/lib/format"
 import { LANG_TAGS } from "@/lib/i18n/config"
 import type { MessageKey, T } from "@/lib/i18n/translate"
-import { openEditor, tryLook, useLookEditor } from "@/lib/look-draft"
+import { doneWith, openEditor, tryLook, useLookEditor } from "@/lib/look-draft"
 import { FAMILIES, familyOf, LEANS, loadFont, lookOf } from "@/lib/title-font"
 import { cn } from "@/lib/utils"
 
@@ -119,7 +119,8 @@ export function LookEditor({ data }: { data: SongReply }) {
 	const [subject, setSubject] = useState(playing)
 	const changed = draft?.font !== undefined || draft?.colour !== undefined
 	const moved = subject.link !== playing.link
-	if (moved && !changed) setSubject(playing)
+	// Also what is found out of the same song later, such as its name
+	if (moved ? !changed : subject.info !== playing.info || subject.title !== playing.title) setSubject(playing)
 	const key = looksKey(subject.link)
 	const { data: looks, error, mutate } = useSWR<Looks | null>(key, () => getLooks(subject.link), { shouldRetryOnError: false })
 	// What was found out of the song meanwhile
@@ -146,7 +147,7 @@ export function LookEditor({ data }: { data: SongReply }) {
 			</header>
 			{looks === null ? (
 				<Notice tone="info">{t("look.oldBot")}</Notice>
-			) : error ? (
+			) : error && !looks ? (
 				<Notice tone="critical">{t("look.loadFailed")}</Notice>
 			) : !looks ? (
 				<Skeleton className="h-64" />
@@ -198,7 +199,7 @@ function Song({ subject, looks, song, onSaved }: { subject: Subject; looks: Look
 		notify.success(t("look.saved"), { description: t("look.savedHint") })
 		onSaved()
 		// The player shows it as saved in a moment: until then as tried out
-		setTimeout(() => tryLook(null), 1500)
+		if (draft) setTimeout(() => doneWith(draft), 1500)
 	}
 
 	async function again() {
@@ -207,7 +208,7 @@ function Song({ subject, looks, song, onSaved }: { subject: Subject; looks: Look
 		setChoosing(false)
 		if (!done) return notify.error(t("common.saveFailed"), { action: retry(t, () => void again()) })
 		notify.success(t("look.choosing"), { description: t("look.choosingHint") })
-		tryLook(null)
+		doneWith({ link, font: draft?.font })
 		onSaved()
 	}
 
@@ -314,7 +315,7 @@ function Library({ looks, onChanged }: { looks: Looks; onChanged: () => void }) 
 		onChanged()
 	}
 	return (
-		<Fold title={t("look.more")} hint={t("look.moreHint", { count: looks.fonts.length, max: looks.maxFonts })} icon={<Plus />}>
+		<Fold title={t("look.more")} hint={<span className="whitespace-normal">{t("look.moreHint", { count: looks.fonts.length, max: looks.maxFonts })}</span>} icon={<Plus />}>
 			<div className="grid grid-cols-1 gap-4">
 				<Search full={looks.fonts.length >= looks.maxFonts} onChanged={onChanged} />
 				{looks.fonts.length > 0 && (
@@ -416,6 +417,7 @@ function FoundName({ font: { id, name, google } }: { font: FoundFont }) {
 /** One that was added: how the model is told of it, and removing it */
 function Added({ font, max, onChanged }: { font: AddedFont; max: number; onChanged: () => void }) {
 	const t = useT()
+	const { draft } = useLookEditor()
 	const [look, setLook] = useState(font.look)
 	const { name } = font
 	async function describe() {
@@ -428,7 +430,7 @@ function Added({ font, max, onChanged }: { font: AddedFont; max: number; onChang
 		if (!(await removeFont(font.id))) return notify.error(t("look.removeFailed", { name }), { action: retry(t, () => void remove()) })
 		notify.success(t("look.removed", { name }))
 		// It may be the one tried out just now
-		tryLook(null)
+		if (draft?.font?.family === `added:${font.id}`) doneWith({ link: draft.link, font: draft.font })
 		onChanged()
 	}
 	return (

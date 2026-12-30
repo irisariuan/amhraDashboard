@@ -27,6 +27,14 @@ function set(next: Editor) {
 export const openEditor = (open: boolean) => set(open ? { open, draft: null } : CLOSED)
 export const tryLook = (draft: Draft | null) => set({ ...now, draft })
 
+/** Done with these parts of what was tried out. What was changed since, also of another song, stays */
+export function doneWith({ link, font, colour }: Draft) {
+	const { draft } = now
+	if (draft?.link !== link) return
+	const left = { link, font: draft.font === font ? undefined : draft.font, colour: draft.colour === colour ? undefined : draft.colour }
+	tryLook(left.font === undefined && left.colour === undefined ? null : left)
+}
+
 function subscribe(listener: () => void) {
 	listeners.add(listener)
 	return () => void listeners.delete(listener)
