@@ -133,18 +133,30 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		let down = { x: 0, y: 0, at: 0, touch: false, closes: false }
 		/** A tap that may still become a double one */
 		let first: { x: number; y: number; at: number; timer: ReturnType<typeof setTimeout> } | null = null
+		const near = (tap: { x: number; y: number }) => Math.hypot(down.x - tap.x, down.y - tap.y) < DOUBLE_PX
+		/** It was only one */
+		const single = () => {
+			if (!first) return
+			clearTimeout(first.timer)
+			first = null
+			turn()
+		}
 		const { signal } = events
 		// Else phones zoom in on a double tap
 		main.style.touchAction = "manipulation"
 		main.addEventListener(
 			"pointerdown",
-			({ clientX, clientY, pointerType, timeStamp }) => {
+			({ target, clientX, clientY, pointerType, timeStamp }) => {
 				down = { x: clientX, y: clientY, at: timeStamp, touch: pointerType === "touch", closes: isAboutOpen() }
+				if (!first) return
 				// Already as the finger comes down, as a busy phone may be late with the click
-				if (first) clearTimeout(first.timer)
+				if (near(first) && isBare(target, main)) clearTimeout(first.timer)
+				else single()
 			},
 			{ signal },
 		)
+		// It scrolls instead
+		main.addEventListener("pointercancel", single, { signal })
 		main.addEventListener("pointermove", ({ target }) => void (main.style.cursor = turns && isBare(target, main) ? "pointer" : ""), { signal })
 		main.addEventListener(
 			"click",
@@ -154,17 +166,14 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 				if (!down.touch) return void turn()
 				// It only closes what a double tap opened
 				if (down.closes) return
-				const double = first && down.at - first.at < DOUBLE_MS && Math.hypot(clientX - first.x, clientY - first.y) < DOUBLE_PX
+				const double = first && down.at - first.at < DOUBLE_MS && near(first)
 				if (double) {
 					first = null
 					openAbout(true)
 					return
 				}
-				const timer = setTimeout(() => {
-					first = null
-					turn()
-				}, DOUBLE_MS)
-				first = { x: clientX, y: clientY, at: down.at, timer }
+				single()
+				first = { x: down.x, y: down.y, at: down.at, timer: setTimeout(single, DOUBLE_MS) }
 			},
 			{ signal },
 		)
