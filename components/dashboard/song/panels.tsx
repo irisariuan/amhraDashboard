@@ -34,7 +34,8 @@ export function Panels({
 		return true;
 	});
 	return (
-		<div className="flex min-w-0 flex-col gap-3 lg:h-full">
+		// On a phone held sideways all of it scrolls, as below the field and the tabs there is hardly room for a list. It goes up to the bars, and to the sides for the shadows
+		<div data-scrolls-lists className="flex min-w-0 flex-col gap-3 low:-m-3 low:h-[calc(100%+1.5rem)] low:overflow-x-hidden low:overflow-y-auto low:overscroll-contain low:p-3 low:[scrollbar-width:thin] lg:h-full">
 			<AddSongForm playerId={playerId} />
 			<Tabs
 				value={tab}
@@ -56,7 +57,7 @@ export function Panels({
 					<TabsTrigger value="history">{t("player.tabHistory")}</TabsTrigger>
 				</TabsList>
 				{/* As wide as the page and its padding, so that the shadow of words at its sides is not cut off. With room for it below, or it would be something to scroll to. Below lg the page alone scrolls, also while something in here is on its way */}
-				<ScrollArea className="-mx-3 mt-2 min-w-0 max-lg:-mb-5 max-lg:[&>[data-radix-scroll-area-viewport]]:overflow-y-hidden! sm:-mx-5 lg:mr-0 lg:min-h-0 lg:flex-1 [&>[data-radix-scroll-area-viewport]>div]:px-3 [&>[data-radix-scroll-area-viewport]>div]:pb-5 sm:[&>[data-radix-scroll-area-viewport]>div]:px-5 lg:[&>[data-radix-scroll-area-viewport]>div]:pr-2">
+				<ScrollArea className="-mx-3 mt-2 min-w-0 max-lg:-mb-5 max-lg:[&>[data-radix-scroll-area-viewport]]:overflow-y-hidden! sm:-mx-5 low:-mx-3 lg:mr-0 lg:min-h-0 lg:flex-1 [&>[data-radix-scroll-area-viewport]>div]:px-3 [&>[data-radix-scroll-area-viewport]>div]:pb-5 sm:[&>[data-radix-scroll-area-viewport]>div]:px-5 low:[&>[data-radix-scroll-area-viewport]>div]:px-3 lg:[&>[data-radix-scroll-area-viewport]>div]:pr-2">
 					<TabsContent
 						value="queue"
 						className="mt-0 w-full min-w-0"

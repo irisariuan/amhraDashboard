@@ -675,7 +675,7 @@ export function Timeline({
   const names = rows.some((row) => row.label)
 
   return (
-    <div ref={root} role="group" aria-label={ariaLabel} className={cn("grid grid-rows-[minmax(0,auto)_auto] gap-2", className)}>
+    <div ref={root} role="group" aria-label={ariaLabel} className={cn("relative grid grid-rows-[minmax(0,auto)_auto] gap-2", names && "low:gap-0", className)}>
       <div ref={scroller} className="flex overflow-x-hidden overflow-y-auto rounded-xl border border-ink/10 bg-field">
         {names && (
           <div className={cn("shrink-0 self-start border-r border-ink/10", side)}>
@@ -808,7 +808,8 @@ export function Timeline({
       <p aria-live="polite" className="sr-only">
         {said}
       </p>
-      <div className="flex justify-end gap-1">
+      {/* On a phone held sideways no row is to spare for them, but the place above the names is free */}
+      <div className={cn("flex justify-end gap-1", names && "low:absolute low:left-1 low:top-0.5 low:z-20")}>
         <Button type="button" variant="ghost" size="icon" className="size-8" disabled={all} aria-label={t("timeRange.zoomOut")} onClick={() => zoomTo(Math.exp(zoom.get()) * ZOOM, width / 2)}>
           <ZoomOut className="size-4" aria-hidden />
         </Button>

@@ -35,23 +35,23 @@ const TABS = ["player.tabQueue", "player.tabScheduled", "player.tabLyrics", "pla
 export function PlayerSkeleton() {
 	const t = useT()
 	return (
-		<SkeletonView fill icon={false} className="flex flex-col lg:h-full">
-			<div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:gap-8">
+		<SkeletonView fill icon={false} className="flex flex-col beside:h-full">
+			<div className="grid gap-4 beside:min-h-0 beside:flex-1 beside:grid-cols-2 beside:gap-8 low:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] low:gap-5">
 				<div className="flex min-w-0 items-center justify-center">
-					<div className="flex w-full items-center gap-4 lg:w-auto lg:flex-col lg:gap-5">
-						<div className="relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-xl shadow-2xl shadow-shade ring-1 ring-ink/10 sm:h-32 sm:w-32 lg:h-64 lg:w-64 lg:rounded-2xl">
+					<div className="flex w-full items-center gap-4 low:gap-3 lg:w-auto lg:flex-col lg:gap-5">
+						<div className="relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-xl shadow-2xl shadow-shade ring-1 ring-ink/10 sm:h-32 sm:w-32 low:size-28 lg:h-64 lg:w-64 lg:rounded-2xl">
 							<MeshCanvas />
 							<span data-loading-icon className="relative grid">
 								<Spinner decorative white />
 							</span>
 						</div>
 						<div className="flex min-w-0 flex-1 flex-col lg:w-72 lg:flex-none lg:items-center">
-							<BoneText className="w-4/5 text-lg leading-tight sm:text-2xl" />
+							<BoneText className="w-4/5 text-lg leading-tight sm:text-2xl low:text-xl" />
 							<BoneText className="w-2/5 text-sm" />
 						</div>
 					</div>
 				</div>
-				<div className="flex min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-hidden">
+				<div className="flex min-w-0 flex-col gap-3 beside:min-h-0 beside:overflow-hidden">
 					<div className="flex gap-2">
 						<Bone className="h-10 flex-1" />
 						<Bone className="h-10 w-10" />
@@ -119,16 +119,16 @@ export function VideoDetailsSkeleton() {
 /** The playback bar's controls. The loading animation is on the player above them */
 export function PlaybackBarSkeleton() {
 	return (
-		<SkeletonView quiet icon={false} className="mx-auto flex max-w-5xl flex-col gap-1 sm:gap-2">
-			<div className="flex items-center gap-3 text-xs">
+		<SkeletonView quiet icon={false} className="mx-auto flex max-w-5xl flex-col gap-1 sm:gap-2 low:flex-row low:items-center">
+			<div className="flex items-center gap-3 text-xs low:order-2 low:min-w-0 low:flex-1 low:gap-2">
 				<BoneText className="w-10" />
 				<div className="flex h-5 flex-1 items-center">
 					<Bone className="h-1.5 w-full rounded-full" />
 				</div>
 				<BoneText className="w-10" />
 			</div>
-			<div className="grid grid-cols-5 items-center gap-y-1 max-sm:justify-items-center sm:flex sm:gap-x-2">
-				<div className="contents min-w-0 flex-1 items-center gap-1 sm:flex">
+			<div className="grid grid-cols-5 items-center gap-y-1 max-sm:justify-items-center sm:flex sm:gap-x-2 low:contents">
+				<div className="contents min-w-0 flex-1 items-center gap-1 sm:flex low:order-1 low:flex-none low:gap-0">
 					<Bone className="h-11 w-11 rounded-full max-sm:col-start-3 max-sm:row-start-1 sm:h-10 sm:w-10 sm:rounded-md" />
 					{["max-sm:col-start-4", "max-sm:col-start-2", "max-sm:col-start-5"].map(place => (
 						<span key={place} className={cn("grid h-10 w-10 place-items-center max-sm:row-start-1", place)}>
@@ -136,11 +136,11 @@ export function PlaybackBarSkeleton() {
 						</span>
 					))}
 				</div>
-				<div className="flex h-10 min-w-0 items-center gap-4 pl-2 max-sm:col-span-full max-sm:row-start-2 max-sm:w-full sm:w-40">
+				<div className="flex h-10 min-w-0 items-center gap-4 pl-2 max-sm:col-span-full max-sm:row-start-2 max-sm:w-full sm:w-40 low:order-3 low:w-28 low:gap-3">
 					<Bone className="h-5 w-5 rounded-md" />
 					<Bone className="h-1.5 flex-1 rounded-full" />
 				</div>
-				<span className="grid h-10 w-10 place-items-center max-sm:col-start-1 max-sm:row-start-1">
+				<span className="grid h-10 w-10 place-items-center low:order-4 max-sm:col-start-1 max-sm:row-start-1">
 					<Bone className="h-5 w-5 rounded-md" />
 				</span>
 			</div>

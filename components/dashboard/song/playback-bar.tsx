@@ -60,7 +60,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 		<div
 			ref={bar}
 			data-page-bar="bottom"
-			className="border-t border-ink/10 bg-bar/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur max-sm:sticky max-sm:bottom-0 max-sm:z-20 sm:px-4 sm:pt-3"
+			className="border-t border-ink/10 bg-bar/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur max-sm:sticky max-sm:bottom-0 max-sm:z-20 sm:-mr-[env(safe-area-inset-right)] sm:pl-4 sm:pr-[calc(1rem+env(safe-area-inset-right))] sm:pt-3 low:pb-[max(0.25rem,env(safe-area-inset-bottom))] low:pl-3 low:pr-[calc(0.75rem+env(safe-area-inset-right))] low:pt-1"
 		>
 			{children}
 		</div>
@@ -142,9 +142,10 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 
 	return (
 		<Frame>
-			<div className="mx-auto max-w-5xl flex flex-col gap-1 sm:gap-2">
+			{/* Held sideways, all in one row, with the seek bar between the buttons and the volume */}
+			<div className="mx-auto flex max-w-5xl flex-col gap-1 sm:gap-2 low:flex-row low:items-center">
 				{/* seek */}
-				<div className="flex items-center gap-3 text-xs tabular-nums text-zinc-400">
+				<div className="flex items-center gap-3 low:order-2 low:min-w-0 low:flex-1 low:gap-2 text-xs tabular-nums text-zinc-400">
 					<span className="w-10 text-right">{formatClock(Math.max(time, 0))}</span>
 					<div className="flex-1">
 						<ScrubBar
@@ -161,8 +162,8 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 					<span className="w-10">{formatClock(duration)}</span>
 				</div>
 				{/* On a phone: play in the middle of five, and the volume on the next row with what comes and goes */}
-				<div className="grid grid-cols-5 items-center gap-y-1 max-sm:justify-items-center sm:flex sm:gap-x-2">
-					<div className="contents min-w-0 items-center gap-1 sm:flex sm:flex-wrap">
+				<div className="grid grid-cols-5 items-center gap-y-1 max-sm:justify-items-center sm:flex sm:gap-x-2 low:contents">
+					<div className="contents min-w-0 items-center gap-1 sm:flex sm:flex-wrap low:order-1 low:shrink-0 low:flex-nowrap low:gap-0">
 						{data.song && (
 							<Button
 								size="icon"
@@ -205,17 +206,17 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 						<Button
 							variant="secondary"
 							size="sm"
-							className="shrink-0 max-sm:row-start-2"
+							className="shrink-0 max-sm:row-start-2 low:order-3"
 							onClick={() => run(SongEditType.SkipSegment)}
 							disabled={processing}
 							title={t(processing ? "player.processing" : "player.skipNonMusic")}
 						>
 							{/* On a phone only the icon, in the colour of the parts, or the volume would have no room */}
-							<span className="max-sm:sr-only">{t("player.skipNonMusic")}</span>
+							<span className="max-sm:sr-only low:sr-only">{t("player.skipNonMusic")}</span>
 							<FastForward className="size-4 text-[#ffc21a]" />
 						</Button>
 					)}
-					<div className={cn("flex min-w-0 items-center gap-2 max-sm:col-start-1 max-sm:row-start-2 max-sm:w-full sm:ml-auto sm:w-40", VOLUME_ENDS[beside])}>
+					<div className={cn("flex min-w-0 items-center gap-2 max-sm:col-start-1 max-sm:row-start-2 max-sm:w-full sm:ml-auto sm:w-40 low:order-3 low:ml-0 low:w-28 low:gap-1", VOLUME_ENDS[beside])}>
 						<Button
 							variant="ghost"
 							size="icon"
@@ -244,7 +245,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="shrink-0 text-zinc-400 hover:text-red-400 max-sm:col-start-1 max-sm:row-start-1"
+						className="shrink-0 text-zinc-400 hover:text-red-400 low:order-4 max-sm:col-start-1 max-sm:row-start-1"
 						onClick={() => run(SongEditType.Quit)}
 						aria-label={t("player.disconnect")}
 						title={t("player.disconnect")}

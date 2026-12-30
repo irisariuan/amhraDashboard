@@ -5,6 +5,24 @@
 /* A real mouse: hover-only reveals are safe here, never on touch screens */
 @custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
+/*
+  A phone held sideways: wide enough for the sidebar, but very low, so the bars
+  are kept thin (useLowScreen in hooks/use-small-screen.ts asks the same).
+  There too, the song and its lists are side by side, as on a computer.
+*/
+@custom-variant beside {
+  @media (width >= 64rem), (40rem <= width < 64rem) and (height < 31.25rem) {
+    @slot;
+  }
+}
+@custom-variant low (@media (40rem <= width < 64rem) and (height < 31.25rem));
+/* All other screens. Tailwind's own `not-low` comes out as a query that no browser takes */
+@custom-variant unlow {
+  @media (width < 40rem), (width >= 64rem), (height >= 31.25rem) {
+    @slot;
+  }
+}
+
 @theme {
   /*
     The dashboard is written for the dark theme with zinc and the tokens

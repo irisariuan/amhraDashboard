@@ -67,13 +67,14 @@ export function readLogo(pixels: Uint8ClampedArray, width: number, height: numbe
 	return { line: edge ? (2 * seen) / (edge * 0.8) / width : 0, filled: seen / count, colours }
 }
 
-/** Where a logo stands: over a moving cover on a computer or a phone, or as the artist's name under a square cover */
-export type LogoPlace = "full" | "phone" | "name"
+/** Where a logo stands: over a moving cover on a computer or a phone, upright or held sideways (`low`), or as the artist's name under a square cover */
+export type LogoPlace = "full" | "phone" | "low" | "name"
 
 /** What it needs in each place (px): `area` by how strong it looks, how thick its lines are if there is room and at least, and its room */
 const PLACES: Record<LogoPlace, { area: number; line: number; least: number; width: number; height: number }> = {
 	full: { area: 11800, line: 6.3, least: 1.5, width: 420, height: 140 },
 	phone: { area: 4700, line: 4, least: 1, width: 236, height: 84 },
+	low: { area: 4200, line: 3.8, least: 1, width: 236, height: 64 },
 	name: { area: 2950, line: 3.2, least: 1, width: 230, height: 64 },
 }
 
