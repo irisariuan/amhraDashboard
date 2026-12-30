@@ -121,7 +121,7 @@ export function NowPlaying({
 
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
-		<div className={cn("flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
+		<div className={cn("flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end sm:max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
 			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64", moving && "hidden")}>
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">

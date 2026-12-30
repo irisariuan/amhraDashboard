@@ -230,6 +230,7 @@ export const ko: Messages = {
 	"player.stalled": "다운로드를 기다리는 중…",
 	"player.processing": "이 부분은 처리 중입니다",
 	"player.coverOf": "{title} 커버",
+	"player.toLists": "대기열과 목록 보기",
 	"player.anotherCover": "다른 커버 보기",
 	"player.about": "이 곡 정보",
 	"player.cover": "커버 표시",

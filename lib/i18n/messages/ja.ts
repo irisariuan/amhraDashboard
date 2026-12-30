@@ -230,6 +230,7 @@ export const ja: Messages = {
 	"player.stalled": "ダウンロード待ち…",
 	"player.processing": "この部分は処理中です",
 	"player.coverOf": "{title} のジャケット",
+	"player.toLists": "キューとリストを表示",
 	"player.anotherCover": "別のジャケットを表示",
 	"player.about": "この曲について",
 	"player.cover": "ジャケットの表示",
