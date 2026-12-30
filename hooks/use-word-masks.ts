@@ -235,9 +235,9 @@ export function useWordMasks(box: RefObject<HTMLElement | null>, on: boolean) {
 			resized.disconnect()
 			for (const el of [root, ...root.querySelectorAll("[data-words]")]) resized.observe(el)
 		}
-		// Another song may bring other elements
+		// Another song may bring other elements, or words begin to run
 		const changed = new MutationObserver(watch)
-		changed.observe(root, { childList: true, subtree: true, characterData: true })
+		changed.observe(root, { childList: true, subtree: true, characterData: true, attributeFilter: ["data-way"] })
 		watch()
 		// In their own font, which may come later
 		document.fonts?.ready.then(() => root.isConnected && update())

@@ -12,7 +12,7 @@ const GAP = 48
  * place. If not, and for those who want less motion, they look as `className` says:
  * by default one line that ends in dots.
  *
- * `text` is what the children say. Anything else that changes their size goes in `look`.
+ * `text` is what the children say. If that is a link, it needs it as `data-text` as well. Anything else that changes their size goes in `look`.
  * hooks/use-word-masks.ts and morph.tsx know it by `data-runs`.
  */
 export function Marquee({ text, look, className = "truncate", children }: { text: string; look?: unknown; className?: string; children?: ReactNode }) {
@@ -34,6 +34,8 @@ export function Marquee({ text, look, className = "truncate", children }: { text
 			const next = long ? (line.offsetWidth + GAP) / 2 : 0
 			if (next === way) return
 			way = next
+			// Tells hooks/use-word-masks.ts, as the box may be as large as before
+			box.dataset.way = String(way)
 			run?.cancel()
 			run = undefined
 			if (!way) return
