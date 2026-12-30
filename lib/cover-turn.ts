@@ -4,7 +4,7 @@ import type { SongInfo } from "@/lib/api/types"
 /**
  * An album's other editions often have covers of their own. A click on the cover
  * goes to the next one, and after the last back to the first. Kept for each
- * album while the page is open.
+ * album while the page is open. The small cover also goes to the video's own picture.
  */
 type Kind = "album" | "full"
 const turns = new Map<string, number>()
@@ -31,9 +31,39 @@ export function useTurned<T>(info: SongInfo | null | undefined, kind: Kind, cove
 	return covers[(info ? (turns.get(keyOf(info, kind)) ?? 0) : 0) % covers.length]
 }
 
+function changed() {
+	changes++
+	for (const listener of listeners) listener()
+}
+
 export function turnCover(info: SongInfo, kind: Kind) {
 	const key = keyOf(info, kind)
 	turns.set(key, (turns.get(key) ?? 0) + 1)
-	changes++
-	for (const listener of listeners) listener()
+	changed()
+}
+
+/** What a click on the small, square cover went to: the video's own picture or the album's. For that song alone, so the choice in the settings stays */
+let square: { link: string; original: boolean } | null = null
+
+/** Which of the two the square shows. `original` is what is chosen */
+export function useSquare(link: string | undefined, info: SongInfo | null | undefined, original: boolean) {
+	useSyncExternalStore(subscribe, () => changes, () => 0)
+	return !info?.coverId || (square?.link === link ? square?.original : original) ? "original" : "album"
+}
+
+/** Goes on from what it shows: the album's covers one by one, then the video's own picture if it `has` one, and round again */
+export function turnSquare(link: string, info: SongInfo, from: "original" | "album", has: boolean) {
+	const key = keyOf(info, "album")
+	const covers = albumCoversOf(info).length
+	const next = from === "original" ? 0 : ((turns.get(key) ?? 0) % covers) + 1
+	const original = next === covers && has
+	if (!original) turns.set(key, next % covers)
+	square = { link, original }
+	changed()
+}
+
+/** Back to what is chosen */
+export function resetSquare() {
+	square = null
+	changed()
 }

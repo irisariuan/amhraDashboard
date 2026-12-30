@@ -13,7 +13,7 @@ import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/shared/spinner";
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice";
 import { useCoverFrame } from "@/lib/cover-frame";
-import { albumCoversOf, turnCover, useTurned } from "@/lib/cover-turn";
+import { albumCoversOf, turnSquare, useSquare, useTurned } from "@/lib/cover-turn";
 import { openAbout, useAboutOpen } from "@/lib/song-about";
 import { cn } from "@/lib/utils";
 import { CoverGlow } from "./cover-glow";
@@ -81,7 +81,7 @@ export function NowPlaying({
 	const covers = coversOf(info, still);
 	const cover = coverShown(useCoverChoice(), covers);
 	// What the square shows: the moving cover grows out of the album's
-	const kind = cover !== "original" && info?.coverId ? "album" : "original";
+	const kind = useSquare(link, info, cover === "original");
 	const albumCovers = albumCoversOf(info);
 	const albumCover = useTurned(info, "album", albumCovers);
 	// Another edition's cover comes over the last one as another kind does
@@ -101,7 +101,7 @@ export function NowPlaying({
 		if (other) new Image().src = other;
 	}, [other]);
 	// And the one that a click goes to
-	const following = kind === "album" && albumCovers.length > 1 ? albumCovers[(albumCovers.indexOf(albumCover!) + 1) % albumCovers.length] : null;
+	const following = albumCovers[kind === "original" ? 0 : albumCovers.indexOf(albumCover!) + 1];
 	useEffect(() => {
 		if (following) new Image().src = following;
 	}, [following]);
@@ -143,8 +143,8 @@ export function NowPlaying({
 						</Picture>
 					</motion.div>
 				</AnimatePresence>
-				{kind === "album" && info && albumCovers.length > 1 && (
-					<button type="button" aria-label={t("player.anotherCover")} title={t("player.anotherCover")} onClick={() => turnCover(info, "album")} className="absolute inset-0 rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-300/60" />
+				{info && albumCovers.length + Number(!!art) > 1 && albumCovers.length > 0 && (
+					<button type="button" aria-label={t("player.anotherCover")} title={t("player.anotherCover")} onClick={() => turnSquare(link, info, kind, !!art)} className="absolute inset-0 rounded-[inherit] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-300/60" />
 				)}
 				{waitingFor(data) && (
 					<span className="absolute inset-0 grid place-items-center bg-black/45">
