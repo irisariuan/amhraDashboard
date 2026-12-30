@@ -1,6 +1,7 @@
 "use client"
 import { TimerIcon } from "@radix-ui/react-icons"
 import { useRef, useState } from "react"
+import { liveSender } from "@/lib/live-sender"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,36 +11,50 @@ import { Slider } from "@/components/ui/slider"
 import { useT } from "@/components/i18n/i18n-provider"
 
 /**
- * A fader for a lane, sent to the bot when it is let go rather than on every
- * step. Let go again while it is being sent, the newest value follows after.
+ * A fader for a lane, heard while it is moved and sent for good when it is let
+ * go. Let go again while it is being sent, the newest value follows after.
  * Reaches 200%, stretching to 500% when set higher, like the player's.
  */
 export function Fader({
 	volume,
 	label,
+	onDrag,
 	onRelease,
 }: {
 	/** Linear: 1 is 100% */
 	volume: number
 	label: string
+	/** While it is still held, a few times a second; false when it was refused */
+	onDrag: (volume: number) => Promise<boolean>
 	onRelease: (volume: number) => Promise<void>
 }) {
-	const [held, setHeld] = useState<number | null>(null)
-	const shown = held ?? volume
-	const max = volume > 2 ? 500 : 200
+	// With the end of the scale it began on, as the bot's value moves along
+	const [held, setHeld] = useState<{ volume: number; max: number } | null>(null)
+	const shown = held?.volume ?? volume
+	const max = held?.max ?? (volume > 2 ? 500 : 200)
+	const [live] = useState(liveSender)
+	// Moved to, and not yet let go of there
+	const moved = useRef<number | null>(null)
 	const next = useRef<number | null>(null)
 	const sending = useRef(false)
+	const change = (to: number) => {
+		moved.current = to
+		setHeld({ volume: to, max })
+		live.push(() => onDrag(to))
+	}
 	const release = async () => {
-		if (held === null) return
+		const to = moved.current
+		if (to === null) return
+		moved.current = null
 		if (sending.current) {
-			next.current = held
+			next.current = to
 			return
 		}
-		if (held === volume) return setHeld(null)
 		sending.current = true
-		let sent = held
+		let sent = to
 		try {
 			for (;;) {
+				await live.settle()
 				// Without an answer too, a newer value still has to go out
 				await onRelease(sent).catch(() => {})
 				if (next.current === null || next.current === sent) break
@@ -50,7 +65,7 @@ export function Fader({
 			next.current = null
 			sending.current = false
 			// Shown until the bot's own value is there, unless it was moved again
-			setHeld(now => (now === sent ? null : now))
+			setHeld(now => (now?.volume === sent && moved.current === null ? null : now))
 		}
 	}
 	return (
@@ -63,9 +78,10 @@ export function Fader({
 				wheel="focused"
 				value={Math.round(shown * 100)}
 				aria-label={label}
-				onChange={event => setHeld(Number(event.target.value) / 100)}
+				onChange={event => change(Number(event.target.value) / 100)}
 				onPointerUp={release}
-				onPointerCancel={() => setHeld(null)}
+				// Back where it was by now, which has to be heard too
+				onPointerCancel={release}
 				onKeyUp={release}
 				onBlur={release}
 				className="flex-1"

@@ -13,6 +13,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
+import { liveSender } from "@/lib/live-sender"
 import { nearestStep, restStep, stepShares, stopsEvery } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
@@ -78,7 +79,8 @@ function Part({ from, to, view, framed }: { from: number; to: number; view: Moti
  * anywhere to jump there, drag to fine-tune, or use the keyboard; Escape
  * drops a drag. While dragging, a mark shows the current value; the thumb
  * snaps back onto it, and letting go there changes nothing. The value is sent once, on release, and the bar holds it
- * until `onRelease` settles, so it never flicks back to the old value. With
+ * until `onRelease` settles, so it never flicks back to the old value. With `onDrag` it
+ * is sent all along the way too, and a drag that is dropped sends the old one again. With
  * `steps`, it only stops at every so many, shown as white dots, which
  * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
  * Scrolling sideways moves it too, and up and down once it has the focus.
@@ -86,9 +88,10 @@ function Part({ from, to, view, framed }: { from: number; to: number; view: Moti
  */
 export function ScrubBar({
 	label,
-	now,
-	totalValue,
+	now: nowTold,
+	totalValue: totalTold,
 	onRelease,
+	onDrag,
 	enabled = false,
 	steps,
 	sparks,
@@ -104,6 +107,8 @@ export function ScrubBar({
 	totalValue: number
 	/** Return a promise that settles once `now` is up to date again */
 	onRelease?: (value: number) => unknown
+	/** Hears the value while it is still held, a few times a second; false when it was refused. `onRelease` always comes after */
+	onDrag?: (value: number) => Promise<boolean>
 	enabled?: boolean
 	steps?: number
 	/** Sparks fly off the thumb as it moves */
@@ -120,12 +125,19 @@ export function ScrubBar({
 }) {
 	const t = useT()
 	const reduce = useReducedMotion()
+	// What `onDrag` changes comes back in `now`, and may change the scale. Until
+	// it is let go, the bar keeps those it began with
+	const [kept, setKept] = useState<{ now: number; totalValue: number } | null>(null)
+	const { now, totalValue } = kept ?? { now: nowTold, totalValue: totalTold }
+	const [live] = useState(liveSender)
+	/** This drag has been heard, so dropping it has to be too */
+	const heard = useRef(false)
 	const stops = stepShares(steps, 0, totalValue)
 	// All positions below are fractions of the track, 0 to 1
-	const live = totalValue > 0 ? clamp(now / totalValue) : 0
+	const actual = totalValue > 0 ? clamp(now / totalValue) : 0
 	// How far it can go. Never short of where it is, which the clock may run a little ahead to
 	const closed = markers?.filter(marker => marker.closed).sort((a, b) => a.from - b.from)[0]
-	const limit = !closed || totalValue <= 0 ? 1 : Math.max(clamp(closed.from / totalValue), live)
+	const limit = !closed || totalValue <= 0 ? 1 : Math.max(clamp(closed.from / totalValue), actual)
 	const open = totalValue > 0 ? (markers ?? []).filter(marker => !marker.closed) : []
 	// The open part a place is in
 	const partAt = (share: number) => open.find(({ from, to }) => share * totalValue >= from && share * totalValue < to)?.label
@@ -165,7 +177,7 @@ export function ScrubBar({
 
 	const dragging = held !== null && enabled
 	// The value a drag can go back to
-	const mark = sent ?? live
+	const mark = sent ?? actual
 	const shown = dragging && !snapped ? held : mark
 
 	// The thumb and fill chase `shown` on a spring that can turn mid-way
@@ -219,13 +231,36 @@ export function ScrubBar({
 	async function send(fraction: number) {
 		const turn = ++sends.current
 		setSent(fraction)
+		heard.current = false
 		try {
+			await live.settle()
+			// Only the last one, if another was let go of meanwhile
+			if (onDrag && turn !== sends.current) return
 			await onRelease?.(valueAt(fraction))
 		} catch {
 			// Falls back to the real value below
 		}
 		// A newer value may have been sent meanwhile; that one clears itself
-		if (turn === sends.current) setSent(null)
+		if (turn === sends.current) {
+			setSent(null)
+			// Another drag may be on, with this one's scale
+			if (!heard.current) setKept(null)
+		}
+	}
+
+	/** Has the value heard while it is held */
+	function hear(fraction: number) {
+		if (!onDrag) return
+		if (!heard.current) setKept({ now: valueAt(mark), totalValue })
+		heard.current = true
+		const value = valueAt(fraction)
+		live.push(() => onDrag(value))
+	}
+
+	/** Lets go without a change, and takes back what was heard of it */
+	function drop() {
+		cancel()
+		if (heard.current) void send(mark)
 	}
 
 	function down(event: React.PointerEvent<HTMLDivElement>) {
@@ -260,7 +295,7 @@ export function ScrubBar({
 			const across = Math.abs(event.clientY - current.landed.y)
 			if (Math.max(along, across) < DECIDE) return
 			// The browser takes over only where there is more to scroll to, so at the end this drops it
-			if (across > along) return cancel()
+			if (across > along) return drop()
 			current.landed = null
 		}
 		const place = fractionAt(event.currentTarget, event.clientX - current.offset)
@@ -290,6 +325,7 @@ export function ScrubBar({
 		current.snapped = snap
 		setSnapped(snap)
 		setHeld(at)
+		hear(snap ? mark : at)
 	}
 
 	function up(event: React.PointerEvent<HTMLDivElement>) {
@@ -298,7 +334,7 @@ export function ScrubBar({
 		cancel()
 		// Picking the thumb up and putting it down again changes nothing
 		if (enabled && current.moved && !current.snapped) send(current.at)
-		else if (enabled && gray && !current.moved) send(mark)
+		else if (heard.current || (enabled && gray && !current.moved)) send(mark)
 	}
 
 	function cancel() {
@@ -321,18 +357,20 @@ export function ScrubBar({
 			scrolled.current = at
 			setHover(null)
 			setHeld(at)
+			hear(at)
 		},
 		onEnd() {
 			const at = scrolled.current
 			scrolled.current = null
 			setHeld(null)
 			// Back where it began: the song has played on meanwhile, but nobody moved it
-			if (at === null || !enabled || Math.abs(at - began.current) < 1e-6) return
-			send(at)
+			if (!heard.current && (at === null || !enabled || Math.abs(at - began.current) < 1e-6)) return
+			send(at ?? mark)
 		},
 		onCancel() {
 			scrolled.current = null
 			setHeld(null)
+			if (heard.current) void send(mark)
 		},
 	})
 
@@ -354,7 +392,7 @@ export function ScrubBar({
 			// Only drops the drag, without also closing a dialog around it
 			event.preventDefault()
 			event.stopPropagation()
-			cancel()
+			drop()
 			return
 		}
 		if (gray && (event.key === "Enter" || event.key === " ")) {
@@ -414,8 +452,8 @@ export function ScrubBar({
 			onPointerDown={down}
 			onPointerMove={move}
 			onPointerUp={up}
-			onPointerCancel={cancel}
-			onLostPointerCapture={cancel}
+			onPointerCancel={drop}
+			onLostPointerCapture={() => press.current && drop()}
 			onPointerLeave={() => setHover(null)}
 		>
 			<motion.div

@@ -240,6 +240,7 @@ function Editor({
 					lane={lane}
 					busy={busy}
 					onSet={settings => setLane(lane, settings)}
+					onDragVolume={volume => editSong(playerId, SongEditType.SetMixTrack, { track: lane.id, volume, dragging: true })}
 					onSkip={() =>
 						act(
 							`skip:${lane.id}`,
@@ -417,12 +418,15 @@ function LaneHeader({
 	lane,
 	busy,
 	onSet,
+	onDragVolume,
 	onSkip,
 	onRemove,
 }: {
 	lane: MixTrack
 	busy: string | null
 	onSet: (settings: TrackSettings) => Promise<void>
+	/** While its volume is still held */
+	onDragVolume: (volume: number) => Promise<boolean>
 	onSkip: () => void
 	/** Absent for queue 1, which cannot be removed */
 	onRemove?: () => void
@@ -481,6 +485,7 @@ function LaneHeader({
 			<Fader
 				volume={lane.volume}
 				label={t("tracks.volumeLabel", { n: lane.id })}
+				onDrag={onDragVolume}
 				onRelease={volume => onSet({ volume: Math.round(volume * 100) / 100 })}
 			/>
 			<div className="flex items-center gap-2">

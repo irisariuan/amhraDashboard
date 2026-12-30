@@ -115,12 +115,10 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 		}
 		await mutate(songKey(playerId))
 	}
+	const sendVolume = (volume: number, dragging?: boolean) =>
+		editSong(playerId, SongEditType.SetVolume, { volume: Number.parseFloat(volume.toFixed(3)), dragging })
 	async function setVolume(volume: number) {
-		if (
-			!(await editSong(playerId, SongEditType.SetVolume, {
-				volume: Number.parseFloat(volume.toFixed(3)),
-			}))
-		) {
+		if (!(await sendVolume(volume))) {
 			songFailed(t, "player.volumeFailed", () => void setVolume(volume))
 		}
 		await mutate(songKey(playerId))
@@ -238,6 +236,7 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 								enabled
 								sparks
 								onRelease={setVolume}
+								onDrag={volume => sendVolume(volume, true)}
 								formatter={v => `${(v * 100).toFixed(0)}%`}
 							/>
 						</div>
