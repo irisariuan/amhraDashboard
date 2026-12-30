@@ -130,7 +130,7 @@ export function Schedules({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<form onSubmit={submit} className="flex flex-col gap-2 rounded-xl border border-ink/10 bg-panel p-3">
+			<form onSubmit={submit} className="amhra-bare flex flex-col gap-2 rounded-xl border border-ink/10 bg-panel p-3">
 				<Input
 					placeholder={t("schedule.linkPlaceholder")}
 					value={url}
@@ -178,7 +178,7 @@ export function Schedules({
 						<div
 							key={entry.id}
 							className={cn(
-								"group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/5 active:bg-ink/5",
+								"amhra-bare group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/5 active:bg-ink/5",
 								entry.warning && "bg-amber-500/10",
 							)}
 						>

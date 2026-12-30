@@ -63,7 +63,7 @@ export function Fold({
   }
 
   return (
-    <div className={cn(!small && "rounded-xl border border-ink/10 bg-panel transition-colors duration-200 hover:border-ink/20", className)}>
+    <div className={cn(!small && "amhra-bare rounded-xl border border-ink/10 bg-panel transition-colors duration-200 hover:border-ink/20", className)}>
       <button
         type="button"
         id={`${id}-title`}

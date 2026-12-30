@@ -15,7 +15,7 @@ function SongRows({ count, suggested }: { count: number; suggested?: boolean }) 
 	return (
 		<div className="flex flex-col gap-1.5">
 			{Array.from({ length: count }, (_, i) => (
-				<div key={i} className="flex items-center gap-3 rounded-xl border border-ink/5 bg-panel p-1.5 pr-2">
+				<div key={i} className="amhra-bare flex items-center gap-3 rounded-xl border border-ink/5 bg-panel p-1.5 pr-2">
 					<Bone className="aspect-video w-[4.5rem] rounded-md" />
 					<div className="min-w-0 flex-1">
 						<BoneText className={cn("text-sm", i % 2 ? "w-1/2" : "w-3/4")} />
@@ -56,7 +56,7 @@ export function PlayerSkeleton() {
 						<Bone className="h-10 flex-1" />
 						<Bone className="h-10 w-10" />
 					</div>
-					<div className="flex h-10 max-w-full items-center gap-1 self-start overflow-hidden whitespace-nowrap rounded-xl border border-ink/5 bg-panel p-1 text-sm font-medium text-zinc-400">
+					<div className="amhra-bare flex h-10 max-w-full items-center gap-1 self-start overflow-hidden whitespace-nowrap rounded-xl border border-ink/5 bg-panel p-1 text-sm font-medium text-zinc-400">
 						{TABS.map((tab, i) => (
 							// The first one is open when it comes
 							<span key={tab} className={cn("rounded-(--radius-inside) px-3 py-1.5", i === 0 && "bg-zinc-950 text-ink outline -outline-offset-1 outline-ink/10")}>

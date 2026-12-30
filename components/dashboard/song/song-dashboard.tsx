@@ -59,7 +59,7 @@ export function SongDashboard({
 	/** The ids of the players they may open */
 	openable: ReadonlySet<string>
 	onOpen: (playerId: string) => void
-	/** On the whole screen, without the lists (hooks/use-whole-screen.ts) */
+	/** Without the lists (hooks/use-song-alone.ts) */
 	alone: boolean
 }) {
 	const t = useT()
@@ -84,7 +84,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, alone }: C
 	return (
 		// On a phone the page scrolls as one; side by side, each column fits the screen
 		<div className="isolate flex flex-col lg:h-full">
-			<div ref={above} className={cn("flow-root shrink-0", alone && "hidden")}>
+			<div ref={above} className={cn("flow-root shrink-0", alone && "relative z-10 lg:pr-16")}>
 				<ScheduleBanner
 					playerId={playerId}
 					schedules={data.schedules ?? []}

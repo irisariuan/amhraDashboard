@@ -18,7 +18,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { Maximize2, Minimize2, Plus } from "lucide-react";
 import { useWideScreen } from "@/hooks/use-small-screen";
-import { useWholeScreen } from "@/hooks/use-whole-screen";
+import { useSongAlone } from "@/hooks/use-song-alone";
 import { useRef, useState } from "react";
 import useSWR from "swr";
 import {
@@ -145,7 +145,7 @@ export function DashboardShell({
 	const smallCover = useRef<HTMLDivElement>(null);
 	const header = useRef<HTMLElement>(null);
 	const wide = useWideScreen();
-	const whole = useWholeScreen(view === "player" && !!playerId && wide);
+	const { way, exit, ...alone } = useSongAlone(view === "player" && !!playerId && wide);
 	useBarHeight(header, "--page-top");
 
 	const [choosing, setChoosing] = useState(false);
@@ -250,7 +250,7 @@ export function DashboardShell({
 		// On a phone the page scrolls as a whole, below the header and the playback
 		// bar (lib/page-bars.ts). The track editor fits the screen and scrolls by itself. Clipped,
 		// as the glow of a slider at the very bottom would make the page longer
-		<div data-over-cover={cover ? "" : undefined} data-whole-screen={whole.on ? (whole.idle ? "idle" : "") : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
+		<div data-over-cover={cover ? "" : undefined} data-song-alone={alone.on ? (alone.idle ? "idle" : "") : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
 			<AnimatePresence initial={false}>
 				{view === "player" && playerId && (
 					// Its box is that of the cover, which lies fixed in it once it is scaled
@@ -264,7 +264,7 @@ export function DashboardShell({
 			 * the inner panel widens over the content on hover or keyboard focus
 			 * to show labels, so nothing beside it moves.
 			 */}
-			<div inert={whole.on} className={cn("relative hidden w-16 shrink-0 transition-[margin,opacity] duration-500 ease-out motion-reduce:transition-none sm:block", whole.on && "-ml-16 opacity-0")}>
+			<div inert={alone.on} className={cn("relative hidden w-16 shrink-0 transition-[margin,opacity] duration-500 ease-out motion-reduce:transition-none sm:block", alone.on && "-ml-16 opacity-0")}>
 				<nav
 					aria-label={t("nav.label")}
 					className={cn(
@@ -319,8 +319,8 @@ export function DashboardShell({
 				<header
 					ref={header}
 					data-page-bar="top"
-					inert={whole.on}
-					className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0", "sm:transition-[margin,opacity] sm:duration-500 sm:ease-out motion-reduce:transition-none", whole.on && "-mt-16 opacity-0")}
+					inert={alone.on}
+					className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-page/85 max-sm:backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-5 sm:py-0", "sm:transition-[margin,opacity] sm:duration-500 sm:ease-out motion-reduce:transition-none", alone.on && "-mt-16 opacity-0")}
 				>
 					<h1 className="ml-1 text-xl font-bold sm:text-2xl">Amhra</h1>
 					{onPlayer && (
@@ -366,7 +366,7 @@ export function DashboardShell({
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
 					{view === "player" && playerId && (
-						<Button variant="outline" size="icon" aria-label={t("player.wholeScreen")} title={t("player.wholeScreen")} onClick={whole.enter} className="shrink-0 max-lg:hidden">
+						<Button ref={way} variant="outline" size="icon" aria-label={t("player.songAlone")} title={t("player.songAlone")} onClick={alone.enter} className="shrink-0 max-lg:hidden">
 							<Maximize2 aria-hidden />
 						</Button>
 					)}
@@ -391,8 +391,8 @@ export function DashboardShell({
 				</header>
 
 				{/* Main view */}
-				{whole.on && (
-					<Button variant="outline" size="icon" aria-label={t("player.leaveWholeScreen")} title={t("player.leaveWholeScreen")} onClick={whole.leave} className="absolute right-5 top-5 z-30 bg-page/60 backdrop-blur-md transition-opacity duration-500 in-data-[whole-screen=idle]:opacity-0">
+				{alone.on && (
+					<Button ref={exit} variant="outline" size="icon" aria-label={t("player.leaveSongAlone")} title={t("player.leaveSongAlone")} onClick={alone.leave} className="absolute right-5 top-5 z-30 bg-page/60 backdrop-blur-md transition-opacity duration-500 not-focus-visible:in-data-[song-alone=idle]:opacity-0">
 						<Minimize2 aria-hidden />
 					</Button>
 				)}
@@ -412,7 +412,7 @@ export function DashboardShell({
 					<AnimatePresence initial={false} mode="popLayout">
 						{view === "player" && playerId && (
 							<motion.div key="player" data-player-view initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cover ? { opacity: 0, pointerEvents: "none" } : AT_ONCE} transition={LEAVE} className="min-w-0 lg:h-full">
-								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} alone={whole.on} />
+								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} alone={alone.on} />
 							</motion.div>
 						)}
 					</AnimatePresence>

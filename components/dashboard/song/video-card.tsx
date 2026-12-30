@@ -42,7 +42,7 @@ export function VideoThumb({
 	return (
 		<span
 			className={cn(
-				"relative block aspect-video w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-ink/5 ring-1 ring-ink/10",
+				"amhra-own-ground relative block aspect-video w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-ink/5 ring-1 ring-ink/10",
 				className,
 			)}
 		>
@@ -109,7 +109,7 @@ export function VideoCard({
 			data-link={/^https?:/.test(href) ? href : undefined}
 			data-loading={loading || undefined}
 			className={cn(
-				"group relative flex w-full min-w-0 items-center gap-3 rounded-xl border border-ink/5 bg-panel p-1.5 pr-2 transition-colors hover:border-ink/10 hover:bg-ink/[0.05]",
+				"amhra-bare group relative flex w-full min-w-0 items-center gap-3 rounded-xl border border-ink/5 bg-panel p-1.5 pr-2 transition-colors hover:border-ink/10 hover:bg-ink/[0.05]",
 				className,
 			)}
 		>

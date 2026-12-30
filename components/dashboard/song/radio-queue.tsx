@@ -62,7 +62,7 @@ function RadioEntry({ song, next, playerId }: { song: RadioSong; next: boolean; 
 			tags={
 				<>
 					{next && <CardTag tone="info">{t("player.upNext")}</CardTag>}
-					{song.reason && <span className="block w-full truncate text-sky-300/70">{song.reason}</span>}
+					{song.reason && <span className="block w-full truncate text-sky-300/70 in-data-over-cover:text-sky-300">{song.reason}</span>}
 				</>
 			}
 			trailing={

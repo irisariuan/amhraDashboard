@@ -4,7 +4,7 @@ import { NumberDisplay } from "@/components/ui/number-display"
 import { cn } from "@/lib/utils"
 
 /** The box things stand in on a page */
-export const CARD = "min-w-0 rounded-xl border border-ink/10 bg-panel p-4 sm:p-5"
+export const CARD = "amhra-bare min-w-0 rounded-xl border border-ink/10 bg-panel p-4 sm:p-5"
 
 /** A box with a title row, the frame of every section */
 export function Card({
@@ -45,7 +45,7 @@ export function Card({
 /** One figure with its name, for a row of them. A plain number rolls when it changes */
 export function Stat({ label, note, className, children }: { label: React.ReactNode; note?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn("min-w-0 rounded-xl border border-ink/10 bg-panel p-3 sm:p-4", className)}>
+    <div className={cn("amhra-bare min-w-0 rounded-xl border border-ink/10 bg-panel p-3 sm:p-4", className)}>
       <p className="text-xs text-zinc-400">{label}</p>
       <div data-figure className="mt-1 text-xl font-semibold tabular-nums text-zinc-100 sm:text-2xl">{typeof children === "number" ? <NumberDisplay value={children} /> : children}</div>
       {note && <p className="mt-0.5 text-xs text-zinc-400">{note}</p>}

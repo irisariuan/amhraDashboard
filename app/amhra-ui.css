@@ -1040,35 +1040,99 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   background-color: color-mix(in srgb, var(--color-veil) var(--amhra-glass), transparent);
 }
 [data-over-cover] [data-page-bar],
-[data-over-cover] main :is(.bg-panel, .bg-ink\/5):not(:is(.bg-panel, .bg-ink\/5) *) {
+[data-over-cover] main :is(.bg-panel, .bg-ink\/5):not(.amhra-bare, :is(.bg-panel, .bg-ink\/5):not(.amhra-bare) *) {
   -webkit-backdrop-filter: blur(20px) saturate(1.5);
   backdrop-filter: blur(20px) saturate(1.5);
 }
 /* Cards let nearly everything through in the dark theme. This leaves their colour under the cursor alone */
-.dark [data-over-cover] :is(main, [data-page-bar]) .bg-panel:not(.bg-panel *) {
+.dark [data-over-cover] :is(main, [data-page-bar]) .bg-panel:not(.amhra-bare, .bg-panel:not(.amhra-bare) *) {
   --glass: color-mix(in srgb, var(--color-page) 50%, transparent);
   background-image: linear-gradient(var(--glass), var(--glass));
 }
 
-/* In the light theme little of the page's colour lies over the cover, or it looks foggy. So words that are on no glass have a piece of glass of their own */
-.light [data-over-cover] .amhra-bare {
+/*
+  Words over a cover stand on no block (ariuan's rule). They have a shadow in
+  their own shape, in the page's colour, and the cover behind them is blurred,
+  more so further in, with no edge to be seen. `amhra-bare` is for what holds
+  such words; if it is a card elsewhere, it is none here. Fields, buttons and
+  what is held keep their ground. The faint words are a shade stronger.
+*/
+[data-over-cover] .amhra-bare {
+  --near: 0 0 3px var(--color-veil);
+  --mid: 0 0 8px var(--color-veil);
+  --far: 0 0 16px var(--color-veil);
+}
+[data-over-cover] .amhra-bare:not(.bg-panel *) {
+  --color-zinc-400: var(--color-zinc-300);
+  --color-zinc-500: var(--color-zinc-300);
+  --color-sky-300: var(--color-sky-200);
   position: relative;
   isolation: isolate;
+  border-color: transparent;
 }
-.light [data-over-cover] .amhra-bare::before {
+[data-over-cover] .amhra-bare.bg-panel:not(.bg-panel *) {
+  background-color: transparent;
+}
+[data-over-cover] .amhra-bare.group:hover:not(.bg-panel *) {
+  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+[data-over-cover] .amhra-bare:not(.bg-panel *),
+[data-over-cover] .amhra-bare:not(.bg-panel *) button:not(.bg-panel) {
+  text-shadow: var(--near), var(--near), var(--near), var(--near), var(--near), var(--near), var(--mid), var(--mid), var(--mid), var(--mid), var(--far), var(--far);
+}
+[data-over-cover] .amhra-bare:not(.bg-panel *) svg {
+  filter: drop-shadow(0 0 2px var(--color-veil)) drop-shadow(0 0 4px var(--color-veil));
+}
+/* On a picture, a field or a button's own ground */
+[data-over-cover] .amhra-bare :is(.amhra-own-ground, .bg-panel, input) {
+  text-shadow: none;
+}
+[data-over-cover] .amhra-bare :is(.amhra-own-ground, .bg-panel) svg {
+  filter: none;
+}
+/* Rolling digits are cut off where they fade, so theirs is around the whole number */
+[data-over-cover] .amhra-bare [data-figure] {
+  text-shadow: none;
+  filter: drop-shadow(0 0 1px var(--color-veil)) drop-shadow(0 0 2px var(--color-veil)) drop-shadow(0 0 3px var(--color-veil)) drop-shadow(0 0 4px var(--color-veil));
+}
+[data-over-cover] .amhra-bare [data-grip] {
+  color: var(--color-zinc-300);
+}
+/* Room for the shadow, which a box that cuts words off would cut too */
+[data-over-cover] .amhra-bare .truncate {
+  overflow: clip visible;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+}
+[data-over-cover] .amhra-bare:not(.bg-panel *)::before,
+[data-over-cover] .amhra-bare:not(.bg-panel *):not(.bg-panel)::after {
+  --side: transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent;
   content: "";
   position: absolute;
-  inset: -0.25rem;
+  inset: -0.75rem;
   z-index: -1;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--color-veil) 78%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  mask:
+    linear-gradient(90deg, var(--side)),
+    linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  mask-composite: intersect;
+}
+[data-over-cover] .amhra-bare:not(.bg-panel *):not(.bg-panel)::after {
+  inset: -0.375rem;
+  background: color-mix(in srgb, var(--color-veil) 18%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/* A song's words are at the start of its row */
+[data-over-cover] .amhra-bare:not(.bg-panel *).group::before {
+  --side: transparent, #000 1.25rem, #000 40%, transparent 85%;
 }
 
-/* Nobody moves in front of the player alone on the whole screen (hooks/use-whole-screen.ts) */
-[data-whole-screen="idle"],
-[data-whole-screen="idle"] * {
+/* Nobody moves in front of the song alone (hooks/use-song-alone.ts) */
+[data-song-alone="idle"],
+[data-song-alone="idle"] * {
   cursor: none !important;
 }
 
