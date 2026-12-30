@@ -118,8 +118,8 @@ export function NowPlaying({
 	const frame = useCoverFrame();
 	const glowing = (moving && frame) || ownPicture;
 	const colour = useCoverColour(glowing, moving);
-	// The page's black or white takes it on too, as long as the player is there and has a song
-	const tint = link ? colour : null;
+	// The page's black or white takes it on too, as long as the player is there and has a song with a cover
+	const tint = link && (moving || shown.src) ? colour : null;
 	useEffect(() => setTint(tint), [tint]);
 	useEffect(() => () => setTint(null), []);
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
