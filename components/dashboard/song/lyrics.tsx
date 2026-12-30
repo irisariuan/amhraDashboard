@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { LyricsSkeleton } from "./skeletons"
 import { lyricsKey, useLyrics } from "@/hooks/use-lyrics"
 import { type Away, useFollowLine } from "@/hooks/use-follow-line"
+import { useWordsShape } from "@/hooks/use-words-shape"
 import { usePlaybackTime } from "@/hooks/use-player"
 import { editSong, songKey, isFetched } from "@/lib/api/songs"
 import { type LyricLine, type LyricsSource, SongEditType, type SongReply } from "@/lib/api/types"
@@ -217,9 +218,7 @@ export function Lyrics({ data, playerId }: { data: SongReply; playerId: string }
 				{canFollow && synced ? (
 					<SyncedLyrics lines={synced} data={data} playerId={playerId} still={timing} />
 				) : (
-					<p className="amhra-bare mx-2 w-fit whitespace-pre-line text-sm leading-7 text-zinc-300">
-						{lyrics.plain ?? lyrics.synced?.map(line => line.text).join("\n")}
-					</p>
+					<PlainLyrics text={lyrics.plain ?? lyrics.synced?.map(line => line.text).join("\n") ?? ""} />
 				)}
 			</>
 		)
@@ -279,6 +278,12 @@ function SourceMenu({
 	)
 }
 
+function PlainLyrics({ text }: { text: string }) {
+	const ref = useRef<HTMLParagraphElement>(null)
+	useWordsShape(ref, text)
+	return <p ref={ref} className="amhra-bare mx-2 w-fit whitespace-pre-line text-sm leading-7 text-zinc-300">{text}</p>
+}
+
 function SyncedLyrics({
 	lines,
 	data,
@@ -295,6 +300,7 @@ function SyncedLyrics({
 	const time = usePlaybackTime(data)
 	const current = lineIndexAt(lines, time * 1000)
 	const containerRef = useRef<HTMLDivElement>(null)
+	useWordsShape(containerRef, lines)
 	// Not while the view it is in goes away, which would scroll the next one
 	const here = useIsPresent()
 	const { away, back } = useFollowLine(containerRef, Math.max(current, 0), still || !here)
@@ -311,17 +317,20 @@ function SyncedLyrics({
 	)
 
 	return (
-		<div ref={containerRef} className="amhra-bare mx-1 flex w-fit flex-col">
-			{lines.map((line, index) => (
-				<Line
-					key={`${index}-${line.time}`}
-					index={index}
-					line={line}
-					state={index === current ? "current" : index < current ? "past" : "future"}
-					processing={!isFetched(data, Math.floor(line.time / 1000))}
-					onSeek={seek}
-				/>
-			))}
+		<div>
+			<div ref={containerRef} className="amhra-bare mx-1 flex w-fit flex-col">
+				{lines.map((line, index) => (
+					<Line
+						key={`${index}-${line.time}`}
+						index={index}
+						line={line}
+						state={index === current ? "current" : index < current ? "past" : "future"}
+						processing={!isFetched(data, Math.floor(line.time / 1000))}
+						onSeek={seek}
+					/>
+				))}
+			</div>
+			{/* Beside the lines, which are only as wide as their words: this is in the middle of the whole panel */}
 			<BackToLine away={away} onBack={back} />
 		</div>
 	)

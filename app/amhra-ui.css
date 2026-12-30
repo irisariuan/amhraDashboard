@@ -1124,6 +1124,14 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
+/* Many lines: in the shape of their words (hooks/use-words-shape.ts) instead of a box */
+[data-over-cover] .amhra-bare[data-words]::before,
+[data-over-cover] .amhra-bare[data-words]::after {
+  mask: var(--words) 0 0 / var(--words-size) no-repeat;
+}
+[data-over-cover] .amhra-bare[data-words]::after {
+  mask-position: -0.25rem -0.25rem;
+}
 
 /* A view opened from a full-screen cover comes in as the cover and the player fade (dashboard-shell.tsx) */
 @keyframes amhra-view-in {
