@@ -231,6 +231,8 @@ export const zhTw: Messages = {
 	"player.processing": "這個部分正在處理中",
 	"player.coverOf": "{title} 的封面",
 	"player.toLists": "顯示播放清單",
+	"player.hideLists": "隱藏搜尋與清單",
+	"player.showLists": "顯示搜尋與清單",
 	"player.anotherCover": "顯示其他封面",
 	"player.about": "關於這首歌",
 	"player.cover": "封面顯示",

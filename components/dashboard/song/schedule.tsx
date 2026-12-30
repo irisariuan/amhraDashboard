@@ -178,11 +178,11 @@ export function Schedules({
 						<div
 							key={entry.id}
 							className={cn(
-								"group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/5 active:bg-ink/5",
+								"amhra-bare group flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/5 active:bg-ink/5",
 								entry.warning && "bg-amber-500/10",
 							)}
 						>
-							<div className="flex-1 min-w-0 overflow-hidden">
+							<div className="min-w-0 flex-1">
 								<a
 									href={entry.url}
 									target="_blank"
@@ -265,7 +265,8 @@ export function ScheduleBanner({
 		<Notice
 			live
 			tone="warning"
-			className="mb-4"
+			// On a cover it needs a ground of its own
+			className="mb-4 in-data-over-cover:bg-[color-mix(in_srgb,var(--color-amber-400)_12%,var(--color-veil))]"
 			icon={<ClockIcon />}
 			title={entry.title}
 			action={

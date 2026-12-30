@@ -122,7 +122,7 @@ export function NowPlaying({
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
 		<div className={cn("flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end sm:max-lg:min-h-[46svh]" : "items-center gap-4 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
-			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64", moving && "hidden")}>
+			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 lg:h-64 lg:w-64 transition-[width,height] duration-500 ease-out motion-reduce:transition-none lg:in-data-lists-away:size-[min(24rem,50vh)]", moving && "hidden")}>
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
 				<div className="absolute inset-0 -z-10 opacity-[calc(1-var(--cover-open,0))]">
 					<AnimatePresence initial={false}>
@@ -161,7 +161,7 @@ export function NowPlaying({
 				<AnimatePresence initial={false}>
 					{moving && masks && [
 						...BLURS.map((blur, step) => (
-							<motion.span key={blur} aria-hidden data-cover-blur initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ "--blur": `calc(${blur}px * (0.4 + 1.2 * var(--beat, 0.42)))`, maskImage: masks.blurs[step], WebkitMaskImage: masks.blurs[step] } as CSSProperties} className={cn("pointer-events-none absolute -z-10 backdrop-blur-(--blur)", AROUND_WORDS, step === 0 && "bg-page/25 in-[.light]:bg-page/45", step === 1 && "pointer-coarse:hidden", step === 2 && "bg-page/35 in-[.light]:bg-page/60")} />
+							<motion.span key={blur} aria-hidden data-cover-blur initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} style={{ "--blur": `calc(${blur}px * (0.4 + 1.2 * var(--beat, 0.42)))`, maskImage: masks.blurs[step], WebkitMaskImage: masks.blurs[step] } as CSSProperties} className={cn("pointer-events-none absolute -z-10 backdrop-blur-(--blur)", AROUND_WORDS, step === 0 && "bg-page/25 in-[.light]:bg-haze/25", step === 1 && "pointer-coarse:hidden", step === 2 && "bg-page/35 in-[.light]:bg-haze/80")} />
 						)),
 						<motion.div key="glow" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pointer-events-none absolute inset-0 -z-10">
 							<WordsGlow playerId={playerId} data={data} picture={glowing} words={masks.glow} box={wordsRef} />

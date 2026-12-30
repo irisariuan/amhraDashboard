@@ -39,8 +39,8 @@ export function Empty({
           {icon}
         </span>
       </div>
-      <p className={cn("font-medium text-zinc-100", small ? "text-sm" : "text-base")}>{title}</p>
-      {children && <div className="mt-1 max-w-sm text-balance text-sm text-zinc-400">{children}</div>}
+      <p className={cn("amhra-bare font-medium text-zinc-100", small ? "text-sm" : "text-base")}>{title}</p>
+      {children && <div className="amhra-bare mt-1 max-w-sm text-balance text-sm text-zinc-400">{children}</div>}
       {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   )

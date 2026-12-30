@@ -16,7 +16,9 @@ import {
 	RocketIcon,
 } from "@radix-ui/react-icons";
 import { AnimatePresence, motion } from "framer-motion";
-import { Plus } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
+import { useWideScreen } from "@/hooks/use-small-screen";
+import { useListsAway } from "@/hooks/use-lists-away";
 import { useRef, useState } from "react";
 import useSWR from "swr";
 import {
@@ -142,6 +144,8 @@ export function DashboardShell({
 	useUnlockedVideos();
 	const smallCover = useRef<HTMLDivElement>(null);
 	const header = useRef<HTMLElement>(null);
+	const wide = useWideScreen();
+	const { view: mainRef, ...lists } = useListsAway(view === "player" && !!playerId && wide, cover === "open");
 	useBarHeight(header, "--page-top");
 
 	const [choosing, setChoosing] = useState(false);
@@ -246,7 +250,7 @@ export function DashboardShell({
 		// On a phone the page scrolls as a whole, below the header and the playback
 		// bar (lib/page-bars.ts). The track editor fits the screen and scrolls by itself. Clipped,
 		// as the glow of a slider at the very bottom would make the page longer
-		<div data-over-cover={cover ? "" : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
+		<div data-over-cover={cover ? "" : undefined} data-lists-away={lists.away ? "" : undefined} className={cn("flex w-full overflow-clip bg-page text-zinc-100 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:h-full", view === "tracks" ? "h-full" : "min-h-full")}>
 			<AnimatePresence initial={false}>
 				{view === "player" && playerId && (
 					// Its box is that of the cover, which lies fixed in it once it is scaled
@@ -265,7 +269,7 @@ export function DashboardShell({
 					aria-label={t("nav.label")}
 					className={cn(
 						"group/sidebar absolute inset-y-0 left-0 z-40 flex w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-ink/10 bg-bar px-3 py-4 transition-[width,box-shadow] duration-200 ease-out hover:w-52 hover:shadow-2xl hover:shadow-shade has-[:focus-visible]:w-52 has-[:focus-visible]:shadow-2xl has-[:focus-visible]:shadow-shade motion-reduce:transition-none",
-						cover && "bg-bar/60 backdrop-blur-xl",
+						cover && "bg-bar/60 backdrop-blur-xl in-[.light]:bg-veil/85",
 					)}
 				>
 					<div className="mb-4 flex h-9 items-center gap-3 whitespace-nowrap px-0.5">
@@ -360,6 +364,11 @@ export function DashboardShell({
 						</div>
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
+					{view === "player" && playerId && (
+						<Button data-lists-button variant="outline" size="icon" aria-label={t(lists.away ? "player.showLists" : "player.hideLists")} title={t(lists.away ? "player.showLists" : "player.hideLists")} onClick={lists.toggle} className="size-9 shrink-0 max-lg:hidden">
+							{lists.away ? <PanelRightOpen aria-hidden className="size-4 text-zinc-400" /> : <PanelRightClose aria-hidden className="size-4 text-zinc-400" />}
+						</Button>
+					)}
 					{/* All there is on a phone, which leaves the room to the server's name. On a computer the bar has the rest, so it is there for the player's own only */}
 					<WebsiteSettings saveToAccount={!isVisitor} player={view === "player"} className={cn("shrink-0 sm:order-last sm:size-9", view !== "player" && "sm:hidden", !onPlayer && "max-sm:ml-auto")} />
 					<ThemeSwitch className={cn("max-sm:hidden", !onPlayer && "ml-auto")} />
@@ -382,6 +391,7 @@ export function DashboardShell({
 
 				{/* Main view */}
 				<main
+					ref={mainRef}
 					data-view={view}
 					className={cn(
 						"relative flex-1 p-3 sm:min-h-0 sm:overflow-auto sm:overscroll-contain sm:p-5",
@@ -389,6 +399,8 @@ export function DashboardShell({
 							? "min-h-0 overflow-auto overscroll-contain"
 							: // A grid, so that what is as high as the view still is
 								"max-sm:isolate max-sm:grid max-sm:grid-cols-[minmax(0,1fr)] max-sm:overflow-x-clip max-sm:[--sticky-top:var(--page-top)]",
+						// The lists slide out at its side.
+						view === "player" && "lg:overflow-x-hidden",
 						!onPlayer && "max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
 					)}
 				>
@@ -397,7 +409,7 @@ export function DashboardShell({
 					<AnimatePresence initial={false} mode="popLayout">
 						{view === "player" && playerId && (
 							<motion.div key="player" data-player-view initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cover ? { opacity: 0, pointerEvents: "none" } : AT_ONCE} transition={LEAVE} className="min-w-0 lg:h-full">
-								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} />
+								<SongDashboard key={playerId} playerId={playerId} moving={cover === "open"} coverRef={smallCover} openable={openable} onOpen={openPlayer} away={lists.away} />
 							</motion.div>
 						)}
 					</AnimatePresence>
