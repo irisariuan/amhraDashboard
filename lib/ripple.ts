@@ -10,6 +10,8 @@ export interface Spot {
 	top: number
 	width: number
 	height: number
+	/** How far it leans to the right and down, -1 to 1: at 1 the last of what is cut off there shows */
+	lean: { x: number; y: number }
 }
 
 export interface Layer {
@@ -174,13 +176,13 @@ void main() { px = vec2(at.x, 1. - at.y) * size; gl_Position = vec4(at * 2. - 1.
 const FRAGMENT = `precision highp float;
 varying vec2 px;
 uniform vec4 spot;
-uniform vec2 ratios, cells;
+uniform vec2 ratios, cells, lean;
 uniform float over;
 uniform sampler2D below, above, water;
 // Fills the spot like object-fit: cover; past its edge it goes back, so that no edge shows
 vec2 fit(vec2 p, float ratio) {
 	vec2 full = spot.z / spot.w > ratio ? vec2(spot.z, spot.z / ratio) : vec2(spot.w * ratio, spot.w);
-	return 1. - abs(1. - abs((p - spot.xy - spot.zw / 2.) / full + .5));
+	return 1. - abs(1. - abs((p - spot.xy - spot.zw / 2. + lean * (full - spot.zw) / 2.) / full + .5));
 }
 vec2 slopeAt(vec2 p) { return texture2D(water, (p / ${CELL}. + ${BEYOND}.5) / cells).rg * 255. / 127. - 128. / 127.; }
 vec3 at(vec2 p) { return mix(texture2D(below, fit(p, ratios.x)), texture2D(above, fit(p, ratios.y)), over).rgb; }
@@ -228,7 +230,7 @@ function make() {
 			gl.texParameteri(gl.TEXTURE_2D, name, value)
 		gl.uniform1i(where(name), unit)
 	}
-	const [size, spot, ratios, cells, over] = ["size", "spot", "ratios", "cells", "over"].map(where)
+	const [size, spot, ratios, cells, over, lean] = ["size", "spot", "ratios", "cells", "over", "lean"].map(where)
 
 	const ratioOf = ({ source }: Layer) => (source instanceof HTMLVideoElement ? source.videoWidth / source.videoHeight : source.naturalWidth / source.naturalHeight)
 	const send = (unit: number, { source }: Layer) => {
@@ -303,6 +305,7 @@ function make() {
 			gl.uniform2f(cells, water.columns, water.rows)
 			gl.uniform2f(size, width, height)
 			gl.uniform4f(spot, place.left, place.top, place.width, place.height)
+			gl.uniform2f(lean, place.lean.x, place.lean.y)
 			gl.uniform2f(ratios, ratioOf(below), above ? ratioOf(above) : 1)
 			gl.uniform1f(over, above?.opacity ?? 0)
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
