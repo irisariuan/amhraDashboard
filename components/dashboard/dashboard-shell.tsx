@@ -366,8 +366,8 @@ export function DashboardShell({
 					)}
 					{view === "player" && playerId && <CoverSwitch key={playerId} playerId={playerId} />}
 					{view === "player" && playerId && (
-						<Button ref={way} variant="outline" size="icon" aria-label={t("player.songAlone")} title={t("player.songAlone")} onClick={alone.enter} className="shrink-0 max-lg:hidden">
-							<Maximize2 aria-hidden />
+						<Button ref={way} variant="outline" size="icon" aria-label={t("player.songAlone")} title={t("player.songAlone")} onClick={alone.enter} className="size-9 shrink-0 max-lg:hidden">
+							<Maximize2 aria-hidden className="size-4 text-zinc-400" />
 						</Button>
 					)}
 					{/* All there is on a phone, which leaves the room to the server's name. On a computer the bar has the rest, so it is there for the player's own only */}
@@ -392,8 +392,8 @@ export function DashboardShell({
 
 				{/* Main view */}
 				{alone.on && (
-					<Button ref={exit} variant="outline" size="icon" aria-label={t("player.leaveSongAlone")} title={t("player.leaveSongAlone")} onClick={alone.leave} className="absolute right-5 top-5 z-30 bg-page/60 backdrop-blur-md transition-opacity duration-500 not-focus-visible:in-data-[song-alone=idle]:opacity-0">
-						<Minimize2 aria-hidden />
+					<Button ref={exit} variant="outline" size="icon" aria-label={t("player.leaveSongAlone")} title={t("player.leaveSongAlone")} onClick={alone.leave} className="absolute right-5 top-5 z-30 size-9 bg-page/60 backdrop-blur-md transition-opacity duration-500 not-focus-visible:in-data-[song-alone=idle]:opacity-0">
+						<Minimize2 aria-hidden className="size-4 text-zinc-300" />
 					</Button>
 				)}
 				<main
