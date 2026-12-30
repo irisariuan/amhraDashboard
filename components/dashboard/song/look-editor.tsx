@@ -198,8 +198,8 @@ function Song({ subject, looks, song, onSaved }: { subject: Subject; looks: Look
 		if (done.includes(false)) return notify.error(t("common.saveFailed"), { action: retry(t, () => void save()) })
 		notify.success(t("look.saved"), { description: t("look.savedHint") })
 		onSaved()
-		// The player shows it as saved in a moment: until then as tried out
-		if (draft) setTimeout(() => doneWith(draft), 1500)
+		// The player shows it as saved in a moment, or 2 s where it has to ask for it: until then as tried out
+		if (draft) setTimeout(() => doneWith(draft), 2500)
 	}
 
 	async function again() {
