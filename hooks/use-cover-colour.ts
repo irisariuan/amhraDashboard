@@ -34,7 +34,8 @@ const near = (one: Colour, other: Colour) => {
 }
 
 /**
- * The colour a cover glows in, once it is known. Without a picture the last one's, as the next is on its way.
+ * The colour a cover glows in, once it is known. Without a picture the last one's, as the next is on its way;
+ * none if it cannot be read, as the last one's would be wrong.
  * While the `moving` cover is shown it goes along with that from scene to scene.
  */
 export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasElement } | null, moving: boolean) {
@@ -48,7 +49,7 @@ export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasEl
 			if (now) setColour(last => (last?.join() === now.join() ? last : now))
 			return !!now
 		}
-		if (picture.image instanceof HTMLImageElement) return showReadable(picture.image, show)
+		if (picture.image instanceof HTMLImageElement) return showReadable(picture.image, show, () => setColour(null))
 		show(picture.image)
 	}, [picture, light])
 	useEffect(() => {

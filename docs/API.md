@@ -44,6 +44,7 @@ token.
 | `GET /api/register?code=…` | Discord OAuth exchange → set cookie → `/dashboard` |
 | `GET /api/cover/moving?src=…` | An album's moving cover from Apple Music as one silent mp4, with `Range`. `src` is a path from `songInfo.movingCover`; Apple never sees the viewer |
 | `GET /api/cover/edition?src=…` | The cover of another edition of an album, from Apple Music. `src` is a path from `songInfo.otherCovers` |
+| `GET /api/cover/video?src=…` | A video's own picture from YouTube, for the page to read its colours. `src` is one of `song.thumbnails`; only YouTube's hosts are fetched |
 | `GET /api/cover/logo?src=…` | An artist's name in their own lettering, from Apple Music. `src` is `songInfo.artistLogo.path` |
 | `GET/POST /api/[...path]` | Authenticated proxy for all other bot endpoints |
 
