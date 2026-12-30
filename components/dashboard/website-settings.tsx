@@ -12,8 +12,8 @@ import { chooseCover, COVERS, useCoverChoice } from "@/lib/cover-choice"
 import { chooseRipples, useRipples } from "@/lib/ripple-choice"
 import { LANG_NAMES, LANGS } from "@/lib/i18n/config"
 
-/** How the website itself looks, behind one button: which cover the player shows, theme and language. On phones the top bar has no room for these; the ripples are only here */
-export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: boolean; className?: string }) {
+/** How the website itself looks, behind one button: theme and language, and in the player (`player`) which cover it shows and the ripples on it. On phones the top bar has no room for these; the ripples are only here */
+export function WebsiteSettings({ saveToAccount, player, className }: { saveToAccount: boolean; player: boolean; className?: string }) {
 	const t = useT()
 	const cover = useCoverChoice()
 	const ripples = useRipples()
@@ -29,23 +29,27 @@ export function WebsiteSettings({ saveToAccount, className }: { saveToAccount: b
 			}
 		>
 			<div className="grid gap-5">
-				<section className="grid gap-2">
-					<h3 className="text-sm font-medium text-zinc-300">{t("player.cover")}</h3>
-					{/* What they like, for every song, so none is grayed out for what this song lacks */}
-					<Segmented
-						wrap
-						// Full screen chosen again also tries a cover the browser refused to play
-						keeps
-						aria-label={t("player.cover")}
-						value={cover}
-						onChange={chooseCover}
-						options={COVERS.map(value => ({ value, label: t(`player.cover.${value}`) }))}
-					/>
-					<p className="text-xs text-zinc-500">{t("player.coverHint")}</p>
-				</section>
-				<div className="-my-4">
-					<Toggle label={t("player.ripples")} description={t("player.ripplesHint")} checked={ripples} onChange={on => chooseRipples(on)} />
-				</div>
+				{player && (
+					<>
+						<section className="grid gap-2">
+							<h3 className="text-sm font-medium text-zinc-300">{t("player.cover")}</h3>
+							{/* What they like, for every song, so none is grayed out for what this song lacks */}
+							<Segmented
+								wrap
+								// Full screen chosen again also tries a cover the browser refused to play
+								keeps
+								aria-label={t("player.cover")}
+								value={cover}
+								onChange={chooseCover}
+								options={COVERS.map(value => ({ value, label: t(`player.cover.${value}`) }))}
+							/>
+							<p className="text-xs text-zinc-500">{t("player.coverHint")}</p>
+						</section>
+						<div className="-my-4">
+							<Toggle label={t("player.ripples")} description={t("player.ripplesHint")} checked={ripples} onChange={on => chooseRipples(on)} />
+						</div>
+					</>
+				)}
 				<section className="grid gap-2">
 					<h3 className="text-sm font-medium text-zinc-300">{t("theme.label")}</h3>
 					<Segmented
