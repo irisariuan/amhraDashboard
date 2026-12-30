@@ -1,5 +1,6 @@
 "use client"
-import { Settings2 } from "lucide-react"
+import { useState } from "react"
+import { Palette, Settings2 } from "lucide-react"
 import { useT } from "@/components/i18n/i18n-provider"
 import { langTag, useLanguagePick } from "@/components/i18n/language-picker"
 import { THEMES, useThemeChoice } from "@/components/shared/theme-switch"
@@ -13,14 +14,17 @@ import { chooseRipples, useRipples } from "@/lib/ripple-choice"
 import { LANG_NAMES, LANGS } from "@/lib/i18n/config"
 
 /** How the website itself looks, behind one button: theme and language, and in the player (`player`) which cover it shows and the ripples on it. On phones the top bar has no room for these; the ripples are only here */
-export function WebsiteSettings({ saveToAccount, player, className }: { saveToAccount: boolean; player: boolean; className?: string }) {
+export function WebsiteSettings({ saveToAccount, player, onEditLook, className }: { saveToAccount: boolean; player: boolean; /** For who may change the player's font and colour for everyone */ onEditLook?: () => void; className?: string }) {
 	const t = useT()
+	const [open, setOpen] = useState(false)
 	const cover = useCoverChoice()
 	const ripples = useRipples()
 	const { theme, setTheme } = useThemeChoice()
 	const { lang, pick } = useLanguagePick(saveToAccount)
 	return (
 		<Popup
+			open={open}
+			onOpenChange={setOpen}
 			title={t("site.settings")}
 			trigger={
 				<Button type="button" variant="outline" size="icon" title={t("site.settings")} aria-label={t("site.settings")} className={className}>
@@ -48,6 +52,9 @@ export function WebsiteSettings({ saveToAccount, player, className }: { saveToAc
 						<div className="-my-4">
 							<Toggle label={t("player.ripples")} description={t("player.ripplesHint")} checked={ripples} onChange={on => chooseRipples(on)} />
 						</div>
+						{onEditLook && (
+							<Button variant="outline" icon={<Palette />} onClick={() => { setOpen(false); onEditLook() }} className="justify-self-start sm:hidden">{t("look.open")}</Button>
+						)}
 					</>
 				)}
 				<section className="grid gap-2">

@@ -1,7 +1,7 @@
 import { useTheme } from "next-themes"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { readCoverNow } from "@/lib/cover-frame"
-import { glowColour } from "@/lib/glow-colour"
+import { glowColour, glowOf } from "@/lib/glow-colour"
 import { rgbToLab } from "@/lib/oklab"
 import { showReadable } from "@/lib/readable-picture"
 
@@ -36,9 +36,9 @@ const near = (one: Colour, other: Colour) => {
 /**
  * The colour a cover glows in, once it is known. Without a picture the last one's, as the next is on its way;
  * none if it cannot be read, as the last one's would be wrong.
- * While the `moving` cover is shown it goes along with that from scene to scene.
+ * While the `moving` cover is shown it goes along with that from scene to scene. A colour set `byHand` is in place of it.
  */
-export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasElement } | null, moving: boolean) {
+export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasElement } | null, moving: boolean, byHand: string | null) {
 	const light = useTheme().resolvedTheme === "light"
 	const [colour, setColour] = useState<Colour | null>(null)
 	useEffect(() => {
@@ -53,7 +53,7 @@ export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasEl
 		show(picture.image)
 	}, [picture, light])
 	useEffect(() => {
-		if (!moving) return
+		if (!moving || byHand) return
 		let before: Colour | null = null
 		const timer = setInterval(() => {
 			const cover = readCoverNow()
@@ -63,6 +63,7 @@ export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasEl
 			before = now
 		}, AGAIN_MS)
 		return () => clearInterval(timer)
-	}, [moving, light])
-	return colour
+	}, [moving, light, byHand])
+	const own = useMemo(() => byHand && glowOf(byHand, light), [byHand, light])
+	return own || colour
 }

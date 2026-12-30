@@ -1,6 +1,6 @@
 "use client"
 import { ChevronDown, Music } from "lucide-react"
-import { type ComponentProps, type RefObject, useLayoutEffect, useRef } from "react"
+import { type ComponentProps, type RefObject, useEffect, useLayoutEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { useT } from "@/components/i18n/i18n-provider"
@@ -8,8 +8,10 @@ import type { SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 import { glide } from "@/hooks/use-glide"
 import { usePlayer } from "@/hooks/use-player"
+import { openEditor, useLookEditor } from "@/lib/look-draft"
 import { useBarHeight } from "@/lib/page-bars"
 import { NowPlaying } from "./now-playing"
+import { LookEditor } from "./look-editor"
 import { Panels } from "./panels"
 import { PlayerSkeleton } from "./skeletons"
 import { ScheduleBanner } from "./schedule"
@@ -83,6 +85,8 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 	const lists = useRef<HTMLDivElement>(null)
 	useBarHeight(above, "--above-player")
 	useSamePlace(song, lists, moving)
+	const { open: editing } = useLookEditor()
+	useEffect(() => () => openEditor(false), [])
 
 	return (
 		// On a phone the page scrolls as one; side by side, each column fits the screen
@@ -110,7 +114,7 @@ function Player({ data, playerId, moving, coverRef, openable, onOpen, away }: Co
 				<div ref={lists} data-song-lists data-stop inert={away} className={cn("relative min-w-0 transition-[opacity,translate] duration-300 motion-reduce:transition-none lg:min-h-0", away && "opacity-0 duration-500 ease-out", away && (moving ? "translate-x-[calc(100%+2rem)]" : "overflow-clip"), moving && "max-sm:min-h-[calc(100lvh-var(--page-top,0px)-var(--playback-bar,0px)-1.5rem)]")}>
 					{/* More and more of the page's own colour over the cover, from above the lists on down: it scrolls along with them */}
 					<div aria-hidden className={cn("pointer-events-none absolute -inset-x-3 -bottom-3 -top-24 -z-10 bg-linear-to-b from-transparent via-veil/50 via-[8rem] to-veil/80 to-[22rem] in-[.light]:via-veil/15 in-[.light]:to-veil/40 transition-opacity duration-500 motion-reduce:transition-none sm:-inset-x-5 sm:-bottom-5 lg:hidden", !moving && "opacity-0")} />
-					<Panels data={data} playerId={playerId} />
+					{editing ? <LookEditor data={data} /> : <Panels data={data} playerId={playerId} />}
 				</div>
 			</div>
 		</div>

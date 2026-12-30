@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 /** The mouse stays this long (ms) beside the lists before they make room for the cover */
 const STAY_MS = 2500
 /** While one of these is there, someone is busy with it */
-const OPEN = "[role=dialog], [data-radix-popper-content-wrapper], [aria-haspopup][aria-expanded=true]"
+const OPEN = "[role=dialog], [data-radix-popper-content-wrapper], [aria-haspopup][aria-expanded=true], [data-look-editor]"
 const TYPING = "input, textarea, select, [contenteditable=true]"
 
 /**
