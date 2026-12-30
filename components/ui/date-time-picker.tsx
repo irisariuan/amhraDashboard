@@ -876,6 +876,9 @@ function Picker({
             id={panelId}
             popover="manual"
             role="dialog"
+            // A click on its background gives it the focus. Else what lies around the
+            // picker would get that, such as a tab, which counts as leaving and closes it
+            tabIndex={-1}
             aria-label={ariaLabel ?? t(range ? "dateTime.rangeDialog" : kind === "datetime" ? "dateTime.dialog" : HINTS[kind])}
             onKeyDown={onPanelKey}
             initial={reduce ? { opacity: 0 } : { opacity: 0, transform: "scale(0.95)" }}
@@ -884,7 +887,7 @@ function Picker({
             transition={reduce ? { duration: 0.1 } : { ...SPRING, opacity: { duration: 0.12 } }}
             className={cn(
               kind === "time" && !fine ? "w-64" : "w-[19rem]",
-              "fixed inset-auto z-50 m-0 will-change-transform overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] backdrop-blur-md",
+              "fixed inset-auto z-50 m-0 will-change-transform overflow-y-auto overscroll-contain rounded-xl border border-ink/10 bg-zinc-950/95 p-3 text-zinc-100 shadow-[0_18px_48px_-12px_var(--amhra-shade),0_0_30px_-12px_rgba(92,225,255,0.35)] outline-hidden backdrop-blur-md",
             )}
           >
             {/* Which end is being picked */}
