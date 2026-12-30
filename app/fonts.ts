@@ -1,4 +1,4 @@
-import { Chiron_GoRound_TC, Zen_Maru_Gothic } from "next/font/google"
+import { Big_Shoulders, Chiron_GoRound_TC, Dancing_Script, Fraunces, Grenze_Gotisch, Oxanium, Unbounded, Zen_Maru_Gothic } from "next/font/google"
 import localFont from "next/font/local"
 
 // Allo has Latin and Cyrillic letters only. The others are its rounded match
@@ -38,5 +38,14 @@ const korean = localFont({
 	variable: "--font-ko",
 })
 
+// For a song's title beside its artist's logo (lib/title-font.ts). All variable,
+// and only fetched once a title uses them.
+const serif = Fraunces({ subsets: ["latin"], preload: false, adjustFontFallback: false, style: ["normal", "italic"], axes: ["opsz"], variable: "--font-serif" })
+const tall = Big_Shoulders({ subsets: ["latin"], preload: false, adjustFontFallback: false, axes: ["opsz"], variable: "--font-tall" })
+const wide = Unbounded({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-wide" })
+const angular = Oxanium({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-angular" })
+const gothic = Grenze_Gotisch({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-gothic" })
+const script = Dancing_Script({ subsets: ["latin"], preload: false, adjustFontFallback: false, variable: "--font-script" })
+
 /** Classes that make all of them known to the page */
-export const FONTS = [allo, japanese, chinese, korean].map((font) => font.variable).join(" ")
+export const FONTS = [allo, japanese, chinese, korean, serif, tall, wide, angular, gothic, script].map((font) => font.variable).join(" ")

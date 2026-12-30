@@ -28,6 +28,9 @@ const ACTIVE = "a, button, input, select, textarea, label, summary, [role=button
 // and what is only an icon on small screens (`short`)
 const NAMED = "button[aria-label]:not([role]), a[aria-label]:not([role]), [data-short][aria-label]"
 
+// A click on these does nothing but show their words
+const TELLS = "[data-tells]"
+
 /** Something with words to show, at or around `from` */
 function find(from: EventTarget | null): { el: HTMLElement; text: string } | null {
 	if (!(from instanceof Element)) return null
@@ -42,7 +45,8 @@ function find(from: EventTarget | null): { el: HTMLElement; text: string } | nul
  * Amhra's tooltips, for the whole page: put a `title` on anything, or only an
  * `aria-label` on a button that is just an icon, and its words show in a
  * bubble. By resting a mouse on it, by reaching it with the keyboard, or with a
- * finger: by a tap, or by holding it where a tap does something. Once per page.
+ * finger: by a tap, or by holding it where a tap does something. A click shows
+ * them too on a button that is there only for that (`data-tells`). Once per page.
  */
 export function Tooltips() {
 	const reduce = useReducedMotion()
@@ -61,6 +65,8 @@ export function Tooltips() {
 		let touched = -Infinity
 		// A finger held it long enough to show its words, so letting go does nothing
 		let held = false
+		// What a finger came down on had its words open, so its click leaves them closed
+		let told: Element | null = null
 
 		const byMouse = (event: PointerEvent) => event.pointerType === "mouse" && performance.now() - touched > ECHO
 		const show = (what: { el: HTMLElement; text: string }) => {
@@ -116,7 +122,9 @@ export function Tooltips() {
 		const down = (event: PointerEvent) => {
 			const open = anchor.current
 			from = event.pointerType === "touch" ? { x: event.clientX, y: event.clientY, at: event.timeStamp, open } : null
-			hide()
+			told = from && open
+			// They stay under a mouse that clicks on what tells them
+			if (from || !open || !(event.target instanceof Node) || !open.matches(TELLS) || !open.contains(event.target)) hide()
 			closed = -Infinity
 			held = false
 			if (!from) return
@@ -164,7 +172,14 @@ export function Tooltips() {
 			held = false
 		}
 		const click = (event: MouseEvent) => {
-			if (!held) return
+			if (!held) {
+				const what = event.target instanceof Element && event.target.closest(TELLS) ? find(event.target) : null
+				if (!what || what.el === told) return
+				clearTimeout(timer)
+				show(what)
+				timer = setTimeout(hide, STAY)
+				return
+			}
 			held = false
 			event.preventDefault()
 			event.stopPropagation()

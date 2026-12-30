@@ -625,13 +625,14 @@ html[data-loading-cursor] * {
 
 /* The rounded fonts of app/fonts.ts, the page's own language first */
 body {
-  font-family: var(--font-allo), var(--font-ja), var(--font-zh), var(--font-ko), system-ui, sans-serif;
+  --page-fonts: var(--font-allo), var(--font-ja), var(--font-zh), var(--font-ko), system-ui, sans-serif;
+  font-family: var(--page-fonts);
 }
 :lang(zh) body {
-  font-family: var(--font-allo), var(--font-zh), var(--font-ja), var(--font-ko), system-ui, sans-serif;
+  --page-fonts: var(--font-allo), var(--font-zh), var(--font-ja), var(--font-ko), system-ui, sans-serif;
 }
 :lang(ko) body {
-  font-family: var(--font-allo), var(--font-ko), var(--font-ja), var(--font-zh), system-ui, sans-serif;
+  --page-fonts: var(--font-allo), var(--font-ko), var(--font-ja), var(--font-zh), system-ui, sans-serif;
 }
 /*
   The dots of a hidden password in the system's font: iPhones look for theirs in

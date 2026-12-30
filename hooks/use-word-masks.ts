@@ -7,8 +7,8 @@ const AROUND = { x: 96, top: 88, bottom: 64 }
 /** It is all soft, so a small picture will do */
 export const SCALE = 0.25
 
-/** The place of what lies around the words. On a computer less is below, or the page would scroll */
-export const AROUND_WORDS = "-inset-x-24 -top-22 -bottom-16 lg:-bottom-5 mask-no-repeat mask-size-[100%_auto]"
+/** The place of what lies around the words. On a computer less is below those at the end (`data-end`), or the page would scroll */
+export const AROUND_WORDS = "-inset-x-24 -top-22 -bottom-16 lg:in-data-end:-bottom-5 mask-no-repeat mask-size-[100%_auto]"
 
 /** For the blur, how far each step of it goes out from the lines of words, and how soft it ends (px): the nearer, the more blurred */
 const STEPS = [
@@ -16,6 +16,8 @@ const STEPS = [
 	{ away: 20, soft: 17 },
 	{ away: 8, soft: 12 },
 ]
+/** A logo is drawn this often for that */
+const WIDER = 5
 /** And for the glow around the letters themselves: close by, and wide */
 const GLOWS = [6, 6, 16, 16, 28]
 /** Room around a letter for its glow (px) */
@@ -31,6 +33,10 @@ interface Box {
 	width: number
 	height: number
 }
+
+const shapes = new WeakMap<Element, HTMLCanvasElement>()
+/** What a picture among the words (`data-words="logo"`) looks like, for its glow to have that shape */
+export const showsAs = (el: Element | null, shape: HTMLCanvasElement) => void (el && shapes.set(el, shape))
 
 /** Where `el` is laid out in `root`, whatever moves or scales it just now */
 function placeOf(el: HTMLElement, root: HTMLElement) {
@@ -58,6 +64,8 @@ export interface Run {
 
 /** A line of words where it is laid out, or a thing among them, which has no letters */
 interface Line extends Box {
+	/** Of a logo, its shape */
+	shape?: HTMLCanvasElement
 	letters?: Letter[]
 	font?: string
 	run?: Run
@@ -89,6 +97,7 @@ function linesOf(el: HTMLElement, root: HTMLElement): Line[] {
 	const running = runOf(el)
 	const boxOf = ({ left, top, width, height }: DOMRect) => ({ left: place.left + (left - all.left) * scale - (running?.at ?? 0), top: place.top + (top - all.top) * scale, width: width * scale, height: height * scale })
 	if (el.dataset.words === "thing") return [boxOf(all)]
+	if (el.dataset.words === "logo") return [{ ...boxOf(all), shape: shapes.get(el) }]
 	const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(el)
 	const font = `${fontStyle} ${fontWeight} ${parseFloat(fontSize) * SCALE}px ${fontFamily}`
 	const lines: Line[] = []
@@ -158,7 +167,7 @@ function shadows(width: number, height: number, paint: (ctx: CanvasRenderingCont
 
 function glowOf(lines: Line[], width: number, height: number): GlowLetters {
 	const reach = REACH * SCALE
-	const all = lines.flatMap<Letter & Pick<Line, "font" | "run"> & { index: number }>(line => (line.letters ? line.letters.map((letter, index) => ({ ...letter, index, font: line.font, run: line.run })) : [{ ...line, index: -1, text: "", font: undefined }]))
+	const all = lines.flatMap<Letter & Pick<Line, "font" | "run" | "shape"> & { index: number }>(line => (line.letters ? line.letters.map((letter, index) => ({ ...letter, index, font: line.font, run: line.run })) : [{ ...line, index: -1, text: "", font: undefined }]))
 	// Row by row, a new one where the last is full
 	let [x, y, row, wide] = [0, 0, 0, 1]
 	const letters = all.map((letter): GlowLetter => {
@@ -178,12 +187,14 @@ function glowOf(lines: Line[], width: number, height: number): GlowLetters {
 		ctx.textBaseline = "middle"
 		ctx.textAlign = "center"
 		letters.forEach(({ from, ...size }, i) => {
-			const { text, font, ...box } = all[i]
+			const { text, font, shape, ...box } = all[i]
 			const [middleX, middleY] = [from.x + size.width / 2, from.y + size.height / 2]
 			const [width, height] = [box.width * SCALE, box.height * SCALE]
 			if (font) {
 				ctx.font = font
 				ctx.fillText(text, middleX, middleY)
+			} else if (shape) {
+				ctx.drawImage(shape, middleX - width / 2, middleY - height / 2, width, height)
 			} else {
 				ctx.beginPath()
 				ctx.roundRect(middleX - width / 2, middleY - height / 2, width, height, height / 2)
@@ -210,9 +221,12 @@ function draw(root: HTMLElement): WordMasks {
 			const mask = shadows(width, height, (ctx, aside) => {
 				// All in one, so that they melt into one
 				const shape = new Path2D()
-				for (const line of lines) shape.roundRect((line.left + AROUND.x - away) * SCALE + aside, (line.top + AROUND.top - away * 0.6) * SCALE, (line.width + away * 2) * SCALE, (line.height + away * 1.2) * SCALE, (away + 6) * SCALE)
+				for (const line of lines) if (!line.shape) shape.roundRect((line.left + AROUND.x - away) * SCALE + aside, (line.top + AROUND.top - away * 0.6) * SCALE, (line.width + away * 2) * SCALE, (line.height + away * 1.2) * SCALE, (away + 6) * SCALE)
 				ctx.shadowBlur = soft * 2 * SCALE
 				ctx.fill(shape)
+				// A logo has no lines, so it is its own shape that gets wider. One time alone would be too faint
+				ctx.shadowBlur = (away + soft) * SCALE
+				for (const line of lines) for (let i = 0; line.shape && i < WIDER; i++) ctx.drawImage(line.shape, (line.left + AROUND.x) * SCALE + aside, (line.top + AROUND.top) * SCALE, line.width * SCALE, line.height * SCALE)
 			})
 			return `url(${mask.toDataURL()})`
 		}),
@@ -222,7 +236,7 @@ function draw(root: HTMLElement): WordMasks {
 
 /**
  * The shape of the words in a box, as masks and letter by letter: of those marked with
- * `data-words`, or as a "thing", such as a chip. For what lies there with AROUND_WORDS.
+ * `data-words`, or as a "thing", such as a chip, or a "logo" (`showsAs`). For what lies there with AROUND_WORDS.
  */
 export function useWordMasks(box: RefObject<HTMLElement | null>, on: boolean) {
 	const [masks, setMasks] = useState<WordMasks | null>(null)

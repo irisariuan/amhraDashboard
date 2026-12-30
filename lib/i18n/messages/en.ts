@@ -242,6 +242,7 @@ export const en = {
 	"player.hideLists": "Hide the search and the lists",
 	"player.showLists": "Show the search and the lists",
 	"player.anotherCover": "Show another cover",
+	"player.artistChannel": "Artist's channel",
 	"player.about": "About this song",
 	"player.cover": "Cover",
 	"player.cover.original": "Original",

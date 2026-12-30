@@ -234,6 +234,7 @@ export const zhTw: Messages = {
 	"player.hideLists": "隱藏搜尋與清單",
 	"player.showLists": "顯示搜尋與清單",
 	"player.anotherCover": "顯示其他封面",
+	"player.artistChannel": "藝人的頻道",
 	"player.about": "關於這首歌",
 	"player.cover": "封面顯示",
 	"player.cover.original": "原圖",

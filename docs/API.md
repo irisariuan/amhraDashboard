@@ -44,6 +44,7 @@ token.
 | `GET /api/register?code=…` | Discord OAuth exchange → set cookie → `/dashboard` |
 | `GET /api/cover/moving?src=…` | An album's moving cover from Apple Music as one silent mp4, with `Range`. `src` is a path from `songInfo.movingCover`; Apple never sees the viewer |
 | `GET /api/cover/edition?src=…` | The cover of another edition of an album, from Apple Music. `src` is a path from `songInfo.otherCovers` |
+| `GET /api/cover/logo?src=…` | An artist's name in their own lettering, from Apple Music. `src` is `songInfo.artistLogo.path` |
 | `GET/POST /api/[...path]` | Authenticated proxy for all other bot endpoints |
 
 ## Player features
@@ -98,6 +99,12 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
 - **Other covers:** `songInfo.otherMovingCovers` and `otherCovers` (absent on older bots) are those of the
   album's other editions. A click on the full-screen cover, or on the album's in the square, goes to
   the next one and after the last back to the first (`lib/cover-turn.ts`).
+- **Artist logos:** `songInfo.artistLogo` (`{ path, width, height, font }`, absent on older bots) is the
+  artist's name as they draw it. Over a moving cover it stands at the bottom (at the right on phones), and a click
+  says the name. The page reads its pixels (`lib/artist-logo.ts`): the finer its lines, the larger it gets, and if
+  they are too fine even then, the plain name is shown, as for artists without one. White, grey and black ones take
+  the words' colour. `font` (`{ family, weight, slant, spacing }`, or null) is what the bot's Gemma chose for the
+  song's name beside it; `lib/title-font.ts` says which font each family is.
 - **Ripples:** the cursor or a finger stirs the full-screen cover like water, and a click or tap makes a
   ring. The waves are worked out on a coarse grid and bend the picture with WebGL (`lib/ripple.ts`), only
   while there are any. Website settings turn them off, remembered by the browser.
