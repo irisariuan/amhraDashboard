@@ -110,7 +110,7 @@ export function NowPlaying({
 	const wordsRef = useRef<HTMLDivElement>(null);
 	const masks = useWordMasks(wordsRef, moving);
 	const glowing = (moving && frame) || ownPicture;
-	const colour = useCoverColour(glowing);
+	const colour = useCoverColour(glowing, moving);
 	// The page's black or white takes it on too, as long as the player is there and has a song
 	const tint = link ? colour : null;
 	useEffect(() => setTint(tint), [tint]);

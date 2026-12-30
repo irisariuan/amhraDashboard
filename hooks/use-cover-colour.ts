@@ -1,10 +1,16 @@
 import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
+import { readCoverNow } from "@/lib/cover-frame"
 import { glowColour } from "@/lib/glow-colour"
+import { rgbToLab } from "@/lib/oklab"
 import { showReadable } from "@/lib/readable-picture"
 
 /** This many pixels across are enough to tell a cover's colour */
 const ACROSS = 12
+/** A moving cover is looked at again this often (ms) */
+const AGAIN_MS = 1500
+/** Colours nearer to each other than this (OKLab) are the same scene, with something moving in it */
+const SAME = 0.04
 
 function colourOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean) {
 	const small = document.createElement("canvas")
@@ -22,8 +28,16 @@ function colourOf(picture: HTMLImageElement | HTMLCanvasElement, light: boolean)
 
 type Colour = [number, number, number]
 
-/** The colour a cover glows in, once it is known. Without a picture the last one's, as the next is on its way */
-export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasElement } | null) {
+const near = (one: Colour, other: Colour) => {
+	const [a, b] = [rgbToLab(...one), rgbToLab(...other)]
+	return Math.hypot(...a.map((value, i) => value - b[i])) < SAME
+}
+
+/**
+ * The colour a cover glows in, once it is known. Without a picture the last one's, as the next is on its way.
+ * While the `moving` cover is shown it goes along with that from scene to scene.
+ */
+export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasElement } | null, moving: boolean) {
 	const light = useTheme().resolvedTheme === "light"
 	const [colour, setColour] = useState<Colour | null>(null)
 	useEffect(() => {
@@ -37,5 +51,17 @@ export function useCoverColour(picture: { image: HTMLImageElement | HTMLCanvasEl
 		if (picture.image instanceof HTMLImageElement) return showReadable(picture.image, show)
 		show(picture.image)
 	}, [picture, light])
+	useEffect(() => {
+		if (!moving) return
+		let before: Colour | null = null
+		const timer = setInterval(() => {
+			const cover = readCoverNow()
+			const now = cover && colourOf(cover, light)
+			// Seen twice, so that no flash or cut between two scenes counts
+			if (now && before && near(now, before)) setColour(last => (last && near(last, now) ? last : now))
+			before = now
+		}, AGAIN_MS)
+		return () => clearInterval(timer)
+	}, [moving, light])
 	return colour
 }

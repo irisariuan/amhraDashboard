@@ -1,5 +1,6 @@
 "use client"
 import { AnimatePresence } from "framer-motion"
+import { useRef } from "react"
 import { ListPlus, RadioTower, Trash2 } from "lucide-react"
 import { TrashIcon } from "@/components/shared/icons"
 import { WipeAway } from "@/components/shared/wipe-out"
@@ -7,6 +8,7 @@ import { ActionMenu, type Action } from "@/components/ui/action-menu"
 import { AddButton } from "./add-button"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
+import { useGlide } from "@/hooks/use-glide"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { RadioSong } from "@/lib/api/types"
 import { addToQueue, removeFromRadio } from "./song-toasts"
@@ -18,8 +20,10 @@ import { CardTag, thumbnailFor, VideoCard } from "./video-card"
  */
 export function RadioQueue({ songs, next, playerId }: { songs: RadioSong[]; next: boolean; playerId: string }) {
 	const t = useT()
+	const section = useRef<HTMLElement>(null)
+	useGlide(section)
 	return (
-		<section aria-labelledby="radio-queue" className="mt-5 flex w-full min-w-0 flex-col gap-2">
+		<section ref={section} aria-labelledby="radio-queue" className="mt-5 flex w-full min-w-0 flex-col gap-2">
 			<div className="amhra-bare mx-1 w-fit pr-1">
 				<h3 id="radio-queue" className="flex items-center gap-2 text-sm font-medium text-zinc-200">
 					<RadioTower aria-hidden className="h-4 w-4 text-sky-300" />
