@@ -1051,7 +1051,7 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
 }
 
 /* A card under the cursor gets a thin tint in place of its own colour. On a dark cover the light theme's dark words need that colour below it */
-.light [data-over-cover] main .bg-panel:not(.bg-panel *):hover {
+.light [data-over-cover] main .bg-panel[class*="hover:bg-ink"]:not(.bg-panel *):hover {
   --tint: color-mix(in srgb, var(--color-ink) 5%, transparent);
   background-image: linear-gradient(var(--tint), var(--tint)), linear-gradient(var(--color-panel), var(--color-panel));
 }
