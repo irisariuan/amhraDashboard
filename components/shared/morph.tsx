@@ -1,6 +1,7 @@
 "use client"
 import { type AnimationPlaybackControls, animate, type Transition } from "framer-motion"
 import { Component, type ReactNode, type RefObject } from "react"
+import { runOf } from "./marquee"
 
 interface Props {
 	/** The element with the words, which has to be a block for it to move */
@@ -46,6 +47,9 @@ function copyOf(el: HTMLElement) {
 	// Rounded, it may be too narrow for the last word
 	const width = el.offsetWidth + 1
 	const { font, color, letterSpacing, textAlign, opacity, filter } = getComputedStyle(el)
+	// Words that run stop where they are
+	const line = copy.querySelector<HTMLElement>("[data-runs] > *")
+	if (line) line.style.translate = `${runOf(el)?.at ?? 0}px`
 	copy.inert = true
 	copy.ariaHidden = "true"
 	copy.removeAttribute("title")
