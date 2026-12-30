@@ -669,14 +669,15 @@ input[type="password"]:not(:placeholder-shown),
 */
 [data-sonner-toast] {
   --amhra-toast: color-mix(in srgb, var(--color-zinc-950) 60%, transparent);
-  --amhra-frost: blur(20px) saturate(1.8) brightness(0.65);
+  --amhra-dim: 0.35;
+  --amhra-frost: blur(20px) saturate(1.8) brightness(calc(1 - var(--amhra-dim)));
   --normal-bg: var(--amhra-toast);
   -webkit-backdrop-filter: var(--amhra-frost);
   backdrop-filter: var(--amhra-frost);
 }
 .light [data-sonner-toast] {
   --amhra-toast: color-mix(in srgb, var(--color-zinc-950) 72%, transparent);
-  --amhra-frost: blur(20px) saturate(1.8);
+  --amhra-dim: 0;
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-sonner-toast] {
@@ -697,20 +698,18 @@ input[type="password"]:not(:placeholder-shown),
     backdrop-filter: none;
     /*
       A box that is partly see-through hides the page from the glass in it, so
-      the toast never is: its glass and its content fade by themselves. A swipe
-      fades the content by this (use-toast-swipe.ts), and leaves the glass
+      the toast never is. Its content and its glass fade by themselves, to
+      --amhra-there, which a swipe sets as well (use-toast-swipe.ts)
     */
     opacity: 1 !important;
     --amhra-there: 0;
+    box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.1 * var(--amhra-there)));
   }
   [data-sonner-toast][data-mounted="true"] {
     --amhra-there: 1;
   }
   [data-sonner-toast]:is([data-visible="false"], [data-removed="true"]) {
     --amhra-there: 0;
-  }
-  [data-sonner-toast]:is([data-mounted="false"], [data-visible="false"], [data-removed="true"]) {
-    box-shadow: none !important;
   }
   /* In a pile, only the first one shows its content */
   [data-sonner-toast]:not([data-front="false"][data-expanded="false"]) > :not(.amhra-toast-close) {
@@ -725,27 +724,45 @@ input[type="password"]:not(:placeholder-shown),
     position: absolute !important;
     /* In place of the toast's border, which it would cover */
     inset: -1px !important;
-    border: 1px solid var(--normal-border);
     z-index: -1 !important;
     height: auto !important;
     transform: none !important;
     border-radius: inherit;
     corner-shape: inherit;
-    background: var(--amhra-toast);
-    -webkit-backdrop-filter: var(--amhra-frost);
-    backdrop-filter: var(--amhra-frost);
-    transition: opacity 0.12s;
+    /*
+      With `opacity` the sharp page would show through the frost. So the glass
+      thins out instead, and stays frosted until it is nearly gone
+    */
+    --amhra-thick: var(--amhra-there);
+    transition: --amhra-thick 0.4s;
+    --part: calc(var(--amhra-thick) * 100%);
+    border: 1px solid color-mix(in srgb, var(--normal-border) var(--part), transparent);
+    background: color-mix(in srgb, var(--amhra-toast) var(--part), transparent);
+    --frost: blur(calc(20px * min(1, var(--amhra-thick) * 3))) saturate(calc(1 + 0.8 * var(--amhra-thick)))
+      brightness(calc(1 - var(--amhra-dim) * var(--amhra-thick)));
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
   }
-  /* There for nearly all of the way in and out. Sonner takes the toast away after 0.2s */
-  [data-sonner-toast]:is([data-mounted="false"], [data-visible="false"], [data-removed="true"])::before {
-    opacity: 0;
-    transition: opacity 0.2s cubic-bezier(0.7, 0, 1, 1);
+  /* Sonner takes it away after this long */
+  [data-sonner-toast][data-removed="true"]::before,
+  [data-sonner-toast][data-removed="true"] > * {
+    transition-duration: 0.2s;
   }
   @media (prefers-reduced-motion: reduce) {
     [data-sonner-toast]::before {
       transition: none !important;
     }
   }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-sonner-toast]::before {
+      --frost: none;
+    }
+  }
+}
+@property --amhra-thick {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 /* Its buttons work over an open dialog too, which turns off all that is outside it */
 [data-sonner-toast][data-visible="true"] {
