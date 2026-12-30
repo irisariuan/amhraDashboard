@@ -5,6 +5,7 @@ import { useOnceLoaded } from "@/hooks/use-once-loaded";
 import { useVideoDetails } from "@/hooks/use-video-details";
 import type { SongInfo, SongReply } from "@/lib/api/types";
 import { Info, Music } from "lucide-react";
+import { Marquee } from "@/components/shared/marquee";
 import { Morph } from "@/components/shared/morph";
 import { MeshCanvas } from "@/components/shared/mesh-canvas";
 import { Empty } from "@/components/ui/empty";
@@ -34,6 +35,9 @@ import { useT } from "@/components/i18n/i18n-provider"
  * around them that fades or is masked would leave them nothing to blur.
  */
 const BLURS = [5, 12, 26];
+
+/** On a phone the way down to the lists (song-dashboard.tsx) is at the end of these lines */
+const BESIDE_ARROW = "max-sm:mr-12";
 
 /** What is only in one of the two layouts comes in once the words are nearly there */
 const AFTER = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3, delay: 0.3 } } as const;
@@ -174,9 +178,11 @@ export function NowPlaying({
 						ref={titleRef}
 						data-words=""
 						title={info ? videoTitle : undefined}
-						className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em] font-bold leading-tight", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl lg:line-clamp-1")}
+						className={cn("font-bold leading-tight", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "text-3xl tracking-tight sm:text-4xl lg:text-5xl/[1.1] xl:text-6xl/[1.1]" : "text-lg sm:text-2xl")}
 					>
-						<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
+						<Marquee text={title ?? t("player.unknownTitle")} look={moving} className={cn("-mx-[0.1em] -mb-[0.1em] line-clamp-2 px-[0.1em] pb-[0.1em]", !moving && "lg:line-clamp-1")}>
+							<SongLink url={link}>{title ?? t("player.unknownTitle")}</SongLink>
+						</Marquee>
 					</h2>
 				</Morph>
 				<Morph of={artistRef} when={moving} words={artist} transition={COVER_SPRING}>
@@ -186,16 +192,16 @@ export function NowPlaying({
 						href={data.song?.channel ?? details?.channel?.url}
 						target="_blank"
 						rel="noreferrer"
-						className={cn("inline-block max-w-full", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
+						className={cn("inline-block max-w-full", moving && "max-sm:max-w-[calc(100%-3rem)]", "amhra-word transition-colors duration-500 motion-reduce:transition-none", moving ? "mt-1 text-base text-zinc-200 hover:text-zinc-100 lg:text-xl" : "text-sm text-zinc-400 hover:text-zinc-200")}
 					>
-						{artist ?? "\u00a0"}
+						<Marquee text={artist ?? "\u00a0"} look={moving} className="truncate motion-reduce:whitespace-normal" />
 					</a>
 				</Morph>
 				{info && (
-					<div className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? "text-sm text-zinc-200" : "text-xs text-zinc-500 lg:justify-center")}>
+					<div className={cn("mt-1 flex min-w-0 items-center gap-2 transition-colors duration-300", moving ? `text-sm text-zinc-200 ${BESIDE_ARROW}` : "text-xs text-zinc-500 lg:justify-center")}>
 						{release && (
 							<Morph of={releaseRef} when={moving} words={release} transition={COVER_SPRING}>
-								<span ref={releaseRef} data-words="" className="amhra-word min-w-0 truncate">{release}</span>
+								<span ref={releaseRef} data-words="" className="amhra-word min-w-0"><Marquee text={release} look={moving} /></span>
 							</Morph>
 						)}
 						{/* Three lines are all there is over a moving cover; the rest is behind the (i) */}
@@ -213,7 +219,7 @@ export function NowPlaying({
 						<Credit info={info} />
 					</motion.div>
 				)}
-				<Waiting data={data} className={cn("mt-2", !moving && "lg:justify-center")} />
+				<Waiting data={data} className={cn("mt-2", moving ? BESIDE_ARROW : "lg:justify-center")} />
 			</div>
 		</div>
 	);

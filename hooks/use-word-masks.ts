@@ -1,9 +1,10 @@
 import { type RefObject, useLayoutEffect, useState } from "react"
+import { runOf } from "@/components/shared/marquee"
 
 /** Around the box of words, room for what is soft (px): see AROUND_WORDS */
 const AROUND = { x: 96, top: 88, bottom: 64 }
 /** It is all soft, so a small picture will do */
-const SCALE = 0.25
+export const SCALE = 0.25
 
 /** The place of what lies around the words. On a computer less is below, or the page would scroll */
 export const AROUND_WORDS = "-inset-x-24 -top-22 -bottom-16 lg:-bottom-5 mask-no-repeat mask-size-[100%_auto]"
@@ -44,10 +45,21 @@ interface Letter extends Box {
 	text: string
 }
 
+/** Words that run through their place (components/shared/marquee.tsx), as they are laid out before they do */
+export interface Run {
+	line: HTMLElement
+	/** They come again this far behind themselves */
+	way: number
+	/** The place that they are seen in */
+	left: number
+	right: number
+}
+
 /** A line of words where it is laid out, or a thing among them, which has no letters */
 interface Line extends Box {
 	letters?: Letter[]
 	font?: string
+	run?: Run
 }
 
 /** An older Firefox cannot tell words or joined characters apart: there each character counts */
@@ -73,7 +85,8 @@ function linesOf(el: HTMLElement, root: HTMLElement): Line[] {
 	if (!all.width) return []
 	const place = placeOf(el, root)
 	const scale = el.offsetWidth / all.width
-	const boxOf = ({ left, top, width, height }: DOMRect) => ({ left: place.left + (left - all.left) * scale, top: place.top + (top - all.top) * scale, width: width * scale, height: height * scale })
+	const running = runOf(el)
+	const boxOf = ({ left, top, width, height }: DOMRect) => ({ left: place.left + (left - all.left) * scale - (running?.at ?? 0), top: place.top + (top - all.top) * scale, width: width * scale, height: height * scale })
 	if (el.dataset.words === "thing") return [boxOf(all)]
 	const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(el)
 	const font = `${fontStyle} ${fontWeight} ${parseFloat(fontSize) * SCALE}px ${fontFamily}`
@@ -96,9 +109,10 @@ function linesOf(el: HTMLElement, root: HTMLElement): Line[] {
 		}
 	// Not what is cut off
 	const end = place.left + el.offsetWidth
+	const run = running ? { line: running.line, way: running.way, left: place.left, right: end } : undefined
 	return lines
 		.filter(({ top, height }) => top + height / 2 < place.top + el.offsetHeight)
-		.map(line => ({ ...line, width: Math.min(line.width, end - line.left), letters: line.letters?.filter(({ left, width, text }) => text.trim() && left + width / 2 < end) }))
+		.map(line => ({ ...line, run, width: Math.min(line.width, end - line.left), letters: line.letters?.filter(({ left, width, text }) => text.trim() && (run || left + width / 2 < end)) }))
 }
 
 /** The glow of one letter: where it is on the sheet, and where its middle goes on the picture around the words */
@@ -110,6 +124,7 @@ export interface GlowLetter {
 	y: number
 	/** Which one it is in its line; -1 for a thing */
 	index: number
+	run?: Run
 }
 
 /** The glows of all letters, each by itself. Sizes are in the picture's own pixels */
@@ -142,7 +157,7 @@ function shadows(width: number, height: number, paint: (ctx: CanvasRenderingCont
 
 function glowOf(lines: Line[], width: number, height: number): GlowLetters {
 	const reach = REACH * SCALE
-	const all = lines.flatMap<Letter & { index: number; font?: string }>(line => (line.letters ? line.letters.map((letter, index) => ({ ...letter, index, font: line.font })) : [{ ...line, index: -1, text: "", font: undefined }]))
+	const all = lines.flatMap<Letter & Pick<Line, "font" | "run"> & { index: number }>(line => (line.letters ? line.letters.map((letter, index) => ({ ...letter, index, font: line.font, run: line.run })) : [{ ...line, index: -1, text: "", font: undefined }]))
 	// Row by row, a new one where the last is full
 	let [x, y, row, wide] = [0, 0, 0, 1]
 	const letters = all.map((letter): GlowLetter => {
@@ -152,7 +167,7 @@ function glowOf(lines: Line[], width: number, height: number): GlowLetters {
 		x += size.width
 		row = Math.max(row, size.height)
 		wide = Math.max(wide, x)
-		return { from, ...size, x: (letter.left + letter.width / 2 + AROUND.x) * SCALE, y: (letter.top + letter.height / 2 + AROUND.top) * SCALE, index: letter.index }
+		return { from, ...size, x: (letter.left + letter.width / 2 + AROUND.x) * SCALE, y: (letter.top + letter.height / 2 + AROUND.top) * SCALE, index: letter.index, run: letter.run && { ...letter.run, way: letter.run.way * SCALE, left: (letter.run.left + AROUND.x) * SCALE, right: (letter.run.right + AROUND.x) * SCALE } }
 	})
 	const plain = document.createElement("canvas")
 	plain.width = wide
@@ -220,9 +235,9 @@ export function useWordMasks(box: RefObject<HTMLElement | null>, on: boolean) {
 			resized.disconnect()
 			for (const el of [root, ...root.querySelectorAll("[data-words]")]) resized.observe(el)
 		}
-		// Another song may bring other elements
+		// Another song may bring other elements, or words begin to run
 		const changed = new MutationObserver(watch)
-		changed.observe(root, { childList: true, subtree: true, characterData: true })
+		changed.observe(root, { childList: true, subtree: true, characterData: true, attributeFilter: ["data-way"] })
 		watch()
 		// In their own font, which may come later
 		document.fonts?.ready.then(() => root.isConnected && update())

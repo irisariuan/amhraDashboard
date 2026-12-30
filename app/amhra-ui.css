@@ -1542,3 +1542,32 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
     }
   }
 }
+
+/*
+  Words too long for their place run through it (components/shared/marquee.tsx).
+  They fade at both ends: on the left in some room of their own, so that they stand
+  clear of it at their start. Room above and below is for the tails of letters.
+  In no layer, as it wins over how they look at rest.
+*/
+.amhra-marquee[data-runs] {
+  --fade: 0.75rem;
+  display: block;
+  margin: -0.2em 0 -0.2em calc(-1 * var(--fade));
+  padding: 0.2em 0 0.2em var(--fade);
+  overflow: clip;
+  -webkit-line-clamp: none;
+  white-space: nowrap;
+  text-overflow: clip;
+  text-align: left;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - 1.5rem), transparent);
+}
+.amhra-marquee[data-runs] > * {
+  display: inline-block;
+}
+/* They come again before they are gone, as part of their link if they are one. Not read out a second time */
+.amhra-marquee[data-runs] > :not(:has(> a))::after,
+.amhra-marquee[data-runs] > * > a::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  margin-left: var(--gap);
+}

@@ -2,12 +2,13 @@
 import { useTheme } from "next-themes"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
 import { CALM, DRIFT, useStrengths } from "@/hooks/use-strengths"
-import { AROUND_WORDS, type GlowLetters } from "@/hooks/use-word-masks"
+import { AROUND_WORDS, type GlowLetters, SCALE } from "@/hooks/use-word-masks"
 import type { SongReply } from "@/lib/api/types"
 import { readCoverNow } from "@/lib/cover-frame"
 import { glowColours } from "@/lib/glow-colour"
 import { rgbToLab } from "@/lib/oklab"
 import { showReadable } from "@/lib/readable-picture"
+import { runsAt } from "@/components/shared/marquee"
 import { cn } from "@/lib/utils"
 
 /** This many colours of the cover, across and down */
@@ -50,6 +51,9 @@ const DARK = { at: 0.15, shows: 0.4 }
 const BRIGHT = 0.6
 /** And in the light theme, where it is lighter, by this share of that */
 const LIGHT = 0.7
+
+/** At the ends of their place, letters that run through it come and go over this much of it (picture's own px) */
+const ENDS = 6
 
 /** How much of the glow shows on this picture: goes by its lower left, which is where the words are */
 function showsOn(pixels: Uint8ClampedArray) {
@@ -112,11 +116,20 @@ export function WordsGlow({ playerId, data, picture, words, box }: { playerId: s
 		const { width, height } = ctx.canvas
 		ctx.globalCompositeOperation = "source-over"
 		ctx.clearRect(0, 0, width, height)
-		for (const { from, x, y, index, ...size } of words.letters) {
+		const runs = new Map([...new Set(words.letters.map(({ run }) => run?.line))].map(line => [line, line ? runsAt(line) * SCALE : 0]))
+		for (const { from, y, index, run, ...size } of words.letters) {
+			// One that runs is in its place, or its second self is, or neither
+			let [x, seen] = [size.x, 1]
+			if (run) {
+				x += runs.get(run.line) ?? 0
+				if (x < run.left) x += run.way
+				seen = Math.min((x - run.left) / ENDS + 1, (run.right - x) / ENDS, 1)
+				if (seen <= 0) continue
+			}
 			const strength = strengthOf(index, bands.current)
 			const [w, h] = [size.width * (1 + GROW * strength), size.height * (1 + GROW * strength)]
 			for (let glow = GLOW.least + GLOW.more * strength; glow > 0; glow--) {
-				ctx.globalAlpha = Math.min(glow, 1)
+				ctx.globalAlpha = Math.min(glow, 1) * seen
 				ctx.drawImage(words.sheet, from.x, from.y, size.width, size.height, x - w / 2, y - h / 2, w, h)
 			}
 		}
