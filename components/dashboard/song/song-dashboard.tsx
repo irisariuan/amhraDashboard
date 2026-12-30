@@ -6,6 +6,7 @@ import { Empty } from "@/components/ui/empty"
 import { useT } from "@/components/i18n/i18n-provider"
 import type { SongReply } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
+import { glide } from "@/hooks/use-glide"
 import { usePlayer } from "@/hooks/use-player"
 import { useBarHeight } from "@/lib/page-bars"
 import { NowPlaying } from "./now-playing"
@@ -14,10 +15,11 @@ import { PlayerSkeleton } from "./skeletons"
 import { ScheduleBanner } from "./schedule"
 import { HelpersPlaying } from "./helpers-playing"
 
-/** Where the page of a phone was scrolled into the lists, it stays with them as the song's part above gets higher or lower */
+/** Where the page of a phone was scrolled into the lists, it stays with them as the song's part above gets higher or lower. Else they glide to their new place below it */
 function useSamePlace(song: RefObject<HTMLDivElement | null>, lists: RefObject<HTMLDivElement | null>, moving: boolean) {
 	const height = useRef(0)
 	const scrolled = useRef(0)
+	const move = useRef<Animation>(undefined)
 	useLayoutEffect(() => {
 		const sizes = new ResizeObserver(() => (height.current = song.current?.offsetHeight ?? 0))
 		sizes.observe(song.current!)
@@ -35,6 +37,7 @@ function useSamePlace(song: RefObject<HTMLDivElement | null>, lists: RefObject<H
 		const by = height.current && (song.current?.offsetHeight ?? 0) - height.current
 		// From where it was before: asked now, it may have snapped to the top already
 		if (by && (at > 0 || lists.current?.contains(document.activeElement))) window.scrollTo({ top: at + by, behavior: "instant" })
+		else if (by && lists.current) move.current = glide(lists.current, -by, move.current)
 	}, [song, lists, moving])
 }
 

@@ -16,9 +16,12 @@ export interface Spot {
 
 export interface Layer {
 	source: HTMLVideoElement | HTMLImageElement
-	opacity: number
+	/** Of what is seen; all of them make 1 */
+	share: number
 	/** How much larger it is than its place, from the middle of the canvas */
 	scale: number
+	/** How far out of focus it is (px) */
+	blur: number
 }
 
 /** Pixels across a cell */
@@ -172,15 +175,20 @@ export class Water {
 	}
 }
 
+/** This many can go over into each other at once: the shader has a texture for each */
+const LAYERS = 3
+/** So many places make up one that is out of focus */
+const TAPS = 14
+
 const VERTEX = `attribute vec2 at; varying vec2 px; uniform highp vec2 size;
 void main() { px = vec2(at.x, 1. - at.y) * size; gl_Position = vec4(at * 2. - 1., 0., 1.); }`
 
 const FRAGMENT = `precision highp float;
 varying vec2 px;
 uniform vec4 spot;
-uniform vec2 ratios, scales, cells, lean, size;
-uniform float over;
-uniform sampler2D below, above, water;
+uniform vec3 shares, ratios, scales, blurs;
+uniform vec2 cells, lean, size;
+uniform sampler2D first, second, third, water;
 // Fills the spot like object-fit: cover; past its edge it goes back, so that no edge shows
 vec2 fit(vec2 p, float ratio, float scale) {
 	p = (p - size / 2.) / scale + size / 2.;
@@ -188,14 +196,27 @@ vec2 fit(vec2 p, float ratio, float scale) {
 	return 1. - abs(1. - abs((p - spot.xy - spot.zw / 2. + lean * (full - spot.zw) / 2.) / full + .5));
 }
 vec2 slopeAt(vec2 p) { return texture2D(water, (p / ${CELL}. + ${BEYOND}.5) / cells).rg * 255. / 127. - 128. / 127.; }
-vec3 at(vec2 p) { return mix(texture2D(below, fit(p, ratios.x, scales.x)), texture2D(above, fit(p, ratios.y, scales.y)), over).rgb; }
+// All layers together, each by its share, and looked at off to the side by as much as it is out of focus
+vec3 at(vec2 p, vec2 way) {
+	vec3 sum = vec3(0.);
+	if (shares.x > 0.) sum += shares.x * texture2D(first, fit(p + way * blurs.x, ratios.x, scales.x)).rgb;
+	if (shares.y > 0.) sum += shares.y * texture2D(second, fit(p + way * blurs.y, ratios.y, scales.y)).rgb;
+	if (shares.z > 0.) sum += shares.z * texture2D(third, fit(p + way * blurs.z, ratios.z, scales.z)).rgb;
+	return sum;
+}
+// Out of focus: places all over a disc around it. Only for as long as one cover goes over into the next
+vec3 soft(vec2 p) {
+	vec3 sum = vec3(0.);
+	for (float i = .5; i < ${TAPS}.; i++) sum += at(p, sqrt(i / ${TAPS}.) * vec2(cos(i * 2.4), sin(i * 2.4)) * 1.6);
+	return sum / ${TAPS}.;
+}
 void main() {
 	// Four places around it, as the cells would show otherwise
 	vec2 near = vec2(${CELL / 2}., ${-CELL / 2}.);
 	vec2 slope = (slopeAt(px + near.xx) + slopeAt(px + near.xy) + slopeAt(px + near.yx) + slopeAt(px + near.yy)) / 4.;
 	slope /= length(slope) + ${HALF};
 	vec2 bend = slope * ${BEND}.;
-	vec3 color = vec3(at(px + bend * ${1 - SPLIT / 2}).r, at(px + bend).g, at(px + bend * ${1 + SPLIT / 2}).b);
+	vec3 color = max(max(blurs.x, blurs.y), blurs.z) > .5 ? soft(px + bend) : vec3(at(px + bend * ${1 - SPLIT / 2}, vec2(0.)).r, at(px + bend, vec2(0.)).g, at(px + bend * ${1 + SPLIT / 2}, vec2(0.)).b);
 	// Slopes that face the light, at the upper left, catch a little of it
 	gl_FragColor = vec4(color * (1. + dot(slope, vec2(.09, .12))) + max(dot(slope, vec2(.6, .8)) - .4, 0.) * .06, 1.);
 }`
@@ -226,23 +247,22 @@ function make() {
 	gl.enableVertexAttribArray(at)
 	gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
 	const where = (name: string) => gl.getUniformLocation(program, name)
-	for (const [unit, name] of ["below", "above", "water"].entries()) {
+	for (const [unit, name] of ["first", "second", "third", "water"].entries()) {
 		gl.activeTexture(gl.TEXTURE0 + unit)
 		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
 		for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]])
 			gl.texParameteri(gl.TEXTURE_2D, name, value)
 		gl.uniform1i(where(name), unit)
 	}
-	const [size, spot, ratios, scales, cells, over, lean] = ["size", "spot", "ratios", "scales", "cells", "over", "lean"].map(where)
+	const [size, spot, shares, ratios, scales, blurs, cells, lean] = ["size", "spot", "shares", "ratios", "scales", "blurs", "cells", "lean"].map(where)
 
 	const ratioOf = ({ source }: Layer) => (source instanceof HTMLVideoElement ? source.videoWidth / source.videoHeight : source.naturalWidth / source.naturalHeight)
 	const send = (unit: number, { source }: Layer) => {
 		gl.activeTexture(gl.TEXTURE0 + unit)
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source)
 	}
-	let still: string | null = null
-	/** What each of them has, and since when */
-	const held: { source: Layer["source"]; at: number }[] = []
+	/** What each of the textures has, and since when. A picture that is another by now has another `src` */
+	const held: ({ source: Layer["source"]; src: string; at: number } | null)[] = Array(LAYERS).fill(null)
 	/** Videos with a frame that was not sent yet */
 	const fresh = new WeakSet<HTMLVideoElement>()
 	const waits = new WeakSet<HTMLVideoElement>()
@@ -266,7 +286,7 @@ function make() {
 		sent = true
 		send(unit, layer)
 		fresh.delete(video)
-		held[unit] = { source: video, at: now }
+		held[unit] = { source: video, src: "", at: now }
 	}
 	/** Pixels of its own that a layer has for each of the page's */
 	const denseOf = ({ source }: Layer, width: number, height: number) =>
@@ -275,10 +295,13 @@ function make() {
 	return {
 		canvas,
 		/** False if it cannot be drawn: a picture from another site, or the browser took the canvas back */
-		draw(width: number, height: number, place: Spot, below: Layer, above: Layer | null, water: Water) {
+		draw(width: number, height: number, place: Spot, all: Layer[], water: Water) {
 			if (gl.isContextLost()) return false
+			// More than that only for someone who clicks very fast, and then the least of them is hardly seen
+			const layers = all.length > LAYERS ? [...all].sort((one, other) => other.share - one.share).slice(0, LAYERS) : all
+			const sum = layers.reduce((sum, { share }) => sum + share, 0)
 			// No sharper than the video is: more would only cost
-			const own = Math.max(denseOf(below, width, height), above ? denseOf(above, width, height) : 0, 1)
+			const own = Math.max(...layers.map(layer => denseOf(layer, width, height)), 1)
 			const dense = Math.min(devicePixelRatio, own, Math.sqrt(MOST_PIXELS / (width * height)))
 			const [w, h] = [Math.round(width * dense), Math.round(height * dense)]
 			if (canvas.width !== w || canvas.height !== h) {
@@ -286,32 +309,40 @@ function make() {
 				canvas.height = h
 				gl.viewport(0, 0, w, h)
 			}
+			const units = new Map<Layer, number>()
 			try {
 				sent = false
-				// The one that has waited longer goes first
-				const first = (held[1]?.at ?? 0) < (held[0]?.at ?? 0) && above?.source instanceof HTMLVideoElement
-				if (first) sendVideo(1, above)
-				sendVideo(0, below)
-				// A picture stays as it is, a video does not
-				const src = above?.source instanceof HTMLImageElement ? above.source.currentSrc : null
-				if (above && !src && !first) sendVideo(1, above)
-				else if (above && src !== still) {
-					send(1, above)
-					delete held[1]
+				// Each keeps its texture for as long as it is there
+				for (const [unit, has] of held.entries()) if (has && !layers.some(({ source }) => source === has.source)) held[unit] = null
+				const free = [...held.keys()].filter(unit => !held[unit])
+				for (const layer of layers) {
+					const own = held.findIndex(has => has?.source === layer.source)
+					units.set(layer, own >= 0 ? own : free.shift()!)
 				}
-				if (above) still = src
+				// The one that has waited longest goes first
+				for (const [layer, unit] of [...units].sort(([, one], [, other]) => (held[one]?.at ?? 0) - (held[other]?.at ?? 0))) {
+					if (layer.source instanceof HTMLVideoElement) sendVideo(unit, layer)
+					// A picture stays as it is, a video does not
+					else if (held[unit]?.src !== layer.source.currentSrc) {
+						send(unit, layer)
+						held[unit] = { source: layer.source, src: layer.source.currentSrc, at: performance.now() }
+					}
+				}
 			} catch {
 				return false
 			}
-			gl.activeTexture(gl.TEXTURE2)
+			gl.activeTexture(gl.TEXTURE0 + LAYERS)
 			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, water.columns, water.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, water.slopes)
 			gl.uniform2f(cells, water.columns, water.rows)
 			gl.uniform2f(size, width, height)
 			gl.uniform4f(spot, place.left, place.top, place.width, place.height)
 			gl.uniform2f(lean, place.lean.x, place.lean.y)
-			gl.uniform2f(ratios, ratioOf(below), above ? ratioOf(above) : 1)
-			gl.uniform2f(scales, below.scale, above?.scale ?? 1)
-			gl.uniform1f(over, above?.opacity ?? 0)
+			for (const [to, of] of [[shares, ({ share }: Layer) => share / sum], [ratios, ratioOf], [scales, ({ scale }: Layer) => scale], [blurs, ({ blur }: Layer) => blur]] as const) {
+				// Of a texture that is not used only the share counts
+				const values = Array(LAYERS).fill(of === ratioOf ? 1 : 0)
+				for (const [layer, unit] of units) values[unit] = of(layer)
+				gl.uniform3fv(to, values)
+			}
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 			return true
 		},

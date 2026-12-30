@@ -18,7 +18,11 @@ export const movingCoversOf = (info: SongInfo | null | undefined) => (info?.movi
 export const albumCoversOf = (info: SongInfo | null | undefined) =>
 	info?.coverId ? [`/api/cover/${info.coverId}`, ...(info.otherCovers ?? []).map(path => `/api/cover/edition?src=${encodeURIComponent(path)}`)] : []
 
-const keyOf = (info: SongInfo, kind: Kind) => `${kind} ${info.coverId ?? info.url}`
+/**
+ * With as many moving covers as normal ones they are of the same editions, in the same order: what one is
+ * turned to, the other is too, so that a cover grows into its own moving one. Else each has its turns.
+ */
+const keyOf = (info: SongInfo, kind: Kind) => `${movingCoversOf(info).length === albumCoversOf(info).length ? "both" : kind} ${info.coverId ?? info.url}`
 
 function subscribe(listener: () => void) {
 	listeners.add(listener)
@@ -57,7 +61,8 @@ export function turnSquare(link: string, info: SongInfo, from: "original" | "alb
 	const covers = albumCoversOf(info).length
 	const next = from === "original" ? 0 : ((turns.get(key) ?? 0) % covers) + 1
 	const original = next === covers && has
-	if (!original) turns.set(key, next % covers)
+	// With the picture of the video it is back at the first
+	turns.set(key, next % covers)
 	square = { link, original }
 	changed()
 }

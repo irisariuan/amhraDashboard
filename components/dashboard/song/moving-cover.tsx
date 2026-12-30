@@ -1,9 +1,10 @@
 "use client"
-import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useIsPresent, useMotionValue, useReducedMotion } from "framer-motion"
+import { AnimatePresence, animate, cancelFrame, frame as frames, motion, useMotionValue, usePresence, useReducedMotion } from "framer-motion"
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { coversOf, coverShown, useCoverChoice } from "@/lib/cover-choice"
 import { BUT_NEAR_CURSOR, followLight } from "@/lib/cursor-light"
 import { setCoverFrame } from "@/lib/cover-frame"
+import { CoverStack, type StackLayer } from "@/lib/cover-stack"
 import { albumCoversOf, movingCoversOf, turnCover, useTurned } from "@/lib/cover-turn"
 import { giveBack, mayPlay, setRefused, takeVideo, unlockVideos, useRefused } from "@/lib/cover-videos"
 import type { MovingCover as MovingCoverOf } from "@/lib/api/types"
@@ -71,12 +72,6 @@ function place(layer: HTMLElement, square: DOMRect | null, radius: number, share
 		const [x, y] = [((w - full * ratio * scale) / 2) * (1 + to.x), ((h - full * scale) / 2) * (1 + to.y)]
 		el.style.transform = `translate(${left + x}px, ${top + y}px) scale(${scale})`
 	}
-}
-
-/** A video as it looks just now, on its way in or out too, see FAR and LEAVE. What the browser moves by itself is not in its own style */
-function lookOf(video: HTMLVideoElement) {
-	const { opacity, transform } = video.parentElement ? getComputedStyle(video.parentElement) : { opacity: 1, transform: "none" }
-	return { source: video, opacity: Number(opacity), scale: new DOMMatrix(transform).a }
 }
 
 /** Two taps within this time (ms) and distance (px) are a double tap */
@@ -226,6 +221,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 
 	// Counts what has got its size since, to be laid out
 	const [sized, setSized] = useState(0)
+	const [stack] = useState(() => new CoverStack())
 	const layer = useRef<HTMLDivElement>(null)
 	const picture = useRef<HTMLImageElement>(null)
 	const scrim = useRef<HTMLDivElement>(null)
@@ -267,6 +263,10 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		draw()
 		tell(open ? "open" : shown ? "closing" : null)
 	}, [open, shown, sized])
+	// The next to open may be another song's, which would begin with this one's colours
+	useEffect(() => {
+		if (!open) setCoverFrame(null)
+	}, [open])
 	useEffect(
 		() => () => {
 			tell(null)
@@ -377,18 +377,15 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	})
 	const rippled = useEffectEvent((canvas: HTMLCanvasElement, water: Water) => {
 		if (!layer.current) return false
-		const videos = [...layer.current.querySelectorAll("video")].filter(video => video.readyState >= 2)
+		const covers = stack.seen()
+		if (!covers.length || covers.some(({ source }) => source.readyState < 2)) return false
 		const over = picture.current
-		const opacity = Number(over?.style.opacity || 0)
-		let above = over && opacity > 0 ? { source: over as HTMLImageElement | HTMLVideoElement, opacity, scale: 1 } : null
-		if (above && !(over?.complete && over.naturalWidth)) return false
-		if (videos.length === 2) {
-			// The next cover comes in through the waves
-			if (above) return false
-			above = lookOf(videos[1])
-		} else if (videos.length !== 1) return false
+		const still = Number(over?.style.opacity || 0)
+		if (over && still > 0 && !(over.complete && over.naturalWidth)) return false
+		// The next cover comes in through the waves, as do the still one's last traces
+		const layers = [...covers.map(cover => ({ ...cover, share: cover.share * (1 - still) })), ...(over && still > 0 ? [{ source: over, share: still, scale: 1, blur: 0 }] : [])]
 		const { clientWidth, clientHeight } = layer.current
-		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get(), leanNow()), { ...lookOf(videos[0]), opacity: 1 }, above, water)) return false
+		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get(), leanNow()), layers, water)) return false
 		canvas.style.opacity = String(water.strength)
 		if (!canvas.isConnected) scrim.current?.before(canvas)
 		// Nothing of the videos under it is seen then, so blurring them as they change would be for nothing
@@ -463,14 +460,14 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	return (
 		// As high as the screen without the browser's bars, so it is behind them too
 		<div ref={layer} aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-lvh overflow-hidden data-covered:*:filter-none!">
-			<AnimatePresence custom={!!shown}>
+			<AnimatePresence>
 				{[...new Set([shown, src])].map(
 					path =>
 						path && (
 							<CoverVideo
 								key={path}
 								src={addressOf(path)}
-								over={!!shown && path !== shown}
+								stack={stack}
 								onSize={() => setSized(count => count + 1)}
 								onMove={video => {
 									setShown(path)
@@ -499,40 +496,21 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 	)
 }
 
-/** Seconds in which the next song's cover comes over the last one's */
-const FADE = 0.8
-/** Where it comes from: nearer, and out of focus */
-const FAR = { opacity: 0, scale: 1.12, filter: "blur(18px)" }
-const NEAR = { opacity: 1, scale: 1, filter: "blur(0px)" }
-const FOCUS = { type: "spring", visualDuration: FADE, bounce: 0, opacity: { duration: FADE * 0.75, ease: "easeInOut" } } as const
-/** The last one goes out of focus under the next, and stays until that is all there; with none to come, it is gone at once */
-const LEAVE = {
-	gone: (replaced: boolean) =>
-		replaced ? { opacity: 0, scale: 1.06, filter: "blur(18px)", transition: { ...FOCUS, opacity: { duration: 0, delay: FADE * 0.8 } } } : { opacity: 0, transition: { duration: 0 } },
-}
-
 /** The video, one of those in lib/cover-videos.ts, put in here while it is needed */
-function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** Another is shown, and it fades in over that */ over: boolean; onSize: () => void; onMove: (video: HTMLVideoElement) => void; onFail: () => void }) {
+function CoverVideo({ src, stack, onSize, onMove, onFail }: { src: string; /** All that are shown, of which it is one */ stack: CoverStack; onSize: () => void; onMove: (video: HTMLVideoElement) => void; onFail: () => void }) {
 	const box = useRef<HTMLDivElement>(null)
-	const [moving, setMoving] = useState(false)
-	// Said when it is made: once it moves, it is the one that is shown
-	const [fades] = useState(over)
+	const layer = useRef<StackLayer>(null)
+	const moving = useRef(false)
 	const fail = useEffectEvent(onFail)
 	const size = useEffectEvent(onSize)
 	// While it goes, it still plays, and may start over: that does not make it the one that is shown
-	const present = useIsPresent()
-	const move = useEffectEvent((video: HTMLVideoElement) => {
-		setMoving(true)
-		if (present) onMove(video)
+	const [present, gone] = usePresence()
+	const move = useEffectEvent(() => {
+		moving.current = true
+		if (!present || !layer.current) return
+		stack.show(layer.current)
+		onMove(layer.current.video)
 	})
-	// Wanted again before it was gone
-	const back = useEffectEvent(() => {
-		const video = box.current?.querySelector("video")
-		if (video && moving) onMove(video)
-	})
-	useEffect(() => {
-		if (present) back()
-	}, [present])
 
 	useEffect(() => {
 		if (!box.current) return
@@ -542,6 +520,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 		const video = takeVideo()
 		video.className = "absolute left-0 top-0 max-w-none origin-top-left object-cover"
 		box.current.append(video)
+		const own = (layer.current = stack.add(box.current, video))
 		const events = new AbortController()
 		const on = (name: string, listener: () => void) => video.addEventListener(name, listener, { signal: events.signal })
 		// One fetched ahead is held on to from the start, or it could be let go of just now
@@ -557,7 +536,7 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 			})
 		}
 		on("loadedmetadata", () => size())
-		on("playing", () => video.src && move(video))
+		on("playing", () => video.src && move())
 		on("error", () => video.src && fail())
 		document.addEventListener("visibilitychange", play, { signal: events.signal })
 		mayPlay(video).then(async may => {
@@ -575,12 +554,22 @@ function CoverVideo({ src, over, onSize, onMove, onFail }: { src: string; /** An
 		})
 		return () => {
 			events.abort()
+			stack.remove(own)
+			layer.current = null
+			moving.current = false
 			video.remove()
 			giveBack(video)
 			// Also of a download nobody waits for
 			kept?.release()
 		}
-	}, [src])
+	}, [src, stack])
+	useEffect(() => {
+		if (!layer.current) return
+		if (!present) return stack.leave(layer.current, () => gone?.())
+		// Wanted again before it was gone
+		layer.current.gone = undefined
+		if (moving.current) move()
+	}, [present, gone, stack])
 
-	return <motion.div ref={box} initial={fades ? FAR : { opacity: 0 }} animate={moving ? NEAR : fades ? FAR : { opacity: 0 }} variants={LEAVE} exit="gone" transition={fades ? FOCUS : { duration: 0 }} className="absolute inset-0" />
+	return <div ref={box} className="absolute inset-0 opacity-0" />
 }
