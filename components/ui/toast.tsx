@@ -5,8 +5,8 @@ import { CircleCheck, CircleX, Info, Redo2, TriangleAlert, Undo2 } from "lucide-
 import { toast } from "sonner"
 
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { WidePicture } from "@/components/shared/wide-picture"
 import { Button } from "@/components/ui/button"
-import { Picture } from "@/components/ui/picture"
 import type { T } from "@/lib/i18n/translate"
 import { cn } from "@/lib/utils"
 
@@ -122,16 +122,11 @@ function Sign({ kind, icon, cover }: { kind: Kind; icon?: React.ReactNode; cover
     return <span className={cn("flex size-9 items-center justify-center rounded-lg [&_svg]:size-[1.125rem]", TINTS[kind])}>{sign}</span>
   }
   return (
-    <span className="relative">
-      <span className="block aspect-video w-14 overflow-hidden rounded-lg bg-ink/5 ring-1 ring-ink/10">
-        <Picture src={cover}>
-          <MeshCanvas />
-        </Picture>
-      </span>
+    <WidePicture src={cover} className="w-14 rounded-lg">
       <span className="absolute -right-1.5 -bottom-1.5 rounded-full bg-zinc-950">
         <span className={cn("flex size-5 items-center justify-center rounded-full [&_svg]:size-3", TINTS[kind])}>{sign}</span>
       </span>
-    </span>
+    </WidePicture>
   )
 }
 

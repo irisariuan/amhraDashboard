@@ -4,13 +4,12 @@ import { cn } from "@/lib/utils"
 import { formatClock } from "@/lib/format"
 import { useVideoDetails } from "@/hooks/use-video-details"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
-import { Picture } from "@/components/ui/picture"
 import { Pill, type Tone } from "@/components/ui/pill"
 import type { Action } from "@/components/ui/action-menu"
 import { useT } from "@/components/i18n/i18n-provider"
 import { useContextActions } from "@/hooks/use-context-actions"
 import { VideoDetails } from "./video-details"
-import { MeshCanvas } from "@/components/shared/mesh-canvas"
+import { WidePicture } from "@/components/shared/wide-picture"
 
 /** The video id in any YouTube link form, for its thumbnail */
 export function youtubeId(link: string): string | null {
@@ -41,21 +40,13 @@ export function VideoThumb({
 	className?: string
 }) {
 	return (
-		<span
-			className={cn(
-				"relative block aspect-video w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-ink/5 ring-1 ring-ink/10",
-				className,
-			)}
-		>
-			<Picture src={src} lazy>
-				<MeshCanvas />
-			</Picture>
+		<WidePicture src={src} lazy className={cn("w-[4.5rem]", className)}>
 			{duration !== undefined && duration > 0 && (
 				<span className="absolute bottom-0.5 right-0.5 rounded-sm bg-black/75 px-1 text-[10px] font-medium leading-4 tabular-nums text-white">
 					{formatClock(duration)}
 				</span>
 			)}
-		</span>
+		</WidePicture>
 	)
 }
 
