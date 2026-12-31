@@ -244,9 +244,10 @@ function Panel({ title, description, onOpenAutoFocus, onCloseAutoFocus, classNam
               <DialogPrimitive.Description className="mt-1 text-sm text-zinc-400">{description}</DialogPrimitive.Description>
             )}
           </div>
+          {/* With room above for the edge around what comes first, which is drawn outside it and would be cut off */}
           <div
             ref={body}
-            className="amhra-sheet-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
+            className="amhra-sheet-body -mt-1 min-h-0 pt-1 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)-var(--screen-gap,0px)))]"
           >
             {children}
           </div>

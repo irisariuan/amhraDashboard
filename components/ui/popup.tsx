@@ -83,7 +83,8 @@ export function Popup({
           <DialogTitle className="pr-8">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className="-mx-6 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6">{children}</div>
+        {/* With room above for the edge around what comes first, which is drawn outside it and would be cut off */}
+        <div className="-mx-6 -mt-1 min-w-0 pt-1 overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6">{children}</div>
       </DialogContent>
     </Dialog>
   )
