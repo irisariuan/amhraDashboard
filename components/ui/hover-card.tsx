@@ -128,8 +128,8 @@ const HoverCardContent = React.forwardRef<
               exit={{ opacity: 0, scale: 0.97 }}
               transition={reduce ? { duration: 0 } : { default: SPRING, opacity: { duration: 0.12 } }}
             >
-              {/* Scrolls inside, so the edge around the card stays put */}
-              <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
+              {/* Scrolls inside, so the edge around the card stays put. With room for the edges of what is in it, which are drawn outside them */}
+              <div className="-m-1 min-h-0 p-1 overflow-y-auto overscroll-contain">{children}</div>
             </Moving>
           </HoverCardPrimitive.Content>
         </HoverCardPrimitive.Portal>
