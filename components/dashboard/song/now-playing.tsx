@@ -29,6 +29,8 @@ import { AROUND_WORDS, useWordMasks } from "@/hooks/use-word-masks";
 import { COVER_SPRING } from "./moving-cover";
 import { Waiting, waitingFor } from "./waiting";
 import { SongLink } from "./song-link";
+import { SongLinkDialog } from "./song-links";
+import { youtubeId } from "./video-card";
 import { WordsGlow } from "./words-glow";
 import { useT } from "@/components/i18n/i18n-provider"
 
@@ -136,6 +138,10 @@ export function NowPlaying({
 	const tint = link && (moving || shown.src || ownColour) ? colour : null;
 	useEffect(() => setTint(tint), [tint]);
 	useEffect(() => () => setTint(null), []);
+	const videoId = data.song && link ? youtubeId(link) : null;
+	// Stays with the video it was opened for, though the next one starts meanwhile
+	const [linking, setLinking] = useState<{ videoId: string; open: boolean } | null>(null);
+	const openLink = videoId ? () => { openAbout(false); setLinking({ videoId, open: true }); } : undefined;
 	const coverAlt = t("player.coverOf", { title: title ?? t("player.currentSong") });
 
 	if (!link) {
@@ -147,6 +153,7 @@ export function NowPlaying({
 	return (
 		// A compact row on a phone, so the queue stays in reach; a large cover on wide screens
 		<div data-apart={apart || undefined} className={cn("peer flex w-full min-w-0 max-w-full text-left", moving ? "flex-col justify-end sm:max-lg:unlow:min-h-[46svh]" : "items-center gap-4 low:gap-3 lg:w-auto lg:flex-col lg:gap-5 lg:text-center")}>
+			{linking && <SongLinkDialog videoId={linking.videoId} open={linking.open} onOpenChange={open => setLinking({ ...linking, open })} />}
 			<LogoBehind look={place ? null : (logo ?? null)} />
 			<div ref={coverRef} className={cn("relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 low:size-28 lg:h-64 lg:w-64 transition-[width,height] duration-500 ease-out motion-reduce:transition-none beside:in-data-lists-away:size-[min(24rem,50vh)]", moving && "hidden")}>
 				{/* Fades as the moving cover (moving-cover.tsx) grows out of this one, and comes back with it */}
@@ -206,14 +213,15 @@ export function NowPlaying({
 							{/* The video's own names are behind the (i), and over a moving cover, where these lines are all there is, the rest too */}
 							<motion.span key={`${link} ${layout}`} {...AFTER} className="flex shrink-0 items-center gap-2">
 								{moving && info.genres[0] && <Pill plain data-words="thing" className="bg-page/70 py-0 font-normal text-zinc-100">{info.genres[0]}</Pill>}
-								<SongAbout info={info} video={{ url: link, title: videoTitle, channel: details?.channel?.name, channelUrl: channel }} rest={moving} side={layout === "together" ? "top" : "bottom"} />
+								<SongAbout info={info} video={{ url: link, title: videoTitle, channel: details?.channel?.name, channelUrl: channel }} rest={moving} side={layout === "together" ? "top" : "bottom"} onLink={openLink} />
 							</motion.span>
 						</div>
 					)}
-					{!moving && info && (
+					{!moving && (info || openLink) && (
 						<motion.div {...AFTER} className="order-2 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 lg:justify-center">
-							<Genres info={info} />
-							<Credit info={info} />
+							{info && <Genres info={info} />}
+							{info && <Credit info={info} />}
+							<WrongSong linked={!!info} onClick={openLink} />
 						</motion.div>
 					)}
 					<Waiting data={data} className={cn("order-2 mt-2", layout === "beside" && "lg:justify-center", layout === "together" && BESIDE_ARROW)} />
@@ -300,8 +308,18 @@ function Credit({ info }: { info: SongInfo }) {
 	);
 }
 
+/** The way to what the video is linked to, to put it right */
+function WrongSong({ linked, onClick }: { linked: boolean; onClick?: () => void }) {
+	const t = useT();
+	return onClick && (
+		<button type="button" onClick={onClick} className="relative rounded-sm underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-2 hover:text-zinc-100 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60">
+			{t(linked ? "songLink.open" : "songLink.openNone")}
+		</button>
+	);
+}
+
 /** An (i) with the names the video itself has, in place of which the real ones are shown, and with `rest` what else is known of the song. A double tap on the cover opens it too (moving-cover.tsx) */
-function SongAbout({ info, video, rest, side }: { info: SongInfo; video: { url: string; title?: string; channel?: string; channelUrl?: string }; rest: boolean; side: "top" | "bottom" }) {
+function SongAbout({ info, video, rest, side, onLink }: { onLink?: () => void; info: SongInfo; video: { url: string; title?: string; channel?: string; channelUrl?: string }; rest: boolean; side: "top" | "bottom" }) {
 	const t = useT();
 	const open = useAboutOpen();
 	// Another song's does not open with it
@@ -309,7 +327,7 @@ function SongAbout({ info, video, rest, side }: { info: SongInfo; video: { url: 
 	return (
 		<HoverCard openDelay={150} open={open} onOpenChange={openAbout}>
 			<HoverCardTrigger asChild>
-				<button type="button" data-words="thing" aria-label={t("player.about")} className="amhra-icon-button amhra-word relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
+				<button type="button" data-words="thing" data-no-tooltip aria-label={t("player.about")} className="amhra-icon-button amhra-word relative grid size-6 shrink-0 place-items-center rounded-full hover:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-300/60 before:absolute before:-inset-2">
 					<Info aria-hidden className="size-4" />
 				</button>
 			</HoverCardTrigger>
@@ -320,6 +338,7 @@ function SongAbout({ info, video, rest, side }: { info: SongInfo; video: { url: 
 					<div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-zinc-400">
 						<Genres info={info} />
 						<Credit info={info} />
+						<WrongSong linked onClick={onLink} />
 					</div>
 				)}
 			</HoverCardContent>
