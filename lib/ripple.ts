@@ -183,19 +183,19 @@ const TAPS = 14
 const VERTEX = `attribute vec2 at; varying vec2 px; uniform highp vec2 size;
 void main() { px = vec2(at.x, 1. - at.y) * size; gl_Position = vec4(at * 2. - 1., 0., 1.); }`
 
-const FRAGMENT = `precision highp float;
+/** What both programs know of the covers */
+const COVERS = `precision highp float;
 varying vec2 px;
 uniform vec4 spot;
 uniform vec3 shares, ratios, scales, blurs;
-uniform vec2 cells, lean, size;
-uniform sampler2D first, second, third, water;
+uniform vec2 lean, size;
+uniform sampler2D first, second, third;
 // Fills the spot like object-fit: cover; past its edge it goes back, so that no edge shows
 vec2 fit(vec2 p, float ratio, float scale) {
 	p = (p - size / 2.) / scale + size / 2.;
 	vec2 full = spot.z / spot.w > ratio ? vec2(spot.z, spot.z / ratio) : vec2(spot.w * ratio, spot.w);
 	return 1. - abs(1. - abs((p - spot.xy - spot.zw / 2. + lean * (full - spot.zw) / 2.) / full + .5));
 }
-vec2 slopeAt(vec2 p) { return texture2D(water, (p / ${CELL}. + ${BEYOND}.5) / cells).rg * 255. / 127. - 128. / 127.; }
 // All layers together, each by its share, and looked at off to the side by as much as it is out of focus
 vec3 at(vec2 p, vec2 way) {
 	vec3 sum = vec3(0.);
@@ -203,23 +203,48 @@ vec3 at(vec2 p, vec2 way) {
 	if (shares.y > 0.) sum += shares.y * texture2D(second, fit(p + way * blurs.y, ratios.y, scales.y)).rgb;
 	if (shares.z > 0.) sum += shares.z * texture2D(third, fit(p + way * blurs.z, ratios.z, scales.z)).rgb;
 	return sum;
-}
-// Out of focus: places all over a disc around it. Only for as long as one cover goes over into the next
-vec3 soft(vec2 p) {
+}`
+
+/**
+ * What is out of focus: places all over a disc around it. It has no fine lines, so it is
+ * drawn small, and only for as long as one cover goes over into the next.
+ */
+const SOFT = `${COVERS}
+void main() {
 	vec3 sum = vec3(0.);
-	for (float i = .5; i < ${TAPS}.; i++) sum += at(p, sqrt(i / ${TAPS}.) * vec2(cos(i * 2.4), sin(i * 2.4)) * 1.6);
-	return sum / ${TAPS}.;
-}
+	for (float i = .5; i < ${TAPS}.; i++) sum += at(px, sqrt(i / ${TAPS}.) * vec2(cos(i * 2.4), sin(i * 2.4)) * 1.6);
+	gl_FragColor = vec4(sum / ${TAPS}., 1.);
+}`
+
+const FRAGMENT = `${COVERS}
+uniform vec2 cells;
+uniform float softened;
+uniform sampler2D water, soft;
+vec2 slopeAt(vec2 p) { return texture2D(water, (p / ${CELL}. + ${BEYOND}.5) / cells).rg * 255. / 127. - 128. / 127.; }
 void main() {
 	// Four places around it, as the cells would show otherwise
 	vec2 near = vec2(${CELL / 2}., ${-CELL / 2}.);
 	vec2 slope = (slopeAt(px + near.xx) + slopeAt(px + near.xy) + slopeAt(px + near.yx) + slopeAt(px + near.yy)) / 4.;
 	slope /= length(slope) + ${HALF};
 	vec2 bend = slope * ${BEND}.;
-	vec3 color = max(max(blurs.x, blurs.y), blurs.z) > .5 ? soft(px + bend) : vec3(at(px + bend * ${1 - SPLIT / 2}, vec2(0.)).r, at(px + bend, vec2(0.)).g, at(px + bend * ${1 + SPLIT / 2}, vec2(0.)).b);
+	vec3 color = vec3(at(px + bend * ${1 - SPLIT / 2}, vec2(0.)).r, at(px + bend, vec2(0.)).g, at(px + bend * ${1 + SPLIT / 2}, vec2(0.)).b);
+	if (softened > 0.) {
+		vec2 p = (px + bend) / size;
+		color += texture2D(soft, vec2(p.x, 1. - p.y)).rgb;
+	}
 	// Slopes that face the light, at the upper left, catch a little of it
 	gl_FragColor = vec4(color * (1. + dot(slope, vec2(.09, .12))) + max(dot(slope, vec2(.6, .8)) - .4, 0.) * .06, 1.);
 }`
+
+/** The part that is out of focus is this many times smaller, each way */
+const SMALLER = 4
+/** How much of a layer is taken from there: nothing up to the first blur (px), all from the second */
+const SOFT_FROM = 1
+const SOFT_ALL = 5
+const softOf = ({ blur }: Layer) => {
+	const at = Math.min(Math.max((blur - SOFT_FROM) / (SOFT_ALL - SOFT_FROM), 0), 1)
+	return at * at * (3 - 2 * at)
+}
 
 /** Sharp enough for a moment, on large screens too */
 const MOST_PIXELS = 2_200_000
@@ -229,37 +254,65 @@ const OLD_MS = 120
 function make() {
 	const canvas = document.createElement("canvas")
 	const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" })
-	const program = gl?.createProgram()
-	if (!gl || !program) return null
-	for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-		const shader = gl.createShader(type)
-		if (!shader) return null
-		gl.shaderSource(shader, code)
-		gl.compileShader(shader)
-		gl.attachShader(program, shader)
-	}
-	gl.linkProgram(program)
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null
-	gl.useProgram(program)
+	if (!gl) return null
+	const programs = [FRAGMENT, SOFT].map(fragment => {
+		const program = gl.createProgram()
+		if (!program) return null
+		for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+			const shader = gl.createShader(type)
+			if (!shader) return null
+			gl.shaderSource(shader, code)
+			gl.compileShader(shader)
+			gl.attachShader(program, shader)
+		}
+		gl.bindAttribLocation(program, 0, "at")
+		gl.linkProgram(program)
+		return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null
+	})
+	const [whole, soft] = programs
+	if (!whole || !soft) return null
 	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
-	const at = gl.getAttribLocation(program, "at")
-	gl.enableVertexAttribArray(at)
-	gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
-	const where = (name: string) => gl.getUniformLocation(program, name)
-	for (const [unit, name] of ["first", "second", "third", "water"].entries()) {
+	gl.enableVertexAttribArray(0)
+	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+	const textures = ["first", "second", "third", "water", "soft"].map((name, unit) => {
+		const texture = gl.createTexture()
 		gl.activeTexture(gl.TEXTURE0 + unit)
-		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+		gl.bindTexture(gl.TEXTURE_2D, texture)
 		for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]])
 			gl.texParameteri(gl.TEXTURE_2D, name, value)
-		gl.uniform1i(where(name), unit)
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+		for (const program of [whole, soft]) {
+			gl.useProgram(program)
+			gl.uniform1i(gl.getUniformLocation(program, name), unit)
+		}
+		return texture
+	})
+	const small = gl.createFramebuffer()
+	gl.bindFramebuffer(gl.FRAMEBUFFER, small)
+	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[LAYERS + 1], 0)
+	const placesIn = (program: WebGLProgram) => {
+		const [size, spot, lean, shares, ratios, scales, blurs, cells, softened] = ["size", "spot", "lean", "shares", "ratios", "scales", "blurs", "cells", "softened"].map(name => gl.getUniformLocation(program, name))
+		return { size, spot, lean, shares, ratios, scales, blurs, cells, softened }
 	}
-	const [size, spot, shares, ratios, scales, blurs, cells, lean] = ["size", "spot", "shares", "ratios", "scales", "blurs", "cells", "lean"].map(where)
+	const inWhole = placesIn(whole)
+	const inSoft = placesIn(soft)
+	/** Has a program draw, small or on the canvas */
+	const paint = (program: WebGLProgram, to: WebGLFramebuffer | null, width: number, height: number) => {
+		gl.useProgram(program)
+		gl.bindFramebuffer(gl.FRAMEBUFFER, to)
+		gl.viewport(0, 0, width, height)
+		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+	}
+	// Browsers get a program ready only as it first draws, which would hold up the first wave
+	paint(soft, small, 1, 1)
+	paint(whole, null, 1, 1)
 
 	const ratioOf = ({ source }: Layer) => (source instanceof HTMLVideoElement ? source.videoWidth / source.videoHeight : source.naturalWidth / source.naturalHeight)
 	const send = (unit: number, { source }: Layer) => {
 		gl.activeTexture(gl.TEXTURE0 + unit)
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source)
+		// Never as RGB: Safari then converts each frame of a video by itself, up to ten times slower
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
 	}
 	/** What each of the textures has, and since when. A picture that is another by now has another `src` */
 	const held: ({ source: Layer["source"]; src: string; at: number } | null)[] = Array(LAYERS).fill(null)
@@ -307,7 +360,8 @@ function make() {
 			if (canvas.width !== w || canvas.height !== h) {
 				canvas.width = w
 				canvas.height = h
-				gl.viewport(0, 0, w, h)
+				gl.activeTexture(gl.TEXTURE0 + LAYERS + 1)
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, Math.ceil(w / SMALLER), Math.ceil(h / SMALLER), 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
 			}
 			const units = new Map<Layer, number>()
 			try {
@@ -333,17 +387,27 @@ function make() {
 			}
 			gl.activeTexture(gl.TEXTURE0 + LAYERS)
 			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, water.columns, water.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, water.slopes)
-			gl.uniform2f(cells, water.columns, water.rows)
-			gl.uniform2f(size, width, height)
-			gl.uniform4f(spot, place.left, place.top, place.width, place.height)
-			gl.uniform2f(lean, place.lean.x, place.lean.y)
-			for (const [to, of] of [[shares, ({ share }: Layer) => share / sum], [ratios, ratioOf], [scales, ({ scale }: Layer) => scale], [blurs, ({ blur }: Layer) => blur]] as const) {
-				// Of a texture that is not used only the share counts
-				const values = Array(LAYERS).fill(of === ratioOf ? 1 : 0)
-				for (const [layer, unit] of units) values[unit] = of(layer)
-				gl.uniform3fv(to, values)
+			const softened = layers.some(layer => softOf(layer) > 0)
+			const tell = (program: WebGLProgram, to: typeof inWhole, shareOf: (layer: Layer) => number) => {
+				gl.useProgram(program)
+				gl.uniform2f(to.size, width, height)
+				gl.uniform4f(to.spot, place.left, place.top, place.width, place.height)
+				gl.uniform2f(to.lean, place.lean.x, place.lean.y)
+				for (const [where, of] of [[to.shares, shareOf], [to.ratios, ratioOf], [to.scales, ({ scale }: Layer) => scale], [to.blurs, ({ blur }: Layer) => blur]] as const) {
+					// Of a texture that is not used only the share counts
+					const values = Array(LAYERS).fill(of === ratioOf ? 1 : 0)
+					for (const [layer, unit] of units) values[unit] = of(layer)
+					gl.uniform3fv(where, values)
+				}
 			}
-			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+			if (softened) {
+				tell(soft, inSoft, layer => (layer.share / sum) * softOf(layer))
+				paint(soft, small, Math.ceil(w / SMALLER), Math.ceil(h / SMALLER))
+			}
+			tell(whole, inWhole, layer => (layer.share / sum) * (1 - softOf(layer)))
+			gl.uniform2f(inWhole.cells, water.columns, water.rows)
+			gl.uniform1f(inWhole.softened, softened ? 1 : 0)
+			paint(whole, null, w, h)
 			return true
 		},
 	}

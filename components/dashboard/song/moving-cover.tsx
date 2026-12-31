@@ -387,10 +387,13 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 		const layers = [...covers.map(cover => ({ ...cover, share: cover.share * (1 - still) })), ...(over && still > 0 ? [{ source: over, share: still, scale: 1, blur: 0 }] : [])]
 		const { clientWidth, clientHeight } = layer.current
 		if (!getRipple()?.draw(clientWidth, clientHeight, spotAt(layer.current, square.current?.rect ?? null, share.get(), leanNow()), layers, water)) return false
-		canvas.style.opacity = String(water.strength)
+		// Until one cover has gone over into the next it stays, also over water that is still by now:
+		// the browser would have to blur whole videos for the rest of the way
+		const strength = covers.length > 1 ? 1 : water.strength
+		canvas.style.opacity = String(strength)
 		if (!canvas.isConnected) scrim.current?.before(canvas)
 		// Nothing of the videos under it is seen then, so blurring them as they change would be for nothing
-		layer.current.toggleAttribute("data-covered", water.strength === 1)
+		layer.current.toggleAttribute("data-covered", strength === 1)
 		return true
 	})
 	useEffect(() => {
@@ -415,7 +418,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 			if (slow >= SLOW_FRAMES) {
 				stop()
 				events.abort()
-			} else if (!water.flow(delta)) stop()
+			} else if (!water.flow(delta) && stack.seen().length < 2) stop()
 			else if (!rippled(canvas, water)) dry(canvas)
 		}
 		const events = new AbortController()
@@ -451,7 +454,7 @@ export function MovingCover({ playerId, small, onState }: { playerId: string; sm
 			events.abort()
 			stop()
 		}
-	}, [ripples])
+	}, [ripples, stack])
 
 	// Brighter and more vivid near the cursor, as all that is colourful here
 	useEffect(() => {
