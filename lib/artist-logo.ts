@@ -19,6 +19,8 @@ export interface LogoLook {
 	mask: string
 	/** In shades of gray, as masks for one colour: on a dark page its light parts stand out, on a light page its dark ones. The same as `mask` for one that is all as light */
 	gray: { dark: string; light: string }
+	/** Whether `gray` has shades */
+	shades: boolean
 	/** Has black beside white, one of which its shape alone would fill up */
 	mixed: boolean
 }
@@ -36,8 +38,8 @@ const LATE_MS = 3000
 const APART = 60
 /** The share of a logo that counts as its lightest, and as its darkest */
 const ENDS = 0.03
-/** How much the parts that stand out least still show */
-const FAINTEST = 0.35
+/** How much the parts that stand out least still show. More on a dark page, where faint ones are harder to see */
+const FAINTEST = { dark: 0.5, light: 0.35 }
 
 /** How light each pixel is within its logo, from 0 for its darkest parts to 1. Null if all are about the same */
 export function shadesOf(pixels: Uint8ClampedArray): Float32Array | null {
@@ -136,17 +138,18 @@ async function read(logo: ArtistLogo): Promise<LogoLook | null> {
 	if (!looks.line) return null
 	ctx.putImageData(pixels, 0, 0)
 	const mask = `url(${shape.toDataURL()})`
-	const grayOn = (dark: boolean) => {
+	const grayOn = (page: "dark" | "light") => {
+		const least = FAINTEST[page]
 		if (!shades) return mask
 		const canvas = document.createElement("canvas")
 		canvas.width = shape.width
 		canvas.height = shape.height
 		const print = new ImageData(shape.width, shape.height)
-		for (let i = 0; i < seen.length; i++) print.data[i * 4 + 3] = seen[i] * (FAINTEST + (1 - FAINTEST) * (dark ? shades[i] : 1 - shades[i]))
+		for (let i = 0; i < seen.length; i++) print.data[i * 4 + 3] = seen[i] * (least + (1 - least) * (page === "dark" ? shades[i] : 1 - shades[i]))
 		canvas.getContext("2d")!.putImageData(print, 0, 0)
 		return `url(${canvas.toDataURL()})`
 	}
-	return { src, ratio, ...looks, shape, mask, gray: { dark: grayOn(true), light: grayOn(false) }, mixed: !!shades && looks.colours === "plain" && !shaded }
+	return { src, ratio, ...looks, shape, mask, gray: { dark: grayOn("dark"), light: grayOn("light") }, shades: !!shades, mixed: !!shades && looks.colours === "plain" && !shaded }
 }
 
 const looks = new Map<string, Promise<LogoLook | null>>()

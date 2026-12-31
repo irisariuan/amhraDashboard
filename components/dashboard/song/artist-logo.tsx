@@ -50,6 +50,7 @@ export function LogoBehind({ look }: { look: LogoLook | null }) {
 					key={look.src}
 					aria-hidden
 					data-logo-behind
+					data-shades={look.shades || undefined}
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}

@@ -945,6 +945,10 @@ html[data-iphone] [data-sonner-toast] :is([data-swipe], [data-press]) {
   mask-repeat: no-repeat;
   mask-position: right center;
 }
+/* Its darker parts are half of this, about as strong as a logo in one shade */
+.amhra-logo-behind[data-shades] {
+  background: oklch(from var(--color-page) calc(l + 0.11) calc(c * 1.5) h);
+}
 .light .amhra-logo-behind {
   background: oklch(from var(--color-page) calc(l - 0.045) calc(c * 1.6) h);
 }
