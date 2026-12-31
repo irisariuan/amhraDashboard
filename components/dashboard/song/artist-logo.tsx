@@ -14,7 +14,7 @@ export function ArtistLogo({ ref, look, name, place, className }: { ref: RefObje
 	const light = useTheme().resolvedTheme === "light"
 	const width = logoWidth(look, place) ?? 0
 	const own = look.colours === "all" || (look.colours === "partly" && !light)
-	const mask = `${look.mask} center / 100% 100% no-repeat`
+	const mask = `${look.mixed ? look.gray[light ? "light" : "dark"] : look.mask} center / 100% 100% no-repeat`
 	// Its glow has its shape
 	useLayoutEffect(() => showsAs(ref.current, look.shape), [ref, look])
 	return (
@@ -39,8 +39,10 @@ export function ArtistLogo({ ref, look, name, place, className }: { ref: RefObje
 	)
 }
 
-/** The same as a faint print in the page's own colour behind the words beside a square cover, where there is no room for it by itself: right of the cover (now-playing.tsx), which would hide a part of it. The name is there in words */
+/** The same as a faint print in shades of the page's own colour behind the words beside a square cover, where there is no room for it by itself: right of the cover (now-playing.tsx), which would hide a part of it. The name is there in words */
 export function LogoBehind({ look }: { look: LogoLook | null }) {
+	const theme = useTheme().resolvedTheme === "light" ? "light" : "dark"
+	const print = look?.gray[theme]
 	return (
 		<AnimatePresence initial={false}>
 			{look && (
@@ -53,7 +55,7 @@ export function LogoBehind({ look }: { look: LogoLook | null }) {
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
 					className="amhra-logo-behind pointer-events-none absolute -inset-y-2 left-28 right-0 -z-20 sm:left-36 low:left-31"
-					style={{ maskImage: look.mask, WebkitMaskImage: look.mask }}
+					style={{ maskImage: print, WebkitMaskImage: print }}
 				/>
 			)}
 		</AnimatePresence>

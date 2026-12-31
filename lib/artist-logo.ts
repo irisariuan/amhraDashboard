@@ -17,6 +17,10 @@ export interface LogoLook {
 	shape: HTMLCanvasElement
 	/** That, as a CSS mask */
 	mask: string
+	/** In shades of gray, as masks for one colour: on a dark page its light parts stand out, on a light page its dark ones. The same as `mask` for one that is all as light */
+	gray: { dark: string; light: string }
+	/** Has black beside white, one of which its shape alone would fill up */
+	mixed: boolean
 }
 
 /** Through the dashboard's server, so Apple never sees the viewer */
@@ -28,8 +32,34 @@ const KEPT = 20
 /** The plain name is shown instead if it takes longer (ms) */
 const LATE_MS = 3000
 
+/** A logo has shades if its lightest and darkest parts are this far apart (0 to 255) */
+const APART = 60
+/** The share of a logo that counts as its lightest, and as its darkest */
+const ENDS = 0.03
+/** How much the parts that stand out least still show */
+const FAINTEST = 0.35
+
+/** How light each pixel is within its logo, from 0 for its darkest parts to 1. Null if all are about the same */
+export function shadesOf(pixels: Uint8ClampedArray): Float32Array | null {
+	const count = pixels.length / 4
+	const lightness = new Float32Array(count)
+	const lights = new Array<number>(256).fill(0)
+	let solid = 0
+	for (let i = 0; i < count; i++) {
+		lightness[i] = 0.299 * pixels[i * 4] + 0.587 * pixels[i * 4 + 1] + 0.114 * pixels[i * 4 + 2]
+		if (pixels[i * 4 + 3] < 128) continue
+		solid++
+		lights[Math.round(lightness[i])]++
+	}
+	let [darkest, below, lightest, above] = [0, 0, 255, 0]
+	while (darkest < 255 && (below += lights[darkest]) < solid * ENDS) darkest++
+	while (lightest > 0 && (above += lights[lightest]) < solid * ENDS) lightest--
+	if (lightest - darkest < APART) return null
+	return lightness.map(own => Math.min(Math.max((own - darkest) / (lightest - darkest), 0), 1))
+}
+
 /** Reads the pixels of a picture (RGBA), and leaves only its shape in them */
-export function readLogo(pixels: Uint8ClampedArray, width: number, height: number): Pick<LogoLook, "line" | "filled" | "colours"> {
+export function readLogo(pixels: Uint8ClampedArray, width: number, height: number): Pick<LogoLook, "line" | "filled" | "colours"> & { shaded: boolean } {
 	const count = width * height
 	let [seen, light, coloured, solid] = [0, 0, 0, 0]
 	const lights = new Array<number>(256).fill(0)
@@ -64,7 +94,7 @@ export function readLogo(pixels: Uint8ClampedArray, width: number, height: numbe
 		pixels[i * 4] = pixels[i * 4 + 1] = pixels[i * 4 + 2] = 0
 	}
 	// Twice the area by the outline; steps of pixels make a slanting outline longer than it is
-	return { line: edge ? (2 * seen) / (edge * 0.8) / width : 0, filled: seen / count, colours }
+	return { line: edge ? (2 * seen) / (edge * 0.8) / width : 0, filled: seen / count, colours, shaded }
 }
 
 /** Where a logo stands: over a moving cover on a computer or a phone, upright or held sideways (`low`), or as the artist's name under a square cover */
@@ -100,10 +130,23 @@ async function read(logo: ArtistLogo): Promise<LogoLook | null> {
 	if (!ctx) return null
 	ctx.drawImage(image, 0, 0, shape.width, shape.height)
 	const pixels = ctx.getImageData(0, 0, shape.width, shape.height)
-	const looks = readLogo(pixels.data, shape.width, shape.height)
+	const shades = shadesOf(pixels.data)
+	const seen = pixels.data.filter((_, i) => i % 4 === 3)
+	const { shaded, ...looks } = readLogo(pixels.data, shape.width, shape.height)
 	if (!looks.line) return null
 	ctx.putImageData(pixels, 0, 0)
-	return { src, ratio, ...looks, shape, mask: `url(${shape.toDataURL()})` }
+	const mask = `url(${shape.toDataURL()})`
+	const grayOn = (dark: boolean) => {
+		if (!shades) return mask
+		const canvas = document.createElement("canvas")
+		canvas.width = shape.width
+		canvas.height = shape.height
+		const print = new ImageData(shape.width, shape.height)
+		for (let i = 0; i < seen.length; i++) print.data[i * 4 + 3] = seen[i] * (FAINTEST + (1 - FAINTEST) * (dark ? shades[i] : 1 - shades[i]))
+		canvas.getContext("2d")!.putImageData(print, 0, 0)
+		return `url(${canvas.toDataURL()})`
+	}
+	return { src, ratio, ...looks, shape, mask, gray: { dark: grayOn(true), light: grayOn(false) }, mixed: !!shades && looks.colours === "plain" && !shaded }
 }
 
 const looks = new Map<string, Promise<LogoLook | null>>()
