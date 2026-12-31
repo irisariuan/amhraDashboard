@@ -51,12 +51,13 @@ const AFTER = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { 
 /** The glow and blur come once the words are nearly in their place */
 const LIGHT = { duration: 0.5, delay: 0.2 } as const;
 
-/** From one square cover to the other. A spring, so that a change of mind halfway turns it round */
-const CHANGE = { type: "spring", visualDuration: 0.45, bounce: 0.1, opacity: { duration: 0.35 } } as const;
-const COMING = { opacity: 0, scale: 1.12, filter: "blur(14px)" };
-const SHOWN = { opacity: 1, scale: 1, filter: "blur(0px)" };
-/** Gone only once the other covers it, so that the page does not show through both */
-const GOING = { opacity: 0, scale: 0.94, filter: "blur(14px)", transition: { ...CHANGE, opacity: { duration: 0.25, delay: 0.3 } } };
+/**
+ * From one square cover to the other: the new one comes over the last, which stays whole beneath it until it is covered,
+ * so that the page does not show through both. Nothing gets larger, smaller or blurred: on a small square that looks like a jolt.
+ */
+const HIDDEN = { opacity: 0 };
+const SHOWN = { opacity: 1, transition: { duration: 0.35, ease: "easeInOut" } } as const;
+const GOING = { opacity: 0, transition: { duration: 0.2, delay: 0.35 } };
 
 /**
  * The playing song: a large cover and its names or, over a moving cover,
@@ -165,9 +166,9 @@ export function NowPlaying({
 					</AnimatePresence>
 				</div>
 				<div data-cover-frame className="relative h-full w-full overflow-hidden rounded-xl bg-ink/5 shadow-2xl shadow-shade ring-1 ring-ink/10 lg:rounded-2xl">
-				{/* The one comes over the other, which blurs away beneath it */}
+				{/* The one comes over the other, which stays beneath it until then */}
 				<AnimatePresence initial={false}>
-					<motion.div key={shownKey} data-cover={shown.kind} className="absolute inset-0" initial={still ? { opacity: 0 } : COMING} animate={SHOWN} exit={still ? { opacity: 0 } : GOING} transition={CHANGE}>
+					<motion.div key={shownKey} data-cover={shown.kind} className="absolute inset-0" initial={HIDDEN} animate={SHOWN} exit={GOING}>
 						<Picture src={shown.kind === "album" ? shown.src : null} alt={coverAlt} onShow={showPicture} className="opacity-100! transition-none">
 							<Picture src={shown.art} alt={coverAlt} onShow={showPicture} className="opacity-100! transition-none">
 								<MeshCanvas />
