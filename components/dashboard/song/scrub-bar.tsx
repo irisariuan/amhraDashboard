@@ -14,7 +14,8 @@ import { useContextActions } from "@/hooks/use-context-actions"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY, toView, useSliderZoom, type SliderView } from "@/hooks/use-slider-zoom"
 import { liveSender } from "@/lib/live-sender"
-import { nearestStep, restStep, stepShares, stopsEvery } from "@/lib/slider-steps"
+import { DragPace } from "@/lib/drag-pace"
+import { DEEP_FROM, nearestStep, restStep, stepShares, stopsEvery } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1)
@@ -29,6 +30,9 @@ const CLING = 6
 
 // A finger has gone this far (px) before it counts as going along the bar or across it
 const DECIDE = 6
+
+// Without steps of its own, zoomed in there is a dot at every hundredth of it
+const HUNDREDTH = 0.01
 
 // How long (ms) a press where it cannot go yet says why
 const TELL = 2000
@@ -82,7 +86,8 @@ function Part({ from, to, view, framed }: { from: number; to: number; view: Moti
  * until `onRelease` settles, so it never flicks back to the old value. With `onDrag` it
  * is sent all along the way too, and a drag that is dropped sends the old one again. With
  * `steps`, it only stops at every so many, shown as white dots, which
- * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice.
+ * hold on to the thumb as it is dragged past. Holding it still zooms in around the pointer, for a finer choice; without
+ * `steps`, it then goes from dot to dot, or slowly to anywhere between them.
  * Scrolling sideways moves it too, and up and down once it has the focus.
  * `markers` show parts of it, each named when it is pointed at or dragged over.
  */
@@ -170,6 +175,7 @@ export function ScrubBar({
 		away: boolean
 		snapped: boolean
 	} | null>(null)
+	const [pace] = useState(() => new DragPace())
 	const sends = useRef(0)
 	const rootRef = useRef<HTMLDivElement>(null)
 	// Where scrolling has brought it, until that is sent
@@ -190,7 +196,11 @@ export function ScrubBar({
 	// Of the steps, a drag stops at those that have a dot
 	const stopAt = (share: number, from?: number) => {
 		const unit = (steps ?? 0) / (totalValue || 1)
-		return unit ? restStep(share, unit, stopsEvery(unit, trackRef.current?.clientWidth ?? 0, zoom.view.get().zoom), from) : share
+		const close = zoom.view.get().zoom
+		const rest = (unit: number) => restStep(share, unit, stopsEvery(unit, trackRef.current?.clientWidth ?? 0, close), from)
+		if (unit) return rest(unit)
+		// The dots show only zoomed in, and a slow drag may stop between them
+		return close >= DEEP_FROM && pace.snaps ? rest(HUNDREDTH) : share
 	}
 	const seen = useTransform(() => clamp(toView(position.get(), zoom.view.get())))
 	const left = useTransform(seen, p => `${p * 100}%`)
@@ -283,6 +293,7 @@ export function ScrubBar({
 		track.setPointerCapture(event.pointerId)
 		setHover(null)
 		setHeld(at)
+		pace.press(event.clientX, event.clientY, event.timeStamp)
 		zoom.press(place)
 	}
 
@@ -301,6 +312,7 @@ export function ScrubBar({
 			if (across > along) return drop()
 			current.landed = null
 		}
+		pace.move(event.clientX, event.clientY, event.timeStamp)
 		const place = fractionAt(event.currentTarget, event.clientX - current.offset)
 		const box = event.currentTarget.getBoundingClientRect()
 		const off = Math.max(box.top - event.clientY, event.clientY - box.bottom, box.left - event.clientX, event.clientX - box.right)
@@ -489,7 +501,7 @@ export function ScrubBar({
 						/>
 					</div>
 				)}
-				{totalValue > 0 && <StepDots unit={steps ? steps / totalValue : 0.01} view={zoom.view} zoomedOnly={!steps} />}
+				{totalValue > 0 && <StepDots unit={steps ? steps / totalValue : HUNDREDTH} view={zoom.view} zoomedOnly={!steps} />}
 			</motion.div>
 			{open.length > 0 && (
 				// As wide as the track and what the frames stick out, and as high as the track within

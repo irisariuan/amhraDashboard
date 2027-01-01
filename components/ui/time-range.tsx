@@ -6,7 +6,7 @@ import { Maximize2, ZoomIn, ZoomOut } from "lucide-react"
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { MeshCanvas } from "@/components/shared/mesh-canvas"
-import { landOn, RulerLabel, rulerSteps, RulerView } from "@/components/shared/ruler"
+import { landOn, landOnMark, RulerLabel, rulerSteps, RulerView } from "@/components/shared/ruler"
 import { SOFT_SPRING, SPRING } from "@/components/shared/slide-highlight"
 import { Button } from "@/components/ui/button"
 import { BOX, FIELD, INNER } from "@/components/ui/field"
@@ -16,6 +16,7 @@ import { Segmented } from "@/components/ui/segmented"
 import { TimePad } from "@/components/ui/time-pad"
 import { AWAY } from "@/hooks/use-slider-zoom"
 import { useSwipeSteps } from "@/hooks/use-swipe-steps"
+import { DragPace } from "@/lib/drag-pace"
 import { digitWorth, readTime, shapeOf, UNIT_MS, writeSpan, writeTime, type TimeUnit } from "@/lib/time-span"
 import { cn } from "@/lib/utils"
 
@@ -60,7 +61,8 @@ const clamp = (n: number, least: number, most: number) => Math.min(Math.max(n, l
 
 /**
  * Picks a part of something `max` ms long, exact to one `unit`. Drag the
- * start, the end or all of it; hold a handle still and the ruler zooms in
+ * start, the end or all of it: from mark to mark, or slowly to anywhere
+ * between them. Hold a handle still and the ruler zooms in
  * under it, and back out step by step while it is held off the ruler, or at
  * once on letting go. Pinch, Ctrl + scroll or the buttons
  * zoom too, a sideways scroll moves the view. The times can also be typed,
@@ -75,7 +77,8 @@ export function TimeRange(props: Omit<React.ComponentProps<typeof TimeRuler>, "s
 /**
  * Picks only how long something is, up to `max` ms: one marker on the ruler of
  * `TimeRange`, which counts from 0. A press anywhere brings the marker there.
- * Dragged, it lands on round lengths; the closer the look, the finer they are.
+ * Dragged, it lands on the marks, and slowly on round lengths between them; the
+ * closer the look, the finer they are.
  */
 export function TimeLength({ value, onChange, ...props }: { value: number; onChange: (ms: number) => void } & Pick<React.ComponentProps<typeof TimeRuler>, "max" | "unit" | "shortest" | "beside" | "gray" | "disabled" | "className" | "aria-label">) {
   return <TimeRuler {...props} single value={{ start: 0, end: value }} onChange={(next) => onChange(next.end)} />
@@ -171,6 +174,8 @@ function TimeRuler({
     /** Since then a pointer at `at` stands for the place `to`, so that both ends can still be reached */
     turn: { at: number; to: number } | null
   } | null>(null)
+  // Not slowly, what is dragged goes from mark to mark
+  const [pace] = React.useState(() => new DragPace())
   const pinch = React.useRef(new Map<number, number>())
   const holding = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -217,13 +222,13 @@ function TimeRuler({
   // A single marker always goes from one round length to the next
   const coarse = single || one / view.per > COARSE
   React.useEffect(() => {
-    const own = held && held !== "view" && !coarse
+    const own = held && held !== "view" && !coarse && !pace.snaps
     for (const [motion, ms] of [[startAt, start], [endAt, end]] as const) {
       if (motion.get() === ms) continue
       if (own || reduce) motion.jump(ms)
       else animate(motion, ms, SPRING)
     }
-  }, [start, end, held, coarse, startAt, endAt, reduce])
+  }, [start, end, held, coarse, startAt, endAt, reduce, pace])
 
   /** Zooms to `per` ms a px; what is at `x` px stays there, or `ms` goes there */
   function zoomTo(per: number, x: number, ms?: number, jump = false) {
@@ -260,20 +265,21 @@ function TimeRuler({
     change({ start: s, end: s + end - start })
   }
   const setEnd = (ms: number) => change({ start, end: clamp(ms, start + shortest, lastEnd) })
-  /** Puts the end where the pointer is */
-  const dropEnd = (ms: number, per: number) => setEnd(single ? landOn(ms, per, one, max) : ms)
+  /** Where something dragged to `ms` stops, up to `most`. `now` is where it is, unless it is to come from there at once */
+  const stopAt = (ms: number, per: number, most: number, now?: number) =>
+    pace.snaps ? landOnMark(ms, per, one, most, now) : single ? landOn(ms, per, one, most) : ms
 
-  /** Puts what is held under the pointer, also when the view moved and the pointer did not */
-  function follow() {
+  /** Puts what is held under the pointer, also when the view moved and the pointer did not. `fresh`: it comes there from elsewhere */
+  function follow(fresh = false) {
     const now = drag.current
     if (!now || now.what === "view" || !now.moved) return
     const { from, per } = look()
     const ms = from + placeOf(now) * per
     if (now.kept !== null) now.kept = ms
-    if (now.what === "start") setStart(ms)
-    else if (now.what === "end") dropEnd(ms, per)
+    if (now.what === "start") setStart(stopAt(ms, per, lastStart, start))
+    else if (now.what === "end") setEnd(stopAt(ms, per, lastEnd, fresh ? undefined : end))
     else {
-      const s = clamp(Math.round(ms / one) * one, 0, max - now.length)
+      const s = clamp(Math.round(stopAt(ms, per, max - now.length, start) / one) * one, 0, max - now.length)
       change({ start: s, end: s + now.length })
     }
   }
@@ -285,7 +291,7 @@ function TimeRuler({
     if (!now || (now.what !== "start" && now.what !== "end")) return
     if (now.jumps && !now.moved) {
       now.moved = true
-      follow()
+      follow(true)
       waitStill()
       return
     }
@@ -378,6 +384,7 @@ function TimeRuler({
       kept: null,
       turn: null,
     }
+    pace.press(event.clientX, event.clientY, event.timeStamp)
     setHeld(what)
     if (what === "start" || what === "end") {
       const handle = what === "start" ? startRef : endRef
@@ -391,7 +398,7 @@ function TimeRuler({
   function come() {
     if (!drag.current) return
     drag.current.moved = true
-    follow()
+    follow(true)
   }
 
   function move(event: React.PointerEvent) {
@@ -417,6 +424,7 @@ function TimeRuler({
       if (now.what === "start" || now.what === "end") waitStill()
     }
     if (!now.moved && Math.abs(x - now.still) < STILL) return
+    pace.move(event.clientX, event.clientY, event.timeStamp)
     if (now.what === "view") panBy(now.moved ? now.x - x : 0)
     now.x = x
     now.moved = true
@@ -437,13 +445,13 @@ function TimeRuler({
     setHeld(null)
     if (!now || event.type === "pointercancel") return
     const { from, per } = look()
-    if (now.jumps && !now.moved) dropEnd(from + now.x * per, per)
+    if (now.jumps && !now.moved) setEnd(stopAt(from + now.x * per, per, lastEnd))
     else if (gray && now.what === "end" && !now.moved) onChange(value)
     else if (now.what === "view" && !now.moved) {
       // A click beside it brings the nearer end there
       const ms = from + now.x * per
-      if (!single && Math.abs(ms - start) < Math.abs(ms - end)) setStart(ms)
-      else dropEnd(ms, per)
+      if (!single && Math.abs(ms - start) < Math.abs(ms - end)) setStart(stopAt(ms, per, lastStart))
+      else setEnd(stopAt(ms, per, lastEnd))
     }
     // Not closer again, if it was held off the ruler for longer
     if (now.before !== null && per < now.before * 0.999) {

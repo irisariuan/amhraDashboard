@@ -35,6 +35,14 @@ export function landOn(ms: number, per: number, one: number, max: number) {
   return Math.abs(max - ms) < Math.abs(near - ms) ? max : near
 }
 
+/** The mark nearest to `ms`, or `most` itself. It stays on `now`, if given, until another is clearly nearer */
+export function landOnMark(ms: number, per: number, one: number, most: number, now?: number) {
+  const { small } = rulerSteps(per, one)
+  if (now !== undefined && ms > 0 && ms < most && Math.abs(ms - now) <= small * 0.6) return now
+  const near = Math.round(ms / small) * small
+  return Math.abs(most - ms) < Math.abs(near - ms) ? most : near
+}
+
 // Also for labels on their way out, which get no new props any more
 export const RulerView = React.createContext({ from: 0, per: 1, width: 0 })
 
