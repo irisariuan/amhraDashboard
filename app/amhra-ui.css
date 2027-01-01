@@ -1243,6 +1243,13 @@ input[type="number"]:not([data-placeholder-slides])::placeholder {
   --color-zinc-400: var(--color-zinc-200);
   --color-zinc-500: var(--color-zinc-200);
 }
+/* Lyrics already sung stay fainter than those to come, which the lines above would make the same */
+[data-over-cover] .amhra-bare [data-sung] {
+  --color-zinc-500: color-mix(in oklab, var(--color-zinc-300) 55%, transparent);
+}
+.light [data-over-cover] .amhra-bare [data-sung] {
+  --color-zinc-500: color-mix(in oklab, var(--color-zinc-300) 62%, transparent);
+}
 [data-over-cover] .amhra-bare,
 [data-over-cover] .amhra-bare button:not(.bg-panel) {
   text-shadow: var(--shadow);

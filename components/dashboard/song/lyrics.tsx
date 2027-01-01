@@ -399,6 +399,7 @@ const Line = memo(function Line({
 			type="button"
 			variant="ghost"
 			data-line={index}
+			data-sung={state === "past" || undefined}
 			disabled={processing}
 			title={processing ? t("player.processing") : undefined}
 			onClick={() => onSeek(line)}
