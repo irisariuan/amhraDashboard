@@ -309,6 +309,8 @@ export type SearchResult = Pick<
 > & {
 	/** Every hit the bot returned, best match first */
 	results: SearchHit[]
+	/** Where to go on for more (`from`), null at the end. Missing from older bots */
+	next?: number | null
 }
 
 /** One row of the live search dropdown. */

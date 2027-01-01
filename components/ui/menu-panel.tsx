@@ -14,6 +14,8 @@ const ARROW = 28
 // How fast (px/s) an arrow scrolls while the pointer rests on it: at first, and after a moment
 const SLOW = 160
 const QUICK = 560
+// This near the end (px), a menu asks for more options
+const NEAR_END = 96
 
 /**
  * An arrow over the top or bottom of a menu, there while more options are that
@@ -141,6 +143,7 @@ export function MenuPanel({
   wide = "least",
   end,
   alone,
+  onNearEnd,
   className,
   children,
   ...props
@@ -159,6 +162,8 @@ export function MenuPanel({
   end?: boolean
   /** A tap that closes it does nothing else; there is little room beside it on a phone */
   alone?: boolean
+  /** Scrolled near its end, or too short to scroll, and again on each change there: time to load more */
+  onNearEnd?: () => void
   children: React.ReactNode
 }) {
   const scroller = React.useRef<HTMLDivElement>(null)
@@ -178,6 +183,7 @@ export function MenuPanel({
 
   // Which ways there is more to scroll to
   const [more, setMore] = React.useState({ up: false, down: false })
+  const nearEnd = React.useEffectEvent(() => onNearEnd?.())
   React.useEffect(() => {
     const box = scroller.current
     if (!open || !box) return
@@ -185,6 +191,8 @@ export function MenuPanel({
       const up = box.scrollTop > 1
       const down = box.scrollTop + box.clientHeight < box.scrollHeight - 1
       setMore((now) => (now.up === up && now.down === down ? now : { up, down }))
+      // Without a height it is not on the page yet
+      if (box.clientHeight > 0 && box.scrollTop + box.clientHeight > box.scrollHeight - NEAR_END) nearEnd()
     }
     const sizes = new ResizeObserver(look)
     sizes.observe(box)
