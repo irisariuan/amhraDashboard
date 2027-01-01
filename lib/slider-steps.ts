@@ -76,5 +76,15 @@ export function restStep(share: number, unit: number, every: number, now?: numbe
 	return Math.abs(last - share) < Math.abs(stop - share) ? last : stop
 }
 
+/**
+ * How many marks go around a dial whose whole is `count` steps, so that each
+ * is on a step. `likes` are the numbers to choose from, the best first.
+ */
+export function markCount(count: number, likes: number[]) {
+	const whole = Math.round(count)
+	if (Math.abs(count - whole) > 1e-6 || whole < 1) return likes[0]
+	return likes.find(marks => whole % marks === 0) ?? (whole <= 30 ? whole : likes[0])
+}
+
 /** How much of a dot there is (0 to 1), growing as the room between those of its tier does */
 export const dotGrowth = (gap: number) => Math.min(Math.max((gap - ROOM * 0.8) / (ROOM * 0.4), 0), 1)

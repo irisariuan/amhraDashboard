@@ -15,11 +15,15 @@ import { useContextActions } from "@/hooks/use-context-actions"
 import { useDialZoom } from "@/hooks/use-dial-zoom"
 import { useSliderWheel } from "@/hooks/use-slider-wheel"
 import { AWAY } from "@/hooks/use-slider-zoom"
+import { DragPace } from "@/lib/drag-pace"
 import { nextLap, type Laps } from "@/lib/laps"
-import { dotGrowth } from "@/lib/slider-steps"
+import { DEEP_FROM, dotGrowth, markCount } from "@/lib/slider-steps"
 import { cn } from "@/lib/utils"
 
-const TICKS = Array.from({ length: 24 }, (_, i) => i / 24)
+// How many marks there are around it, the first that puts them all on whole steps
+const MARKS = [24, 12, 20, 16, 10]
+/** Pressed this close (px) to the middle of the thumb, it is taken hold of, not sent elsewhere */
+const GRAB = 9
 /** Nearer to the middle than this (a share of the size) a pointer does not turn it */
 const CORE = 0.16
 /** Turned by hand it is a heavy dial: it comes after the pointer, without a swing */
@@ -62,7 +66,8 @@ type Hold = { id: number; way: "turn" | "lift"; x: number; y: number; from: numb
  * highest, or with `min` and `max` too many turns apart for one ring.
  * `turn` is how much one time round is. Drag along the ring, or up and down
  * (or sideways) in the middle; scroll sideways, or up and down once it has the
- * focus; use the arrow keys or type the number. Holding the ring still zooms
+ * focus; use the arrow keys or type the number. Dragged, it goes from mark to
+ * mark, or slowly to anywhere between them. Holding the ring still zooms
  * in, so that a time round is less, for a finer choice. A tap on
  * the number opens the number pad, and another lets it be typed in place.
  */
@@ -127,6 +132,8 @@ export function Dial({
   const scrollRef = React.useRef<number | null>(null)
   const sentRef = React.useRef(value)
   const typedRef = React.useRef({ text: "", time: 0 })
+  const [pace] = React.useState(() => new DragPace())
+  const marks = markCount(turn / step, MARKS)
   const tapRef = React.useRef(false)
   const [held, setHeld] = React.useState(false)
 
@@ -152,6 +159,20 @@ export function Dial({
     onChange(stepped)
   }
 
+  /**
+   * Turned to `to`, it goes to the nearest of the marks that show: those inside
+   * the ring, or zoomed in the dots on it. Slowly, to any step. It rests where it is
+   * until the next one is clearly nearer, unless it comes there `fresh` from elsewhere
+   */
+  const sendTurned = (to: number, snaps = pace.snaps, fresh?: boolean) => {
+    const dots = zoom.get() >= DEEP_FROM ? (dotGrowth((step / turn) * zoom.get() * 2 * Math.PI * middle) === 1 ? 1 : 10) : 0
+    const gap = snaps ? (dots ? dots * step : turn / marks) : step
+    if (!fresh && to > min && to < max && Math.abs(to - sentRef.current) <= gap * 0.6) return
+    // An end counts as a mark too
+    const near = start + Math.round((to - start) / gap) * gap
+    send([min, max].find((end) => Math.abs(end - to) < Math.abs(near - to)) ?? near)
+  }
+
   const write = (n: number) => format?.(n) ?? String(n)
   // Long numbers are written smaller, so that they stay inside the ring
   const fontSize = size * Math.min(0.19, 1.05 / write(value).length)
@@ -167,7 +188,7 @@ export function Dial({
       hold.y = clientY
       hold.from = sentRef.current
     }
-    if (hold.way === "lift") return send(hold.from + ((hold.y - clientY + clientX - hold.x) / (size * 1.6)) * turn)
+    if (hold.way === "lift") return sendTurned(hold.from + ((hold.y - clientY + clientX - hold.x) / (size * 1.6)) * turn)
     const box = rootRef.current!.getBoundingClientRect()
     const dx = clientX - box.left - box.width / 2
     const dy = clientY - box.top - box.height / 2
@@ -186,9 +207,7 @@ export function Dial({
     hold.across = false
     hold.angle = angle
     near.move(clientX, clientY, Math.hypot(dx, dy) > size / 2 + AWAY)
-    const to = hold.from + (hold.turned * turn) / zoom.get()
-    // It rests on its step until the next one is clearly nearer
-    if (Math.abs(to - sentRef.current) > step * 0.6) send(to)
+    sendTurned(hold.from + (hold.turned * turn) / zoom.get())
   }
 
   const press = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -200,6 +219,7 @@ export function Dial({
     const hold: Hold = { id: event.pointerId, way: onRing ? "turn" : "lift", x: event.clientX, y: event.clientY, from: sentRef.current, turned: 0, angle: angleOf(dx, dy) }
     event.currentTarget.setPointerCapture(event.pointerId)
     holdRef.current = hold
+    pace.press(event.clientX, event.clientY, event.timeStamp)
     tapRef.current = false
     setHeld(true)
     if (!onRing) return
@@ -212,7 +232,8 @@ export function Dial({
     const to = hold.from + hold.turned * turn
     if (to < min - turn / 10) hold.turned += 1
     else if (to > max + turn / 10) hold.turned -= 1
-    send(hold.from + hold.turned * turn)
+    const [thumbX, thumbY] = point(size, now, middle)
+    sendTurned(hold.from + hold.turned * turn, true, Math.hypot(event.clientX - box.left - thumbX, event.clientY - box.top - thumbY) > GRAB)
     near.press(event.clientX, event.clientY)
   }
   const letGo = (event: React.PointerEvent) => {
@@ -264,9 +285,9 @@ export function Dial({
     step: step / (turn * SCROLL),
     share: 0.5,
     disabled,
-    onTurn: (to) => {
+    onTurn: (to, _, snaps) => {
       scrollRef.current ??= sentRef.current
-      send(scrollRef.current + (to - 0.5) * SCROLL * turn)
+      sendTurned(scrollRef.current + (to - 0.5) * SCROLL * turn, snaps)
     },
     onEnd: endScroll,
     onCancel: () => {
@@ -294,7 +315,11 @@ export function Dial({
         aria-disabled={disabled || undefined}
         data-held={held || undefined}
         onPointerDown={press}
-        onPointerMove={(event) => holdRef.current?.id === event.pointerId && move(holdRef.current, event.clientX, event.clientY)}
+        onPointerMove={(event) => {
+          if (holdRef.current?.id !== event.pointerId) return
+          pace.move(event.clientX, event.clientY, event.timeStamp)
+          move(holdRef.current, event.clientX, event.clientY)
+        }}
         onPointerUp={letGo}
         onPointerCancel={letGo}
         onLostPointerCapture={letGo}
@@ -320,8 +345,9 @@ export function Dial({
         </motion.span>
         <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0 stroke-ink" strokeLinecap="round" strokeWidth={1.5}>
           <motion.g style={{ opacity: ticks }}>
-            {TICKS.map((where, i) => {
-              const long = i % 6 === 0
+            {Array.from({ length: marks }, (_, i) => {
+              const where = i / marks
+              const long = i % (marks % 4 ? 5 : marks / 4) === 0
               const [x1, y1] = point(size, where, size / 2 - width - 6)
               const [x2, y2] = point(size, where, size / 2 - width - (long ? 12 : 9))
               return <line key={i} {...{ x1, y1, x2, y2 }} className={long ? "opacity-70" : "opacity-20"} />
