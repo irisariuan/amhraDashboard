@@ -67,6 +67,10 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   roles with the `players` flag the others too. `POST /api/join` (`{ guildId, channelId }`) answers
   the player's `id` once the bot is in, or an `error` (`JoinError` in `lib/api/join.ts`). The main
   bot goes, or a helper when it is in another channel. On a bot without these the buttons stay away.
+- **More matches:** `POST /api/search` (`{ query, limit, from? }`, `limit` up to 20) answers `results` and
+  `next`, the place to go on from, null at the end (200 matches at most). The list under the search field
+  asks for the next part with it as `from` when scrolled near its end. A part can be shorter than `limit`,
+  and a 500 can be asked again. Without `next` in the reply (an older bot) the list ends there.
 - **Loading and stalled songs:** while a song is fetched and nothing plays yet, the player reports
   `loading` (`{ url, title, since, stage }`) and `song` is null. `stage` is what the download is
   busy with: `asking`, `held` (YouTube makes it wait), `otherWay`, `browser`, `downloading`, or null.

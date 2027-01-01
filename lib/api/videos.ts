@@ -16,24 +16,24 @@ export async function searchYoutube(query: string): Promise<SearchResult> {
 }
 
 /**
- * The top matches for a query, for the live search dropdown.
+ * Matches for a query, for the live search dropdown: the top ones, or those
+ * from the place an earlier answer gave as `next`, which is null at the end.
  *
- * Returns an empty list rather than throwing: this runs on every keystroke, so
- * a failed request should leave the dropdown empty, not break the form.
+ * Returns null rather than throwing: this runs on every keystroke, so a failed
+ * request should leave the dropdown as it is, not break the form.
  */
 export async function searchYoutubeMany(
 	query: string,
-	limit = 5,
-	signal?: AbortSignal,
-): Promise<SearchHit[]> {
+	{ from, limit, signal }: { from?: number; limit: number; signal?: AbortSignal },
+): Promise<{ hits: SearchHit[]; next: number | null } | null> {
 	const res = await apiFetch("/api/search", {
 		method: "POST",
-		body: { query, limit },
+		body: { query, limit, from },
 		signal,
 	}).catch(() => null)
-	if (!res?.ok) return []
-	const data: SearchResult = await res.json().catch(() => null)
-	return data?.results ?? []
+	if (!res?.ok) return null
+	const data: SearchResult | null = await res.json().catch(() => null)
+	return data && { hits: data.results ?? [], next: data.next ?? null }
 }
 
 /** Video metadata for a YouTube URL; cached aggressively as it never changes. */
