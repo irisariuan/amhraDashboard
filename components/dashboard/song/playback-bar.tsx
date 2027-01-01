@@ -67,6 +67,9 @@ function Frame({ children }: { children: React.ReactNode }) {
 	)
 }
 
+/** How far (s) the clock here can be past what the bot last said is fetched, while the song plays on */
+const CLOCK_AHEAD = 2
+
 /** The bar before it is known what plays, or on which server */
 export function LoadingBar() {
 	return (
@@ -129,7 +132,13 @@ export function PlaybackBar({ playerId }: { playerId: string }) {
 	if (data.song) {
 		for (const [from, to] of data.nonMusic ?? []) markers.push({ from, to, label: t("player.nonMusic") })
 		// The bot takes only what is below it, and a jump is rounded down to a whole second
-		if (data.fetchedMs != null) markers.push({ from: Math.max(0, data.fetchedMs - 1) / 1000, closed: true, label: t("player.processing") })
+		if (data.fetchedMs != null) {
+			const edge = Math.max(0, data.fetchedMs - 1) / 1000
+			// The clock here runs on between two answers of the bot, so it may be a little past what was
+			// fetched then. Further past it, the song waits there for its audio
+			const ahead = time > edge && time - edge < CLOCK_AHEAD * Math.max(1, data.speed ?? 1)
+			markers.push({ from: ahead ? time : edge, closed: true, label: t("player.processing") })
+		}
 	}
 	// Skipping to the song's end only starts the next one
 	const skipTo = data.skipToTimestamp

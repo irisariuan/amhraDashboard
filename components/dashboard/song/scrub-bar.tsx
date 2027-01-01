@@ -135,10 +135,12 @@ export function ScrubBar({
 	const stops = stepShares(steps, 0, totalValue)
 	// All positions below are fractions of the track, 0 to 1
 	const actual = totalValue > 0 ? clamp(now / totalValue) : 0
-	// How far it can go. Never short of where it is, which the clock may run a little ahead to
+	// How far it can go. Where it is may be past that: a song can wait there for its audio
 	const closed = markers?.filter(marker => marker.closed).sort((a, b) => a.from - b.from)[0]
-	const limit = !closed || totalValue <= 0 ? 1 : Math.max(clamp(closed.from / totalValue), actual)
+	const limit = !closed || totalValue <= 0 ? 1 : clamp(closed.from / totalValue)
 	const open = totalValue > 0 ? (markers ?? []).filter(marker => !marker.closed) : []
+	// The nearest to `to` that it can go to. From past the limit, that is where it is for what lies ahead
+	const within = (to: number, from: number) => (to <= limit ? to : from > limit && to >= from ? from : limit)
 	// The open part a place is in
 	const partAt = (share: number) => open.find(({ from, to }) => share * totalValue >= from && share * totalValue < to)?.label
 	// Where a press was turned down, for a moment
@@ -272,8 +274,9 @@ export function ScrubBar({
 		const offset = grabbed ? fromThumb : 0
 		const place = fractionAt(track, event.clientX - offset)
 		const at = grabbed ? shown : stopAt(zoom.toShare(place))
-		setDenied(at > limit ? place : null)
-		if (at > limit) return
+		const refused = !grabbed && at > limit
+		setDenied(refused ? place : null)
+		if (refused) return
 		const landed = scrolls && event.pointerType === "touch" ? { x: event.clientX, y: event.clientY } : null
 		press.current = { pointer: event.pointerId, landed, place, offset, at, moved: !grabbed, away: !grabbed, snapped: false }
 		// Keeps the drag going when the pointer leaves the bar
@@ -312,13 +315,14 @@ export function ScrubBar({
 		if (!current) return
 		const pointer = zoom.toShare(current.place)
 		const wanted = stopAt(pointer, current.at)
-		const at = Math.min(wanted, limit)
+		const at = within(wanted, mark)
 		setOver(wanted > limit)
 		// Small changes next to the mark stay possible: it only pulls once the
 		// drag has been away from it
 		const near = Math.abs(pointer - mark) * zoom.view.get().zoom * (trackRef.current?.offsetWidth ?? 0) <= SNAP + (current.snapped ? CLING : 0)
 		if (!near) current.away = true
-		const snap = near && current.away
+		// Held where it waits, past the limit, it has gone nowhere
+		const snap = (near && current.away) || (at === mark && mark > limit)
 		if (at === current.at && snap === current.snapped) return
 		current.at = at
 		current.moved = true
@@ -353,7 +357,7 @@ export function ScrubBar({
 		disabled: !enabled,
 		onTurn(to, side) {
 			if (scrolled.current === null) began.current = shown
-			const at = Math.min(side ? stopAt(to, shown) : nearestStep(to, stops), limit)
+			const at = within(side ? stopAt(to, shown) : nearestStep(to, stops), mark)
 			scrolled.current = at
 			setHover(null)
 			setHeld(at)
@@ -416,8 +420,8 @@ export function ScrubBar({
 		const to = nearestStep(clamp(moves[event.key]), stops)
 		if (to > limit) setDenied(limit)
 		// At the end of what it can go to, another press would only start that spot over
-		if (to > limit && shown >= limit) return
-		send(Math.min(to, limit))
+		if (to > limit && shown >= limit && to >= shown) return
+		send(within(to, shown))
 	}
 
 	const told = denied ?? hover

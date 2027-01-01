@@ -74,8 +74,8 @@ suggestions) and a Suggestions panel (`/api/suggestions/:playerId`).
   `song.startFrom`; the bot starts it again by itself, or moves on. Both are null otherwise and
   absent on older bots. Adding a song is answered after 8 seconds at most, loaded or not.
 - **Parts not fetched yet:** `fetchedMs` is how far the playing song is fetched, in its own
-  milliseconds, and grows live while it downloads; null once all of it is there, absent on older
-  bots. The seek bar and the lyrics are grayed out from there on. The bot refuses `setTime` and
+  milliseconds, and grows live while it downloads; 0 while the song still waits for its audio,
+  null once all of it is there, absent on older bots. The seek bar and the lyrics are grayed out from there on. The bot refuses `setTime` and
   `skipSegment` to such a part with `409` and `error: "processing"`.
 - Several people may use one player at once, so an edit says what its sender saw. `skip`,
   `setTime` and `skipSegment` take `detail.url`, the playing song's link, and `skipMixTrack` too:
